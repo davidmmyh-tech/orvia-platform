@@ -22,8 +22,8 @@ export class SitesCache {
     this.logger.setContext(SitesCache.name);
   }
 
-  /** `slugs`: every address the change touched (the old one and the new one when it moved). */
-  async clear(storeId: string, slugs: readonly (string | null)[]): Promise<void> {
+  /** `slugs`: every address the change touched (the old one and the new one when it moved). `hosts`: the same for own hostnames. */
+  async clear(storeId: string, slugs: readonly (string | null)[], hosts: readonly string[] = []): Promise<void> {
     const url = this.config.get("SITES_REVALIDATE_URL");
     const key = this.config.get("STOREFRONT_INTERNAL_KEY");
     if (!url || !key) return;
@@ -31,7 +31,7 @@ export class SitesCache {
       const res = await fetch(url, {
         method: "POST",
         headers: { [INTERNAL_KEY_HEADER]: key, "content-type": "application/json" },
-        body: JSON.stringify({ storeId, slugs: slugs.filter((slug): slug is string => slug !== null) }),
+        body: JSON.stringify({ storeId, slugs: slugs.filter((slug): slug is string => slug !== null), hosts }),
         signal: AbortSignal.timeout(CLEAR_TIMEOUT_MS),
       });
       if (!res.ok) {

@@ -55,14 +55,14 @@ describe("DeleteAccountDialog", () => {
     });
     const onScheduled = vi.fn();
     renderWithApp(<DeleteAccountDialog accountId="a1" onScheduled={onScheduled} />);
-    fireEvent.click(screen.getByRole("button", { name: "حذف الحساب" }));
-    expect(await screen.findByText("يُحذف مستخدمك وتسجيل دخولك في أورفيسترا معه.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "احذف الحساب" }));
+    expect(await screen.findByText("المستخدم بتاعك ودخولك على أورفيسترا هيتحذفوا معاه.")).toBeInTheDocument();
     expect(screen.queryByText("Test Business 9")).toBeNull();
 
     fireEvent.change(screen.getByLabelText("كلمة المرور"), {
       target: { value: "test-password-123" },
     });
-    fireEvent.click(screen.getAllByRole("button", { name: "حذف الحساب" }).at(-1)!);
+    fireEvent.click(screen.getAllByRole("button", { name: "احذف الحساب" }).at(-1)!);
     await waitFor(() => expect(onScheduled).toHaveBeenCalled());
     expect(requests.filter((r) => r.method === "POST").map((r) => new URL(r.url).pathname)).toEqual(
       ["/v1/auth/password-confirmation", "/v1/accounts/a1/deletion"],

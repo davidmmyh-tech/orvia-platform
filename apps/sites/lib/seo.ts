@@ -12,8 +12,8 @@ import { pageAddress, type Site } from "./site";
 /** Paths that are one shopper's own, or a search's results: never listed. Some come with later stages; they are closed from the start. */
 const PRIVATE_PATHS = ["search", "cart", "checkout", "account", "orders"];
 
-/** A store's public address. Its pages are served over https wherever a search engine reaches them. */
-export const storeOrigin = (slug: string, storesDomain: string): string => `https://${slug}.${storesDomain}`;
+/** A store's public address: its own domain while it is there, else its host on the stores domain. Its pages are served over https wherever a search engine reaches them. */
+export const storeOrigin = (store: { slug: string; host: string | null }, storesDomain: string): string => `https://${store.host ?? `${store.slug}.${storesDomain}`}`;
 
 const xml = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 

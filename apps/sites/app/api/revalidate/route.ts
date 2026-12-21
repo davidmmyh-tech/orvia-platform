@@ -17,7 +17,7 @@ function sameKey(sent: string | null, expected: string): boolean {
 
 /**
  * Called by the API when a store is published, unpublished or changes its address
- * (docs/features/sites/publishing.md): what its slugs lead to is forgotten and its cached pages
+ * (docs/features/sites/publishing.md): what its slugs and its own hostname lead to is forgotten and its cached pages
  * are stale at once, so the next visit sees the change. The proxy lets this path through only on
  * a host that is no store's, and the key is checked here; the server in front refuses it from
  * outside. Nothing depends on the call arriving: every remembered answer ends by itself.
@@ -29,6 +29,6 @@ export async function POST(request: Request): Promise<Response> {
   // Gone at once, with no stale copy served meanwhile: a store taken down must not be shown again.
   revalidateTag(storeTag(asked.storeId), { expire: 0 });
   for (const slug of asked.slugs) revalidateTag(hostTag(slug), { expire: 0 });
-  await forgetStores(asked.slugs);
+  await forgetStores([...asked.slugs, ...asked.hosts]);
   return new Response(null, { status: 204 });
 }

@@ -50,6 +50,9 @@ export class FlagStatesDto implements Record<CustomerFlagKey, boolean> {
   @flag("Stores have custom pages. Off: the pages screen says it is closed and no store shows one.")
   site_pages: boolean;
 
+  @flag("A store's own domain can be connected. Off: connecting is closed; domains already live stay.")
+  own_domains: boolean;
+
   @flag("The team's roles can be given work. Off: the team page is hidden.")
   agents: boolean;
 }

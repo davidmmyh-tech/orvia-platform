@@ -216,9 +216,9 @@ describe("LinesSection", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ [LINES]: () => ok(filled()) });
     await renderWithRouter(section(), path);
-    expect(await screen.findByText("مساحات العمل في خطتك")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "أضف مساحة عمل" })).toBeInTheDocument();
-    expect(screen.getByText("تتجدد")).toBeInTheDocument();
+    expect(await screen.findByText("مساحات العمل في باقتك")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ضيف مساحة عمل" })).toBeInTheDocument();
+    expect(screen.getByText("بتتجدد")).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
   });
 });

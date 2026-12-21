@@ -13,6 +13,7 @@ const draft: Store = {
   setUp: false,
   slug: null,
   host: null,
+  ownHost: null,
   url: null,
   domain: "stores.test",
   slugHoldDays: 90,
@@ -214,9 +215,9 @@ describe("StorePage", () => {
     renderWithApp(<StorePage workspaceId="w1" billingLink={billingLink} />);
     expect(await screen.findByRole("heading", { name: "موقعك" })).toBeInTheDocument();
     expect(screen.getByLabelText("الحالة: مسودة")).toBeInTheDocument();
-    expect(screen.getByText("يمكنك بناء متجرك الآن. لنشره، اختر باقة.")).toBeInTheDocument();
+    expect(screen.getByText("تقدر تبني متجرك دلوقتي. عشان تنشره، اختار باقة.")).toBeInTheDocument();
     const facts = screen.getByRole("region", { name: "العنوان واللغات" });
     expect(within(facts).getByText("test-store-1.stores.test")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "الذهاب إلى الفوترة" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "روح للفواتير" })).toBeInTheDocument();
   });
 });

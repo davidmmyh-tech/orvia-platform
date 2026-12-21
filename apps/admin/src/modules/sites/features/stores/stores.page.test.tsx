@@ -10,6 +10,8 @@ const NUMBERS = "/v1/admin/stores/numbers";
 const CATALOG = "/v1/admin/catalog/numbers";
 const DRAFTS = "/v1/admin/catalog/drafts/numbers";
 const PAGES = "/v1/admin/store-pages/numbers";
+const DOMAINS = "/v1/admin/stores/domain-numbers";
+const domainNumbers = { offered: true, live: 8, connecting: 2, unproved: 1, stopped: 0, removalsWaiting: 0, removalsStuck: 1 };
 const CHECKOUT = "/v1/admin/catalog/checkout/numbers";
 const PAYMENTS = "/v1/admin/catalog/payments/numbers";
 const paymentNumbers = { storesConnected: 4, storesStopped: 1, awaiting: 2, paidLast7Days: 9, endedUnpaidLast7Days: 3, mismatchesLast7Days: 0 };
@@ -32,6 +34,7 @@ const store = (extra: Partial<AdminStore> = {}): AdminStore => ({
   publishedAt: "2026-01-03T10:00:00.000Z",
   suspendedAt: null,
   openReports: 2,
+  ownDomain: null,
   ...extra,
 });
 
@@ -61,9 +64,10 @@ describe("StoresPage", () => {
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${PAGES}`]: () => ok(pageNumbers),
+      [`GET ${DOMAINS}`]: () => ok(domainNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () =>
-        ok({ items: [store(), store({ id: "s2", slug: "test-store-2", url: null, state: "suspended", suspendedAt: "2026-01-04T10:00:00.000Z", publishedAt: null, ownerEmail: "", openReports: 0 })], nextCursor: null }),
+        ok({ items: [store({ ownDomain: { hostname: "www.example.com", status: "live" } }), store({ id: "s2", slug: "test-store-2", url: null, state: "suspended", suspendedAt: "2026-01-04T10:00:00.000Z", publishedAt: null, ownerEmail: "", openReports: 0 })], nextCursor: null }),
     });
     renderPage();
     expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
@@ -73,6 +77,7 @@ describe("StoresPage", () => {
     const first = (await screen.findByRole("rowheader", { name: /test-store-1/ })).closest("tr")!;
     expect(within(first).getByRole("link", { name: "test-store-1" })).toHaveAttribute("href", "https://test-store-1.stores.test");
     expect(within(first).getByText("Test Business 1")).toBeInTheDocument();
+    expect(within(first).getByText("www.example.com")).toBeInTheDocument();
     expect(within(first).getByRole("link", { name: "owner-1@example.test" })).toHaveAttribute("href", "/accounts/a1");
     expect(within(first).getByText("Published")).toBeInTheDocument();
     expect(within(first).getByRole("button", { name: "Act on test-store-1" })).toBeInTheDocument();
@@ -99,6 +104,7 @@ describe("StoresPage", () => {
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${PAGES}`]: () => ok(pageNumbers),
+      [`GET ${DOMAINS}`]: () => ok(domainNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: (request) =>
         new URL(request.url).searchParams.get("cursor") ? ok({ items: [store({ id: "s2", slug: "test-store-2" })], nextCursor: null }) : ok({ items: [store()], nextCursor: "next-1" }),
@@ -125,6 +131,7 @@ describe("StoresPage", () => {
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${PAGES}`]: () => ok(pageNumbers),
+      [`GET ${DOMAINS}`]: () => ok(domainNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers), [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }) });
     const first = renderPage();
     expect(await screen.findByText(/No store has an address yet\./)).toBeInTheDocument();
@@ -145,6 +152,7 @@ describe("StoresPage", () => {
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${PAGES}`]: () => ok(pageNumbers),
+      [`GET ${DOMAINS}`]: () => ok(domainNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
     });
@@ -167,6 +175,7 @@ describe("StoresPage", () => {
       [`GET ${PAYMENTS}`]: () => (fail ? apiError(500, "internal_error") : ok(paymentNumbers)),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${PAGES}`]: () => ok(pageNumbers),
+      [`GET ${DOMAINS}`]: () => ok(domainNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
     });
@@ -190,6 +199,7 @@ describe("StoresPage", () => {
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${PAGES}`]: () => ok(pageNumbers),
+      [`GET ${DOMAINS}`]: () => ok(domainNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
     });
@@ -214,6 +224,7 @@ describe("StoresPage", () => {
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${PAGES}`]: () => (fail ? apiError(403, "forbidden") : ok(pageNumbers)),
+      [`GET ${DOMAINS}`]: () => ok(domainNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
     });
@@ -259,6 +270,7 @@ describe("StoresPage", () => {
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${PAGES}`]: () => ok(pageNumbers),
+      [`GET ${DOMAINS}`]: () => ok(domainNumbers),
       [`GET ${NUMBERS}`]: () => (fail ? apiError(403, "forbidden") : ok(numbers)),
       [`GET ${STORES}`]: () => (fail ? apiError(403, "forbidden") : ok({ items: [store()], nextCursor: null })),
     });

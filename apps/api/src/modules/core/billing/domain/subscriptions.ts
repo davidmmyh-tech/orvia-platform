@@ -416,6 +416,7 @@ export class Subscriptions {
           rolloverCap: version.rolloverCap,
           websitesCovered: version.websitesCovered,
           includesMarketing: version.includesMarketing,
+          includesOwnDomain: version.includesOwnDomain,
           paymentId: payment.id,
         },
       });

@@ -28,7 +28,7 @@ describe("SitesCache", () => {
     expect(url).toBe("http://sites.test/api/revalidate");
     expect(init.method).toBe("POST");
     expect((init.headers as Record<string, string>)["x-orvistra-internal-key"]).toBe(KEY);
-    expect(JSON.parse(init.body as string)).toEqual({ storeId: ID, slugs: ["test-store-1", "test-store-2"] });
+    expect(JSON.parse(init.body as string)).toEqual({ storeId: ID, slugs: ["test-store-1", "test-store-2"], hosts: [] });
     expect(warn).not.toHaveBeenCalled();
   });
 

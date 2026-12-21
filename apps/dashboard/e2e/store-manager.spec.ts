@@ -87,7 +87,7 @@ test.describe("the Store manager (docs/features/commerce/store-manager.md)", () 
     await page.getByRole("link", { name: "المنتجات" }).click();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     const card = page.getByRole("region", { name: "مدير متجرك" });
-    await card.getByRole("button", { name: "أضف منتجات مع فريقك" }).click();
-    await expect(page.getByRole("dialog", { name: "أضف منتجات مع فريقك" }).getByLabel("ما هذا المنتج؟")).toBeVisible();
+    await card.getByRole("button", { name: "ضيف منتجات مع فريقك" }).click();
+    await expect(page.getByRole("dialog", { name: "ضيف منتجات مع فريقك" }).getByLabel("إيه المنتج ده؟")).toBeVisible();
   });
 });

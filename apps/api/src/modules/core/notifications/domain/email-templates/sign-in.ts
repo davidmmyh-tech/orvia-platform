@@ -11,8 +11,8 @@ export const signInEmails = {
     }),
     ar: (p) => ({
       subject: "أكّد بريدك الإلكتروني في أورفيسترا",
-      paragraphs: [`مرحبًا ${p.name}،`, "أكّد أن هذا بريدك الإلكتروني لإكمال إعداد حسابك في أورفيسترا. يعمل الرابط لمدة 24 ساعة.", IGNORE_AR],
-      button: { label: "تأكيد بريدي", link: p.link },
+      paragraphs: [`أهلًا ${p.name}،`, "أكّد إن ده بريدك الإلكتروني عشان تكمّل إعداد حسابك في أورفيسترا. الرابط شغال لمدة 24 ساعة.", IGNORE_AR],
+      button: { label: "أكّد بريدي", link: p.link },
     }),
   },
   signup_attempt_existing: {
@@ -26,11 +26,11 @@ export const signInEmails = {
       ],
     }),
     ar: (p) => ({
-      subject: "حاول أحدهم التسجيل ببريدك الإلكتروني",
+      subject: "فيه حد حاول يسجّل ببريدك الإلكتروني",
       paragraphs: [
-        `مرحبًا ${p.name}،`,
-        "حاول أحدهم إنشاء حساب في أورفيسترا بهذا البريد. لديك حساب بالفعل، لذلك لم يتغير شيء.",
-        `لتسجيل الدخول، انتقل إلى ${p.signInLink}. نسيت كلمة المرور؟ عيّن كلمة جديدة من ${p.resetLink}.`,
+        `أهلًا ${p.name}،`,
+        "فيه حد حاول يعمل حساب في أورفيسترا بالبريد ده. إنت عندك حساب فعلًا، فمفيش حاجة اتغيّرت.",
+        `عشان تسجّل الدخول، ادخل على ${p.signInLink}. نسيت كلمة المرور؟ اختار واحدة جديدة من ${p.resetLink}.`,
         IGNORE_AR,
       ],
     }),
@@ -42,9 +42,9 @@ export const signInEmails = {
       button: { label: "Set a new password", link: p.link },
     }),
     ar: (p) => ({
-      subject: "عيّن كلمة مرور جديدة لأورفيسترا",
-      paragraphs: [`مرحبًا ${p.name}،`, "استخدم هذا الرابط لتعيين كلمة مرور جديدة. يعمل لمدة ساعة واحدة.", IGNORE_AR],
-      button: { label: "تعيين كلمة مرور جديدة", link: p.link },
+      subject: "اختار كلمة مرور جديدة لأورفيسترا",
+      paragraphs: [`أهلًا ${p.name}،`, "استخدم الرابط ده عشان تختار كلمة مرور جديدة. شغال لمدة ساعة واحدة.", IGNORE_AR],
+      button: { label: "اختار كلمة مرور جديدة", link: p.link },
     }),
   },
   password_changed: {
@@ -53,8 +53,8 @@ export const signInEmails = {
       paragraphs: [`Hi ${p.name},`, "Your Orvistra password was just changed.", "If you didn't do this, reply to this email and we'll help you secure your account."],
     }),
     ar: (p) => ({
-      subject: "تم تغيير كلمة مرور أورفيسترا",
-      paragraphs: [`مرحبًا ${p.name}،`, "تم تغيير كلمة مرور حسابك في أورفيسترا للتو.", "إذا لم تقم بذلك، رد على هذه الرسالة وسنساعدك في تأمين حسابك."],
+      subject: "كلمة المرور بتاعتك في أورفيسترا اتغيّرت",
+      paragraphs: [`أهلًا ${p.name}،`, "كلمة مرور حسابك في أورفيسترا اتغيّرت من لحظات.", "لو مش إنت اللي غيّرتها، رد على الرسالة دي وهنساعدك تأمّن حسابك."],
     }),
   },
   sign_in_blocked: {
@@ -68,13 +68,13 @@ export const signInEmails = {
       button: { label: "Set a new password", link: p.resetLink },
     }),
     ar: (p) => ({
-      subject: "أوقفنا محاولات تسجيل الدخول إلى حسابك مؤقتًا",
+      subject: "وقفنا محاولات تسجيل الدخول لحسابك مؤقتًا",
       paragraphs: [
-        `مرحبًا ${p.name}،`,
-        "أُدخلت كلمات مرور خاطئة كثيرة لحسابك من مكان واحد، لذلك أوقفنا تسجيل الدخول من هناك لمدة 15 دقيقة. لا يزال بإمكانك تسجيل الدخول من أجهزتك المعتادة.",
-        "إذا لم تكن أنت، عيّن كلمة مرور جديدة للاحتياط.",
+        `أهلًا ${p.name}،`,
+        "اتكتبت كلمات مرور غلط كتير لحسابك من مكان واحد، فوقفنا تسجيل الدخول من هناك لمدة 15 دقيقة. لسه تقدر تسجّل الدخول من أجهزتك المعتادة.",
+        "لو ده مش إنت، اختار كلمة مرور جديدة للاحتياط.",
       ],
-      button: { label: "تعيين كلمة مرور جديدة", link: p.resetLink },
+      button: { label: "اختار كلمة مرور جديدة", link: p.resetLink },
     }),
   },
   confirm_email_change: {
@@ -85,8 +85,8 @@ export const signInEmails = {
     }),
     ar: (p) => ({
       subject: "أكّد بريدك الجديد في أورفيسترا",
-      paragraphs: [`مرحبًا ${p.name}،`, "أكّد هذا العنوان لاستخدامه في حسابك في أورفيسترا. يعمل الرابط لمدة ساعة واحدة.", IGNORE_AR],
-      button: { label: "تأكيد البريد الجديد", link: p.link },
+      paragraphs: [`أهلًا ${p.name}،`, "أكّد العنوان ده عشان تستخدمه في حسابك في أورفيسترا. الرابط شغال لمدة ساعة واحدة.", IGNORE_AR],
+      button: { label: "أكّد البريد الجديد", link: p.link },
     }),
   },
   email_change_existing: {
@@ -95,8 +95,8 @@ export const signInEmails = {
       paragraphs: [`Hi ${p.name},`, "Someone asked to use this email for another Orvistra account. It already belongs to yours, so nothing changed.", IGNORE_EN],
     }),
     ar: (p) => ({
-      subject: "حاول أحدهم نقل حساب في أورفيسترا إلى بريدك",
-      paragraphs: [`مرحبًا ${p.name}،`, "طلب أحدهم استخدام هذا البريد لحساب آخر في أورفيسترا. البريد مرتبط بحسابك بالفعل، لذلك لم يتغير شيء.", IGNORE_AR],
+      subject: "فيه حد حاول ينقل حساب في أورفيسترا لبريدك",
+      paragraphs: [`أهلًا ${p.name}،`, "فيه حد طلب يستخدم البريد ده لحساب تاني في أورفيسترا. البريد مربوط بحسابك فعلًا، فمفيش حاجة اتغيّرت.", IGNORE_AR],
     }),
   },
   email_changed: {
@@ -105,8 +105,8 @@ export const signInEmails = {
       paragraphs: [`Hi ${p.name},`, "Your Orvistra account now uses a different email, so we won't write to this address again.", "If you didn't do this, reply to this email and we'll help you."],
     }),
     ar: (p) => ({
-      subject: "تم تغيير بريدك في أورفيسترا",
-      paragraphs: [`مرحبًا ${p.name}،`, "يستخدم حسابك في أورفيسترا الآن بريدًا مختلفًا، لذلك لن نراسل هذا العنوان مجددًا.", "إذا لم تقم بذلك، رد على هذه الرسالة وسنساعدك."],
+      subject: "بريدك في أورفيسترا اتغيّر",
+      paragraphs: [`أهلًا ${p.name}،`, "حسابك في أورفيسترا بقى بيستخدم بريد مختلف، فمش هنبعت على العنوان ده تاني.", "لو مش إنت اللي عملت ده، رد على الرسالة دي وهنساعدك."],
     }),
   },
 } satisfies Partial<Catalog>;

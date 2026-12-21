@@ -49,7 +49,7 @@ describe("VerifyEmailPage", () => {
     mockApi({ "POST /v1/auth/email-verification": () => apiError(400, "token_invalid") });
     renderWithApp(<VerifyEmailPage onVerified={vi.fn()} />);
     expect(
-      await screen.findByRole("heading", { name: "هذا الرابط لم يعد يعمل" }),
+      await screen.findByRole("heading", { name: "الرابط ده ما بقاش شغال" }),
     ).toBeInTheDocument();
   });
 });

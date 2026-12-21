@@ -1,7 +1,7 @@
 import { createCipheriv, randomBytes } from "node:crypto";
 import { resetE2eStores, runSql } from "@orvistra/testing/e2e";
 import { CATALOG, CUSTOM_PAGE, STORE_1_GATEWAY_KEY, STORE_1_PREVIEW_TOKEN, STORE_SECRETS_KEY } from "./env";
-import { API_DIR, DRAFT_STORE, E2E_DATABASE_URL, E2E_REDIS_URL, OLD_SLUG, STORE_1, STORE_2, SUSPENDED_STORE, TOGGLED_STORE, UNAVAILABLE_STORE } from "./env";
+import { API_DIR, DOMAIN_STORE, DRAFT_STORE, E2E_DATABASE_URL, E2E_REDIS_URL, OLD_SLUG, STORE_1, STORE_2, SUSPENDED_STORE, TOGGLED_STORE, UNAVAILABLE_STORE } from "./env";
 
 /**
  * Every run starts from an empty install with stores open to the public (`storefront` on) and two
@@ -108,6 +108,19 @@ INSERT INTO store_pages (id, store_id, kind, title, description, slug, in_menu, 
    '{"en":{"css":".custom-page .cp-cover{position:absolute;inset:-2000px 0;z-index:9999;background:var(--s-main);opacity:.01}","tree":[{"tag":"div","attrs":{"class":"cp-cover"},"children":[]},{"tag":"section","children":[{"tag":"h1","children":["Winter at the test shop"]},{"tag":"p","attrs":{"class":"cp-lead"},"children":["Warm things."]}]},{"tag":"section","attrs":{"class":"cp-soft"},"children":[{"block":"product","product":"${CATALOG.tote.id}"},{"block":"products","category":"00000000-0000-4000-8000-000000000301","count":4}]}]},"ar":{"css":"","tree":[{"tag":"section","children":[{"tag":"h1","children":["شتاء متجر الاختبار"]}]}]}}', 1, now(), now(), now(), now()),
   ('00000000-0000-4000-8000-000000000402', '${STORE_1.id}', 'extra', '{"en":"Not yet","ar":""}', '{"en":"","ar":""}', '${CUSTOM_PAGE.draftSlug}', false, '{"en":{"css":"","tree":[{"tag":"h1","children":["Not shown yet"]}]}}', 1, NULL, NULL, NULL, NULL, now(), now());
 UPDATE store_pages SET draft = live WHERE live IS NOT NULL;
+-- A store at its merchant's own domain (docs/features/sites/own-domains.md), in an account whose paid period includes one.
+INSERT INTO accounts (id, activated_at, created_at) VALUES ('00000000-0000-4000-8000-0000000000a3', now(), now());
+INSERT INTO workspaces (id, account_id, name, created_at, website_given_at) VALUES ('00000000-0000-4000-8000-0000000000b7', '00000000-0000-4000-8000-0000000000a3', 'Test Business 7', now(), now());
+INSERT INTO subscriptions (id, account_id, status, package_id, period, start_key, created_at, activated_at) VALUES
+  ('00000000-0000-4000-8000-0000000000f3', '00000000-0000-4000-8000-0000000000a3', 'active', '00000000-0000-4000-8000-0000000000e1', 'month_1', '00000000-0000-4000-8000-0000000000f3', now(), now());
+INSERT INTO payments (id, account_id, kind, purpose, package_version_id, billing_period, provider, amount, currency, status, simulated, created_at)
+  VALUES ('00000000-0000-4000-8000-0000000000f4', '00000000-0000-4000-8000-0000000000a3', 'charge', 'subscription_start', '00000000-0000-4000-8000-0000000000e2', 'month_1', 'simulated', 10000, 'EGP', 'succeeded', true, now());
+INSERT INTO subscription_periods (id, subscription_id, number, starts_at, ends_at, package_version_id, period, currency, amount, name, limits, rollover_enabled, includes_own_domain, payment_id)
+  SELECT gen_random_uuid(), '00000000-0000-4000-8000-0000000000f3', 1, now(), now() + interval '30 days', id, 'month_1', 'EGP', 10000, name, limits, false, true, '00000000-0000-4000-8000-0000000000f4' FROM package_versions WHERE id = '00000000-0000-4000-8000-0000000000e2';
+INSERT INTO stores (id, workspace_id, slug, languages, default_language, set_up_at, published_at, created_at, updated_at) VALUES
+  ('${DOMAIN_STORE.id}', '00000000-0000-4000-8000-0000000000b7', '${DOMAIN_STORE.slug}', ARRAY['en','ar'], 'en', now(), now(), now(), now());
+INSERT INTO store_domains (id, store_id, hostname, proof_token, status, proved_at, waiting_since, live_at, checked_at, next_check_at, created_at) VALUES
+  ('00000000-0000-4000-8000-0000000000d7', '${DOMAIN_STORE.id}', '${DOMAIN_STORE.hostname}', 'e2e-not-real', 'live', now(), now(), now(), now(), now() + interval '1 day', now());
 COMMIT;`;
 
 export default async function globalSetup(): Promise<void> {

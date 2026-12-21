@@ -52,13 +52,13 @@ describe("InviteDialog", () => {
     };
     const requests = mockApi({ "POST /v1/accounts/a1/invites": () => ok(invite, 201) });
     renderWithApp(<InviteDialog accountId="a1" workspaces={workspaces} />);
-    fireEvent.click(screen.getByRole("button", { name: "دعوة شخص" }));
+    fireEvent.click(screen.getByRole("button", { name: "ادعي حد" }));
     fireEvent.change(screen.getByLabelText("بريده الإلكتروني"), {
       target: { value: "member@example.test" },
     });
     fireEvent.click(screen.getByLabelText("Test Business 2"));
-    fireEvent.click(screen.getByRole("button", { name: "إرسال الدعوة" }));
-    expect(await screen.findByText("أُرسلت الدعوة إلى member@example.test.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "ابعت الدعوة" }));
+    expect(await screen.findByText("الدعوة اتبعتت على member@example.test.")).toBeInTheDocument();
     expect(await requests.find((r) => r.method === "POST")!.json()).toEqual({
       email: "member@example.test",
       workspaceIds: ["w2"],

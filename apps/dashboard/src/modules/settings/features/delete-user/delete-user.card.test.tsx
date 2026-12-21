@@ -55,15 +55,15 @@ describe("DeleteUserCard", () => {
         }),
     });
     renderWithApp(<DeleteUserCard onDeleted={vi.fn()} onScheduled={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "حذف مستخدمي" }));
+    fireEvent.click(screen.getByRole("button", { name: "احذف المستخدم بتاعي" }));
     expect(
       await screen.findByText(
-        "يُحذف مستخدمك وتسجيل دخولك معه. حتى ذلك الحين يمكنك تسجيل الدخول للإلغاء.",
+        "المستخدم بتاعك ودخولك هيتحذفوا معاه. لحد وقتها تقدر تسجّل الدخول وتلغي.",
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/الحساب الذي تملكه، مع Test Business 1، يتوقف الآن ويُحذف مع كل عمله في/),
+      screen.getByText(/الحساب اللي إنت مالكه، ومعاه Test Business 1، هيقف دلوقتي وهيتحذف بكل الشغل اللي فيه يوم/),
     ).toBeInTheDocument();
-    expect(screen.getByText("عدد الأشخاص الآخرين الذين يفقدون الوصول: 3.")).toBeInTheDocument();
+    expect(screen.getByText("ناس تانية مش هتقدر تدخل: 3.")).toBeInTheDocument();
   });
 });

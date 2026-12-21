@@ -1902,6 +1902,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/stores/domain-numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Own domains across every store
+         * @description How many stand where, and the hostnames still to take off the service that routes them.
+         */
+        get: operations["stores_domainNumbers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stores/{storeId}/domain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A store's own domain
+         * @description The same as its merchant sees.
+         */
+        get: operations["stores_domain"];
+        /**
+         * Ask for a domain for a store
+         * @description What the merchant's own page does, for one who cannot. The merchant still adds the records. Audited with the reason.
+         */
+        put: operations["stores_connectDomain"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stores/{storeId}/domain/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Look at a store's domain now */
+        post: operations["stores_checkDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stores/{storeId}/domain/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a store's own domain away
+         * @description The store is back at its Orvistra address at once, and whoever proves the domain may use it: how a domain held by the wrong account is freed. Audited with the reason.
+         */
+        post: operations["stores_removeDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/stores": {
         parameters: {
             query?: never;
@@ -4942,6 +5023,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/store/domain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's own domain
+         * @description Whether one can be connected (the switch, and the account's plan), and the one asked for: where it stands, what is in the way, and the records to add.
+         */
+        get: operations["store_domain"];
+        /**
+         * Ask for a domain
+         * @description Answers the two records to add at the domain company; they are looked for at once and then by themselves. A bare domain means its `www`. Another domain than the one before replaces it: the store is at its Orvistra address until the new one is live. Audited.
+         */
+        put: operations["store_connectDomain"];
+        post?: never;
+        /**
+         * Let the domain go
+         * @description The store is back at its Orvistra address at once. Open while the `own_domains` flag is off. Nothing happens when there is none. Audited.
+         */
+        delete: operations["store_removeDomain"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/store/domain/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look at the domain now
+         * @description The same look the worker takes by itself. A domain that was stopped starts its days again. A second ask within seconds is answered with the last look.
+         */
+        post: operations["store_checkDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/catalog": {
         parameters: {
             query?: never;
@@ -5966,6 +6095,26 @@ export interface paths {
          * @description The sites app only, with the internal key. The slug is the first label of the host a visitor asked for. The answer says whether to show the store, the "unavailable" page, or to send the visitor to the store's new address. A text that is not a slug, a slug no store has, a draft's and a suspended store's are `store_not_found`.
          */
         get: operations["storefront_findStoreBySlug"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/stores/by-host/{hostname}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a merchant's own hostname leads to
+         * @description The sites app only, with the internal key, for a host that is not under the stores domain. The answer is a slug's: `host` says where the store is now, and a visitor who asked for another host is sent there.
+         */
+        get: operations["storefront_findStoreByHost"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7196,7 +7345,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "sites" | "storefront" | "store_payments" | "site_pages" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "social_publishing" | "retention_paused";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "sites" | "storefront" | "store_payments" | "site_pages" | "own_domains" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "social_publishing" | "retention_paused";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -7720,6 +7869,11 @@ export interface components {
              */
             includesMarketing: boolean;
             /**
+             * @description Whether a store may open at the merchant's own domain.
+             * @example false
+             */
+            includesOwnDomain: boolean;
+            /**
              * @description What the package is, worked out from the marketing switch and the websites it covers. `none`: it sells nothing and cannot be published.
              * @example marketing
              * @enum {string}
@@ -7771,6 +7925,11 @@ export interface components {
              * @example true
              */
             includesMarketing?: boolean;
+            /**
+             * @description Whether a store may open at the merchant's own domain. It does not change the package's kind.
+             * @example false
+             */
+            includesOwnDomain?: boolean;
         };
         SetCardDto: {
             /**
@@ -10076,6 +10235,111 @@ export interface components {
             /** @description Runs waiting or working now. */
             running: number;
         };
+        DomainNumbersDto: {
+            /** @description This server has a service for own domains. */
+            offered: boolean;
+            live: number;
+            connecting: number;
+            unproved: number;
+            stopped: number;
+            /** @description Hostnames to take off the service that routes them, each costing money until then. */
+            removalsWaiting: number;
+            /** @description Those that could not be removed after every try: a person must. */
+            removalsStuck: number;
+        };
+        /**
+         * @description `unproved`: its TXT record was not seen yet. `connecting`: proved, and not reachable with a certificate yet. `live`: the store is there. `stopped`: not connected in time, or refused; a check starts it again.
+         * @enum {string}
+         */
+        StoreDomainStatus: "unproved" | "connecting" | "live" | "stopped";
+        /**
+         * @description What the last look found in the way. `taken`: another store proved this domain first. `securing`: visitors arrive, and the certificate is being issued. On a live domain: a first failed look, about to be confirmed.
+         * @enum {string}
+         */
+        StoreDomainProblem: "proof_missing" | "taken" | "not_pointing" | "securing" | "refused";
+        /**
+         * @description `proof`: shows whose domain it is. `route`: sends visitors to the store.
+         * @enum {string}
+         */
+        DomainRecordPurpose: "proof" | "route";
+        /** @enum {string} */
+        DomainRecordType: "TXT" | "CNAME";
+        DomainRecordDto: {
+            /** @description `proof`: shows whose domain it is. `route`: sends visitors to the store. */
+            purpose: components["schemas"]["DomainRecordPurpose"];
+            type: components["schemas"]["DomainRecordType"];
+            /**
+             * @description The record's whole name.
+             * @example _orvistra.example.com
+             */
+            name: string;
+            /**
+             * @description The name without the domain, as most domain companies ask for it.
+             * @example _orvistra
+             */
+            host: string;
+            /** @example orvistra-verify=0123456789abcdef0123456789abcdef */
+            value: string;
+            /** @description The last look found it. */
+            found: boolean;
+        };
+        ConnectedDomainDto: {
+            /** @example www.example.com */
+            hostname: string;
+            /** @description `unproved`: its TXT record was not seen yet. `connecting`: proved, and not reachable with a certificate yet. `live`: the store is there. `stopped`: not connected in time, or refused; a check starts it again. */
+            status: components["schemas"]["StoreDomainStatus"];
+            /** @description What the last look found in the way. `taken`: another store proved this domain first. `securing`: visitors arrive, and the certificate is being issued. On a live domain: a first failed look, about to be confirmed. */
+            problem: components["schemas"]["StoreDomainProblem"] | null;
+            /** @description Visitors are sent there now: it is live and the plan includes it. */
+            inUse: boolean;
+            /** @description The records to add at the domain company. */
+            records: components["schemas"]["DomainRecordDto"][];
+            /**
+             * @description For a `www`: the bare domain, to forward to it at the domain company.
+             * @example example.com
+             */
+            forwardFrom: string | null;
+            /** Format: date-time */
+            checkedAt: string | null;
+            /**
+             * Format: date-time
+             * @description While it waits: when it is given up.
+             */
+            waitsUntil: string | null;
+            /** Format: date-time */
+            liveAt: string | null;
+        };
+        OwnDomainDto: {
+            /** @description Domains can be connected now: the `own_domains` flag is on and this server has a service for them. */
+            open: boolean;
+            /** @description The account's plan includes a store's own domain. */
+            included: boolean;
+            /**
+             * @description Days a domain is given to be proved, and then to be connected.
+             * @example 7
+             */
+            waitDays: number;
+            /** @description Null: none was asked for. */
+            domain: components["schemas"]["ConnectedDomainDto"] | null;
+        };
+        StaffConnectDomainDto: {
+            /** @description For the audit record. */
+            reason: string;
+            /**
+             * @description A hostname, or an address pasted whole. A bare domain means its `www`.
+             * @example www.example.com
+             */
+            hostname: string;
+        };
+        StaffRemoveDomainDto: {
+            /** @description For the audit record. */
+            reason: string;
+        };
+        AdminStoreDomainDto: {
+            /** @example www.example.com */
+            hostname: string;
+            status: components["schemas"]["StoreDomainStatus"];
+        };
         AdminStoreDto: {
             /** Format: uuid */
             id: string;
@@ -10083,6 +10347,8 @@ export interface components {
             slug: string;
             /** @description The store's public address, when the API is told where stores are served. */
             url: string | null;
+            /** @description The domain of its own it asked for, wherever that stands (own-domains.md). */
+            ownDomain: components["schemas"]["AdminStoreDomainDto"] | null;
             /** Format: uuid */
             accountId: string;
             /** Format: uuid */
@@ -13334,6 +13600,11 @@ export interface components {
              */
             site_pages: boolean;
             /**
+             * @description A store's own domain can be connected. Off: connecting is closed; domains already live stay.
+             * @example true
+             */
+            own_domains: boolean;
+            /**
              * @description The team's roles can be given work. Off: the team page is hidden.
              * @example true
              */
@@ -13368,7 +13639,12 @@ export interface components {
              */
             host: string | null;
             /**
-             * @description The store's public address, to link to; null until set up, or when the API is not told the stores domain and the preview's address.
+             * @description The store's own hostname while its visitors are sent there (own-domains.md); null: it is at `host`.
+             * @example www.example.com
+             */
+            ownHost: string | null;
+            /**
+             * @description The store's public address, to link to, at its own domain when it is there; null until set up, or when the API is not told the stores domain and the preview's address.
              * @example https://test-store-1.stores.example.com
              */
             url: string | null;
@@ -13798,6 +14074,13 @@ export interface components {
              * @default false
              */
             pictures: boolean;
+        };
+        ConnectDomainDto: {
+            /**
+             * @description A hostname, or an address pasted whole. A bare domain means its `www`.
+             * @example www.example.com
+             */
+            hostname: string;
         };
         CatalogDto: {
             /**
@@ -15308,6 +15591,11 @@ export interface components {
              */
             includesMarketing: boolean;
             /**
+             * @description Whether a store may open at the merchant's own domain.
+             * @example false
+             */
+            includesOwnDomain: boolean;
+            /**
              * @description What the package is, worked out from the marketing switch and the websites it covers. `none`: it sells nothing and cannot be published.
              * @example marketing
              * @enum {string}
@@ -15353,8 +15641,15 @@ export interface components {
              * @description The store, for `store` and `unavailable`.
              */
             id: string | null;
+            /** @description The store's slug, for `store`: where its pages are inside the sites app, whichever host was asked for. */
+            slug: string | null;
             /** @description The slug to send the visitor to, for `moved`. */
             movedTo: string | null;
+            /**
+             * @description The store's own hostname while its visitors are sent there, for `store` and `moved`. Asked for at any other host, the visitor is sent to it; null: to the store's host on the stores domain.
+             * @example www.example.com
+             */
+            host: string | null;
             /** @description The store's default language, for `store`. */
             language: components["schemas"]["StoreLanguage"] | null;
             /** @description Every language the store's pages exist in, for `store`; empty otherwise. */
@@ -15372,6 +15667,11 @@ export interface components {
             language: components["schemas"]["StoreLanguage"];
             /** @description Every language its pages exist in. `language` is at the root of its address; another is under its code (`/ar`, `/en`). */
             languages: components["schemas"]["StoreLanguage"][];
+            /**
+             * @description The store's own hostname while its visitors are sent there; null: its host on the stores domain. What its pages call their address.
+             * @example www.example.com
+             */
+            host: string | null;
         };
         CreateStoreReportDto: {
             reason: components["schemas"]["StoreReportReason"];
@@ -21503,12 +21803,295 @@ export interface operations {
             };
         };
     };
+    stores_domainNumbers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DomainNumbersDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. Connecting: `own_domains_closed`, `own_domain_not_in_plan`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stores_domain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OwnDomainDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. Connecting: `own_domains_closed`, `own_domain_not_in_plan`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stores_connectDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffConnectDomainDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OwnDomainDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`hostname`: `invalid`, `reserved`; `reason`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. Connecting: `own_domains_closed`, `own_domain_not_in_plan`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `own_domain_taken`, `store_not_set_up` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stores_checkDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OwnDomainDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. Connecting: `own_domains_closed`, `own_domain_not_in_plan`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_found`, `not_found`: it has none. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `own_domain_check_failed` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stores_removeDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffRemoveDomainDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OwnDomainDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`reason`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. Connecting: `own_domains_closed`, `own_domain_not_in_plan`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     stores_list: {
         parameters: {
             query?: {
                 /** @description `published`: published and not suspended, whatever its workspace's plan. `reported`: with an open report. Default `all`. */
                 filter?: components["schemas"]["StoreListFilter"];
-                /** @description Part of the store's slug. */
+                /** @description Part of the store's slug or of its own domain. */
                 q?: string;
                 /** @description nextCursor from the previous page. */
                 cursor?: string;
@@ -32323,6 +32906,257 @@ export interface operations {
             };
         };
     };
+    store_domain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OwnDomainDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed`, or the workspace refusals.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_connectDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectDomainDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OwnDomainDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: `hostname` with rule `invalid` (not under a domain people can register) or `reserved` (Orvistra's own). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `own_domains_closed`, `own_domain_not_in_plan`; `sites_closed` (flag `sites` off), `forbidden` (a member), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `own_domain_taken`: another store has proved it. `store_not_set_up`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_removeDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OwnDomainDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `forbidden` (a member), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_checkDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OwnDomainDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `own_domains_closed`, `own_domain_not_in_plan` (starting a stopped one again); `sites_closed` (flag `sites` off), `forbidden` (a member), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `own_domain_check_failed`: nothing could be asked now; it is looked at again by itself. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     catalog_get: {
         parameters: {
             query?: never;
@@ -36785,6 +37619,47 @@ export interface operations {
             header?: never;
             path: {
                 slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreLookupDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_findStoreByHost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hostname: string;
             };
             cookie?: never;
         };

@@ -395,7 +395,7 @@ describe("RoomPage", () => {
     mockApi({ [`GET ${base}`]: () => team() });
     await page();
     await open("افتح المصمم");
-    expect(await screen.findByRole("button", { name: "تحدث إلى المصمم" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "اطّلع على عمل المصمم" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "اتكلم مع المصمم" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "شوف شغل المصمم" })).toBeInTheDocument();
   });
 });

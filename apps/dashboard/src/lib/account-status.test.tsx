@@ -57,7 +57,7 @@ describe("account status", () => {
         owner={false}
       />,
     );
-    expect(screen.getByRole("heading", { name: "هذا الحساب موقوف مؤقتًا" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "الحساب ده متوقف مؤقتًا" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "إعدادات الحساب" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "حساباتك" })).toBeInTheDocument();
   });

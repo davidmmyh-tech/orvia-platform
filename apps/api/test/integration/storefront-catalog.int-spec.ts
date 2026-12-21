@@ -274,7 +274,7 @@ describe("A store's catalog for its visitors (integration)", () => {
     await s.browser.get(`${s.base}/products`).expect(200);
     expect(clear).not.toHaveBeenCalled();
     await s.browser.patch(`${s.base}/products/${bag.id}/variants/${bag.variantId}`, { price: 9000 }).expect(200);
-    expect(clear).toHaveBeenCalledWith(s.storeId, ["test-store-1"]);
+    expect(clear).toHaveBeenCalledWith(s.storeId, ["test-store-1"], []);
     expect(await queued()).toEqual([s.storeId]);
     // A refused change tells nobody.
     clear.mockClear();

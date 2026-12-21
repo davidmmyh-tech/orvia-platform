@@ -53,18 +53,18 @@ test.describe("deleting accounts and users (docs/features/customer-accounts/dele
     await page.goto(linkIn(await emailTo(member, "invite")));
     await page.getByLabel("اسمك").fill("Test Member");
     await page.getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
-    await page.getByLabel("تأكيد كلمة المرور").fill(PASSWORD);
-    await page.getByRole("button", { name: "انضمام" }).click();
+    await page.getByLabel("أكّد كلمة المرور").fill(PASSWORD);
+    await page.getByRole("button", { name: "انضم" }).click();
     await expect(page).toHaveURL(/\/w\//);
 
     await page.goto("/settings/profile");
-    await page.getByRole("button", { name: "حذف مستخدمي" }).click();
-    await expect(page.getByText("يُحذف مستخدمك وتسجيل دخولك في أورفيسترا الآن، ويُسجَّل خروجك من كل الأجهزة.")).toBeVisible();
+    await page.getByRole("button", { name: "احذف المستخدم بتاعي" }).click();
+    await expect(page.getByText("المستخدم بتاعك ودخولك على أورفيسترا هيتحذفوا دلوقتي، وهيتسجّل خروجك من كل الأجهزة.")).toBeVisible();
     await page.getByRole("dialog").getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
-    await page.getByRole("dialog").getByRole("button", { name: "حذف مستخدمي" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "احذف المستخدم بتاعي" }).click();
 
     await expect(page).toHaveURL(/\/sign-in\?/);
-    await expect(page.getByText("حُذف مستخدمك، وسُجّل خروجك. شكرًا لعملك معنا.")).toBeVisible();
-    expect((await emailTo(member, "user_deleted")).subject).toBe("حُذف مستخدمك في أورفيسترا");
+    await expect(page.getByText("المستخدم بتاعك اتحذف، وسجّلنا خروجك. شكرًا إنك اشتغلت معانا.")).toBeVisible();
+    expect((await emailTo(member, "user_deleted")).subject).toBe("المستخدم بتاعك في أورفيسترا اتحذف");
   });
 });

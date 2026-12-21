@@ -1,6 +1,7 @@
 /** What staff see and send about stores (docs/features/sites/abuse-controls.md), and what a visitor sends to report one. */
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsBoolean, IsEmail, IsIn, IsOptional, IsString, Length, MaxLength } from "class-validator";
+import { StoreDomainStatus } from "@/generated/prisma/enums";
 import { STORE_STATES, type StoreState } from "./store-state-rules";
 
 export const STORE_REPORT_REASONS = ["scam", "illegal_products", "counterfeit", "offensive", "other"] as const;
@@ -12,6 +13,14 @@ export type StoreListFilter = (typeof STORE_LIST_FILTERS)[number];
 export const REPORT_LIST_STATUSES = ["open", "closed"] as const;
 export type ReportListStatus = (typeof REPORT_LIST_STATUSES)[number];
 
+export class AdminStoreDomainDto {
+  @ApiProperty({ example: "www.example.com" })
+  hostname!: string;
+
+  @ApiProperty({ enum: Object.values(StoreDomainStatus), enumName: "StoreDomainStatus" })
+  status!: StoreDomainStatus;
+}
+
 export class AdminStoreDto {
   @ApiProperty({ format: "uuid" })
   id!: string;
@@ -21,6 +30,9 @@ export class AdminStoreDto {
 
   @ApiProperty({ type: String, nullable: true, description: "The store's public address, when the API is told where stores are served." })
   url!: string | null;
+
+  @ApiProperty({ type: AdminStoreDomainDto, nullable: true, description: "The domain of its own it asked for, wherever that stands (own-domains.md)." })
+  ownDomain!: AdminStoreDomainDto | null;
 
   @ApiProperty({ format: "uuid" })
   accountId!: string;
@@ -64,10 +76,10 @@ export class ListStoresQuery {
   @IsIn(STORE_LIST_FILTERS)
   filter?: StoreListFilter;
 
-  @ApiPropertyOptional({ description: "Part of the store's slug." })
+  @ApiPropertyOptional({ description: "Part of the store's slug or of its own domain." })
   @IsOptional()
   @IsString()
-  @MaxLength(63)
+  @MaxLength(253)
   q?: string;
 
   @ApiPropertyOptional({ description: "nextCursor from the previous page." })

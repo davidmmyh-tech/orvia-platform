@@ -29,6 +29,8 @@ export interface Plan {
   websitesCovered: number;
   /** Whether the plan includes the marketing team: the paid period's say, always on a trial (until staff can switch it), never with no plan. */
   includesMarketing: boolean;
+  /** Whether a store may open at the merchant's own domain (sites/own-domains.md): the paid period's say, never on a trial or with no plan. */
+  includesOwnDomain: boolean;
   /** People, workspaces and MB of storage staff gave, already in `limits`. Given credits are in the balance. */
   gifts: Record<ExtraFeature, number>;
   /** MB every account has, plan or not (a staff setting), already in `limits`. */
@@ -72,6 +74,8 @@ export interface WorkspaceWebsite {
   given: boolean;
   /** The workspace's store may be public. */
   has: boolean;
+  /** The plan lets it open at the merchant's own domain (sites/own-domains.md). */
+  ownDomain: boolean;
 }
 
 @Injectable()
@@ -91,7 +95,7 @@ export class Entitlements {
     const [subscription, trial, overrides, bought, given, storageSetting] = await Promise.all([
       db.subscription.findFirst({
         where: { accountId, status: { in: [...PAYING_STATUSES] } },
-        select: { status: true, periods: { orderBy: { number: "desc" }, take: 1, select: { limits: true, websitesCovered: true, includesMarketing: true } }, lines: { where: { endedAt: null }, select: { feature: true } } },
+        select: { status: true, periods: { orderBy: { number: "desc" }, take: 1, select: { limits: true, websitesCovered: true, includesMarketing: true, includesOwnDomain: true } }, lines: { where: { endedAt: null }, select: { feature: true } } },
       }),
       db.accountTrial.findUnique({ where: { accountId }, select: { endsAt: true, replacedAt: true, limits: true, includesMarketing: true } }),
       db.accountLimitOverride.findMany({ where: { accountId }, select: { feature: true, limit: true } }),
@@ -129,6 +133,7 @@ export class Entitlements {
       slots,
       websitesCovered: source === "subscription" ? (subscription?.periods[0]?.websitesCovered ?? 0) : 0,
       includesMarketing: source === "subscription" ? (subscription?.periods[0]?.includesMarketing ?? true) : source === "trial" ? (trial?.includesMarketing ?? true) : false,
+      includesOwnDomain: source === "subscription" && (subscription?.periods[0]?.includesOwnDomain ?? false),
       gifts,
       baseStorageMb,
     };
@@ -209,11 +214,11 @@ export class Entitlements {
   async website(workspaceId: string, db: Db = this.prisma): Promise<WorkspaceWebsite | null> {
     const workspace = await db.workspace.findUnique({ where: { id: workspaceId }, select: { accountId: true, lockedAt: true, websiteOnAt: true, websiteGivenAt: true } });
     if (!workspace) return null;
-    const { source } = await this.plan(workspace.accountId, db);
+    const { source, includesOwnDomain } = await this.plan(workspace.accountId, db);
     const locked = workspace.lockedAt !== null;
     const on = workspace.websiteOnAt !== null;
     const given = workspace.websiteGivenAt !== null;
-    return { accountId: workspace.accountId, source, locked, on, given, has: source === "subscription" && !locked && (on || given) };
+    return { accountId: workspace.accountId, source, locked, on, given, has: source === "subscription" && !locked && (on || given), ownDomain: includesOwnDomain };
   }
 
   /**

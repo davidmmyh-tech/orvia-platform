@@ -61,6 +61,7 @@ describe("PackageDetailPage", () => {
       rollover: { enabled: true, cap: 250 },
       websitesCovered: 2,
       includesMarketing: false,
+      includesOwnDomain: false,
     });
   });
 

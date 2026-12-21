@@ -63,6 +63,17 @@ chmod 644 "$out/config.yml"
 ingress validate | grep -qx "OK" || { echo "Not valid without a stores domain"; failed=1; }
 expect https://test-store-1.stores.example/ "Matched rule #11  $refused"
 
+# With own domains, a hostname nobody listed is a merchant's: the sites app says whose. What is listed keeps its route.
+TUNNEL_ID=00000000-0000-4000-8000-000000000001 ORVISTRA_DOMAIN=example.com STORES_DOMAIN=stores.example OWN_DOMAINS_FOR=production \
+  sh "$here/render.sh" > "$out/config.yml"
+chmod 644 "$out/config.yml"
+ingress validate | grep -qx "OK" || { echo "Not valid with own domains:"; ingress validate; failed=1; }
+expect https://www.example.org/products "service: http://sites-production:3000"
+expect https://www.example.org/api/revalidate "path: ^/api/revalidate  $refused"
+expect https://api.example.com/v1/storefront/store "path: ^/v1/storefront  $refused"
+expect https://test-store-1.stores.example/ "service: http://sites-production:3000"
+expect https://ssh.example.com/ "service: ssh://host.docker.internal:22"
+
 # A value that is not a domain is refused before it reaches the file.
 if TUNNEL_ID=00000000-0000-4000-8000-000000000001 ORVISTRA_DOMAIN='example.com" x' sh "$here/render.sh" > /dev/null 2>&1; then
   echo "WRONG a broken domain was accepted"; failed=1

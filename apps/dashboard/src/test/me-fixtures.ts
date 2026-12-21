@@ -80,6 +80,7 @@ export const flagsOn = {
   agents: true,
   sites: true,
   site_pages: true,
+  own_domains: true,
 };
 
 /** The account's lines (`lines_list`): a healthy plan covering two workspaces, with one more slot priced or not sold. */

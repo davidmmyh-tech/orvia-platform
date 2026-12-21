@@ -55,6 +55,6 @@ describe("FileDropzone", () => {
 
   it("speaks Arabic", () => {
     renderWithI18n(<Harness />, "ar");
-    expect(screen.getByRole("button", { name: "تصفّح" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "اختارها من جهازك" })).toBeInTheDocument();
   });
 });

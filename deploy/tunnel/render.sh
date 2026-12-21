@@ -8,6 +8,8 @@
 #   ORVISTRA_DOMAIN           the brand's domain: the landing, api., app. (dashboard) and admin.<domain>
 #   STORES_DOMAIN          production stores answer at <slug>.<this>. Empty: no route (not bought yet)
 #   STAGING_STORES_DOMAIN  staging stores answer at <slug>.<this>: a test domain. Empty: no route
+#   OWN_DOMAINS_FOR        which environment's stores may be at their merchants' own domains:
+#                          production, staging, or empty for none (docs/features/sites/own-domains.md)
 #
 # Nothing listens on the server's own ports, so these routes are all that reaches a container,
 # and the last of them all that reaches the server's own SSH from outside your IP.
@@ -17,6 +19,11 @@ set -eu
 : "${ORVISTRA_DOMAIN:?Set ORVISTRA_DOMAIN, for example example.com}"
 STORES_DOMAIN="${STORES_DOMAIN:-}"
 STAGING_STORES_DOMAIN="${STAGING_STORES_DOMAIN:-}"
+OWN_DOMAINS_FOR="${OWN_DOMAINS_FOR:-}"
+case "$OWN_DOMAINS_FOR" in
+  ""|production|staging) ;;
+  *) echo "render.sh: OWN_DOMAINS_FOR is production, staging or empty" >&2; exit 1 ;;
+esac
 
 # A domain is letters, digits, dots and hyphens: anything else would write a broken file.
 for domain in "$ORVISTRA_DOMAIN" "$STORES_DOMAIN" "$STAGING_STORES_DOMAIN"; do
@@ -62,5 +69,12 @@ fi
 # which the `tunnel` service names host.docker.internal. Cloudflare Access must guard this hostname
 # before its DNS record exists; without the record nothing reaches this rule.
 route "ssh.$ORVISTRA_DOMAIN" ssh://host.docker.internal:22
-# Any other hostname pointed at the tunnel.
-printf '  - service: http_status:404\n'
+# Any other hostname that leads to the tunnel is a merchant's own domain, let in one by one by the
+# service that routes them; which store it is, or none, is the sites app's to say. The same path
+# is refused there as on every store's host. With none offered, nothing else has a route.
+if [ -n "$OWN_DOMAINS_FOR" ]; then
+  printf '  - path: %s\n    service: http_status:404\n' "$REVALIDATE"
+  printf '  - service: http://sites-%s:3000\n' "$OWN_DOMAINS_FOR"
+else
+  printf '  - service: http_status:404\n'
+fi

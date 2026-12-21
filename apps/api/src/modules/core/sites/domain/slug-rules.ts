@@ -25,7 +25,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "www", "app", "api", "admin", "dashboard", "account", "accounts", "login", "signin", "signup", "register", "auth", "sso",
   "billing", "pay", "payment", "payments", "checkout", "cart", "order", "orders", "store", "stores", "shop", "site", "sites",
   "support", "help", "status", "docs", "blog", "mail", "email", "smtp", "ftp", "cdn", "static", "assets", "media", "files",
-  "preview", "staging", "test", "dev", "demo", "internal", "root", "system", "security", "abuse", "legal", "privacy", "terms",
+  "preview", "domains", "staging", "test", "dev", "demo", "internal", "root", "system", "security", "abuse", "legal", "privacy", "terms",
   "orvistra", "official", "team", "staff", "null", "undefined",
 ]);
 

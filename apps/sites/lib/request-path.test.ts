@@ -4,9 +4,9 @@ import { decide, LOOKUP_RETRY_SECONDS, place, UNAVAILABLE_RETRY_SECONDS } from "
 import type { Lookup } from "./store-lookup";
 
 const ID = "00000000-0000-4000-8000-0000000000a1";
-const found: Lookup = { kind: "store", id: ID, language: "en", languages: ["en"] };
+const found: Lookup = { kind: "store", id: ID, slug: "test-store-1", host: null, language: "en", languages: ["en"] };
 /** A store that answers in both languages, Arabic at the root of its address. */
-const both: Lookup = { kind: "store", id: ID, language: "ar", languages: ["ar", "en"] };
+const both: Lookup = { kind: "store", id: ID, slug: "test-store-1", host: null, language: "ar", languages: ["ar", "en"] };
 const noPreview = async (): Promise<PreviewLookup> => ({ kind: "unknown" });
 /** A visitor's GET for a host and a path, with the given answer to "which store has this slug". */
 const get = (host: string | null, pathname: string, store: (slug: string) => Promise<Lookup>) => decide({ host, pathname, method: "GET" }, "stores.test", { store, preview: noPreview });
@@ -57,7 +57,7 @@ describe("decide", () => {
 
   it("refuses a host that is no store's, with no lookup", async () => {
     const lookup = vi.fn(async () => found);
-    for (const host of ["stores.test", "example.test", "my--shop.stores.test", "a.b.stores.test", null]) {
+    for (const host of ["stores.test", "localhost:3001", "10.0.0.1", "my--shop.stores.test", "a.b.stores.test", null]) {
       expect(await get(host, "/", lookup)).toEqual({ kind: "refuse", status: 404, notice: "noStore" });
     }
     expect(lookup).not.toHaveBeenCalled();
@@ -76,7 +76,35 @@ describe("decide", () => {
   });
 
   it("sends an address a store gave up to the store's new one", async () => {
-    expect(await get("test-store-1.stores.test", "/products/chair", async () => ({ kind: "moved", to: "test-store-2" }))).toEqual({ kind: "moved", to: "test-store-2" });
+    expect(await get("test-store-1.stores.test", "/products/chair", async () => ({ kind: "moved", to: "test-store-2", host: null }))).toEqual({ kind: "moved", toHost: "test-store-2.stores.test", forGood: true });
+    // Straight to its own domain when it has one, not by way of its new address.
+    expect(await get("test-store-1.stores.test", "/", async () => ({ kind: "moved", to: "test-store-2", host: "www.example.com" }))).toEqual({ kind: "moved", toHost: "www.example.com", forGood: true });
+  });
+
+  describe("with a domain of its own", () => {
+    const own: Lookup = { ...found, host: "www.example.com" };
+
+    it("serves the store there, from the same pages", async () => {
+      const lookup = vi.fn(async () => own);
+      expect(await get("WWW.example.com:3001", "/about", lookup)).toEqual({ kind: "rewrite", slug: "test-store-1", storeId: ID, pathname: "/test-store-1/en/about", missing: false });
+      expect(lookup).toHaveBeenCalledWith("www.example.com");
+    });
+
+    it("sends every path of its address on the stores domain there for good", async () => {
+      for (const path of ["/", "/products/chair", "/robots.txt", "/sitemap.xml", "/en/about"]) {
+        expect(await get("test-store-1.stores.test", path, async () => own)).toEqual({ kind: "moved", toHost: "www.example.com", forGood: true });
+      }
+    });
+
+    it("sends visitors back for now when the domain is not in use, or another took its place", async () => {
+      expect(await get("www.example.com", "/about", async () => found)).toEqual({ kind: "moved", toHost: "test-store-1.stores.test", forGood: false });
+      expect(await get("shop.example.com", "/about", async () => own)).toEqual({ kind: "moved", toHost: "www.example.com", forGood: true });
+    });
+
+    it("answers like any other host when there is no store, or it is unavailable", async () => {
+      expect(await get("www.example.com", "/", async () => ({ kind: "unknown" }))).toEqual({ kind: "refuse", status: 404, notice: "noStore" });
+      expect(await get("www.example.com", "/", async () => ({ kind: "unavailable", id: ID }))).toMatchObject({ status: 503, notice: "unavailable" });
+    });
   });
 
   it("lets the API's own route through only on a host that is no store's", async () => {

@@ -3,7 +3,7 @@ import { forget, type Found, HOST_CACHE_SECONDS, hostCacheKey, lookupStore, type
 import { UnknownHosts } from "./unknown-hosts";
 
 const ID = "00000000-0000-4000-8000-0000000000a1";
-const STORE: Found = { kind: "store", id: ID, language: "en", languages: ["en", "ar"] };
+const STORE: Found = { kind: "store", id: ID, slug: "test-store-1", host: null, language: "en", languages: ["en", "ar"] };
 
 function memoryCache(): LookupCache & { entries: Map<string, { value: string; seconds: number }> } {
   const entries = new Map<string, { value: string; seconds: number }>();
@@ -57,7 +57,7 @@ describe("lookupStore", () => {
   });
 
   it("remembers a store that is unavailable and an address that moved, as the API said", async () => {
-    for (const answer of [{ kind: "unavailable", id: ID }, { kind: "moved", to: "test-store-2" }] as Found[]) {
+    for (const answer of [{ kind: "unavailable", id: ID }, { kind: "moved", to: "test-store-2", host: null }] as Found[]) {
       const find = vi.fn(async () => answer);
       const deps = { cache: memoryCache(), find, unknown: new UnknownHosts() };
       expect(await lookupStore("test-store-1", deps)).toEqual(answer);

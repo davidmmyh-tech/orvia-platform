@@ -9,7 +9,7 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { ProviderRejected } from "@/infra/providers/provider-error";
 import type { GatewayPayment, IncomingGatewayMessage } from "@/infra/providers/store-payments/store-payments.port";
-import { storeUrl } from "@/modules/core/sites/sites.module";
+import { StoreAddresses } from "@/modules/core/sites/sites.module";
 import { CommerceEvent } from "./commerce.events";
 import { Discounts } from "./discounts";
 import { GatewayAccounts } from "./gateway-accounts";
@@ -39,6 +39,7 @@ export type MessageOutcome = "unknown_store" | "refused" | "applied" | "repeat" 
 export class OnlinePayments {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly addresses: StoreAddresses,
     private readonly accounts: GatewayAccounts,
     private readonly emails: OrderEmails,
     private readonly discounts: Discounts,
@@ -58,12 +59,12 @@ export class OnlinePayments {
   async start(orderId: string): Promise<string> {
     const payment = await this.prisma.orderPayment.findUniqueOrThrow({
       where: { orderId },
-      select: { id: true, storeId: true, amount: true, currency: true, payUrl: true, order: { select: { reference: true, language: true, trackingToken: true, store: { select: { slug: true, defaultLanguage: true } } } } },
+      select: { id: true, storeId: true, amount: true, currency: true, payUrl: true, order: { select: { reference: true, language: true, trackingToken: true, store: { select: { id: true, workspaceId: true, slug: true, defaultLanguage: true } } } } },
     });
     if (payment.payUrl) return payment.payUrl;
     const live = await this.accounts.live(payment.storeId);
     const order = payment.order;
-    const base = storeUrl(order.store.slug, this.config.get("STORES_DOMAIN"), this.config.get("STORES_PREVIEW_URL"));
+    const base = await this.addresses.urlOf(order.store);
     try {
       if (!live || !base || !order.trackingToken) throw new Error("No gateway or no store address to come back to");
       const language = order.language === "ar" ? "ar" : "en";

@@ -70,7 +70,7 @@ describe("GiftNotice", () => {
     mockApi({ [NOTICES]: () => ok({ gifts: [gift({ feature: "workspaces", quantity: 2, message: "شكرًا لصبركم." })] }), [SEEN]: () => ({ status: 204 }) });
     await renderWithRouter(<GiftNotice accountId="a1" />);
     const dialog = await screen.findByRole("dialog", { name: "هدية لحسابك" });
-    expect(dialog).toHaveTextContent("مساحات عمل إضافية: 2");
+    expect(dialog).toHaveTextContent("مساحات عمل زيادة: 2");
     expect(dialog).toHaveTextContent("ملاحظة من فريقنا");
     expect(screen.getByRole("button", { name: "شكرًا" })).toBeInTheDocument();
   });

@@ -69,6 +69,7 @@ Decided 2026-12-20 (plan 12). A package can be sold for the marketing team, for 
 
 - **Two facts decide it:** `includesMarketing` (the AI team and social posting) and `websitesCovered` (the websites it covers with no slot). The kind is worked out from them by `packageKind` (`marketing`, `website`, `bundle`, or `none`) and never stored; the API answers it and the apps only show it.
 - **Publishing refuses a `none` package** (it sells nothing): `missing` names `kind`.
+- **A store's own domain** is a switch of the package, `includesOwnDomain`, off by default (owner, 2026-12-20). It is copied to each paid period, and the trial has none ([own-domains.md](../sites/own-domains.md)).
 - **Every version and paid period carries `includesMarketing`**, copied like the limits. Every package and period before it had marketing.
 - **The landing card lists what the package includes** from these facts (the marketing line, the websites line), in words staff edit under Landing text (`includes`); it is never typed into a card.
 - **The marketing gate** is `Entitlements.requireMarketing`: [trial-and-limits.md](trial-and-limits.md).

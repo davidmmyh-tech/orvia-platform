@@ -7,6 +7,7 @@ const draft: Store = {
   setUp: false,
   slug: null,
   host: null,
+  ownHost: null,
   url: null,
   domain: "stores.test",
   slugHoldDays: 90,

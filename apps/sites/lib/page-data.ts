@@ -29,6 +29,8 @@ export interface StoreRef {
   language: "en" | "ar";
   /** Every language its pages exist in. */
   languages: Array<"en" | "ar">;
+  /** Its own hostname while its visitors are sent there: the address its pages give (docs/features/sites/own-domains.md). */
+  host: string | null;
 }
 
 /**

@@ -43,9 +43,9 @@ describe("DeletionPage", () => {
     mockApi({ "GET /v1/accounts/a1/deletion": () => ok(scheduled) });
     renderWithApp(<DeletionPage accountId="a1" exportButton={null} onCanceled={vi.fn()} />);
     expect(
-      await screen.findByRole("heading", { name: "هذا الحساب قيد الحذف" }),
+      await screen.findByRole("heading", { name: "الحساب ده بيتحذف" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "إلغاء الحذف" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "الغي الحذف" })).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
   });
 });

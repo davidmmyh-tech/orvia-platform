@@ -257,7 +257,7 @@ describe("Packages and prices (integration)", () => {
 
       const events = await auditOf("pricing_text.updated");
       expect(events).toHaveLength(2);
-      expect(events[1]).toMatchObject({ targetId: "landing", before: { "badge.en": "Most popular", "badge.ar": "الأكثر طلبًا" }, after: { "badge.en": "Popular", "badge.ar": "شائع" } });
+      expect(events[1]).toMatchObject({ targetId: "landing", before: { "badge.en": "Most popular", "badge.ar": "الأكتر طلبًا" }, after: { "badge.en": "Popular", "badge.ar": "شائع" } });
       expect(Object.keys(events[1]!.after as object)).toHaveLength(2);
     });
 

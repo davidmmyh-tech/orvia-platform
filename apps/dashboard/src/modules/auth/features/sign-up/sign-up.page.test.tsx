@@ -98,17 +98,17 @@ describe("SignUpPage", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     const requests = mockApi({ "POST /v1/auth/register": () => ({ status: 204 }) });
     renderWithApp(<SignUpPage />);
-    expect(screen.getByRole("heading", { name: "أنشئ حسابك في أورفيسترا" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "اعمل حسابك في أورفيسترا" })).toBeInTheDocument();
     fill({
       name: "اسمك",
       email: "البريد الإلكتروني",
       password: "كلمة المرور",
-      confirm: "تأكيد كلمة المرور",
-      business: "اسم النشاط التجاري",
+      confirm: "أكّد كلمة المرور",
+      business: "اسم النشاط",
     });
-    fireEvent.click(screen.getByText("إنشاء الحساب", { selector: "button" }));
+    fireEvent.click(screen.getByText("اعمل الحساب", { selector: "button" }));
 
-    expect(await screen.findByRole("heading", { name: "تحقق من بريدك" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "بص على بريدك" })).toBeInTheDocument();
     await waitFor(() => expect(document.documentElement).toHaveAttribute("dir", "rtl"));
     expect((await requests.find((r) => r.url.endsWith("/v1/auth/register"))!.json()).locale).toBe(
       "ar",

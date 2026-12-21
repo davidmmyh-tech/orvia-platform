@@ -4,6 +4,7 @@ import { isUUID } from "class-validator";
 import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "@/generated/prisma/client";
 import { AppConfig } from "@/config/app-config";
+import { StoreAddresses } from "./store-addresses";
 import { StoreBriefLink } from "./store-brief-link";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
@@ -15,7 +16,7 @@ import { StoreChanges } from "./store-changes";
 import { isPreviewToken, newPreviewToken, previewUrl } from "./preview-rules";
 import { type AccountWebsitesDto, type PreviewLinkDto, type SaveStoreDto, type SlugCheckDto, STORE_LANGUAGES, type StoreDto, type StoreLanguage, type StoreLookupDto } from "./sites.dto";
 import { SitesEvent } from "./sites.events";
-import { isSlug, SLUG_HOLD_DAYS, slugProblem, storeUrl, suggestSlug } from "./slug-rules";
+import { isSlug, SLUG_HOLD_DAYS, slugProblem, suggestSlug } from "./slug-rules";
 import { scopeOf, type StoreScope } from "./store-scope";
 import { publishRefusal, type StoreState, storeState } from "./store-state-rules";
 
@@ -24,6 +25,8 @@ export interface StoreRef {
   slug: string;
   language: StoreLanguage;
   languages: StoreLanguage[];
+  /** Its own hostname while its visitors are sent there: what its pages call their address. */
+  host: string | null;
 }
 
 /** A store that is set up always has one; English stands in for a row from before that was required. */
@@ -37,10 +40,12 @@ const languagesOf = (store: { languages: string[]; defaultLanguage: string | nul
 const policiesWritten = (store: { siteContent: unknown; defaultLanguage: string | null }): boolean => missingPolicies(readSiteContent(store.siteContent), languageOf(store.defaultLanguage)).length === 0;
 
 type Db = PrismaService | Prisma.TransactionClient;
-type StoreRow = { id: string; slug: string | null; languages: string[]; defaultLanguage: string | null; setUpAt: Date | null; publishedAt: Date | null; suspendedAt: Date | null; siteContent: unknown };
+type StoreRow = { id: string; workspaceId: string; slug: string | null; languages: string[]; defaultLanguage: string | null; setUpAt: Date | null; publishedAt: Date | null; suspendedAt: Date | null; siteContent: unknown };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const STORE_FIELDS = { id: true, slug: true, languages: true, defaultLanguage: true, setUpAt: true, publishedAt: true, suspendedAt: true, siteContent: true } as const;
+const LOOKED_UP = { id: true, slug: true, workspaceId: true, suspendedAt: true, languages: true, defaultLanguage: true } as const;
+type LookedUp = Prisma.StoreGetPayload<{ select: typeof LOOKED_UP }>;
+const STORE_FIELDS = { id: true, workspaceId: true, slug: true, languages: true, defaultLanguage: true, setUpAt: true, publishedAt: true, suspendedAt: true, siteContent: true } as const;
 
 /**
  * Stores (docs/features/sites/store.md): every workspace has one. Here are its facts and its
@@ -56,6 +61,7 @@ export class Stores {
     private readonly audit: AuditLog,
     private readonly changes: StoreChanges,
     private readonly briefLink: StoreBriefLink,
+    private readonly addresses: StoreAddresses,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -76,19 +82,33 @@ export class Stores {
    */
   async bySlug(slug: string): Promise<StoreLookupDto | null> {
     if (!isSlug(slug)) return null;
-    const store = await this.prisma.store.findFirst({ where: { slug, publishedAt: { not: null } }, select: { id: true, workspaceId: true, suspendedAt: true, languages: true, defaultLanguage: true } });
-    if (store) {
-      const state = await this.publicState(store);
-      if (state === "published") return { kind: "store", id: store.id, movedTo: null, language: languageOf(store.defaultLanguage), languages: languagesOf(store) };
-      return state === "unavailable" ? { kind: "unavailable", id: store.id, movedTo: null, language: null, languages: [] } : null;
-    }
+    const store = await this.prisma.store.findFirst({ where: { slug, publishedAt: { not: null } }, select: LOOKED_UP });
+    if (store) return this.lookedUp(store);
     // An address a store gave up: its visitors follow the store, while the hold lasts.
     const hold = await this.prisma.storeSlugHold.findFirst({
       where: { slug, heldUntil: { gt: this.clock.now() }, store: { publishedAt: { not: null }, slug: { not: null } } },
-      select: { store: { select: { id: true, slug: true, workspaceId: true, suspendedAt: true } } },
+      select: { store: { select: LOOKED_UP } },
     });
     if (!hold?.store?.slug || (await this.publicState(hold.store)) !== "published") return null;
-    return { kind: "moved", id: null, movedTo: hold.store.slug, language: null, languages: [] };
+    return { kind: "moved", id: null, slug: null, movedTo: hold.store.slug, host: await this.addresses.ownHost(hold.store), language: null, languages: [] };
+  }
+
+  /**
+   * What a merchant's own hostname leads to (sites/own-domains.md), or null: one no store has, or
+   * whose store is a draft or suspended. Known from the moment it is proved, so a visitor who
+   * arrives before it is live, or once the plan no longer includes it, is sent to the store's
+   * address on the stores domain (the answer's `host` is then null).
+   */
+  async byHost(hostname: string): Promise<StoreLookupDto | null> {
+    const own = await this.prisma.storeDomain.findFirst({ where: { hostname: hostname.toLowerCase(), provedAt: { not: null }, store: { publishedAt: { not: null }, slug: { not: null } } }, select: { store: { select: LOOKED_UP } } });
+    return own ? this.lookedUp(own.store) : null;
+  }
+
+  /** A published store as a visitor meets it, whichever of its hosts they asked for. */
+  private async lookedUp(store: LookedUp): Promise<StoreLookupDto | null> {
+    const state = await this.publicState(store);
+    if (state === "published") return { kind: "store", id: store.id, slug: store.slug, movedTo: null, host: await this.addresses.ownHost(store), language: languageOf(store.defaultLanguage), languages: languagesOf(store) };
+    return state === "unavailable" ? { kind: "unavailable", id: store.id, slug: null, movedTo: null, host: null, language: null, languages: [] } : null;
   }
 
   /** The state of a store that was published, as a visitor meets it. */
@@ -107,8 +127,9 @@ export class Stores {
   /** A workspace's store and its address while visitors can open it, or null. */
   async publicOf(workspaceId: string): Promise<{ id: string; url: string } | null> {
     const store = await this.prisma.store.findFirst({ where: { workspaceId, publishedAt: { not: null } }, select: { id: true, workspaceId: true, suspendedAt: true, slug: true } });
-    const url = store && storeUrl(store.slug, this.config.get("STORES_DOMAIN"), this.config.get("STORES_PREVIEW_URL"));
-    return store && url && (await this.publicState(store)) === "published" ? { id: store.id, url } : null;
+    if (!store || (await this.publicState(store)) !== "published") return null;
+    const url = await this.addresses.urlOf(store);
+    return url ? { id: store.id, url } : null;
   }
 
   /** The scope of a store that exists, or null: the only way a request gets one. */
@@ -120,9 +141,9 @@ export class Stores {
 
   /** The request's own store. */
   async current(scope: StoreScope): Promise<StoreRef> {
-    const found = await this.prisma.store.findUniqueOrThrow({ where: { id: scope.storeId }, select: { id: true, slug: true, defaultLanguage: true, languages: true } });
+    const found = await this.prisma.store.findUniqueOrThrow({ where: { id: scope.storeId }, select: { id: true, workspaceId: true, slug: true, defaultLanguage: true, languages: true } });
     if (!found.slug) throw storeNotFound();
-    return { id: found.id, slug: found.slug, language: languageOf(found.defaultLanguage), languages: languagesOf(found) };
+    return { id: found.id, slug: found.slug, language: languageOf(found.defaultLanguage), languages: languagesOf(found), host: await this.addresses.ownHost(found) };
   }
 
   /** The store a preview link leads to, or null: any store, published or not. A text that is not a token asks nothing. */
@@ -130,7 +151,7 @@ export class Stores {
     if (!isPreviewToken(token)) return null;
     const found = await this.prisma.store.findUnique({ where: { previewToken: token }, select: { id: true, slug: true, defaultLanguage: true, languages: true, suspendedAt: true } });
     // A suspended store is shown to nobody, its preview included (sites/abuse-controls.md).
-    return found?.slug && !found.suspendedAt ? { id: found.id, slug: found.slug, language: languageOf(found.defaultLanguage), languages: languagesOf(found) } : null;
+    return found?.slug && !found.suspendedAt ? { id: found.id, slug: found.slug, language: languageOf(found.defaultLanguage), languages: languagesOf(found), host: null } : null;
   }
 
   // ---- The dashboard ----
@@ -190,8 +211,8 @@ export class Stores {
     if (result.first) this.logger.info({ event: SitesEvent.setUp, ...fields }, "Store set up");
     else this.logger.info({ event: result.slugChanged ? SitesEvent.slugChanged : SitesEvent.saved, ...fields }, result.slugChanged ? "Store address changed" : "Store saved");
     await this.changes.send([result.owed]);
-    // The brief's link, while it is still the store's old address, follows it.
-    if (result.slugChanged && result.published) await this.briefLink.moved(workspaceId, result.oldSlug, input.slug, actorId);
+    // The brief's link, while it is still the store's old address, follows it. A store at its own domain has not moved.
+    if (result.slugChanged && result.published) await this.briefLink.moved(workspaceId, this.addresses.platformUrl(result.oldSlug), await this.addresses.urlOf({ id: result.storeId, workspaceId, slug: input.slug }), actorId);
     return this.forWorkspace(workspaceId);
   }
 
@@ -217,7 +238,7 @@ export class Stores {
       // Its pages, and its pictures' public copies (sites/pictures.md): made on publishing, removed on unpublishing.
       await this.changes.send([done.owed]);
       // Campaigns send people to the store from now on, whatever the brief said before.
-      await this.briefLink.published(workspaceId, done.slug, actorId);
+      await this.briefLink.published(workspaceId, await this.addresses.urlOf({ ...done, workspaceId }), actorId);
     }
     return this.forWorkspace(workspaceId);
   }
@@ -237,7 +258,7 @@ export class Stores {
       this.logger.info({ event: SitesEvent.unpublished, accountId: done.accountId, workspaceId, storeId: done.id, actorId, slug: done.slug }, "Store unpublished");
       // Its pages, and its pictures' public copies (sites/pictures.md): made on publishing, removed on unpublishing.
       await this.changes.send([done.owed]);
-      await this.briefLink.withdrawn(workspaceId, done.slug, actorId);
+      await this.briefLink.withdrawn(workspaceId, await this.addresses.urlOf({ ...done, workspaceId }), actorId);
     }
     return this.forWorkspace(workspaceId);
   }
@@ -342,7 +363,7 @@ export class Stores {
     return { slug: slug && !(await this.blocked(slug)) && (await this.free(this.prisma, slug, accountId, null)) ? slug : null };
   }
 
-  private view(store: StoreRow, website: WorkspaceWebsite, open: boolean, suggested: StoreDto["suggested"]): Omit<StoreDto, "canEdit"> {
+  private async view(store: StoreRow, website: WorkspaceWebsite, open: boolean, suggested: StoreDto["suggested"]): Promise<Omit<StoreDto, "canEdit">> {
     const facts = { setUp: store.setUpAt !== null, published: store.publishedAt !== null, suspended: store.suspendedAt !== null, policiesWritten: policiesWritten(store) };
     const refusal = publishRefusal(facts, website, open);
     const domain = this.config.get("STORES_DOMAIN");
@@ -351,7 +372,8 @@ export class Stores {
       setUp: facts.setUp,
       slug: store.slug,
       host: store.slug && domain ? `${store.slug}.${domain}` : null,
-      url: storeUrl(store.slug, domain, this.config.get("STORES_PREVIEW_URL")),
+      ownHost: await this.addresses.ownHost(store),
+      url: await this.addresses.urlOf(store),
       domain: domain ?? null,
       slugHoldDays: SLUG_HOLD_DAYS,
       languages: store.languages as StoreLanguage[],

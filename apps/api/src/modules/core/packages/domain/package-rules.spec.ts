@@ -8,6 +8,7 @@ const ready = (): PackageContent => ({
   rollover: { enabled: false, cap: null },
   websitesCovered: 0,
   includesMarketing: true,
+  includesOwnDomain: false,
   prices: [
     { period: "month_1", amount: 100_000 },
     { period: "month_12", amount: 1_000_000 },

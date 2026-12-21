@@ -125,9 +125,9 @@ describe("AcceptInvitePage", () => {
       "GET /v1/auth/me": signedOut,
     });
     renderWithApp(<AcceptInvitePage onJoined={vi.fn()} />);
-    expect(await screen.findByText("هذه الدعوة لم تعد تعمل")).toBeInTheDocument();
+    expect(await screen.findByText("الدعوة دي ما بقتش شغالة")).toBeInTheDocument();
     expect(
-      screen.getByText("استُخدمت أو أُلغيت أو انتهت صلاحيتها. اطلب دعوة جديدة ممن دعاك."),
+      screen.getByText("اتستخدمت أو اتلغت أو مدتها خلصت. اطلب دعوة جديدة من اللي دعاك."),
     ).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
   });

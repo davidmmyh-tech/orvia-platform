@@ -26,16 +26,36 @@ export function slugOfHost(host: string | null | undefined, storesDomain: string
   return looksLikeSlug(label) ? label : null;
 }
 
+const LABEL = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
+/** The shape of a hostname on the internet: labels with dots, the last one no number. A filter before any lookup, like `looksLikeSlug`. */
+export function looksLikeHostname(value: string): boolean {
+  const labels = value.split(".");
+  return value.length <= 253 && labels.length > 1 && labels.every((label) => label.length <= 63 && LABEL.test(label)) && !/^\d+$/.test(labels.at(-1)!);
+}
+
+/** A host as a name: lowercase, without its port or a final dot. */
+export const hostName = (host: string): string => host.toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
+
+/**
+ * The hostname a merchant may have connected as their store's own (docs/features/sites/own-domains.md),
+ * or null for what cannot be one: anything on the stores domain, an address in numbers, a name with no dot.
+ */
+export function ownHostOf(host: string | null | undefined, storesDomain: string): string | null {
+  if (!host) return null;
+  const name = hostName(host);
+  const ours = storesDomain.toLowerCase();
+  return name === ours || name.endsWith(`.${ours}`) || !looksLikeHostname(name) ? null : name;
+}
+
 /** Where a store's page lives inside the app. The store's segment is never in the address a visitor sees. */
 export const storePath = (slug: string, pathname: string): string => `/${slug}${pathname === "/" ? "" : pathname}`;
 
 /**
- * The same page on another store's host: where a visitor of an address a store gave up is sent.
- * The port and everything after the first label stay as they were asked for.
+ * The same page on another host: where a visitor of an address a store left is sent. The port
+ * stays as it was asked for.
  */
-export function movedLocation(protocol: "http" | "https", host: string, toSlug: string, pathname: string, search: string): string {
-  const rest = host.toLowerCase().slice(host.indexOf("."));
-  return `${protocol}://${toSlug}${rest}${pathname}${search}`;
+export function movedLocation(protocol: "http" | "https", host: string, toHost: string, pathname: string, search: string): string {
+  return `${protocol}://${toHost}${/:\d+$/.exec(host)?.[0] ?? ""}${pathname}${search}`;
 }
 
 /** Parameters that only say where a visitor came from. Removed before the page is looked up, so every such link shares one cached page. */

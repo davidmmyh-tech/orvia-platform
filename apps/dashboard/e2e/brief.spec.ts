@@ -86,23 +86,23 @@ test.describe("workspace brief (docs/features/workspace-brief.md)", () => {
     await useArabic(page);
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 51", "ar");
     await page.getByRole("link", { name: "نشاطك" }).click();
-    await expect(page.getByRole("heading", { name: "جهّز مساحة عملك" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "جهّز مساحة العمل بتاعتك" })).toBeVisible();
 
     const business = page.getByRole("region", { name: "النشاط" });
-    await business.getByRole("button", { name: "تعديل النشاط" }).click();
-    await business.getByRole("button", { name: "حفظ" }).click();
-    await expect(business.getByLabel("ماذا تبيع، في سطر واحد")).toHaveAttribute("aria-invalid", "true");
-    await business.getByLabel("ماذا تبيع، في سطر واحد").fill("حقائب جلدية مصنوعة يدويًا");
+    await business.getByRole("button", { name: "عدّل النشاط" }).click();
+    await business.getByRole("button", { name: "احفظ" }).click();
+    await expect(business.getByLabel("بتبيع إيه، في سطر واحد")).toHaveAttribute("aria-invalid", "true");
+    await business.getByLabel("بتبيع إيه، في سطر واحد").fill("حقائب جلدية مصنوعة يدويًا");
     await business.getByRole("combobox", { name: "الفئة" }).click();
     await page.getByRole("option", { name: "الأعمال اليدوية" }).click();
-    await business.getByRole("checkbox", { name: "متجر إلكتروني" }).click();
-    await business.getByLabel("أين يوجد عملاؤك").fill("القاهرة");
-    await business.getByRole("button", { name: "حفظ" }).click();
-    await expect(page.getByText("اكتمل 1 من 4 أقسام مطلوبة")).toBeVisible();
+    await business.getByRole("checkbox", { name: "متجر أونلاين" }).click();
+    await business.getByLabel("عملاءك فين").fill("القاهرة");
+    await business.getByRole("button", { name: "احفظ" }).click();
+    await expect(page.getByText("خلص 1 من 4 أقسام مطلوبة")).toBeVisible();
     await expect(business.getByText("حقائب جلدية مصنوعة يدويًا")).toBeVisible();
 
     const audience = page.getByRole("region", { name: "الجمهور" });
-    await audience.getByRole("button", { name: "تعديل الجمهور" }).click();
+    await audience.getByRole("button", { name: "عدّل الجمهور" }).click();
     await audience.getByRole("combobox", { name: "لغة محتواك" }).click();
     await page.getByRole("option", { name: "العربية", exact: true }).click();
     await expect(audience.getByRole("combobox", { name: "اللهجة العربية" })).toBeVisible();

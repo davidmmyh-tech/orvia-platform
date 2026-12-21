@@ -132,7 +132,7 @@ describe("RecoverAccountPage", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({});
     renderWithApp(<RecoverAccountPage />);
-    expect(screen.getByRole("heading", { name: "استعد حسابك" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "إرسال الطلب" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "استرجع حسابك" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ابعت الطلب" })).toBeInTheDocument();
   });
 });

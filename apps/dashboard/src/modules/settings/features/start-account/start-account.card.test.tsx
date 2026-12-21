@@ -8,7 +8,7 @@ import { ownsNoAccount } from "./start-account.schema";
 const started = { accountId: "a9", workspaceId: "w9" };
 
 function fill() {
-  fireEvent.change(screen.getByLabelText(/Business name|اسم النشاط التجاري/), {
+  fireEvent.change(screen.getByLabelText(/Business name|اسم النشاط/), {
     target: { value: "Test Business 7" },
   });
 }
@@ -64,8 +64,8 @@ describe("StartAccountCard", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({});
     renderWithApp(<StartAccountCard startOpen onStarted={vi.fn()} />);
-    expect(screen.getByRole("heading", { name: "ابدأ حسابك الخاص", level: 2 })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "بدء الحساب" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "ابدأ حساب بتاعك", level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ابدأ الحساب" })).toBeInTheDocument();
   });
 
   it("is only for someone who owns no account", () => {

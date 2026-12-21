@@ -9,7 +9,7 @@ import { after } from "next/server";
 import { cache } from "react";
 import { catalogAddress, type CatalogContext, chosenVariant, isNarrowed, listHref, listView, NO_QUERY, pictureFactsOf, productView, readListQuery, shopView } from "./catalog-view";
 import { asking, readCatalog, readProduct, readProducts, readSite } from "./page-data";
-import { breadcrumbData, productData, storeOrigin } from "./seo";
+import { breadcrumbData, productData } from "./seo";
 import { settings } from "./settings";
 import { cartAddress, catalogMeta, inLanguage, type PageMeta, type Site } from "./site";
 import { storefrontText } from "./storefront-text";
@@ -43,9 +43,9 @@ export const readShop = cache(async (storeId: string, how: "kept" | "now", lang:
  * One of the catalog's pages for one visit (docs/features/commerce/storefront-catalog.md): the
  * list, the category, the product or the search an address asks for, with what it says of itself.
  * Asked once for one visit: the page and its metadata share the answer, so a search counts once.
- * `search` is the address's parameters as text.
+ * `search` is the address's parameters as text, `origin` the store's public address (`storeOrigin`).
  */
-export const loadCatalogPage = cache(async (storeId: string, slug: string, how: "kept" | "now", lang: string, base: string, pathname: string, search: string): Promise<CatalogPageAnswer> => {
+export const loadCatalogPage = cache(async (storeId: string, origin: string, how: "kept" | "now", lang: string, base: string, pathname: string, search: string): Promise<CatalogPageAnswer> => {
   const context = await contextOf(storeId, how, lang, base);
   const site = context.site as Site;
   const { t, catalog } = context;
@@ -54,7 +54,6 @@ export const loadCatalogPage = cache(async (storeId: string, slug: string, how: 
   const route = catalogRouteOf(pathname);
   if (!route) return missing;
   const params = new URLSearchParams(search);
-  const origin = storeOrigin(slug, settings().storesDomain);
   const path = catalogPath(route);
   // The page as the public store has it: what a shared link and a search engine are told, whatever `base` is.
   const open = { base: "", site };

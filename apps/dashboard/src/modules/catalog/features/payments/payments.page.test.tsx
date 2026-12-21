@@ -93,8 +93,8 @@ describe("PaymentsPage", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ [`GET ${PATH}`]: () => ok({ ...open, connected }) });
     show();
-    expect(await screen.findByText("حساب الدفع الخاص بك")).toBeInTheDocument();
-    expect(screen.getByText("يعمل")).toBeInTheDocument();
+    expect(await screen.findByText("حساب الدفع بتاعك")).toBeInTheDocument();
+    expect(screen.getByText("شغّال")).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
   });
 });

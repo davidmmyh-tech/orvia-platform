@@ -25,7 +25,7 @@ test.describe("a store that is unavailable", () => {
     expect((await page.goto(storeUrl(UNAVAILABLE_STORE.slug)))?.status()).toBe(503);
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("هذا المتجر غير متاح مؤقتًا");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("المتجر ده مش متاح مؤقتًا");
     await context.close();
   });
 });
@@ -41,7 +41,7 @@ test.describe("an address with no store", () => {
     const arabic = await context.newPage();
     expect((await arabic.goto(storeUrl("test-store-8")))?.status()).toBe(404);
     await expect(arabic.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(arabic.getByRole("heading", { level: 1 })).toHaveText("لا يوجد متجر على هذا العنوان");
+    await expect(arabic.getByRole("heading", { level: 1 })).toHaveText("مفيش متجر على العنوان ده");
     await context.close();
   });
 });

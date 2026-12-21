@@ -59,6 +59,7 @@ function contentOf(version: VersionRow, card: unknown): PackageContent {
     rollover: { enabled: version.rolloverEnabled, cap: version.rolloverCap },
     websitesCovered: version.websitesCovered,
     includesMarketing: version.includesMarketing,
+    includesOwnDomain: version.includesOwnDomain,
     prices: sortPrices(version.prices.map(({ period, amount }) => ({ period, amount }))),
     card: card as PackageCard,
   };
@@ -72,6 +73,7 @@ const versionData = (content: PackageContent) => ({
   rolloverCap: content.rollover.enabled ? content.rollover.cap : null,
   websitesCovered: content.websitesCovered,
   includesMarketing: content.includesMarketing,
+  includesOwnDomain: content.includesOwnDomain,
 });
 
 const priceRows = (content: PackageContent) => content.prices.map((p) => ({ ...p, currency: CURRENCY }));
@@ -124,7 +126,7 @@ export class Packages {
             versions: {
               create: {
                 version: 1,
-                ...versionData({ name: body.name, description: { en: "", ar: "" }, limits: emptyLimits(), rollover: { enabled: false, cap: null }, websitesCovered: 0, includesMarketing: true, prices: [], card: emptyCard() }),
+                ...versionData({ name: body.name, description: { en: "", ar: "" }, limits: emptyLimits(), rollover: { enabled: false, cap: null }, websitesCovered: 0, includesMarketing: true, includesOwnDomain: false, prices: [], card: emptyCard() }),
                 createdAt: now,
                 createdById: actorId,
               },
@@ -159,8 +161,9 @@ export class Packages {
         rollover: body.rollover ? { enabled: body.rollover.enabled, cap: body.rollover.enabled ? body.rollover.cap : null } : before.rollover,
         websitesCovered: body.websitesCovered ?? before.websitesCovered,
         includesMarketing: body.includesMarketing ?? before.includesMarketing,
+        includesOwnDomain: body.includesOwnDomain ?? before.includesOwnDomain,
       };
-      const changed = (["name", "description", "limits", "rollover", "websitesCovered", "includesMarketing"] as const).filter((field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]));
+      const changed = (["name", "description", "limits", "rollover", "websitesCovered", "includesMarketing", "includesOwnDomain"] as const).filter((field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]));
       return {
         after,
         action: AuditAction.packageUpdated,
@@ -381,6 +384,7 @@ export class Packages {
           rollover: content.rollover,
           websitesCovered: content.websitesCovered,
           includesMarketing: content.includesMarketing,
+          includesOwnDomain: content.includesOwnDomain,
           kind: packageKind(content),
           prices: priceRows(content),
           card: content.card,
@@ -515,6 +519,7 @@ export class Packages {
         rollover: content.rollover,
         websitesCovered: content.websitesCovered,
         includesMarketing: content.includesMarketing,
+        includesOwnDomain: content.includesOwnDomain,
         kind: packageKind(content),
         prices: priceRows(content),
         card: content.card,

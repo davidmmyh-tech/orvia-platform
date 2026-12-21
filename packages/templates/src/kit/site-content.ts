@@ -100,7 +100,7 @@ export function socialOffers(channels: StoreFacts["channels"], listed: readonly 
 }
 
 const POLICY_LABELS: Record<PolicyKey, Localized> = {
-  returns: { en: "Returns and refunds", ar: "الاسترجاع والاسترداد" },
+  returns: { en: "Returns and refunds", ar: "الاسترجاع واسترداد الفلوس" },
   shipping: { en: "Shipping and delivery", ar: "الشحن والتوصيل" },
   privacy: { en: "Privacy policy", ar: "سياسة الخصوصية" },
   terms: { en: "Terms of sale", ar: "شروط البيع" },
@@ -110,13 +110,13 @@ const POLICY_LABELS: Record<PolicyKey, Localized> = {
 export const siteGroups: FieldGroup[] = [
   { key: "announcement", label: { en: "Announcement and social links", ar: "الإعلان وروابط التواصل" } },
   { key: "policies", label: { en: "Policies", ar: "السياسات" }, page: "returns" },
-  { key: "search", label: { en: "Search results and shared links", ar: "نتائج البحث والروابط المشاركة" } },
+  { key: "search", label: { en: "Search results and shared links", ar: "نتايج البحث والروابط اللي بتتشارك" } },
 ];
 
 const SEO_PAGE_LABELS: Record<SeoPage, Localized> = {
   home: { en: "Home page", ar: "الصفحة الرئيسية" },
-  about: { en: "About page", ar: "صفحة من نحن" },
-  contact: { en: "Contact page", ar: "صفحة الاتصال" },
+  about: { en: "About page", ar: "صفحة إحنا مين" },
+  contact: { en: "Contact page", ar: "صفحة كلمنا" },
 };
 const seoFields = (page: SeoPage): Field[] => [
   {
@@ -124,7 +124,7 @@ const seoFields = (page: SeoPage): Field[] => [
     kind: "text",
     group: "search",
     label: { en: `${SEO_PAGE_LABELS[page].en}: title`, ar: `${SEO_PAGE_LABELS[page].ar}: العنوان` },
-    hint: { en: "Empty: the page's name and your store's.", ar: "فارغ: اسم الصفحة واسم متجرك." },
+    hint: { en: "Empty: the page's name and your store's.", ar: "لو فاضي: اسم الصفحة واسم متجرك." },
     max: SITE_BOUNDS.seoTitle,
     seo: { page, part: "title" },
   },
@@ -133,21 +133,21 @@ const seoFields = (page: SeoPage): Field[] => [
     kind: "longText",
     group: "search",
     label: { en: `${SEO_PAGE_LABELS[page].en}: description`, ar: `${SEO_PAGE_LABELS[page].ar}: الوصف` },
-    hint: { en: "Empty: what you sell, from your brief.", ar: "فارغ: ما تبيعه، من ملخص نشاطك." },
+    hint: { en: "Empty: what you sell, from your brief.", ar: "لو فاضي: اللي بتبيعه، من ملخص نشاطك." },
     max: SITE_BOUNDS.seoDescription,
     seo: { page, part: "description" },
   },
 ];
 
 export const siteFields: Field[] = [
-  { path: "site.announcement.show", kind: "toggle", group: "announcement", label: { en: "Show a line above the header", ar: "إظهار سطر أعلى الرأس" } },
+  { path: "site.announcement.show", kind: "toggle", group: "announcement", label: { en: "Show a line above the header", ar: "اعرض سطر فوق أول الصفحة" } },
   { path: "site.announcement.text", kind: "text", group: "announcement", label: { en: "The line", ar: "السطر" }, max: SITE_BOUNDS.announcement },
   { path: "site.social", kind: "list", group: "announcement", label: { en: "Social links", ar: "روابط التواصل" }, max: SITE_BOUNDS.social, itemTitle: "network", offers: "social" },
   {
     path: "site.social[].network",
     kind: "choice",
     group: "announcement",
-    label: { en: "Where", ar: "أين" },
+    label: { en: "Where", ar: "فين" },
     options: SOCIAL_NETWORKS.map((value) => ({ value, label: { en: SOCIAL_NAMES[value], ar: SOCIAL_NAMES[value] } })),
   },
   { path: "site.social[].url", kind: "url", group: "announcement", label: { en: "Address", ar: "العنوان" }, max: SITE_BOUNDS.url },
@@ -157,7 +157,7 @@ export const siteFields: Field[] = [
       kind: "longText",
       group: "policies",
       label: POLICY_LABELS[key],
-      hint: { en: "Needed before you publish.", ar: "مطلوبة قبل النشر." },
+      hint: { en: "Needed before you publish.", ar: "لازم تتكتب قبل ما تنشر." },
       max: SITE_BOUNDS.policy,
     }),
   ),

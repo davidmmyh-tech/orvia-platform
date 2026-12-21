@@ -24,6 +24,10 @@ export type EmailParams = {
   store_restored: { name: string; workspace: string; address: string };
   /** To the owner, when staff take a store's address back. `address`: the one taken. */
   store_address_taken_back: { name: string; workspace: string; address: string };
+  /** To the owner: the store is at its own domain, no longer is, or did not get there in time (sites/own-domains.md). */
+  store_domain_live: { name: string; workspace: string; domain: string; link: string };
+  store_domain_lost: { name: string; workspace: string; domain: string; link: string };
+  store_domain_stopped: { name: string; workspace: string; domain: string; link: string };
   /** To the owner who asked. `workspaces`: the account's workspace names, joined. `dueAt`: ISO date. `userGoes`: their user goes with it. */
   account_deletion_started: { name: string; workspaces: string; dueAt: string; userGoes: boolean; link: string };
   account_deletion_canceled: { name: string; workspaces: string };

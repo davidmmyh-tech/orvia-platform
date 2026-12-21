@@ -195,12 +195,12 @@ describe("PlanPage", () => {
     await page();
     expect(await screen.findByRole("heading", { level: 1, name: "الخطة" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: "2. المصمم" })).toBeInTheDocument();
-    expect(screen.getByText("تنتظر مهمة أخرى")).toBeInTheDocument();
+    expect(screen.getByText("مستنية مهمة تانية")).toBeInTheDocument();
     cleanup();
     mockApi({ [`GET ${base}`]: () => ok({ ...approved, tasks: [{ ...tasks[0], status: "failed", error: "failed", credits: 7 }] }) });
     await page();
-    expect(await screen.findByText("لم ينجح ذلك هذه المرة. شغّلها من جديد.")).toBeInTheDocument();
+    expect(await screen.findByText("ما نجحتش المرة دي. شغّلها تاني.")).toBeInTheDocument();
     expect(screen.getByText(/الرصيد المستخدم: /)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "شغّل المهمة 1. كاتب المحتوى من جديد" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "شغّل المهمة 1. كاتب المحتوى تاني" })).toBeInTheDocument();
   });
 });

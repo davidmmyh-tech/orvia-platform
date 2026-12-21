@@ -5,6 +5,7 @@ import { LivePreview } from "@/components/live-preview";
 import { loadCatalogPage, searchText } from "@/lib/catalog-page";
 import { loadCustomPage } from "@/lib/custom-page";
 import { readStoreNow } from "@/lib/page-data";
+import { storeOrigin } from "@/lib/seo";
 import { settings } from "@/lib/settings";
 import { pageTitle, storeMetadata } from "@/lib/site";
 import { STORE_ID_HEADER } from "@/lib/storefront-api";
@@ -19,7 +20,7 @@ async function load({ params, searchParams }: Props) {
   const store = storeId ? await readStoreNow(storeId) : null;
   if (!store) return null;
   const [base, pathname] = [`/${token}`, `/${path.join("/")}`];
-  return { store, base, answer: (await loadCustomPage(store.id, "now", lang, base, pathname)) ?? (await loadCatalogPage(store.id, store.slug, "now", lang, base, pathname, searchText(await searchParams))) };
+  return { store, base, answer: (await loadCustomPage(store.id, "now", lang, base, pathname)) ?? (await loadCatalogPage(store.id, storeOrigin(store, settings().storesDomain), "now", lang, base, pathname, searchText(await searchParams))) };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {

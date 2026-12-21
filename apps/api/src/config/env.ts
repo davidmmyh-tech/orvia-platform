@@ -6,6 +6,7 @@ import { MEDIA_ADAPTER_NAMES, MEDIA_DEFAULT_PROVIDER } from "@/infra/providers/m
 import { PAYMENT_ADAPTER_NAMES } from "@/infra/providers/payments/payment-provider.port";
 import { STORAGE_ADAPTER_NAMES } from "@/infra/providers/storage/file-storage.port";
 import { SOCIAL_ADAPTER_NAMES, SOCIAL_DEFAULT_PROVIDER } from "@/infra/providers/social/social.port";
+import { STORE_DOMAIN_ADAPTER_NAMES } from "@/infra/providers/store-domains/store-domains.port";
 import { STORE_GATEWAY_NAMES } from "@/infra/providers/store-payments/store-payments.port";
 
 /** An optional value where an empty string (`KEY=` in an env file) means unset. */
@@ -37,6 +38,7 @@ const SIMULATION_SWITCHES = [
   ["AI_MEDIA_PROVIDER", "AI_PROVIDER_SIMULATION_ENABLED"],
   ["STORAGE_PROVIDER", "STORAGE_PROVIDER_SIMULATION_ENABLED"],
   ["SOCIAL_PROVIDER", "SOCIAL_PROVIDER_SIMULATION_ENABLED"],
+  ["STORE_DOMAINS_PROVIDER", "STORE_DOMAINS_PROVIDER_SIMULATION_ENABLED"],
 ] as const;
 
 export const envSchema = z
@@ -145,6 +147,7 @@ export const envSchema = z
     STORAGE_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
     SOCIAL_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
     STORE_PAYMENTS_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
+    STORE_DOMAINS_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
     /**
      * Who sends email: `simulated` (sends nothing; needs SIMULATIONS_ENABLED) or a real provider
      * (EMAIL_PROVIDER_NAMES). Unset: `simulated` with simulations on, else required. Production requires a real one.
@@ -228,6 +231,18 @@ export const envSchema = z
      * Lost, every store must connect again; changed, the same. Unset: no gateway can be connected. Never logged.
      */
     STORE_SECRETS_KEY: optional(z.string().refine((value) => Buffer.from(value, "base64").length === 32, "must be 32 bytes in base64")),
+    /**
+     * Who routes a merchant's own domain to their store, with its certificate (docs/features/sites/own-domains.md):
+     * a real service (STORE_DOMAIN_ADAPTER_NAMES; needs the three settings below), `simulated` (asks no DNS; needs
+     * SIMULATIONS_ENABLED) or `disabled` (no store connects one). Unset: `simulated` with simulations on, else `disabled`.
+     */
+    STORE_DOMAINS_PROVIDER: optional(z.enum(STORE_DOMAIN_ADAPTER_NAMES)),
+    /** A token that may edit the certificates of that one zone and nothing else. Never logged. */
+    STORE_DOMAINS_PROVIDER_API_KEY: optional(z.string().min(20)),
+    /** The id of the zone the stores domain is in, at the service. */
+    STORE_DOMAINS_PROVIDER_ZONE: optional(z.string().regex(/^[a-f0-9]{32}$/)),
+    /** The hostname merchants point their record at: `domains.<stores domain>`, which leads to the sites app. */
+    STORE_DOMAINS_TARGET: optional(z.string().regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/)),
     /** The API's address from outside, for gateways to send their messages to (https://api.<domain>). Unset: http://localhost:4000. */
     API_PUBLIC_URL: optional(z.url()),
     /** The social provider's API key. Required with a real provider. Never logged, never sent to a browser. */
@@ -261,6 +276,11 @@ export const envSchema = z
     }
     if (real(env.PAYMENTS_PROVIDER) && !env.PAYMENTS_PROVIDER_API_KEY) ctx.addIssue({ code: "custom", path: ["PAYMENTS_PROVIDER_API_KEY"], message: `required with PAYMENTS_PROVIDER=${env.PAYMENTS_PROVIDER}` });
     if (real(env.SOCIAL_PROVIDER) && !env.SOCIAL_PROVIDER_API_KEY) ctx.addIssue({ code: "custom", path: ["SOCIAL_PROVIDER_API_KEY"], message: `required with SOCIAL_PROVIDER=${env.SOCIAL_PROVIDER}` });
+    if (real(env.STORE_DOMAINS_PROVIDER)) {
+      for (const key of ["STORE_DOMAINS_PROVIDER_API_KEY", "STORE_DOMAINS_PROVIDER_ZONE", "STORE_DOMAINS_TARGET"] as const) {
+        if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: `required with STORE_DOMAINS_PROVIDER=${env.STORE_DOMAINS_PROVIDER}` });
+      }
+    }
     if (env.STORE_PAYMENTS_PROVIDERS?.includes("simulated") && !(env.SIMULATIONS_ENABLED && env.STORE_PAYMENTS_PROVIDER_SIMULATION_ENABLED)) {
       ctx.addIssue({ code: "custom", path: ["STORE_PAYMENTS_PROVIDERS"], message: "simulated needs SIMULATIONS_ENABLED=true and STORE_PAYMENTS_PROVIDER_SIMULATION_ENABLED=true" });
     }
@@ -325,6 +345,7 @@ export const envSchema = z
       AI_MEDIA_PROVIDER: env.AI_MEDIA_PROVIDER ?? (env.AI_PROVIDER_API_KEY ? MEDIA_DEFAULT_PROVIDER : fallback),
       STORAGE_PROVIDER: env.STORAGE_PROVIDER ?? ("local" as const),
       SOCIAL_PROVIDER: env.SOCIAL_PROVIDER ?? (env.SOCIAL_PROVIDER_API_KEY ? SOCIAL_DEFAULT_PROVIDER : social),
+      STORE_DOMAINS_PROVIDER: env.STORE_DOMAINS_PROVIDER ?? (env.SIMULATIONS_ENABLED && env.STORE_DOMAINS_PROVIDER_SIMULATION_ENABLED ? ("simulated" as const) : ("disabled" as const)),
       STORAGE_LOCAL_DIR: env.STORAGE_LOCAL_DIR ?? ".storage",
       API_PUBLIC_URL: env.API_PUBLIC_URL ?? "http://localhost:4000",
       STORE_PAYMENTS_PROVIDERS: env.STORE_PAYMENTS_PROVIDERS ?? (env.SIMULATIONS_ENABLED && env.STORE_PAYMENTS_PROVIDER_SIMULATION_ENABLED ? (["simulated"] as const satisfies readonly (typeof STORE_GATEWAY_NAMES)[number][]) : []),

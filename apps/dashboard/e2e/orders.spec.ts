@@ -117,9 +117,9 @@ test.describe("a store's orders and sales (docs/features/commerce/orders.md, sal
     await page.getByRole("menuitem", { name: "Language" }).click();
     await page.getByRole("menuitemradio", { name: "العربية" }).click();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page.getByRole("heading", { level: 1, name: "المتسوّقون" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "المتسوقين" })).toBeVisible();
     await page.getByRole("link", { name: "الطلبات", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "الطلبات" })).toBeVisible();
-    await expect(page.getByRole("row", { name: /Test Shopper 82/ })).toContainText("مشحون");
+    await expect(page.getByRole("row", { name: /Test Shopper 82/ })).toContainText("اتشحن");
   });
 });

@@ -242,7 +242,7 @@ describe("the fill action in the editor", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ ...preview, [`GET ${SITE}`]: () => ok(site()), [`GET ${FILL}`]: () => ok({ latest: run({ status: "working" }) }) });
     page();
-    expect(await screen.findByText("مصمم الموقع يكتب مسودة موقعك. يستغرق ذلك دقيقة أو دقيقتين، وأكثر مع الصور.")).toBeInTheDocument();
+    expect(await screen.findByText("مصمم الموقع بيكتب مسودة موقعك. هياخد دقيقة أو اتنين، وأكتر لو فيه صور.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "اكتب مسودة موقعي" })).toBeDisabled();
   });
 
@@ -321,7 +321,7 @@ describe("the fill action in the editor", () => {
       mockApi({ ...preview, [`GET ${SITE}`]: () => ok(site({ canEdit: false })), [`GET ${FILL}`]: () => ok({ latest: proposal() }) });
       page();
       await screen.findByTitle("معاينة موقعك");
-      expect(screen.queryByRole("button", { name: "موافقة" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "وافق" })).not.toBeInTheDocument();
       expect(document.documentElement).toHaveAttribute("dir", "rtl");
     });
 
@@ -329,8 +329,8 @@ describe("the fill action in the editor", () => {
       localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
       mockApi({ ...preview, [`GET ${SITE}`]: () => ok(site()), [`GET ${FILL}`]: () => ok({ latest: proposal() }) });
       page();
-      expect(await screen.findByText("مصمم الموقع يقترح تغييرات على موقعك.")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "موافقة" })).toBeInTheDocument();
+      expect(await screen.findByText("مصمم الموقع بيقترح تغييرات على موقعك.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "وافق" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "تجاهل" })).toBeInTheDocument();
     });
   });

@@ -8323,6 +8323,424 @@
         ]
       }
     },
+    "/v1/admin/stores/domain-numbers": {
+      "get": {
+        "description": "How many stand where, and the hostnames still to take off the service that routes them.",
+        "operationId": "stores_domainNumbers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DomainNumbersDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; or `csrf_invalid`. Connecting: `own_domains_closed`, `own_domain_not_in_plan`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Own domains across every store",
+        "tags": [
+          "store",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/stores/{storeId}/domain": {
+      "get": {
+        "description": "The same as its merchant sees.",
+        "operationId": "stores_domain",
+        "parameters": [
+          {
+            "name": "storeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OwnDomainDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; or `csrf_invalid`. Connecting: `own_domains_closed`, `own_domain_not_in_plan`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`store_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "A store's own domain",
+        "tags": [
+          "store",
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "What the merchant's own page does, for one who cannot. The merchant still adds the records. Audited with the reason.",
+        "operationId": "stores_connectDomain",
+        "parameters": [
+          {
+            "name": "storeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffConnectDomainDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OwnDomainDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`hostname`: `invalid`, `reserved`; `reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; or `csrf_invalid`. Connecting: `own_domains_closed`, `own_domain_not_in_plan`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`store_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`own_domain_taken`, `store_not_set_up`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Ask for a domain for a store",
+        "tags": [
+          "store",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/stores/{storeId}/domain/check": {
+      "post": {
+        "operationId": "stores_checkDomain",
+        "parameters": [
+          {
+            "name": "storeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OwnDomainDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; or `csrf_invalid`. Connecting: `own_domains_closed`, `own_domain_not_in_plan`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`store_not_found`, `not_found`: it has none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`own_domain_check_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Look at a store's domain now",
+        "tags": [
+          "store",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/stores/{storeId}/domain/remove": {
+      "post": {
+        "description": "The store is back at its Orvistra address at once, and whoever proves the domain may use it: how a domain held by the wrong account is freed. Audited with the reason.",
+        "operationId": "stores_removeDomain",
+        "parameters": [
+          {
+            "name": "storeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffRemoveDomainDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OwnDomainDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; or `csrf_invalid`. Connecting: `own_domains_closed`, `own_domain_not_in_plan`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`store_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Take a store's own domain away",
+        "tags": [
+          "store",
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/stores": {
       "get": {
         "description": "The last changed first, so a store just published or set up is at the top. 25 a page. Each with its state as a visitor meets it, and its open reports.",
@@ -8341,7 +8759,7 @@
             "name": "q",
             "required": false,
             "in": "query",
-            "description": "Part of the store's slug.",
+            "description": "Part of the store's slug or of its own domain.",
             "schema": {
               "type": "string"
             }
@@ -23683,6 +24101,346 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/store/domain": {
+      "get": {
+        "description": "Whether one can be connected (the switch, and the account's plan), and the one asked for: where it stands, what is in the way, and the records to add.",
+        "operationId": "store_domain",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OwnDomainDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed`, or the workspace refusals.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The store's own domain",
+        "tags": [
+          "store"
+        ]
+      },
+      "put": {
+        "description": "Answers the two records to add at the domain company; they are looked for at once and then by themselves. A bare domain means its `www`. Another domain than the one before replaces it: the store is at its Orvistra address until the new one is live. Audited.",
+        "operationId": "store_connectDomain",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectDomainDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OwnDomainDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: `hostname` with rule `invalid` (not under a domain people can register) or `reserved` (Orvistra's own).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`own_domains_closed`, `own_domain_not_in_plan`; `sites_closed` (flag `sites` off), `forbidden` (a member), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`own_domain_taken`: another store has proved it. `store_not_set_up`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Ask for a domain",
+        "tags": [
+          "store"
+        ]
+      },
+      "delete": {
+        "description": "The store is back at its Orvistra address at once. Open while the `own_domains` flag is off. Nothing happens when there is none. Audited.",
+        "operationId": "store_removeDomain",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OwnDomainDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `forbidden` (a member), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Let the domain go",
+        "tags": [
+          "store"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/store/domain/check": {
+      "post": {
+        "description": "The same look the worker takes by itself. A domain that was stopped starts its days again. A second ask within seconds is answered with the last look.",
+        "operationId": "store_checkDomain",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OwnDomainDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`own_domains_closed`, `own_domain_not_in_plan` (starting a stopped one again); `sites_closed` (flag `sites` off), `forbidden` (a member), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`own_domain_check_failed`: nothing could be asked now; it is looked at again by itself.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Look at the domain now",
+        "tags": [
+          "store"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/catalog": {
       "get": {
         "description": "The store's one currency (null until chosen), its low-stock number, whether a product is written in every language of the store, and how many products it has.",
@@ -29916,6 +30674,71 @@
         ]
       }
     },
+    "/v1/storefront/stores/by-host/{hostname}": {
+      "get": {
+        "description": "The sites app only, with the internal key, for a host that is not under the stores domain. The answer is a slug's: `host` says where the store is now, and a visitor who asked for another host is sent there.",
+        "operationId": "storefront_findStoreByHost",
+        "parameters": [
+          {
+            "name": "hostname",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StoreLookupDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`store_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "What a merchant's own hostname leads to",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
     "/v1/storefront/stores/by-preview-token/{token}": {
       "get": {
         "description": "The sites app only, with the internal key. Any store that is set up, published or not. A text that is not a token, or a token no store has (a reset one too), is `store_not_found`. Limited per visitor.",
@@ -33909,6 +34732,7 @@
           "storefront",
           "store_payments",
           "site_pages",
+          "own_domains",
           "ai_chat",
           "ai_feedback",
           "workspace_brief",
@@ -35257,6 +36081,11 @@
             "description": "Whether the package includes the marketing team: the AI team and social posting.",
             "example": true
           },
+          "includesOwnDomain": {
+            "type": "boolean",
+            "description": "Whether a store may open at the merchant's own domain.",
+            "example": false
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -35311,6 +36140,7 @@
           "rollover",
           "websitesCovered",
           "includesMarketing",
+          "includesOwnDomain",
           "kind",
           "prices",
           "card",
@@ -35399,6 +36229,11 @@
             "type": "boolean",
             "description": "Whether the package includes the marketing team (the AI team and social posting). With the websites it covers it names the package's kind.",
             "example": true
+          },
+          "includesOwnDomain": {
+            "type": "boolean",
+            "description": "Whether a store may open at the merchant's own domain. It does not change the package's kind.",
+            "example": false
           }
         },
         "required": [
@@ -40856,6 +41691,280 @@
           "running"
         ]
       },
+      "DomainNumbersDto": {
+        "type": "object",
+        "properties": {
+          "offered": {
+            "type": "boolean",
+            "description": "This server has a service for own domains."
+          },
+          "live": {
+            "type": "number"
+          },
+          "connecting": {
+            "type": "number"
+          },
+          "unproved": {
+            "type": "number"
+          },
+          "stopped": {
+            "type": "number"
+          },
+          "removalsWaiting": {
+            "type": "number",
+            "description": "Hostnames to take off the service that routes them, each costing money until then."
+          },
+          "removalsStuck": {
+            "type": "number",
+            "description": "Those that could not be removed after every try: a person must."
+          }
+        },
+        "required": [
+          "offered",
+          "live",
+          "connecting",
+          "unproved",
+          "stopped",
+          "removalsWaiting",
+          "removalsStuck"
+        ]
+      },
+      "StoreDomainStatus": {
+        "type": "string",
+        "enum": [
+          "unproved",
+          "connecting",
+          "live",
+          "stopped"
+        ],
+        "description": "`unproved`: its TXT record was not seen yet. `connecting`: proved, and not reachable with a certificate yet. `live`: the store is there. `stopped`: not connected in time, or refused; a check starts it again."
+      },
+      "StoreDomainProblem": {
+        "type": "string",
+        "enum": [
+          "proof_missing",
+          "taken",
+          "not_pointing",
+          "securing",
+          "refused"
+        ],
+        "description": "What the last look found in the way. `taken`: another store proved this domain first. `securing`: visitors arrive, and the certificate is being issued. On a live domain: a first failed look, about to be confirmed."
+      },
+      "DomainRecordPurpose": {
+        "type": "string",
+        "enum": [
+          "proof",
+          "route"
+        ],
+        "description": "`proof`: shows whose domain it is. `route`: sends visitors to the store."
+      },
+      "DomainRecordType": {
+        "type": "string",
+        "enum": [
+          "TXT",
+          "CNAME"
+        ]
+      },
+      "DomainRecordDto": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "description": "`proof`: shows whose domain it is. `route`: sends visitors to the store.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DomainRecordPurpose"
+              }
+            ]
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DomainRecordType"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "The record's whole name.",
+            "example": "_orvistra.example.com"
+          },
+          "host": {
+            "type": "string",
+            "description": "The name without the domain, as most domain companies ask for it.",
+            "example": "_orvistra"
+          },
+          "value": {
+            "type": "string",
+            "example": "orvistra-verify=0123456789abcdef0123456789abcdef"
+          },
+          "found": {
+            "type": "boolean",
+            "description": "The last look found it."
+          }
+        },
+        "required": [
+          "purpose",
+          "type",
+          "name",
+          "host",
+          "value",
+          "found"
+        ]
+      },
+      "ConnectedDomainDto": {
+        "type": "object",
+        "properties": {
+          "hostname": {
+            "type": "string",
+            "example": "www.example.com"
+          },
+          "status": {
+            "description": "`unproved`: its TXT record was not seen yet. `connecting`: proved, and not reachable with a certificate yet. `live`: the store is there. `stopped`: not connected in time, or refused; a check starts it again.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoreDomainStatus"
+              }
+            ]
+          },
+          "problem": {
+            "nullable": true,
+            "description": "What the last look found in the way. `taken`: another store proved this domain first. `securing`: visitors arrive, and the certificate is being issued. On a live domain: a first failed look, about to be confirmed.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoreDomainProblem"
+              }
+            ]
+          },
+          "inUse": {
+            "type": "boolean",
+            "description": "Visitors are sent there now: it is live and the plan includes it."
+          },
+          "records": {
+            "description": "The records to add at the domain company.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DomainRecordDto"
+            }
+          },
+          "forwardFrom": {
+            "type": "string",
+            "nullable": true,
+            "description": "For a `www`: the bare domain, to forward to it at the domain company.",
+            "example": "example.com"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "waitsUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "While it waits: when it is given up."
+          },
+          "liveAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "hostname",
+          "status",
+          "problem",
+          "inUse",
+          "records",
+          "forwardFrom",
+          "checkedAt",
+          "waitsUntil",
+          "liveAt"
+        ]
+      },
+      "OwnDomainDto": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "Domains can be connected now: the `own_domains` flag is on and this server has a service for them."
+          },
+          "included": {
+            "type": "boolean",
+            "description": "The account's plan includes a store's own domain."
+          },
+          "waitDays": {
+            "type": "number",
+            "description": "Days a domain is given to be proved, and then to be connected.",
+            "example": 7
+          },
+          "domain": {
+            "nullable": true,
+            "description": "Null: none was asked for.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConnectedDomainDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "open",
+          "included",
+          "waitDays",
+          "domain"
+        ]
+      },
+      "StaffConnectDomainDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "For the audit record."
+          },
+          "hostname": {
+            "type": "string",
+            "description": "A hostname, or an address pasted whole. A bare domain means its `www`.",
+            "example": "www.example.com"
+          }
+        },
+        "required": [
+          "reason",
+          "hostname"
+        ]
+      },
+      "StaffRemoveDomainDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "For the audit record."
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "AdminStoreDomainDto": {
+        "type": "object",
+        "properties": {
+          "hostname": {
+            "type": "string",
+            "example": "www.example.com"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoreDomainStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "hostname",
+          "status"
+        ]
+      },
       "AdminStoreDto": {
         "type": "object",
         "properties": {
@@ -40871,6 +41980,16 @@
             "type": "string",
             "nullable": true,
             "description": "The store's public address, when the API is told where stores are served."
+          },
+          "ownDomain": {
+            "nullable": true,
+            "description": "The domain of its own it asked for, wherever that stands (own-domains.md).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminStoreDomainDto"
+              }
+            ]
           },
           "accountId": {
             "type": "string",
@@ -40917,6 +42036,7 @@
           "id",
           "slug",
           "url",
+          "ownDomain",
           "accountId",
           "workspaceId",
           "workspaceName",
@@ -48318,6 +49438,11 @@
             "description": "Stores have custom pages. Off: the pages screen says it is closed and no store shows one.",
             "example": true
           },
+          "own_domains": {
+            "type": "boolean",
+            "description": "A store's own domain can be connected. Off: connecting is closed; domains already live stay.",
+            "example": true
+          },
           "agents": {
             "type": "boolean",
             "description": "The team's roles can be given work. Off: the team page is hidden.",
@@ -48339,6 +49464,7 @@
           "social_publishing",
           "store_payments",
           "site_pages",
+          "own_domains",
           "agents"
         ]
       },
@@ -48419,10 +49545,16 @@
             "description": "`<slug>.<stores domain>`; null until set up, or when the API is not told the stores domain.",
             "example": "test-store-1.stores.example.com"
           },
+          "ownHost": {
+            "type": "string",
+            "nullable": true,
+            "description": "The store's own hostname while its visitors are sent there (own-domains.md); null: it is at `host`.",
+            "example": "www.example.com"
+          },
           "url": {
             "type": "string",
             "nullable": true,
-            "description": "The store's public address, to link to; null until set up, or when the API is not told the stores domain and the preview's address.",
+            "description": "The store's public address, to link to, at its own domain when it is there; null until set up, or when the API is not told the stores domain and the preview's address.",
             "example": "https://test-store-1.stores.example.com"
           },
           "domain": {
@@ -48484,6 +49616,7 @@
           "setUp",
           "slug",
           "host",
+          "ownHost",
           "url",
           "domain",
           "slugHoldDays",
@@ -49651,6 +50784,19 @@
             "default": false
           }
         }
+      },
+      "ConnectDomainDto": {
+        "type": "object",
+        "properties": {
+          "hostname": {
+            "type": "string",
+            "description": "A hostname, or an address pasted whole. A bare domain means its `www`.",
+            "example": "www.example.com"
+          }
+        },
+        "required": [
+          "hostname"
+        ]
       },
       "CatalogDto": {
         "type": "object",
@@ -54445,6 +55591,11 @@
             "description": "Whether the package includes the marketing team: the AI team and social posting.",
             "example": true
           },
+          "includesOwnDomain": {
+            "type": "boolean",
+            "description": "Whether a store may open at the merchant's own domain.",
+            "example": false
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -54475,6 +55626,7 @@
           "rollover",
           "websitesCovered",
           "includesMarketing",
+          "includesOwnDomain",
           "kind",
           "prices",
           "card"
@@ -54574,10 +55726,21 @@
             "nullable": true,
             "description": "The store, for `store` and `unavailable`."
           },
+          "slug": {
+            "type": "string",
+            "nullable": true,
+            "description": "The store's slug, for `store`: where its pages are inside the sites app, whichever host was asked for."
+          },
           "movedTo": {
             "type": "string",
             "nullable": true,
             "description": "The slug to send the visitor to, for `moved`."
+          },
+          "host": {
+            "type": "string",
+            "nullable": true,
+            "description": "The store's own hostname while its visitors are sent there, for `store` and `moved`. Asked for at any other host, the visitor is sent to it; null: to the store's host on the stores domain.",
+            "example": "www.example.com"
           },
           "language": {
             "nullable": true,
@@ -54599,7 +55762,9 @@
         "required": [
           "kind",
           "id",
+          "slug",
           "movedTo",
+          "host",
           "language",
           "languages"
         ]
@@ -54630,13 +55795,20 @@
             "items": {
               "$ref": "#/components/schemas/StoreLanguage"
             }
+          },
+          "host": {
+            "type": "string",
+            "nullable": true,
+            "description": "The store's own hostname while its visitors are sent there; null: its host on the stores domain. What its pages call their address.",
+            "example": "www.example.com"
           }
         },
         "required": [
           "id",
           "slug",
           "language",
-          "languages"
+          "languages",
+          "host"
         ]
       },
       "CreateStoreReportDto": {

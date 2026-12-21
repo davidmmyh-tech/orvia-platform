@@ -142,12 +142,12 @@ test.describe("cart and checkout", () => {
 
   test("is in Arabic under the language's code", async ({ page }) => {
     await page.goto(storeUrl(STORE_1.slug, `/ar${CATALOG.tote.path}`));
-    await page.getByRole("button", { name: "أضف إلى السلة" }).click();
+    await page.getByRole("button", { name: "ضيف للسلة" }).click();
     await expect(page).toHaveURL(storeUrl(STORE_1.slug, "/ar/cart"));
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { name: "سلتك" })).toBeVisible();
-    await page.getByRole("link", { name: "إتمام الطلب" }).click();
-    await expect(page.getByRole("heading", { name: "إتمام الطلب" })).toBeVisible();
+    await page.getByRole("link", { name: "كمّل الطلب" }).click();
+    await expect(page.getByRole("heading", { name: "كمّل الطلب" })).toBeVisible();
     // The cheapest way is chosen first: the pick-up, which needs no address.
     await expect(page.getByRole("radio", { name: /^استلام/ })).toBeChecked();
     // A delivery asks for the address, from the list of governorates in Arabic.

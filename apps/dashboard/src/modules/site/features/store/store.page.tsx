@@ -19,7 +19,7 @@ const BILLING_LIFTS: readonly PublishRefusal[] = ["plan_required", "publish_need
 /**
  * A workspace's website (sites/store.md): the store's address and languages, its state,
  * and what stands between it and being public. `billingLink` is the way to billing, for those who
- * can open it; `preview` and `publishing` are the preview and publishing cards, each its own
+ * can open it; `preview`, `domain` and `publishing` are cards of their own, each its own
  * feature, shown once the store is set up.
  * UI only; see use-store.
  */
@@ -27,6 +27,7 @@ export function StorePage({
   workspaceId,
   billingLink,
   preview,
+  domain,
   publishing,
   editorLink,
   pagesLink,
@@ -38,6 +39,7 @@ export function StorePage({
   workspaceId: string;
   billingLink?: (label: string) => ReactNode;
   preview?: (canReset: boolean) => ReactNode;
+  domain?: (canEdit: boolean) => ReactNode;
   publishing?: (store: Store) => ReactNode;
 }) {
   const { t, locale } = useT();
@@ -123,6 +125,7 @@ export function StorePage({
       {data.setUp && publishing?.(data)}
       {/* A suspended store's preview link does not work (the API refuses it), so it is not offered. */}
       {data.setUp && data.state !== "suspended" && preview?.(data.canEdit)}
+      {data.setUp && data.state !== "suspended" && domain?.(data.canEdit)}
 
       {(data.setUp || data.canEdit) && (
         <section aria-labelledby="store-facts-title">

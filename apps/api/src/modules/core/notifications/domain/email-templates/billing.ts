@@ -17,10 +17,10 @@ const GIFT = {
     workspaces: (n: number) => `${count(n, "en")} more workspace${n === 1 ? "" : "s"}`,
   },
   ar: {
-    aiCredits: (n: number) => `${count(n, "ar")} من أرصدة الذكاء الاصطناعي. لا تنتهي صلاحيتها، وتُستخدم بعد رصيدك الشهري`,
-    storageMb: (n: number) => `${count(n, "ar")} ميغابايت من مساحة التخزين الإضافية لملفاتك`,
-    users: (n: number) => `مكان لعدد ${count(n, "ar")} إضافي من الأشخاص في حسابك`,
-    workspaces: (n: number) => `عدد ${count(n, "ar")} إضافي من مساحات العمل`,
+    aiCredits: (n: number) => `${count(n, "ar")} من أرصدة الذكاء الاصطناعي. مش بتنتهي، وبتتستخدم بعد رصيدك الشهري`,
+    storageMb: (n: number) => `${count(n, "ar")} ميجابايت زيادة في مساحة التخزين لملفاتك`,
+    users: (n: number) => `مكان لعدد ${count(n, "ar")} زيادة من الأشخاص في حسابك`,
+    workspaces: (n: number) => `عدد ${count(n, "ar")} زيادة من مساحات العمل`,
   },
 } as const;
 
@@ -34,8 +34,8 @@ export const billingEmails = {
     }),
     ar: (p) => ({
       subject: `اشتركت في أورفيسترا ${p.packageName}`,
-      paragraphs: [`مرحبًا ${p.name}،`, `حسابك الآن على ${p.packageName} لمدة ${PERIOD_NAME.ar[p.period]}، مدفوعة حتى ${day(p.endsOn, "ar")}. ادفع المدة التالية قبل ذلك للإبقاء عليها، وسنذكّرك.`, `الإيصال ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "ar")}.`, ...(p.test ? [TEST_AR] : [])],
-      button: { label: "عرض الفوترة", link: p.link },
+      paragraphs: [`أهلًا ${p.name}،`, `حسابك دلوقتي على ${p.packageName} لمدة ${PERIOD_NAME.ar[p.period]}، ومدفوع لحد ${day(p.endsOn, "ar")}. ادفع المدة الجاية قبل كده عشان تفضل معاك، وهنفكّرك.`, `الإيصال ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "ar")}.`, ...(p.test ? [TEST_AR] : [])],
+      button: { label: "شوف الفواتير", link: p.link },
     }),
   },
   payment_received: {
@@ -45,9 +45,9 @@ export const billingEmails = {
       button: { label: "See the receipt", link: p.link },
     }),
     ar: (p) => ({
-      subject: "مدتك التالية في أورفيسترا مدفوعة",
-      paragraphs: [`مرحبًا ${p.name}،`, `شكرًا لك. مدتك التالية من ${p.packageName} (${PERIOD_NAME.ar[p.period]}) مدفوعة: تبدأ في ${day(p.startsOn, "ar")} وتستمر حتى ${day(p.endsOn, "ar")}.`, `الإيصال ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "ar")}.`, ...(p.test ? [TEST_AR] : [])],
-      button: { label: "عرض الإيصال", link: p.link },
+      subject: "المدة الجاية في أورفيسترا اتدفعت",
+      paragraphs: [`أهلًا ${p.name}،`, `شكرًا ليك. المدة الجاية من ${p.packageName} (${PERIOD_NAME.ar[p.period]}) اتدفعت: هتبدأ يوم ${day(p.startsOn, "ar")} وتفضل لحد ${day(p.endsOn, "ar")}.`, `الإيصال ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "ar")}.`, ...(p.test ? [TEST_AR] : [])],
+      button: { label: "شوف الإيصال", link: p.link },
     }),
   },
   subscription_ending: {
@@ -57,9 +57,9 @@ export const billingEmails = {
       button: { label: "Choose a plan", link: p.link },
     }),
     ar: (p) => ({
-      subject: "تنتهي خطتك في أورفيسترا قريبًا",
-      paragraphs: [`مرحبًا ${p.name}،`, `لم تعد ${p.packageName} متاحة، لذلك تنتهي خطتك في ${day(p.endsOn, "ar")}. اختر خطة أخرى قبل ذلك ليواصل فريقك العمل.`],
-      button: { label: "اختيار خطة", link: p.link },
+      subject: "باقتك في أورفيسترا هتنتهي قريب",
+      paragraphs: [`أهلًا ${p.name}،`, `${p.packageName} ما بقتش متاحة، فباقتك هتنتهي يوم ${day(p.endsOn, "ar")}. اختار باقة تانية قبل كده عشان فريقك يفضل شغال.`],
+      button: { label: "اختار باقة", link: p.link },
     }),
   },
   subscription_canceled: {
@@ -69,9 +69,9 @@ export const billingEmails = {
       button: { label: "See billing", link: p.link },
     }),
     ar: (p) => ({
-      subject: "انتهت خطتك في أورفيسترا",
-      paragraphs: [`مرحبًا ${p.name}،`, `انتهت خطة ${p.packageName} لأن الاشتراك ${END_REASON.ar[p.reason]}`, "تبقى بياناتك كما هي. يمكنك الاشتراك مجددًا في أي وقت."],
-      button: { label: "عرض الفوترة", link: p.link },
+      subject: "باقتك في أورفيسترا انتهت",
+      paragraphs: [`أهلًا ${p.name}،`, `باقة ${p.packageName} انتهت عشان ${END_REASON.ar[p.reason]}`, "بياناتك زي ما هي. تقدر تشترك تاني في أي وقت."],
+      button: { label: "شوف الفواتير", link: p.link },
     }),
   },
   gift_received: {
@@ -82,8 +82,8 @@ export const billingEmails = {
     }),
     ar: (p) => ({
       subject: "هدية من أورفيسترا لحسابك",
-      paragraphs: [`مرحبًا ${p.name}،`, `أضفنا إلى حسابك هدية منّا: ${GIFT.ar[p.feature](p.quantity)}. هي لك دائمًا، فوق ما تمنحه خطتك.`, ...(p.message ? [`ملاحظة من فريقنا: ${p.message}`] : [])],
-      button: { label: "عرض خطتك", link: p.link },
+      paragraphs: [`أهلًا ${p.name}،`, `ضفنا لحسابك هدية مننا: ${GIFT.ar[p.feature](p.quantity)}. دي بتاعتك على طول، فوق اللي في باقتك.`, ...(p.message ? [`ملاحظة من فريقنا: ${p.message}`] : [])],
+      button: { label: "شوف باقتك", link: p.link },
     }),
   },
   trial_started: {
@@ -93,9 +93,9 @@ export const billingEmails = {
       button: { label: "See your plan", link: p.link },
     }),
     ar: (p) => ({
-      subject: "بدأت فترتك التجريبية في أورفيسترا",
-      paragraphs: [`مرحبًا ${p.name}،`, `تستمر فترتك التجريبية المجانية حتى ${day(p.endsOn, "ar")}. فريقك جاهز: ادعُ من تعمل معهم وجهّز مساحات العمل. لا حاجة إلى بطاقة حتى تختار خطة.`],
-      button: { label: "عرض خطتك", link: p.link },
+      subject: "الفترة التجريبية بتاعتك في أورفيسترا بدأت",
+      paragraphs: [`أهلًا ${p.name}،`, `الفترة التجريبية المجانية شغالة لحد ${day(p.endsOn, "ar")}. فريقك جاهز: ادعي الناس اللي بتشتغل معاهم وجهّز مساحات عملك. مش محتاج بطاقة لحد ما تختار باقة.`],
+      button: { label: "شوف باقتك", link: p.link },
     }),
   },
   trial_ending: {
@@ -105,9 +105,9 @@ export const billingEmails = {
       button: { label: "Choose a plan", link: p.link },
     }),
     ar: (p) => ({
-      subject: "تنتهي فترتك التجريبية في أورفيسترا قريبًا",
-      paragraphs: [`مرحبًا ${p.name}،`, `تنتهي فترتك التجريبية المجانية في ${day(p.endsOn, "ar")}. اختر خطة قبل ذلك لتواصل إضافة الأشخاص ومساحات العمل. كل ما جهّزته يبقى كما هو.`],
-      button: { label: "اختيار خطة", link: p.link },
+      subject: "الفترة التجريبية بتاعتك في أورفيسترا هتنتهي قريب",
+      paragraphs: [`أهلًا ${p.name}،`, `الفترة التجريبية المجانية هتنتهي يوم ${day(p.endsOn, "ar")}. اختار باقة قبل كده عشان تفضل تضيف ناس ومساحات عمل. كل اللي جهّزته هيفضل زي ما هو.`],
+      button: { label: "اختار باقة", link: p.link },
     }),
   },
   trial_ended: {
@@ -117,9 +117,9 @@ export const billingEmails = {
       button: { label: "Choose a plan", link: p.link },
     }),
     ar: (p) => ({
-      subject: "انتهت فترتك التجريبية في أورفيسترا",
-      paragraphs: [`مرحبًا ${p.name}،`, "انتهت فترتك التجريبية المجانية. تبقى بياناتك، ويمكنك تسجيل الدخول ورؤية عملك وتصديره. اختر خطة لتضيف الأشخاص ومساحات العمل مجددًا."],
-      button: { label: "اختيار خطة", link: p.link },
+      subject: "الفترة التجريبية بتاعتك في أورفيسترا انتهت",
+      paragraphs: [`أهلًا ${p.name}،`, "الفترة التجريبية المجانية انتهت. بياناتك زي ما هي، ولسه تقدر تسجّل الدخول وتشوف شغلك وتصدّره. اختار باقة عشان تضيف ناس ومساحات عمل تاني."],
+      button: { label: "اختار باقة", link: p.link },
     }),
   },
   plan_requested: {
@@ -129,14 +129,14 @@ export const billingEmails = {
       button: { label: "Choose a plan", link: p.link },
     }),
     ar: (p) => ({
-      subject: `طلب منك ${p.requester} اختيار خطة في أورفيسترا`,
-      paragraphs: [`مرحبًا ${p.name}،`, `طلب منك ${p.requester} اختيار خطة ليعود فريقك إلى العمل. حتى ذلك الحين، يمكن للجميع تسجيل الدخول ورؤية عملهم.`],
-      button: { label: "اختيار خطة", link: p.link },
+      subject: `${p.requester} طلب منك تختار باقة في أورفيسترا`,
+      paragraphs: [`أهلًا ${p.name}،`, `${p.requester} طلب منك تختار باقة عشان فريقك يرجع يشتغل. لحد ما ده يحصل، الكل يقدر يسجّل الدخول ويشوف شغله.`],
+      button: { label: "اختار باقة", link: p.link },
     }),
   },
   refund_requested: {
     en: (p) => ({ subject: "We received your refund request", paragraphs: [`Hi ${p.name},`, `We received your request for a refund of receipt ${p.receiptNumber}. Our team will look at it and email you the decision.`] }),
-    ar: (p) => ({ subject: "استلمنا طلب الاسترداد", paragraphs: [`مرحبًا ${p.name}،`, `استلمنا طلبك لاسترداد مبلغ الإيصال ${p.receiptNumber}. سيراجعه فريقنا ويراسلك بالقرار.`] }),
+    ar: (p) => ({ subject: "طلب الاسترداد بتاعك وصلنا", paragraphs: [`أهلًا ${p.name}،`, `وصلنا طلبك لاسترداد فلوس الإيصال ${p.receiptNumber}. فريقنا هيراجعه ويبعت لك القرار.`] }),
   },
   refund_refunded: {
     en: (p) => ({
@@ -144,8 +144,8 @@ export const billingEmails = {
       paragraphs: [`Hi ${p.name},`, `We refunded ${formatMoney(p.amount, p.currency, "en")} of receipt ${p.receiptNumber} to the card you paid with. Banks can take a few days to show it. The plan it paid for has ended.`, ...(p.test ? [TEST_EN] : [])],
     }),
     ar: (p) => ({
-      subject: "استرداد مبلغك في الطريق",
-      paragraphs: [`مرحبًا ${p.name}،`, `رددنا ${formatMoney(p.amount, p.currency, "ar")} من الإيصال ${p.receiptNumber} إلى البطاقة التي دفعت بها. قد تستغرق البنوك بضعة أيام لإظهاره. وانتهت الخطة التي دُفع لها.`, ...(p.test ? [TEST_AR] : [])],
+      subject: "فلوسك راجعة لك في الطريق",
+      paragraphs: [`أهلًا ${p.name}،`, `رجّعنا ${formatMoney(p.amount, p.currency, "ar")} من الإيصال ${p.receiptNumber} للبطاقة اللي دفعت بيها. ممكن البنك ياخد كام يوم لحد ما يظهر عندك. والباقة اللي اتدفع لها انتهت.`, ...(p.test ? [TEST_AR] : [])],
     }),
   },
   add_on_bought: {
@@ -160,14 +160,14 @@ export const billingEmails = {
       button: { label: "See the receipt", link: p.link },
     }),
     ar: (p) => ({
-      subject: "أُضيف إلى خطتك في أورفيسترا",
+      subject: "الإضافة وصلت لباقتك في أورفيسترا",
       paragraphs: [
-        `مرحبًا ${p.name}،`,
-        p.feature === "aiCredits" ? `أصبح لدى فريقك ${ADDED.ar(p)}. لا ينتهي ويُستخدم بعد الرصيد الشهري.` : `أصبح لدى فريقك ${ADDED.ar(p)} فوق خطتك، بشكل دائم.`,
+        `أهلًا ${p.name}،`,
+        p.feature === "aiCredits" ? `فريقك بقى عنده ${ADDED.ar(p)}. مش بينتهي، وبيتستخدم بعد الرصيد الشهري.` : `فريقك بقى عنده ${ADDED.ar(p)} فوق باقتك، على طول.`,
         `الإيصال ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "ar")}.`,
         ...(p.test ? [TEST_AR] : []),
       ],
-      button: { label: "عرض الإيصال", link: p.link },
+      button: { label: "شوف الإيصال", link: p.link },
     }),
   },
   renewal_due: {
@@ -184,16 +184,16 @@ export const billingEmails = {
       button: { label: "Pay now", link: p.link },
     }),
     ar: (p) => ({
-      subject: p.last ? "تنتهي خطتك في أورفيسترا غدًا ما لم تدفع" : "ادفع مدتك التالية في أورفيسترا",
+      subject: p.last ? "باقتك في أورفيسترا هتنتهي بكرة لو ما دفعتش" : "ادفع المدة الجاية في أورفيسترا",
       paragraphs: [
-        `مرحبًا ${p.name}،`,
-        `تنتهي المدة المدفوعة لخطتك في ${day(p.endsOn, "ar")}. للإبقاء عليها، ادفع المدة التالية (${PERIOD_NAME.ar[p.period]}) قبل ذلك بدفعة واحدة قدرها ${formatMoney(p.total, p.currency, "ar")}:`,
+        `أهلًا ${p.name}،`,
+        `المدة المدفوعة من باقتك هتنتهي يوم ${day(p.endsOn, "ar")}. عشان تفضل معاك، ادفع المدة الجاية (${PERIOD_NAME.ar[p.period]}) قبل كده في دفعة واحدة بـ ${formatMoney(p.total, p.currency, "ar")}:`,
         `${p.packageName}: ${formatMoney(p.planAmount, p.currency, "ar")}`,
-        ...p.lines.map((line) => `${LINE.ar[line.feature]}${line.workspaceName ? ` (${line.workspaceName})` : " (غير مستخدمة بعد)"}: ${formatMoney(line.amount, p.currency, "ar")}`),
-        ...(p.locking > 0 ? [`مساحات عمل خارج هذه الدفعة وستُقفل عند بدء المدة الجديدة: ${count(p.locking, "ar")}. لا يُحذف شيء، ويمكنك فتحها لاحقًا.`] : []),
-        "إن لم تُدفع حتى ذلك الحين، تنتهي الخطة وتُقفل مساحات العمل. لا يُحذف شيء.",
+        ...p.lines.map((line) => `${LINE.ar[line.feature]}${line.workspaceName ? ` (${line.workspaceName})` : " (لسه مش مستخدمة)"}: ${formatMoney(line.amount, p.currency, "ar")}`),
+        ...(p.locking > 0 ? [`مساحات عمل مش في الدفعة دي وهتتقفل لما المدة الجديدة تبدأ: ${count(p.locking, "ar")}. مفيش حاجة هتتحذف، وتقدر تفتحها بعدين.`] : []),
+        "لو ما اتدفعتش لحد وقتها، الباقة هتنتهي ومساحات عملك هتتقفل. مفيش حاجة هتتحذف.",
       ],
-      button: { label: "ادفع الآن", link: p.link },
+      button: { label: "ادفع دلوقتي", link: p.link },
     }),
   },
   line_bought: {
@@ -209,19 +209,19 @@ export const billingEmails = {
       button: { label: "See the receipt", link: p.link },
     }),
     ar: (p) => ({
-      subject: "أُضيف إلى خطتك في أورفيسترا",
+      subject: "الإضافة وصلت لباقتك في أورفيسترا",
       paragraphs: [
-        `مرحبًا ${p.name}،`,
-        p.feature === "workspaces" ? "أصبحت خطتك تتسع لمساحة عمل إضافية." : "أصبحت خطتك تشمل موقع مساحة عمل إضافية.",
-        `دفعت عن الأيام المتبقية (${count(p.days, "ar")}) حتى ${day(p.endsOn, "ar")}. بعدها تتجدد مع خطتك، ما لم توقفها من صفحة الفوترة.`,
+        `أهلًا ${p.name}،`,
+        p.feature === "workspaces" ? "باقتك بقى فيها مكان لمساحة عمل زيادة." : "باقتك بقت بتغطي موقع مساحة عمل زيادة.",
+        `إنت دفعت عن الأيام الباقية (${count(p.days, "ar")}) لحد ${day(p.endsOn, "ar")}. بعد كده هتتجدد مع باقتك، إلا لو وقفتها من صفحة الفواتير.`,
         `الإيصال ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "ar")}.`,
         ...(p.test ? [TEST_AR] : []),
       ],
-      button: { label: "عرض الإيصال", link: p.link },
+      button: { label: "شوف الإيصال", link: p.link },
     }),
   },
   refund_refused: {
     en: (p) => ({ subject: "About your refund request", paragraphs: [`Hi ${p.name},`, `We looked at your request for a refund of receipt ${p.receiptNumber} and can't refund it. Reply to this email if you'd like to talk it through.`] }),
-    ar: (p) => ({ subject: "بخصوص طلب الاسترداد", paragraphs: [`مرحبًا ${p.name}،`, `راجعنا طلبك لاسترداد مبلغ الإيصال ${p.receiptNumber} ولا يمكننا رده. رد على هذه الرسالة إن أردت مناقشته.`] }),
+    ar: (p) => ({ subject: "بخصوص طلب الاسترداد بتاعك", paragraphs: [`أهلًا ${p.name}،`, `راجعنا طلبك لاسترداد فلوس الإيصال ${p.receiptNumber} ومش هنقدر نرجّعها. رد على الرسالة دي لو حابب نتكلم في الموضوع.`] }),
   },
 } satisfies Partial<Catalog>;

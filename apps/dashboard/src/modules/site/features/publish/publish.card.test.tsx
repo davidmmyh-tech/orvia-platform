@@ -15,6 +15,7 @@ const draft: Store = {
   setUp: true,
   slug: "test-store-1",
   host: "test-store-1.stores.test",
+  ownHost: null,
   url: "https://test-store-1.stores.test",
   domain: "stores.test",
   slugHoldDays: 90,
@@ -147,15 +148,15 @@ describe("PublishCard", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     renderWithApp(<PublishCard workspaceId="w1" store={draft} />);
     expect(screen.getByRole("region", { name: "النشر" })).toBeInTheDocument();
-    expect(screen.getByText("متجرك مسودة. لا يراه أحد خارج فريقك.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "نشر" }));
-    expect(await screen.findByRole("dialog", { name: "نشر متجرك؟" })).toBeInTheDocument();
+    expect(screen.getByText("متجرك مسودة. محدش بره فريقك يقدر يشوفه.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "انشر" }));
+    expect(await screen.findByRole("dialog", { name: "تنشر متجرك؟" })).toBeInTheDocument();
   });
 
   it("tells a public store's owner about search engines in Arabic, the address left to right", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     renderWithApp(<PublishCard workspaceId="w1" store={published} />);
-    expect(screen.getByRole("heading", { name: "ساعد محركات البحث على إيجاد متجرك" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "ساعد محركات البحث تلاقي متجرك" })).toBeInTheDocument();
     expect(screen.getByText("https://test-store-1.stores.test/sitemap.xml")).toHaveAttribute("dir", "ltr");
   });
 });

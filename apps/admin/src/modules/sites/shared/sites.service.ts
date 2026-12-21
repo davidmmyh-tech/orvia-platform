@@ -69,6 +69,31 @@ export async function getCheckoutNumbers(signal?: AbortSignal): Promise<Checkout
   return unwrap(await api.GET("/v1/admin/catalog/checkout/numbers", { signal }));
 }
 
+export type OwnDomain = Schemas["OwnDomainDto"];
+export type ConnectedDomain = Schemas["ConnectedDomainDto"];
+export type DomainNumbers = Schemas["DomainNumbersDto"];
+
+/** Stores at their merchants' own domains (sites/own-domains.md). */
+export async function getDomainNumbers(signal?: AbortSignal): Promise<DomainNumbers> {
+  return unwrap(await api.GET("/v1/admin/stores/domain-numbers", { signal }));
+}
+
+export async function getStoreDomain(storeId: string, signal?: AbortSignal): Promise<OwnDomain> {
+  return unwrap(await api.GET("/v1/admin/stores/{storeId}/domain", { params: { path: { storeId } }, signal }));
+}
+
+export async function connectStoreDomain(storeId: string, body: { hostname: string; reason: string }): Promise<OwnDomain> {
+  return unwrap(await api.PUT("/v1/admin/stores/{storeId}/domain", { params: { path: { storeId } }, body }));
+}
+
+export async function checkStoreDomain(storeId: string): Promise<OwnDomain> {
+  return unwrap(await api.POST("/v1/admin/stores/{storeId}/domain/check", { params: { path: { storeId } } }));
+}
+
+export async function removeStoreDomain(storeId: string, reason: string): Promise<OwnDomain> {
+  return unwrap(await api.POST("/v1/admin/stores/{storeId}/domain/remove", { params: { path: { storeId } }, body: { reason } }));
+}
+
 export type PageNumbers = components["schemas"]["PageNumbersDto"];
 
 /** Custom pages across every store, and the Web designer's runs. */

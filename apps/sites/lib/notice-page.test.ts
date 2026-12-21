@@ -23,7 +23,7 @@ describe("noticePage", () => {
     expect(en).toContain('<meta name="robots" content="noindex">');
     const ar = noticePage("unavailable", "ar");
     expect(ar).toContain('<html lang="ar" dir="rtl">');
-    expect(ar).toContain("<h1>هذا المتجر غير متاح مؤقتًا</h1>");
+    expect(ar).toContain("<h1>المتجر ده مش متاح مؤقتًا</h1>");
   });
 
   it("has text for every notice in both languages, and escapes it", () => {

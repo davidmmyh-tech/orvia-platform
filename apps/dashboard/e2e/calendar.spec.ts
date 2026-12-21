@@ -41,6 +41,8 @@ async function drag(page: Page, from: Locator, to: Locator, taken = false): Prom
   await page.mouse.move(b.x + b.width / 2, b.y + b.height - 12, { steps: 12 });
   if (taken) await expect(to).toHaveClass(/bg-nav-active/);
   await page.mouse.up();
+  // For 50 ms after a drop the drag library ignores clicks, so the drop is not read as one: no person clicks that soon, a test does.
+  await page.waitForTimeout(100);
 }
 
 test.describe("the calendar (docs/features/posts-and-calendar.md)", () => {

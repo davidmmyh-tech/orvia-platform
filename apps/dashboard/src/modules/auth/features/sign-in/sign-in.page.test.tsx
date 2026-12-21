@@ -51,7 +51,7 @@ describe("SignInPage (dashboard)", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({});
     renderWithApp(<SignInPage onSignedIn={() => {}} />);
-    expect(screen.getAllByRole("link", { name: "الذهاب إلى موقع أورفيسترا" })[0]).toHaveAttribute("href", "http://localhost:3000/ar");
+    expect(screen.getAllByRole("link", { name: "روح لموقع أورفيسترا" })[0]).toHaveAttribute("href", "http://localhost:3000/ar");
   });
 
   it("signs in and moves on", async () => {
@@ -124,14 +124,14 @@ describe("SignInPage (dashboard)", () => {
       "POST /v1/auth/login": refuse(429, "sign_in_delayed", [{ field: "retryAfter", rule: "2" }]),
     });
     renderWithApp(<SignInPage onSignedIn={vi.fn()} />);
-    expect(screen.getByRole("heading", { name: "تسجيل الدخول إلى أورفيسترا" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "سجّل الدخول لأورفيسترا" })).toBeInTheDocument();
     submit("owner@example.test", "test-password-123", {
       email: "البريد الإلكتروني",
       password: "كلمة المرور",
-      submit: "تسجيل الدخول",
+      submit: "سجّل الدخول",
     });
     expect(
-      await screen.findByText("محاولات كثيرة. انتظر 2 ثانية ثم حاول مرة أخرى."),
+      await screen.findByText("محاولات كتير. استنى 2 ثانية، وبعدين جرّب تاني."),
     ).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
   });

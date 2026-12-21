@@ -20,7 +20,7 @@ export const pricingTextSchema = z.object({
     periods: z.object({ month_1: period, month_3: period, month_6: period, month_12: period }),
     saving: localized(60),
     storage: z.object({ limited: localized(60), unlimited: localized(60) }),
-    includes: z.object({ marketing: localized(80), website: localized(80) }),
+    includes: z.object({ marketing: localized(80), website: localized(80), ownDomain: localized(80) }),
   }),
 });
 export type PricingTextValues = z.infer<typeof pricingTextSchema>;
@@ -83,6 +83,7 @@ export const TEXT_SECTIONS: TextSection[] = [
     fields: [
       { path: "includes.marketing", label: "Marketing line", hint: "Shown on a card whose package includes the marketing team, for example “Your marketing team and social posting”." },
       { path: "includes.website", label: "Websites line", hint: "Shown on a card whose package covers websites. {count} is filled in, for example “Store websites included: {count}”." },
+      { path: "includes.ownDomain", label: "Own domain line", hint: "Shown on a card whose package lets a store open at the merchant's own domain, for example “Your store at your own domain”." },
     ],
   },
   {

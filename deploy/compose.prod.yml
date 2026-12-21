@@ -29,6 +29,7 @@ services:
       ORVISTRA_DOMAIN: ${ORVISTRA_DOMAIN:?Set ORVISTRA_DOMAIN, for example example.com}
       STORES_DOMAIN: ${STORES_DOMAIN:-}
       STAGING_STORES_DOMAIN: ${STAGING_STORES_DOMAIN:-}
+      OWN_DOMAINS_FOR: ${OWN_DOMAINS_FOR:-}
     volumes:
       - ./tunnel/render.sh:/render.sh:ro
       - tunnel-config:/out

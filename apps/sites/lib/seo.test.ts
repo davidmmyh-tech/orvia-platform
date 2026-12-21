@@ -21,7 +21,8 @@ const locs = (xml: string) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((mat
 
 describe("what a store's host tells a search engine (docs/features/sites/seo.md)", () => {
   it("has its public address from its slug and the stores domain", () => {
-    expect(storeOrigin("test-store-1", "stores.test")).toBe(ORIGIN);
+    expect(storeOrigin({ slug: "test-store-1", host: null }, "stores.test")).toBe(ORIGIN);
+    expect(storeOrigin({ slug: "test-store-1", host: "www.example.com" }, "stores.test")).toBe("https://www.example.com");
   });
 
   it("lists every page once, with the day the store last changed, and no other language to name", () => {

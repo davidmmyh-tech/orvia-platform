@@ -19,10 +19,10 @@ export const LABELS = {
     name: "اسمك",
     email: "البريد الإلكتروني",
     password: "كلمة المرور",
-    confirm: "تأكيد كلمة المرور",
-    business: "اسم النشاط التجاري",
-    create: "إنشاء الحساب",
-    checkEmail: "تحقق من بريدك",
+    confirm: "أكّد كلمة المرور",
+    business: "اسم النشاط",
+    create: "اعمل الحساب",
+    checkEmail: "بص على بريدك",
   },
 } as const;
 
@@ -61,7 +61,7 @@ export async function signIn(page: Page, email: string, password = PASSWORD): Pr
 
 const MENU = {
   en: { menu: "Your menu", signOut: "Sign out", account: "Account settings", workspaces: "Switch workspace", add: "Add workspace" },
-  ar: { menu: "قائمتك", signOut: "تسجيل الخروج", account: "إعدادات الحساب", workspaces: "تبديل مساحة العمل", add: "إضافة مساحة عمل" },
+  ar: { menu: "قائمتك", signOut: "تسجيل الخروج", account: "إعدادات الحساب", workspaces: "غيّر مساحة العمل", add: "ضيف مساحة عمل" },
 };
 
 /** Opens the user menu at the foot of the side bar. */

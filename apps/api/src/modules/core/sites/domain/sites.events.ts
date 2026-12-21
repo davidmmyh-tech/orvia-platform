@@ -1,4 +1,4 @@
-/** Log event names for stores (backend-logging skill). Ids and the slug only. */
+/** Log event names for stores (backend-logging skill). Ids, the slug and the store's own hostname only. */
 export const SitesEvent = {
   setUp: "store.set_up",
   saved: "store.saved",
@@ -27,4 +27,13 @@ export const SitesEvent = {
   proposalDiscarded: "store.site_proposal_discarded",
   previewLinkMade: "store.preview_link_made",
   previewLinkReset: "store.preview_link_reset",
+  domainAdded: "store.domain_added",
+  domainProved: "store.domain_proved",
+  domainLive: "store.domain_live",
+  domainLost: "store.domain_lost",
+  domainStopped: "store.domain_stopped",
+  domainRemoved: "store.domain_removed",
+  domainsForgotten: "store.domains_forgotten",
+  domainNotLooked: "store.domain_not_looked",
+  domainNotRemoved: "store.domain_not_removed",
 } as const;

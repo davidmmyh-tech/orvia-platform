@@ -143,12 +143,12 @@ describe("Add-ons on the billing page", () => {
       }),
     );
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
-    expect(await screen.findByText("تبقّى 320 من 500")).toBeInTheDocument();
-    expect(screen.getAllByText(/تتجدد في/).length).toBeGreaterThan(0);
+    expect(await screen.findByText("فاضل 320 من 500")).toBeInTheDocument();
+    expect(screen.getAllByText(/بيتجدد يوم/).length).toBeGreaterThan(0);
     expect(
-      screen.getByText(/كل إجراء يقوم به فريقك يستخدم رصيدًا بقدر تكلفته الفعلية/),
+      screen.getByText(/كل حاجة فريقك بيعملها بتاخد من الرصيد على قد تكلفتها الفعلية/),
     ).toBeInTheDocument();
     expect(screen.getByText("100")).toBeInTheDocument();
-    expect(await screen.findByRole("heading", { name: "أضف إلى خطتك" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "ضيف على باقتك" })).toBeInTheDocument();
   });
 });

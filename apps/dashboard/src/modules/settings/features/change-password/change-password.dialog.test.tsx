@@ -44,14 +44,14 @@ describe("ChangePasswordDialog", () => {
     const requests = mockApi({ "POST /v1/me/password": () => ({ status: 204 }) });
     renderWithApp(<ChangePasswordDialog />);
     fill({
-      open: "تغيير كلمة المرور",
+      open: "غيّر كلمة المرور",
       current: "كلمة المرور الحالية",
       next: "كلمة المرور الجديدة",
-      confirm: "تأكيد كلمة المرور الجديدة",
+      confirm: "أكّد كلمة المرور الجديدة",
     });
-    fireEvent.click(screen.getAllByRole("button", { name: "تغيير كلمة المرور" }).at(-1)!);
+    fireEvent.click(screen.getAllByRole("button", { name: "غيّر كلمة المرور" }).at(-1)!);
     expect(
-      await screen.findByText("تم تغيير كلمة المرور. أرسلنا إليك رسالة للتأكيد."),
+      await screen.findByText("كلمة المرور اتغيرت. بعتنا لك إيميل للتأكيد."),
     ).toBeInTheDocument();
     expect(await requests.find((r) => r.url.endsWith("/v1/me/password"))!.json()).toEqual({
       currentPassword: "wrong-password-1",

@@ -19,7 +19,7 @@ const store = (extra: Partial<AdminStore> = {}): AdminStore => ({
   setUpAt: "2026-01-02T10:00:00.000Z",
   publishedAt: "2026-01-03T10:00:00.000Z",
   suspendedAt: "2026-01-04T10:00:00.000Z",
-  openReports: 0,
+  ownDomain: null, openReports: 0,
   ...extra,
 });
 

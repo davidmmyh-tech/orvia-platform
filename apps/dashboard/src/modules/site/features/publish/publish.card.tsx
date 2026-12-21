@@ -15,7 +15,7 @@ const SITEMAP_PATH = "/sitemap.xml";
 export function PublishCard({ workspaceId, store }: { workspaceId: string; store: Store }) {
   const { t } = useT();
   if (store.state === "suspended" || !store.host) return null;
-  const { host } = store;
+  const host = store.ownHost ?? store.host;
   const address = <bdi dir="ltr">{host}</bdi>;
 
   return (

@@ -62,7 +62,7 @@ test.describe("a product's page", () => {
     await expect(page.locator("h1")).toHaveText("حقيبة قماشية");
     await expect(page.getByRole("group", { name: "المقاس" }).getByRole("link", { name: "صغير" })).toHaveAttribute("href", `/ar${CATALOG.tote.path}?variant=${CATALOG.tote.small}`);
     await expect(page.locator("main")).toContainText("٤٥٠");
-    await expect(page.getByRole("button", { name: "أضف إلى السلة" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "ضيف للسلة" })).toBeEnabled();
     // The section has no Arabic text of its own: the store's default language is shown, never an empty place.
     await expect(page.getByRole("heading", { name: "العناية" })).toBeVisible();
   });

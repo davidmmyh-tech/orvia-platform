@@ -109,9 +109,9 @@ test.describe("a store's products (docs/features/commerce/catalog.md)", () => {
     await useArabic(page);
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 81", "ar");
     await page.getByRole("link", { name: "المنتجات" }).click();
-    await expect(page.getByText("يحتاج متجرك إلى عنوان قبل إضافة المنتجات.")).toBeVisible();
+    await expect(page.getByText("متجرك محتاج عنوان قبل ما تضيف منتجات.")).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
-    await expect(page.getByRole("link", { name: "إعداد موقعك" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "جهّز موقعك" })).toBeVisible();
   });
 });

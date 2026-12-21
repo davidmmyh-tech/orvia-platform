@@ -28,7 +28,7 @@ describe("LockedBanner", () => {
   it("tells everyone else who can unlock it, in Arabic too", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     await renderWithRouter(<LockedBanner workspace={workspace(true)} role="member" />, "/w/w2");
-    expect(screen.getByText(/مالك الحساب يستطيع فتحها\./)).toBeInTheDocument();
+    expect(screen.getByText(/مالك الحساب يقدر يفتحها\./)).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
   });

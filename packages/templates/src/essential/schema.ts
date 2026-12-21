@@ -26,9 +26,9 @@ const point = z.object({ title: localized(BOUNDS.title), text: localized(BOUNDS.
 type Point = z.input<typeof point>;
 
 const HIGHLIGHTS: Point[] = [
-  { title: { en: "Made with care", ar: "صُنع بعناية" }, text: { en: "Every piece is checked before it reaches you.", ar: "نراجع كل قطعة قبل أن تصلك." } },
-  { title: { en: "Here to help", ar: "هنا لمساعدتك" }, text: { en: "Write to us and a real person answers.", ar: "راسلنا وسيرد عليك شخص حقيقي." } },
-  { title: { en: "Clear from the start", ar: "وضوح من البداية" }, text: { en: "What you see is what you get, with no surprises.", ar: "ما تراه هو ما تحصل عليه، دون مفاجآت." } },
+  { title: { en: "Made with care", ar: "معمول بعناية" }, text: { en: "Every piece is checked before it reaches you.", ar: "بنراجع كل قطعة قبل ما توصلك." } },
+  { title: { en: "Here to help", ar: "موجودين عشان نساعدك" }, text: { en: "Write to us and a real person answers.", ar: "ابعت لنا وهيرد عليك شخص حقيقي." } },
+  { title: { en: "Clear from the start", ar: "كل حاجة واضحة من الأول" }, text: { en: "What you see is what you get, with no surprises.", ar: "اللي بتشوفه هو اللي هيوصلك، من غير مفاجآت." } },
 ];
 
 export const essentialSchema = z.object({
@@ -44,7 +44,7 @@ export const essentialSchema = z.object({
           title: localized(BOUNDS.title),
           /** Empty: what the business sells, from the brief. */
           text: localized(BOUNDS.text),
-          button: button({ en: "Get in touch", ar: "تواصل معنا" }, "contact"),
+          button: button({ en: "Get in touch", ar: "كلمنا" }, "contact"),
           picture,
           layout: z.enum(["split", "centered"]).default("split"),
         })
@@ -59,7 +59,7 @@ export const essentialSchema = z.object({
       highlights: z
         .object({
           show: z.boolean().default(true),
-          title: localized(BOUNDS.title, { en: "Why choose us", ar: "لماذا نحن" }),
+          title: localized(BOUNDS.title, { en: "Why choose us", ar: "ليه تختارنا" }),
           items: z.array(point).max(BOUNDS.highlights).default(() => z.array(point).parse(HIGHLIGHTS)),
         })
         .prefault({}),
@@ -70,22 +70,22 @@ export const essentialSchema = z.object({
           /** Empty: what the business sells, from the brief. */
           text: localized(BOUNDS.long),
           picture,
-          button: button({ en: "More about us", ar: "المزيد عنا" }, "about"),
+          button: button({ en: "More about us", ar: "اعرف أكتر عننا" }, "about"),
         })
         .prefault({}),
       closing: z
         .object({
           show: z.boolean().default(true),
-          title: localized(BOUNDS.title, { en: "Have a question?", ar: "لديك سؤال؟" }),
-          text: localized(BOUNDS.line, { en: "We are glad to help you choose.", ar: "يسعدنا أن نساعدك في الاختيار." }),
-          button: button({ en: "Contact us", ar: "اتصل بنا" }, "contact"),
+          title: localized(BOUNDS.title, { en: "Have a question?", ar: "عندك سؤال؟" }),
+          text: localized(BOUNDS.line, { en: "We are glad to help you choose.", ar: "يسعدنا نساعدك تختار." }),
+          button: button({ en: "Contact us", ar: "كلمنا" }, "contact"),
         })
         .prefault({}),
     })
     .prefault({}),
   about: z
     .object({
-      title: localized(BOUNDS.title, { en: "About us", ar: "من نحن" }),
+      title: localized(BOUNDS.title, { en: "About us", ar: "إحنا مين" }),
       /** Empty: what the business sells, from the brief. */
       text: localized(BOUNDS.long),
       picture,
@@ -94,8 +94,8 @@ export const essentialSchema = z.object({
     .prefault({}),
   contact: z
     .object({
-      title: localized(BOUNDS.title, { en: "Contact us", ar: "اتصل بنا" }),
-      text: localized(BOUNDS.text, { en: "Write to us on any of these and we will get back to you.", ar: "راسلنا عبر أي من هذه القنوات وسنعود إليك." }),
+      title: localized(BOUNDS.title, { en: "Contact us", ar: "كلمنا" }),
+      text: localized(BOUNDS.text, { en: "Write to us on any of these and we will get back to you.", ar: "ابعت لنا على أي طريقة من دول وهنرد عليك." }),
     })
     .prefault({}),
   /** The page for an address the store has no page at. Empty: the platform's own words, in the template's look. */

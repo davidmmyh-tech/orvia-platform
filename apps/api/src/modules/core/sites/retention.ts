@@ -23,6 +23,21 @@ export const sitesRules = moduleRules("sites", [
     personalData: false,
     description: "The record of a public store's picture copies (which sizes exist and where) is removed when the store stops showing the picture or stops being public, and with the store. The copies themselves are then removed from storage.",
   }),
+  withParent({
+    id: "sites.own_domains",
+    model: "StoreDomain",
+    parent: "Store",
+    personalData: false,
+    description: "A store's own domain (its hostname, its proof and where it stands) is deleted with the store, when it is let go, and 7 days after it was asked for when nobody proved it.",
+  }),
+  keep({
+    id: "sites.own_domain_removals",
+    model: "StoreDomainRemoval",
+    personalData: false,
+    description: "The queue of hostnames still to take off the service that routes them: a hostname each, nothing else.",
+    reason: "A row lives until its hostname is removed, usually within a minute. One that cannot be removed stays for staff to see, since each costs money until it is gone.",
+    reviewBy: "2027-12-21",
+  }),
   age({
     id: "sites.site_fills",
     model: "StoreSiteFill",

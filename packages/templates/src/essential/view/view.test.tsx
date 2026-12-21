@@ -79,7 +79,7 @@ describe("Essential", () => {
 
   it("reads in the page's language, and in the default language where a text is not written", () => {
     const html = render("home", { language: "ar", settings: { home: { hero: { title: { en: "Linen, made slowly" } } } }, facts: { languages: ["en", "ar"] } });
-    expect(html).toContain("لماذا نحن");
+    expect(html).toContain("ليه تختارنا");
     expect(html).toContain(">Linen, made slowly</h1>");
   });
 

@@ -144,13 +144,13 @@ describe("ReplyFeedback", () => {
         }),
     });
     renderWithApp(<Harness />);
-    expect(await screen.findByRole("button", { name: "رد غير جيد" })).toHaveAttribute(
+    expect(await screen.findByRole("button", { name: "رد مش كويس" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    fireEvent.click(screen.getByRole("button", { name: "تم الإبلاغ" }));
-    expect(await screen.findByRole("combobox", { name: "ما الخطأ" })).toHaveTextContent(
-      "لا يناسب العلامة أو أسلوبها",
+    fireEvent.click(screen.getByRole("button", { name: "اتبلّغ عنه" }));
+    expect(await screen.findByRole("combobox", { name: "إيه الغلط" })).toHaveTextContent(
+      "مش لايق على العلامة أو نبرتها",
     );
     expect(screen.getByLabelText("ملاحظات (اختياري)")).toHaveValue("رسمي جدًا");
   });

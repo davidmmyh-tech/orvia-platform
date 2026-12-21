@@ -92,8 +92,8 @@ test.describe("team roles (docs/features/team-roles.md)", () => {
     await expect(page.getByRole("heading", { level: 1, name: "فريقك" })).toBeVisible();
     const room = page.getByRole("region", { name: "غرفة الفريق" });
     await room.getByRole("button", { name: "افتح المصمم", exact: true }).click();
-    await expect(page.getByRole("button", { name: "تحدث إلى المصمم" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "عرض سجل العمل" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "اتكلم مع المصمم" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "شوف سجل الشغل" })).toBeVisible();
     await page.keyboard.press("Escape");
     await page.emulateMedia({ colorScheme: "dark" });
     await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
@@ -175,9 +175,9 @@ test.describe("team roles (docs/features/team-roles.md)", () => {
     await page.goto(page.url().replace(/\/w\/([0-9a-f-]{36}).*/, "/w/$1/team/product"));
     await expect(page.getByRole("heading", { level: 1, name: "استوديو المنتجات" })).toBeVisible();
     await page.getByRole("radio", { name: "نموذج ثلاثي الأبعاد" }).click();
-    await expect(page.getByLabel("المنتج بالكلمات")).toBeVisible();
+    await expect(page.getByLabel("المنتج بالكلام")).toBeVisible();
     await page.getByRole("button", { name: "اطلب من مصمم المنتجات" }).click();
-    await expect(page.getByLabel("المنتج بالكلمات")).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByLabel("المنتج بالكلام")).toHaveAttribute("aria-invalid", "true");
     expect(await page.evaluate(() => document.scrollingElement!.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
     await page.emulateMedia({ colorScheme: "dark" });
     await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));

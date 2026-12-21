@@ -45,8 +45,10 @@ export async function proxy(request: NextRequest, event: NextFetchEvent): Promis
   const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
   const protocol = forwarded === "https" || forwarded === "http" ? forwarded : request.nextUrl.protocol === "https:" ? "https" : "http";
   if (decision.kind === "moved") {
-    const location = movedLocation(protocol, host ?? "", decision.to, request.nextUrl.pathname, request.nextUrl.search);
-    return new NextResponse(null, { status: 301, headers: { location, "cache-control": `public, max-age=${String(MOVED_CACHE_SECONDS)}` } });
+    const location = movedLocation(protocol, host ?? "", decision.toHost, request.nextUrl.pathname, request.nextUrl.search);
+    return decision.forGood
+      ? new NextResponse(null, { status: 301, headers: { location, "cache-control": `public, max-age=${String(MOVED_CACHE_SECONDS)}` } })
+      : new NextResponse(null, { status: 302, headers: { location, "cache-control": "no-store" } });
   }
 
   if (decision.kind === "redirect") {

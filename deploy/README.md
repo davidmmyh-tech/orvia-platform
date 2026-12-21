@@ -30,6 +30,17 @@ For each stores domain (the test domain now):
 5. In the stores domain's Cloudflare site, Rules → Transform Rules → Modify Response Header: remove `x-middleware-rewrite` from every response. It shows only the path a page has inside the app; removing it is tidiness, not protection.
 6. Stores are public only once staff turn the `storefront` flag on in the admin (docs/features/sites/publishing.md).
 
+### Stores at their own domains
+
+Off until all of this is done (docs/features/sites/own-domains.md). Do it for staging first, with a test domain: Cloudflare's pages do not say whether a tunnel may be the fallback origin.
+
+1. In the stores domain's Cloudflare site, add a proxied `CNAME` named `domains` pointing at `<TUNNEL_ID>.cfargotunnel.com`. This is what merchants point at.
+2. SSL/TLS → Custom Hostnames: turn it on, and set the fallback origin to `domains.<stores domain>`. Wait until it says active.
+3. Create an API token that may edit "SSL and Certificates" in that one zone, and nothing else.
+4. In that environment's `api.env`: `STORE_DOMAINS_PROVIDER=cloudflare`, `STORE_DOMAINS_PROVIDER_API_KEY`, `STORE_DOMAINS_PROVIDER_ZONE` (the zone's id), `STORE_DOMAINS_TARGET=domains.<stores domain>`.
+5. In `/etc/orvistra/deploy.env`: `OWN_DOMAINS_FOR=staging` or `production`. Any hostname the tunnel does not list then goes to that environment's `sites`; only one can have them.
+6. Turn the `own_domains` flag on, connect a test domain, and check that the store opens there with a valid certificate and that its other address leads to it.
+
 A preview link holds its token in its address. The tunnel logs request addresses only at `debug`: leave `TUNNEL_LOGLEVEL` at `info`.
 
 ## Deploy the API, the landing and the stores

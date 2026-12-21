@@ -189,17 +189,17 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
     await useArabic(page);
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 44", "ar");
     await startCampaign(page, "صور المنتجات", "ar");
-    await page.getByRole("button", { name: "إضافة صور" }).click();
-    const dialog = page.getByRole("dialog", { name: "إضافة صور" });
+    await page.getByRole("button", { name: "ضيف صور" }).click();
+    const dialog = page.getByRole("dialog", { name: "ضيف صور" });
     await dialog.locator('input[type="file"]').setInputFiles(await picture(page, "tote.png", "#2563eb"));
     await expect(dialog.getByRole("checkbox", { name: "tote.png" })).toHaveAttribute("aria-checked", "true");
-    await expect(dialog.getByText("تم اختيار 1 من 4")).toBeVisible();
+    await expect(dialog.getByText("اخترت 1 من 4")).toBeVisible();
     await page.emulateMedia({ colorScheme: "dark" });
     await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
     await page.setViewportSize({ width: 390, height: 800 });
     await page.screenshot({ path: testInfo.outputPath("library-ar.png") });
-    await dialog.getByRole("button", { name: "إضافة صورة واحدة" }).click();
-    await expect(page.getByRole("list", { name: "الصور المرفقة بهذه الرسالة" })).toBeVisible();
+    await dialog.getByRole("button", { name: "ضيف صورة واحدة" }).click();
+    await expect(page.getByRole("list", { name: "الصور اللي مع الرسالة دي" })).toBeVisible();
     const box = page.getByRole("textbox", { name: "رسالة" });
     await box.fill("ماذا ترى");
     await box.press("Enter");
@@ -220,11 +220,11 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
     await box.fill("أفكار للربيع");
     await box.press("Enter");
     await expect(page.getByText("Test reply: أفكار للربيع")).toBeVisible();
-    const good = page.getByRole("button", { name: "رد جيد" });
+    const good = page.getByRole("button", { name: "رد كويس" });
     await good.click();
     await expect(good).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: "إبلاغ" }).click();
-    await expect(page.getByRole("dialog").getByRole("combobox", { name: "ما الخطأ" })).toBeVisible();
+    await page.getByRole("button", { name: "بلّغ" }).click();
+    await expect(page.getByRole("dialog").getByRole("combobox", { name: "إيه الغلط" })).toBeVisible();
   });
 });
 

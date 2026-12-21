@@ -22,6 +22,9 @@ export class StoreRefDto {
 
   @ApiProperty({ enum: STORE_LANGUAGES, enumName: "StoreLanguage", isArray: true, description: "Every language its pages exist in. `language` is at the root of its address; another is under its code (`/ar`, `/en`)." })
   languages!: StoreLanguage[];
+
+  @ApiProperty({ type: String, nullable: true, description: "The store's own hostname while its visitors are sent there; null: its host on the stores domain. What its pages call their address.", example: "www.example.com" })
+  host!: string | null;
 }
 
 export const STORE_LOOKUP_KINDS = ["store", "unavailable", "moved"] as const;
@@ -34,8 +37,14 @@ export class StoreLookupDto {
   @ApiProperty({ type: String, format: "uuid", nullable: true, description: "The store, for `store` and `unavailable`." })
   id!: string | null;
 
+  @ApiProperty({ type: String, nullable: true, description: "The store's slug, for `store`: where its pages are inside the sites app, whichever host was asked for." })
+  slug!: string | null;
+
   @ApiProperty({ type: String, nullable: true, description: "The slug to send the visitor to, for `moved`." })
   movedTo!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "The store's own hostname while its visitors are sent there, for `store` and `moved`. Asked for at any other host, the visitor is sent to it; null: to the store's host on the stores domain.", example: "www.example.com" })
+  host!: string | null;
 
   @ApiProperty({ enum: STORE_LANGUAGES, enumName: "StoreLanguage", nullable: true, description: "The store's default language, for `store`." })
   language!: StoreLanguage | null;
@@ -78,7 +87,10 @@ export class StoreDto {
   @ApiProperty({ type: String, nullable: true, description: "`<slug>.<stores domain>`; null until set up, or when the API is not told the stores domain.", example: "test-store-1.stores.example.com" })
   host!: string | null;
 
-  @ApiProperty({ type: String, nullable: true, description: "The store's public address, to link to; null until set up, or when the API is not told the stores domain and the preview's address.", example: "https://test-store-1.stores.example.com" })
+  @ApiProperty({ type: String, nullable: true, description: "The store's own hostname while its visitors are sent there (own-domains.md); null: it is at `host`.", example: "www.example.com" })
+  ownHost!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "The store's public address, to link to, at its own domain when it is there; null until set up, or when the API is not told the stores domain and the preview's address.", example: "https://test-store-1.stores.example.com" })
   url!: string | null;
 
   @ApiProperty({ type: String, nullable: true, description: "What every store's host ends with, to show beside the address while it is typed; null when the API is not told it.", example: "stores.example.com" })

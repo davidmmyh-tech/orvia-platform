@@ -107,8 +107,8 @@ export const pricingTextSchema = z.strictObject({
   saving: localizedTextSchema(60),
   /** A card's storage line, written from the package's own storage limit; `{mb}` is replaced by it. */
   storage: z.strictObject({ limited: localizedTextSchema(60), unlimited: localizedTextSchema(60) }),
-  /** What a card says it includes, from the package's own facts: the marketing team, and the websites it covers (`{count}`). */
-  includes: z.strictObject({ marketing: localizedTextSchema(80), website: localizedTextSchema(80) }),
+  /** What a card says it includes, from the package's own facts: the marketing team, the websites it covers (`{count}`), and a store at the merchant's own domain. */
+  includes: z.strictObject({ marketing: localizedTextSchema(80), website: localizedTextSchema(80), ownDomain: localizedTextSchema(80) }),
 });
 export type PricingText = z.infer<typeof pricingTextSchema>;
 
@@ -137,6 +137,8 @@ export const publicPackageSchema = z.strictObject({
   rollover: z.strictObject({ enabled: z.boolean(), cap: z.number().int().nullable() }),
   websitesCovered: z.number().int().min(0),
   includesMarketing: z.boolean(),
+  /** Whether a store may open at the merchant's own domain. */
+  includesOwnDomain: z.boolean(),
   kind: z.enum(["marketing", "website", "bundle", "none"]),
   prices: z.array(priceSchema),
   card: packageCardSchema,

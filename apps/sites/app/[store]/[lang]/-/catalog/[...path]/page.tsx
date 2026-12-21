@@ -22,7 +22,7 @@ async function load({ params, searchParams }: Props) {
   const store = await readStore(slug);
   if (!store) return null;
   const pathname = `/${path.join("/")}`;
-  return { store, answer: (await loadCustomPage(store.id, "kept", lang, "", pathname)) ?? (await loadCatalogPage(store.id, store.slug, "kept", lang, "", pathname, searchText(await searchParams))) };
+  return { store, answer: (await loadCustomPage(store.id, "kept", lang, "", pathname)) ?? (await loadCatalogPage(store.id, storeOrigin(store, settings().storesDomain), "kept", lang, "", pathname, searchText(await searchParams))) };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -31,7 +31,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { answer, store } = found;
   if (answer.kind === "missing") return { title: pageTitle(answer.site, "notFound") };
   const { storesDomain, indexable } = settings();
-  return storeMetadata(answer.meta, answer.site, { origin: storeOrigin(store.slug, storesDomain), indexable });
+  return storeMetadata(answer.meta, answer.site, { origin: storeOrigin(store, storesDomain), indexable });
 }
 
 /** The catalog's pages on a store's own address: its products, a category, one product, a search; and its custom pages (docs/features/sites/custom-pages.md). */

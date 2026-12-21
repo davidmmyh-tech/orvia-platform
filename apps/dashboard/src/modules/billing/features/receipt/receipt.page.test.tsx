@@ -41,7 +41,7 @@ describe("ReceiptPage", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ "GET /v1/accounts/a1/payments/p1": () => ok(lineReceipt) });
     await renderWithRouter(<ReceiptPage accountId="a1" paymentId="p1" refund={refundSlot} />, path);
-    expect(await screen.findByText(/مساحة عمل إضافية، الأيام المدفوعة/)).toBeInTheDocument();
+    expect(await screen.findByText(/مساحة عمل زيادة، الأيام المدفوعة/)).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
   });
 

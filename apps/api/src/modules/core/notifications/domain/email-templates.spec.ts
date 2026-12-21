@@ -84,7 +84,7 @@ describe("renderEmail", () => {
     expect(line("websites", "en").text).toContain("one more workspace's website");
     for (const feature of ["workspaces", "websites"]) {
       const { subject, text } = line(feature, "ar");
-      expect(subject).toBe("أُضيف إلى خطتك في أورفيسترا");
+      expect(subject).toBe("الإضافة وصلت لباقتك في أورفيسترا");
       expect(text).toContain("Test Owner");
       expect(text).toContain("2026-000002");
     }
@@ -120,10 +120,10 @@ describe("renderEmail", () => {
     expect(notice("en", { locking: 2 }).text).toContain("2 workspaces are not in this payment");
     expect(notice("en", { last: true }).subject).toBe("Your Orvistra plan ends tomorrow unless you pay");
     const arabic = notice("ar", { locking: 1 });
-    expect(arabic.subject).toBe("ادفع مدتك التالية في أورفيسترا");
+    expect(arabic.subject).toBe("ادفع المدة الجاية في أورفيسترا");
     expect(arabic.text).toContain("Test Owner");
     expect(arabic.text).toContain("مساحة عمل إضافية (Second shop)");
-    expect(arabic.text).toContain("لا يُحذف شيء");
+    expect(arabic.text).toContain("مفيش حاجة هتتحذف");
   });
 
   it("renders every billing email in both languages, with the amount and the test label", () => {

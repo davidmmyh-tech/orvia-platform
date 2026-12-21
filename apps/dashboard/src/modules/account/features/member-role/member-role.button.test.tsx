@@ -87,7 +87,7 @@ describe("MemberRoleButton", () => {
       "PUT /v1/accounts/a1/members/m2/role": () => apiError(403, "forbidden"),
     });
     renderWithApp(<List />);
-    fireEvent.click(await screen.findByRole("button", { name: "جعل Test Member مسؤولًا" }));
+    fireEvent.click(await screen.findByRole("button", { name: "خلي Test Member مسؤول" }));
     expect(await within(row()).findByRole("alert")).toBeInTheDocument();
     await waitFor(() => expect(within(row()).getByText("member")).toBeInTheDocument());
     expect(document.documentElement).toHaveAttribute("dir", "rtl");

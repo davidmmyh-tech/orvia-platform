@@ -116,6 +116,8 @@ model SubscriptionPeriod {
   websitesCovered   Int           @default(0) @map("websites_covered")
   /// Copied from the package version, like the limits.
   includesMarketing Boolean       @default(true) @map("includes_marketing")
+  /// Copied from the package version, like the limits.
+  includesOwnDomain Boolean       @default(false) @map("includes_own_domain")
   /// The charge that paid for it.
   paymentId         String        @unique @map("payment_id") @db.Uuid
 

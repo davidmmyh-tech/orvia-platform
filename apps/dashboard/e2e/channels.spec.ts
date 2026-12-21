@@ -98,9 +98,9 @@ test.describe("social publishing (docs/features/social-publishing.md)", () => {
     await expect(page.getByRole("heading", { level: 1, name: "القنوات" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await page.getByRole("button", { name: "اربط لينكد إن" }).click();
-    const choose = page.getByRole("dialog", { name: "أين تُنشر منشوراتك على لينكد إن؟" });
+    const choose = page.getByRole("dialog", { name: "منشورات لينكد إن بتاعتك تنزل فين؟" });
     await choose.getByRole("button", { name: "استخدم Simulated Company" }).click();
-    await expect(page.getByText("تم ربط لينكد إن.")).toBeVisible();
+    await expect(page.getByText("لينكد إن اتربطت.")).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("channels-ar.png"), fullPage: true });
   });
 });

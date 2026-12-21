@@ -33,7 +33,7 @@ esac
 : "${ORVISTRA_DOMAIN:?Set ORVISTRA_DOMAIN in /etc/orvistra/deploy.env}"
 : "${TUNNEL_ID:?Set TUNNEL_ID in /etc/orvistra/deploy.env}"
 export ORVISTRA_DOMAIN TUNNEL_ID
-export STORES_DOMAIN="${STORES_DOMAIN:-}" STAGING_STORES_DOMAIN="${STAGING_STORES_DOMAIN:-}"
+export STORES_DOMAIN="${STORES_DOMAIN:-}" STAGING_STORES_DOMAIN="${STAGING_STORES_DOMAIN:-}" OWN_DOMAINS_FOR="${OWN_DOMAINS_FOR:-}"
 export API_IMAGE="$IMAGE_REGISTRY/orvistra-api:$sha"
 export LANDING_IMAGE="$IMAGE_REGISTRY/orvistra-landing:$sha"
 export SITES_IMAGE="$IMAGE_REGISTRY/orvistra-sites:$sha"

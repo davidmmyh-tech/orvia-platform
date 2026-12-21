@@ -31,6 +31,8 @@ export type PackageContent = {
   websitesCovered: number;
   /** Whether the package includes the marketing team: the AI team and social posting (plans/12-package-kinds.md). */
   includesMarketing: boolean;
+  /** Whether a store may open at the merchant's own domain (sites/own-domains.md). */
+  includesOwnDomain: boolean;
   prices: PriceInput[];
   /** The landing card's copy around the name and prices. */
   card: PackageCard;

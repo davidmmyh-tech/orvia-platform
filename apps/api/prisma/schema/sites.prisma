@@ -56,8 +56,70 @@ model Store {
   gatewayMessages  StoreGatewayMessage[]
   visitDays        StoreVisitDay[]
   missedSearches   StoreMissedSearch[]
+  ownDomain        StoreDomain?
 
   @@map("stores")
+}
+
+/// Where a store's own domain stands (docs/features/sites/own-domains.md). `unproved`: its TXT
+/// record was not seen yet. `connecting`: proved, and visitors do not reach us through it with a
+/// certificate yet. `live`: the store is there. `stopped`: it did not get there in time, or was refused.
+enum StoreDomainStatus {
+  unproved
+  connecting
+  live
+  stopped
+}
+
+/// What the last check found in the way. On a live domain: the first failed check, which a second one confirms.
+enum StoreDomainProblem {
+  proof_missing
+  taken
+  not_pointing
+  securing
+  refused
+}
+
+/// A merchant's own hostname for their store. One per store, and a proved one belongs to one store
+/// across Orvistra (a partial unique index); an unproved one keeps nobody out. Deleting a proved
+/// one, in any way, queues its removal at the service that routes it (a trigger).
+model StoreDomain {
+  id           String              @id @default(uuid()) @db.Uuid
+  storeId      String              @unique @map("store_id") @db.Uuid
+  /// Lowercase, in its ASCII form.
+  hostname     String
+  /// What the TXT record must hold. The account's stores on one domain share it, so the domain is proved once.
+  proofToken   String              @map("proof_token")
+  status       StoreDomainStatus   @default(unproved)
+  problem      StoreDomainProblem?
+  provedAt     DateTime?           @map("proved_at")
+  /// Since when it waits to be proved or connected: the days it is given run from here.
+  waitingSince DateTime            @map("waiting_since")
+  liveAt       DateTime?           @map("live_at")
+  checkedAt    DateTime?           @map("checked_at")
+  /// When the worker looks again. Null: never (stopped).
+  nextCheckAt  DateTime?           @map("next_check_at")
+  createdAt    DateTime            @map("created_at")
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([hostname])
+  @@index([nextCheckAt])
+  @@map("store_domains")
+}
+
+/// Hostnames to take off the service that routes them (each costs money until it is). A job
+/// removes the hostname, then the row; one that cannot be removed stays and is tried again.
+model StoreDomainRemoval {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hostname  String
+  queuedAt  DateTime @default(now()) @map("queued_at")
+  attempts  Int      @default(0)
+  /// The last failure's code, for staff.
+  lastError String?  @map("last_error")
+
+  @@index([queuedAt])
+  @@map("store_domain_removals")
 }
 
 /// One template's settings as a store saved them (plan 10, "The template model"): each template's

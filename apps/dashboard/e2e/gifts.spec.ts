@@ -51,11 +51,11 @@ test.describe("gifts (docs/features/billing/gifts.md)", () => {
     await page.reload();
 
     const notice = page.getByRole("dialog", { name: "هدايا لحسابك" });
-    await expect(notice).toContainText("أرصدة الذكاء الاصطناعي: 300");
+    await expect(notice).toContainText("رصيد الذكاء الاصطناعي: 300");
     await expect(notice).toContainText("شكرًا لصبركم.");
     await notice.getByRole("button", { name: "شكرًا" }).click();
     await expect(notice).toBeHidden();
-    await goFromMenu(page, "الفوترة", "ar");
+    await goFromMenu(page, "الفواتير", "ar");
     await expect(page.getByRole("heading", { name: "هدايا من أورفيسترا" })).toBeVisible();
     await expect(page.getByRole("dialog")).toBeHidden();
   });

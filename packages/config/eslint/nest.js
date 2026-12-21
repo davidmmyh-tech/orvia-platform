@@ -22,10 +22,10 @@ const vendorImports = {
  * the value of a `*_PROVIDER` setting. Add a vendor here when its adapter is written.
  * "resend" is also a verb in our own names (resendVerification), so only its config-key form is matched.
  */
-const VENDOR_NAMES = ["runware", "resend", "zernio", "xpay"];
+const VENDOR_NAMES = ["runware", "resend", "zernio", "xpay", "cloudflare"];
 const vendorNames = [
   { selector: `Literal[value=/^(${VENDOR_NAMES.join("|")})$/i]`, message: "Do not name a vendor outside src/infra/providers: use the capability's port and its *_PROVIDER setting." },
-  { selector: `Identifier[name=/(runware|zernio|xpay|^RESEND_)/i]`, message: "Do not name a vendor outside src/infra/providers: name config and code by capability." },
+  { selector: `Identifier[name=/(runware|zernio|xpay|cloudflare|^RESEND_)/i]`, message: "Do not name a vendor outside src/infra/providers: name config and code by capability." },
 ];
 
 /** ESLint config for the NestJS API. */

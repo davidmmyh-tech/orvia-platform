@@ -53,7 +53,7 @@ describe("CountryPicker", () => {
     renderWithI18n(<Picker initial="EG" />, "ar");
     expect(screen.getByLabelText("Country")).toHaveTextContent("مصر");
     fireEvent.click(screen.getByLabelText("Country"));
-    fireEvent.change(screen.getByLabelText("ابحث عن دولة"), { target: { value: "السعودية" } });
+    fireEvent.change(screen.getByLabelText("دوّر على دولة"), { target: { value: "السعودية" } });
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toContain("المملكة العربية السعودية");
   });
 });

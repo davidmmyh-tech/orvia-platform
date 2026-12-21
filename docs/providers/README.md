@@ -65,6 +65,7 @@ Media (images, 3D) is priced per output, from the same published prices.
 | Media: images and 3D | Runware | decided 2026-12-13, not built | [runware](runware/README.md) |
 | Social: connecting accounts and publishing posts | Zernio first, Outstand planned after it | port, simulator and adapter built 2026-12-15; not yet run against the live service (`docs/features/social-publishing.md`) | [zernio](zernio/README.md) |
 | Email | Resend | built (plan 04) | `apps/api/src/infra/providers/email/` |
+| Stores' own domains | Cloudflare for SaaS | adapter built 2026-12-21 (plan 10, stage 23); not yet run against the live service | [cloudflare](cloudflare/README.md) |
 | Payments (EGP) | xPay | adapter built 2026-12-20 (plan 13, stage 3); live checks passed in test mode 2026-12-20 (paid, declined, expired, refunded, settled by its event); not switched on anywhere yet | [xpay](xpay/README.md) |
 | File storage | Local disk | planned (plan 07, part B) | not yet |
 

@@ -199,6 +199,6 @@ describe("ProductPage", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "استوديو المنتجات" })).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "افتح نموذج ثلاثي الأبعاد: المعاينة جاهزة" })).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("radio", { name: "نموذج ثلاثي الأبعاد" }));
-    expect(screen.getByLabelText("المنتج بالكلمات")).toBeInTheDocument();
+    expect(screen.getByLabelText("المنتج بالكلام")).toBeInTheDocument();
   });
 });

@@ -104,9 +104,9 @@ describe("PreviewCard", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ [`GET ${PREVIEW}`]: () => ok({ url: FIRST }) });
     renderWithApp(<PreviewCard workspaceId="w1" canReset />);
-    expect(await screen.findByRole("link", { name: "فتح المعاينة" })).toHaveAttribute("href", FIRST);
+    expect(await screen.findByRole("link", { name: "افتح المعاينة" })).toHaveAttribute("href", FIRST);
     expect(screen.getByRole("region", { name: "المعاينة" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "نسخ الرابط" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "إعادة تعيين الرابط" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "انسخ الرابط" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "غيّر الرابط" })).toBeInTheDocument();
   });
 });

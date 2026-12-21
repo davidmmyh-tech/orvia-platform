@@ -36,6 +36,8 @@ const dateTime = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle:
 
 const MARKETING_HINT =
   "The AI team, its plans and tasks, and connecting and posting to social channels. Off with no websites covered: the package sells nothing and cannot be published. Off with websites covered: a website package.";
+const OWN_DOMAIN_HINT =
+  "Every published store of the account may open at a domain its owner has, such as www.theirbrand.com. Off: stores stay at their Orvistra address, and a domain connected before sends visitors there.";
 const WEBSITES_HINT =
   "How many workspaces can switch their website on with no website slot. 0: every website is a paid slot.";
 
@@ -193,6 +195,7 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
               ],
               ["Websites covered", data.websitesCovered.toLocaleString("en")],
               ["Marketing team", data.includesMarketing ? "Included" : "Not included"],
+              ["A store's own domain", data.includesOwnDomain ? "Included" : "Not included"],
               ["Kind", KIND_LABELS[data.kind]],
             ]}
           />
@@ -303,6 +306,19 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
                   <Label htmlFor="includes-marketing">Includes the marketing team</Label>
                 </div>
                 <p id="includes-marketing-hint" className="text-sm text-muted-foreground">{MARKETING_HINT}</p>
+              </div>
+            )}
+          />
+          <Controller
+            control={limits.form.control}
+            name="includesOwnDomain"
+            render={({ field }) => (
+              <div className="space-y-1">
+                <div className="flex items-center gap-3">
+                  <Switch id="includes-own-domain" checked={field.value} onCheckedChange={field.onChange} aria-describedby="includes-own-domain-hint" />
+                  <Label htmlFor="includes-own-domain">Includes a store's own domain</Label>
+                </div>
+                <p id="includes-own-domain-hint" className="text-sm text-muted-foreground">{OWN_DOMAIN_HINT}</p>
               </div>
             )}
           />

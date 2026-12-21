@@ -20,12 +20,12 @@ test.describe("a store's languages", () => {
     await expect(page).toHaveURL(storeUrl(STORE_1.slug, "/ar/about"));
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("من نحن");
-    await expect(page).toHaveTitle("من نحن | Test Brand 1");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("إحنا مين");
+    await expect(page).toHaveTitle("إحنا مين | Test Brand 1");
     // A text not written in Arabic shows the default language's, never nothing.
     await expect(page.getByText("Made in a test.")).toBeVisible();
     // Its links stay in Arabic, and the platform's own page is reached in Arabic too.
-    await expect(page.getByTestId("store-footer").getByRole("link", { name: "الإبلاغ عن هذا المتجر" })).toHaveAttribute("href", "/ar/report");
+    await expect(page.getByTestId("store-footer").getByRole("link", { name: "بلّغ عن المتجر ده" })).toHaveAttribute("href", "/ar/report");
     await page.getByRole("banner").getByRole("link", { name: "الرئيسية" }).click();
     await expect(page).toHaveURL(storeUrl(STORE_1.slug, "/ar"));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("حقائب تدوم");
@@ -35,7 +35,7 @@ test.describe("a store's languages", () => {
 
     await page.goto(storeUrl(STORE_1.slug, "/ar/report"));
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("الإبلاغ عن هذا المتجر");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("بلّغ عن المتجر ده");
   });
 
   test("sends the default language's own code to the address without it, and has no page in a language the store lacks", async ({ request, page }) => {
@@ -61,7 +61,7 @@ test.describe("a store's languages", () => {
     await page.goto(previewUrl(STORE_1_PREVIEW_TOKEN, "/ar"));
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("حقائب تدوم");
-    await expect(page.getByRole("banner").getByRole("link", { name: "من نحن" })).toHaveAttribute("href", `/${STORE_1_PREVIEW_TOKEN}/ar/about`);
+    await expect(page.getByRole("banner").getByRole("link", { name: "إحنا مين" })).toHaveAttribute("href", `/${STORE_1_PREVIEW_TOKEN}/ar/about`);
     const moved = await request.get(`${SERVER_URL}/${STORE_1_PREVIEW_TOKEN}/en/about`, { headers: { host: PREVIEW_HOST }, maxRedirects: 0 });
     expect(moved.status()).toBe(301);
     expect(moved.headers().location).toBe(previewUrl(STORE_1_PREVIEW_TOKEN, "/about"));

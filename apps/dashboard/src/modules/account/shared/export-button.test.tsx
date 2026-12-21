@@ -77,7 +77,7 @@ describe("ExportButton", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ [`GET ${EXPORTS}/latest`]: () => ok({ export: ready }) });
     renderWithApp(<ExportButton accountId="a1" />);
-    expect(await screen.findByRole("link", { name: /^تنزيل/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "تجهيز تصدير جديد" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /^نزّل/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "جهّز نسخة جديدة" })).toBeInTheDocument();
   });
 });

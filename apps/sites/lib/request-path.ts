@@ -1,4 +1,4 @@
-import { slugOfHost, storePath } from "./host-rules";
+import { ownHostOf, slugOfHost, storePath } from "./host-rules";
 import type { PreviewLookup } from "./preview-lookup";
 import { isPreviewHost, previewPath, previewRequest } from "./preview-rules";
 import { splitLanguage } from "@orvistra/templates";
@@ -16,8 +16,12 @@ export type Decision =
   /** `missing`: no route answers the path, so the store's own "not found" page is shown, with a 404. */
   | { kind: "rewrite"; slug: string; storeId: string; pathname: string; missing: boolean }
   | { kind: "preview"; storeId: string; pathname: string; missing: boolean }
-  /** An address a store gave up: the visitor is sent to the same page on the store's new one. */
-  | { kind: "moved"; to: string }
+  /**
+   * The store is at another host (without a port): an address it gave up, or its address on the
+   * stores domain once it has its own domain. `forGood`: a browser and a search engine may
+   * remember it. Not so from a domain of its own that is not in use now: it may be again.
+   */
+  | { kind: "moved"; toHost: string; forGood: boolean }
   /** The store's default language asked for under its code: the page's one address is without it. `kept`: a browser may remember it (never in a preview). */
   | { kind: "redirect"; to: string; kept: boolean }
   /** The app's own route for the API (`/api/revalidate`), on a host that is no store's. */
@@ -74,7 +78,8 @@ export interface Asked {
 }
 
 export interface Lookups {
-  store: (slug: string) => Promise<Lookup>;
+  /** By slug, or by a merchant's own hostname. */
+  store: (name: string) => Promise<Lookup>;
   preview: (token: string) => Promise<PreviewLookup>;
 }
 
@@ -94,14 +99,21 @@ export async function decide({ host, pathname, method }: Asked, storesDomain: st
   }
 
   // Not a store's host, or a first label no slug can be: refused before any lookup.
-  const slug = slugOfHost(host, storesDomain);
-  if (slug === null) return OWN_PATHS.has(pathname) ? { kind: "internal" } : { kind: "refuse", status: 404, notice: "noStore" };
-  const found = await lookups.store(slug);
+  const askedSlug = slugOfHost(host, storesDomain);
+  if (askedSlug === null && OWN_PATHS.has(pathname)) return { kind: "internal" };
+  const ownHost = askedSlug === null ? ownHostOf(host, storesDomain) : null;
+  const name = askedSlug ?? ownHost;
+  if (name === null) return { kind: "refuse", status: 404, notice: "noStore" };
+  const found = await lookups.store(name);
   if (found.kind === "unknown") return { kind: "refuse", status: 404, notice: "noStore" };
   if (found.kind === "down") return { kind: "refuse", status: 503, notice: "down", retryAfterSeconds: LOOKUP_RETRY_SECONDS };
   // Published and not to be shown now: every path of the store says so, with the status a search engine waits on.
   if (found.kind === "unavailable") return { kind: "refuse", status: 503, notice: "unavailable", retryAfterSeconds: UNAVAILABLE_RETRY_SECONDS };
-  if (found.kind === "moved") return { kind: "moved", to: found.to };
+  const onPlatform = (slug: string): string => `${slug}.${storesDomain.toLowerCase()}`;
+  if (found.kind === "moved") return { kind: "moved", toHost: found.host ?? onPlatform(found.to), forGood: true };
+  // One store, one address: any other host of its leads to it, every path, robots.txt and the sitemap included.
+  if (found.host !== ownHost) return { kind: "moved", toHost: found.host ?? onPlatform(found.slug), forGood: found.host !== null };
+  const { slug } = found;
   const looking = LOOKING.has(method.toUpperCase());
   const placed = place(pathname, found, "public");
   // Only looking is sent on or answered with the store's "not found" page; a call to nothing gets the bare status.

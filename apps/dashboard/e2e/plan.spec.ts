@@ -17,7 +17,7 @@ const PLAN = JSON.stringify({
 
 const TEXT = {
   en: { team: "Your team", campaigns: "Campaigns", summary: "Summary", dialog: "Working summary", write: "Write one", save: "Save summary", close: "Close" },
-  ar: { team: "فريقك", campaigns: "الحملات", summary: "الملخص", dialog: "ملخص العمل", write: "اكتب ملخصًا", save: "حفظ الملخص", close: "إغلاق" },
+  ar: { team: "فريقك", campaigns: "الحملات", summary: "الملخص", dialog: "ملخص الشغل", write: "اكتب ملخص", save: "احفظ الملخص", close: "اقفل" },
 };
 
 /** A campaign whose summary is the plan the simulated Strategist will answer. Every workspace has the whole team. */
@@ -164,8 +164,8 @@ test.describe("a campaign's plan (docs/features/plan-and-tasks.md)", () => {
     await page.getByRole("button", { name: "اطلب خطة" }).click();
     await expect(page.getByRole("heading", { level: 3, name: "2. المصمم" })).toBeVisible();
     await page.getByRole("button", { name: "وافق على الخطة" }).click();
-    await expect(page.getByText("تنتظر مهمة أخرى")).toBeVisible();
-    await expect(page.getByText("بحاجة إلى مراجعة")).toHaveCount(2, { timeout: 45_000 });
+    await expect(page.getByText("مستنية مهمة تانية")).toBeVisible();
+    await expect(page.getByText("محتاجة مراجعة")).toHaveCount(2, { timeout: 45_000 });
     await expect(page.getByText(/^الرصيد المستخدم: /)).toHaveCount(2);
     await page.emulateMedia({ colorScheme: "dark" });
     await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));

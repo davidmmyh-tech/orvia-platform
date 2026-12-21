@@ -105,23 +105,23 @@ test.describe("brand assets (docs/features/brand-assets.md)", () => {
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
     const colors = page.getByRole("region", { name: "الألوان" });
-    await colors.getByRole("button", { name: "إضافة لون" }).click();
-    const colorDialog = page.getByRole("dialog", { name: "إضافة لون" });
-    await colorDialog.getByRole("button", { name: "حفظ" }).click();
-    await expect(colorDialog.getByLabel("الرمز السداسي")).toHaveAttribute("aria-invalid", "true");
+    await colors.getByRole("button", { name: "ضيف لون" }).click();
+    const colorDialog = page.getByRole("dialog", { name: "ضيف لون" });
+    await colorDialog.getByRole("button", { name: "احفظ" }).click();
+    await expect(colorDialog.getByLabel("كود اللون")).toHaveAttribute("aria-invalid", "true");
     // The picker is the same way round in Arabic, with its names translated.
     await expect(colorDialog.getByRole("slider", { name: "تدرّج اللون" })).toBeVisible();
-    await colorDialog.getByLabel("الرمز السداسي").fill("#C9A227");
+    await colorDialog.getByLabel("كود اللون").fill("#C9A227");
     await colorDialog.getByRole("combobox", { name: "الدور" }).click();
     await page.getByRole("option", { name: "مميز" }).click();
-    await colorDialog.getByRole("button", { name: "حفظ" }).click();
+    await colorDialog.getByRole("button", { name: "احفظ" }).click();
     await expect(colorDialog).toBeHidden();
-    await expect(colors.getByRole("button", { name: "تعديل #C9A227" })).toBeVisible();
+    await expect(colors.getByRole("button", { name: "عدّل #C9A227" })).toBeVisible();
     await expect(colors.getByText("مميز")).toBeVisible();
 
     const logos = page.getByRole("region", { name: "الشعارات" });
-    await logos.getByRole("group", { name: "شعار الخلفيات الداكنة" }).locator('input[type="file"]').setInputFiles(png("logo.png"));
-    await expectLoaded(logos.getByRole("img", { name: "شعار الخلفيات الداكنة" }));
+    await logos.getByRole("group", { name: "شعار الخلفيات الغامقة" }).locator('input[type="file"]').setInputFiles(png("logo.png"));
+    await expectLoaded(logos.getByRole("img", { name: "شعار الخلفيات الغامقة" }));
 
     await page.getByRole("link", { name: "الملفات", exact: true }).click();
     await expect(page.getByRole("heading", { name: "الملفات" })).toBeVisible();

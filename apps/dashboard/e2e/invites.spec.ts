@@ -22,19 +22,19 @@ const COPY = {
   },
   ar: {
     workspaces: "مساحات العمل",
-    addOpen: "إضافة مساحة عمل",
+    addOpen: "ضيف مساحة عمل",
     name: "الاسم",
-    add: "إضافة",
+    add: "ضيف",
     members: "الأعضاء",
-    inviteOpen: "دعوة شخص",
+    inviteOpen: "ادعي حد",
     inviteEmail: "بريده الإلكتروني",
-    send: "إرسال الدعوة",
-    sent: "أُرسلت الدعوة إلى",
+    send: "ابعت الدعوة",
+    sent: "الدعوة اتبعتت على",
     done: "تم",
     yourName: "اسمك",
     password: "كلمة المرور",
-    confirm: "تأكيد كلمة المرور",
-    join: "انضمام",
+    confirm: "أكّد كلمة المرور",
+    join: "انضم",
   },
 } as const;
 
@@ -81,7 +81,7 @@ async function joinAsNewPerson(page: Page, locale: "en" | "ar", memberEmail: str
 
 const START = {
   en: { card: "Start your own account", open: "Start your account", submit: "Start account" },
-  ar: { card: "ابدأ حسابك الخاص", open: "ابدأ حسابك", submit: "بدء الحساب" },
+  ar: { card: "ابدأ حساب بتاعك", open: "ابدأ حسابك", submit: "ابدأ الحساب" },
 } as const;
 
 /** From the profile, someone who owns no account starts their own and lands in its first workspace. */

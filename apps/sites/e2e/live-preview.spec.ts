@@ -83,10 +83,10 @@ test.describe("a preview in the editor's frame", () => {
     await expect.poll(() => page.evaluate(() => (window as unknown as { heard: unknown[] }).heard)).toContainEqual({ origin: new URL(PREVIEW).origin, data: { source: "orvistra-preview", type: "ready", page: "home", language: "ar" } });
     // The page stays in that language when the editor then asks for another page; a language the store lacks changes nothing.
     await send(page, { source: "orvistra-editor", type: "show", page: "about" });
-    await expect(frame.getByRole("heading", { level: 1 })).toHaveText("من نحن");
+    await expect(frame.getByRole("heading", { level: 1 })).toHaveText("إحنا مين");
     await send(page, { source: "orvistra-editor", type: "show", language: "fr" });
     await page.waitForTimeout(300);
-    await expect(frame.getByRole("heading", { level: 1 })).toHaveText("من نحن");
+    await expect(frame.getByRole("heading", { level: 1 })).toHaveText("إحنا مين");
   });
 
   test("listens to the editor's origin only, and no other site may frame it", async ({ page, request }) => {

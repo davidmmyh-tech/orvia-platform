@@ -210,7 +210,7 @@ describe("BrandPage", () => {
     const sample = await within(fonts).findByTestId("brand-font-sample-heading");
     expect(sample.style.fontFamily).toContain("Cairo");
     expect(sample).toHaveTextContent("A headline in this font");
-    expect(sample).toHaveTextContent("عنوان مكتوب بهذا الخط");
+    expect(sample).toHaveTextContent("عنوان مكتوب بالخط ده");
     await choose("Body text", "Tajawal");
     expect(within(fonts).getByTestId("brand-font-sample-body").style.fontFamily).toContain("Tajawal");
     // A font named by hand cannot be shown.
@@ -382,6 +382,6 @@ describe("BrandPage", () => {
     renderWithApp(<BrandPage workspaceId="w1" leftBytes={null} />);
     expect(await screen.findByRole("heading", { name: "علامتك" })).toBeInTheDocument();
     expect(within(card("الألوان")).getByText("أساسي")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "إضافة لون" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ضيف لون" })).toBeInTheDocument();
   });
 });

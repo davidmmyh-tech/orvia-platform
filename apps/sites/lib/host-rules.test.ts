@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { looksLikeSlug, movedLocation, removeTracking, slugOfHost, storePath } from "./host-rules";
+import { looksLikeSlug, movedLocation, ownHostOf, removeTracking, slugOfHost, storePath } from "./host-rules";
 
 describe("slugOfHost", () => {
   it("reads the slug of a store's host, whatever the port or the letters' case", () => {
@@ -22,6 +22,21 @@ describe("slugOfHost", () => {
   });
 });
 
+describe("ownHostOf", () => {
+  it("reads a hostname that may be a merchant's own, whatever the port or the letters' case", () => {
+    expect(ownHostOf("www.example.com", "stores.test")).toBe("www.example.com");
+    expect(ownHostOf("Shop.Example.COM.:3001", "stores.test")).toBe("shop.example.com");
+    expect(ownHostOf("xn--igbfb3b.example.com", "stores.test")).toBe("xn--igbfb3b.example.com");
+  });
+
+  it("refuses what cannot be one, so no lookup is spent on it", () => {
+    for (const host of ["stores.test", "test-store-1.stores.test", "a.b.stores.test", "localhost:3001", "sites:3000", "127.0.0.1:3000", "a..example.com", "-a.example.com", "a_b.example.com", "", null]) {
+      expect(ownHostOf(host, "stores.test")).toBeNull();
+    }
+    expect(ownHostOf("evilstores.test", "stores.test")).toBe("evilstores.test");
+  });
+});
+
 describe("storePath", () => {
   it("puts the store's segment first", () => {
     expect(storePath("test-store-1", "/")).toBe("/test-store-1");
@@ -34,9 +49,9 @@ describe("storePath", () => {
 });
 
 describe("movedLocation", () => {
-  it("keeps the page, the port and the question, and changes only the store", () => {
-    expect(movedLocation("https", "test-store-1.stores.test", "test-store-2", "/products/chair", "?size=m")).toBe("https://test-store-2.stores.test/products/chair?size=m");
-    expect(movedLocation("http", "Test-Store-1.localhost:3001", "test-store-2", "/", "")).toBe("http://test-store-2.localhost:3001/");
+  it("keeps the page, the port and the question, and changes only the host", () => {
+    expect(movedLocation("https", "test-store-1.stores.test", "www.example.com", "/products/chair", "?size=m")).toBe("https://www.example.com/products/chair?size=m");
+    expect(movedLocation("http", "Test-Store-1.localhost:3001", "test-store-2.localhost", "/", "")).toBe("http://test-store-2.localhost:3001/");
   });
 });
 

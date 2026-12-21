@@ -121,7 +121,7 @@ test.describe("a shopper's account", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { name: "تسجيل الدخول" })).toBeVisible();
-    await page.getByRole("link", { name: "ما يحتفظ به حسابك ومن المسؤول عنه" }).click();
+    await page.getByRole("link", { name: "حسابك محتفظ بإيه، ومين المسؤول عنه" }).click();
     await expect(page).toHaveURL(storeUrl(STORE_1.slug, "/ar/account/privacy"));
     await expect(page.getByRole("heading", { name: "حسابك وبياناتك" })).toBeVisible();
   });

@@ -14,13 +14,13 @@ export const workspaceMessages = defineMessages("workspace", {
       "You're signed in, but no workspace is open to you. When someone invites you or gives you access, it appears here.",
   },
   ar: {
-    "home.intro": "هنا يعمل فريق التسويق لصالح {name}. عندما ينتهي من مسودة، توافق عليها قبل أن يُنشر أي شيء.",
-    "none.title": "لا توجد مساحة عمل بعد",
-    "none.start": "ابدأ حسابك الخاص",
-    "deleting.title": "حسابك قيد الحذف",
-    "deleting.on": "لا يمكن لأحد العمل فيه. يُحذف في {date}.",
-    "deleting.review": "مراجعة أو إلغاء",
+    "home.intro": "هنا فريق التسويق بتاعك بيشتغل لـ {name}. لما يخلّص مسودة، بتوافق عليها قبل ما أي حاجة تتنشر.",
+    "none.title": "لسه مفيش مساحة عمل",
+    "none.start": "ابدأ حساب بتاعك",
+    "deleting.title": "حسابك بيتحذف",
+    "deleting.on": "محدش يقدر يشتغل فيه. هيتحذف يوم {date}.",
+    "deleting.review": "راجع أو الغي",
     "none.body":
-      "أنت مسجّل الدخول، لكن لا توجد مساحة عمل متاحة لك. عندما يدعوك أحد أو يمنحك الوصول، ستظهر هنا.",
+      "إنت مسجّل دخول، بس مفيش مساحة عمل مفتوحة لك. لما حد يدعوك أو يديك صلاحية، هتظهر هنا.",
   },
 });

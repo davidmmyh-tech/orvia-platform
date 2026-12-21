@@ -81,7 +81,7 @@ describe("DiscountsPage", () => {
     mockApi({ [`GET ${BASE}`]: () => ok(list([code])) });
     show();
     expect(await screen.findByText("SAVE10")).toBeInTheDocument();
-    expect(screen.getByText("يعمل")).toBeInTheDocument();
+    expect(screen.getByText("شغّال")).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
   });
 });

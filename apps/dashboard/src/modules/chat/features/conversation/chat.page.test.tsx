@@ -333,7 +333,7 @@ describe("ChatPage", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ [`GET ${base}/c1`]: empty });
     await page();
-    expect(await screen.findByText("من أين يبدأ فريقك؟")).toBeInTheDocument();
+    expect(await screen.findByText("فريقك يبدأ منين؟")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "رسالة" })).toBeInTheDocument();
   });
 });

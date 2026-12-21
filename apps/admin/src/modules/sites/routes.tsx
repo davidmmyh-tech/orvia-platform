@@ -2,6 +2,7 @@
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { signedInRoute } from "@/root-route";
 import { ModerateStoreDialog } from "./features/moderate-store/moderate-store.dialog";
+import { StoreDomainDialog } from "./features/store-domain/store-domain.dialog";
 import { ShopperRequestDialog } from "./features/shopper-request/shopper-request.dialog";
 import { StoreReportsPage } from "./features/store-reports/store-reports.page";
 import { StoresPage } from "./features/stores/stores.page";
@@ -42,6 +43,7 @@ function StoresRoute() {
           <ModerateStoreDialog storeId={store.id} slug={store.slug} action={store.suspendedAt ? "restore" : "suspend"} />
           <ModerateStoreDialog storeId={store.id} slug={store.slug} action="take-back" />
           <ShopperRequestDialog storeId={store.id} slug={store.slug} />
+          <StoreDomainDialog storeId={store.id} slug={store.slug} />
         </>
       )}
     />

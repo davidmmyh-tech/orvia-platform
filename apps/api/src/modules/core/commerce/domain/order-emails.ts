@@ -7,7 +7,7 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { Briefs } from "@/modules/core/brief/brief.module";
 import { type EmailMessage, Notifications, type StoreOrderMail } from "@/modules/core/notifications/notifications.module";
 import { Outbox, type OutboxWriter } from "@/modules/core/outbox/outbox.module";
-import { storeUrl } from "@/modules/core/sites/sites.module";
+import { StoreAddresses } from "@/modules/core/sites/sites.module";
 import { minorUnits, STORE_COUNTRY } from "./catalog-rules";
 import { CommerceEvent } from "./commerce.events";
 import type { OrderEmail } from "./order-rules";
@@ -36,6 +36,7 @@ const language = (value: string | null | undefined): Language => (value === "ar"
 export class OrderEmails implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly addresses: StoreAddresses,
     private readonly outbox: Outbox,
     private readonly notifications: Notifications,
     private readonly briefs: Briefs,
@@ -67,7 +68,7 @@ export class OrderEmails implements OnModuleInit {
       select: {
         id: true, reference: true, status: true, paymentMethod: true, paymentStatus: true, language: true, currency: true, total: true, shopperName: true, shopperEmail: true, trackingToken: true, courier: true, trackingNumber: true,
         lines: { orderBy: { position: "asc" }, select: { title: true, quantity: true, lineTotal: true } },
-        store: { select: { slug: true, defaultLanguage: true, workspaceId: true, workspace: { select: { accountId: true } } } },
+        store: { select: { id: true, slug: true, defaultLanguage: true, workspaceId: true, workspace: { select: { accountId: true } } } },
       },
     });
     // An order deleted with its store has no one left to tell.
@@ -94,7 +95,7 @@ export class OrderEmails implements OnModuleInit {
     }
 
     const reader = language(order.language);
-    const base = storeUrl(store.slug, this.config.get("STORES_DOMAIN"), this.config.get("STORES_PREVIEW_URL"));
+    const base = await this.addresses.urlOf(store);
     // The order's page is on the store's own host. With no address or no secret (an order from before links were kept), the email goes without a link.
     const link = base && order.trackingToken ? `${base}${orderPageAddress(reader, storeDefault, order.reference, order.trackingToken)}` : "";
     const params: StoreOrderMail = { store: brief.brandName, reference: order.reference, shopper: order.shopperName, link, ...write(reader) };

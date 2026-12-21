@@ -40,9 +40,9 @@ describe("RefundDialog", () => {
       "POST /v1/accounts/a1/payments/p1/refund-request": () => apiError(409, "refund_request_open"),
     });
     renderWithApp(<RefundDialog accountId="a1" paymentId="p1" />);
-    fireEvent.click(screen.getByRole("button", { name: "طلب استرداد" }));
-    fireEvent.change(screen.getByLabelText("سبب الطلب"), { target: { value: "سبب" } });
-    fireEvent.click(screen.getByRole("button", { name: "إرسال الطلب" }));
+    fireEvent.click(screen.getByRole("button", { name: "اطلب استرداد" }));
+    fireEvent.change(screen.getByLabelText("بتطلب ليه"), { target: { value: "سبب" } });
+    fireEvent.click(screen.getByRole("button", { name: "ابعت الطلب" }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });

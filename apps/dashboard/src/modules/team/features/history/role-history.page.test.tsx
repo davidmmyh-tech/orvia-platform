@@ -68,8 +68,8 @@ describe("RoleHistoryPage", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ [`GET ${outputs}`]: () => ok({ outputs: [task("t1", "صفحة هبوط", "in_review")] }) });
     await page();
-    expect(await screen.findByRole("heading", { level: 1, name: "سجل عمل كاتب المحتوى" })).toBeInTheDocument();
-    expect(screen.getByText("بحاجة إلى مراجعة")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "سجل شغل كاتب المحتوى" })).toBeInTheDocument();
+    expect(screen.getByText("محتاجة مراجعة")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^وافق/ })).toBeInTheDocument();
   });
 });

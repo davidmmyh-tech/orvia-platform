@@ -1,6 +1,7 @@
 import { HttpStatus } from "@nestjs/common";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
+import type { HostnameRefusal } from "./own-domain-rules";
 import type { SlugProblem } from "./slug-rules";
 import type { PublishRefusal } from "./store-state-rules";
 
@@ -24,3 +25,10 @@ export const previewUnavailable = () => new AppException(ErrorCode.preview_unava
 export const slugTaken = () => new AppException(ErrorCode.slug_taken, HttpStatus.CONFLICT, "Another store has this address, or it is held for one");
 export const slugRefused = (problem: SlugProblem) => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field: "slug", rule: problem }]);
 export const defaultLanguageRefused = () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field: "defaultLanguage", rule: "one_of_languages" }]);
+/** A store at its merchant's own domain (docs/features/sites/own-domains.md). */
+export const domainsClosed = () => new AppException(ErrorCode.own_domains_closed, HttpStatus.FORBIDDEN, "Own domains are off (flag own_domains, or no service for them)");
+export const domainNotInPlan = () => new AppException(ErrorCode.own_domain_not_in_plan, HttpStatus.FORBIDDEN, "The plan does not include a store's own domain");
+export const domainTaken = () => new AppException(ErrorCode.own_domain_taken, HttpStatus.CONFLICT, "Another store has proved this domain");
+export const domainNotFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "The store has no own domain");
+export const domainRefused = (rule: HostnameRefusal) => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field: "hostname", rule }]);
+export const domainCheckFailed = () => new AppException(ErrorCode.own_domain_check_failed, HttpStatus.SERVICE_UNAVAILABLE, "The domain could not be looked at");

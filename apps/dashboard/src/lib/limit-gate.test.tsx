@@ -113,7 +113,7 @@ describe("LimitGate", () => {
   it("works in Arabic", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     await renderWithRouter(gate(meAccount({ usage: atLimit })), "/");
-    expect(await screen.findByRole("link", { name: "شراء المزيد" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "اشتري زيادة" })).toBeInTheDocument();
   });
 });
 
@@ -171,7 +171,7 @@ describe("CreditsIndicator", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     await renderWithRouter(<CreditsIndicator account={meAccount()} />, "/");
     expect(
-      await screen.findByRole("link", { name: "أرصدة الذكاء الاصطناعي: 820" }),
+      await screen.findByRole("link", { name: "رصيد الذكاء الاصطناعي: 820" }),
     ).toBeInTheDocument();
   });
 });

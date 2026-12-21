@@ -84,7 +84,7 @@ describe("PlanBanner", () => {
   it("works in Arabic", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     await renderWithRouter(<PlanBanner account={ended({ role: "member" })} now={now} />, "/");
-    expect(await screen.findByText(/^انتهت فترتك التجريبية المجانية\./)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "اطلب من المالك" })).toBeInTheDocument();
+    expect(await screen.findByText(/^الفترة التجريبية المجانية بتاعتك انتهت\./)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "اطلب من مالك الحساب" })).toBeInTheDocument();
   });
 });

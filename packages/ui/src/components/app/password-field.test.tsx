@@ -21,7 +21,7 @@ describe("PasswordField", () => {
 
   it("names the button in Arabic", () => {
     renderWithI18n(<PasswordField id="password" label="كلمة المرور" />, "ar");
-    expect(screen.getByRole("button", { name: "إظهار كلمة المرور" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "اعرض كلمة المرور" })).toBeInTheDocument();
   });
 
   it("never submits the form", () => {

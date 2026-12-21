@@ -16,7 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sto
   const found = await resolveStore(slug);
   if (found.kind !== "store") return new Response(null, { status: 404 });
   const site = await readSite(found.id, "kept");
-  return new Response(sitemapXml(site, storeOrigin(slug, settings().storesDomain), await readCatalogAddresses(found.id)), { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": SITEMAP_CACHE } });
+  return new Response(sitemapXml(site, storeOrigin(found, settings().storesDomain), await readCatalogAddresses(found.id)), { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": SITEMAP_CACHE } });
 }
 
 /** Read per request: the build has no settings and no API (a store is known only at its first visit). */

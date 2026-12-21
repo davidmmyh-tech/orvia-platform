@@ -168,11 +168,11 @@ describe("DraftsCard", () => {
     mockApi(reads(() => ok({ items: [ready] })));
     show();
     expect(await screen.findByRole("heading", { name: "مدير متجرك" })).toBeInTheDocument();
-    expect(await screen.findByText("جاهز لمراجعتك.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^راجِع / }));
+    expect(await screen.findByText("جاهز عشان تراجعه.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^راجع / }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("حقيبة تجريبية")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "وافق وأضف المنتج" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "وافق وضيف المنتج" })).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
   });
 });

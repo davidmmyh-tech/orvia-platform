@@ -1,4 +1,5 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
+import { PrismaService } from "@/infra/database/prisma.service";
 import { Outbox, type OutboxWriter } from "@/modules/core/outbox/outbox.module";
 import { SitesCache } from "./sites-cache";
 import { StorePictureRequests } from "./store-picture-requests";
@@ -9,6 +10,8 @@ interface StoreChanged {
   storeId: string;
   /** Every address the change touched (the old one and the new one when it moved). */
   slugs: string[];
+  /** Own hostnames the change touched: one just connected, or let go. Absent in a row from before own domains. */
+  hosts?: string[];
   /** Whether the store's picture copies may have to follow. */
   pictures: boolean;
 }
@@ -23,6 +26,7 @@ interface StoreChanged {
 @Injectable()
 export class StoreChanges implements OnModuleInit {
   constructor(
+    private readonly prisma: PrismaService,
     private readonly outbox: Outbox,
     private readonly cache: SitesCache,
     private readonly pictureRequests: StorePictureRequests,
@@ -33,9 +37,9 @@ export class StoreChanges implements OnModuleInit {
   }
 
   /** A row in the change's transaction (or the client, for a change that has none). Returns its id for `send`. */
-  write(writer: OutboxWriter, storeId: string, change: { slugs: ReadonlyArray<string | null>; pictures?: boolean }): Promise<string> {
+  write(writer: OutboxWriter, storeId: string, change: { slugs: ReadonlyArray<string | null>; hosts?: readonly string[]; pictures?: boolean }): Promise<string> {
     const slugs = [...new Set(change.slugs.filter((slug): slug is string => slug !== null))];
-    return this.outbox.write(writer, STORE_CHANGED, { storeId, slugs, pictures: change.pictures ?? false } satisfies StoreChanged as unknown as Record<string, unknown>);
+    return this.outbox.write(writer, STORE_CHANGED, { storeId, slugs, hosts: [...(change.hosts ?? [])], pictures: change.pictures ?? false } satisfies StoreChanged as unknown as Record<string, unknown>);
   }
 
   /** Sends the rows now that their transaction committed. Never throws. */
@@ -44,7 +48,9 @@ export class StoreChanges implements OnModuleInit {
   }
 
   private async deliver(change: StoreChanged): Promise<void> {
-    await this.cache.clear(change.storeId, change.slugs);
+    // Whatever changed about a store changed at its own domain too.
+    const own = await this.prisma.storeDomain.findUnique({ where: { storeId: change.storeId }, select: { hostname: true } });
+    await this.cache.clear(change.storeId, change.slugs, [...new Set([...(change.hosts ?? []), ...(own ? [own.hostname] : [])])]);
     if (change.pictures) await this.pictureRequests.queue(change.storeId);
   }
 }

@@ -17,6 +17,8 @@ import { SOCIAL_PROVIDER } from "./social/social.port";
 import { createSocialProvider } from "./social/social.registry";
 import { STORE_GATEWAYS } from "./store-payments/store-payments.port";
 import { createStoreGateways } from "./store-payments/store-payments.registry";
+import { STORE_DOMAINS } from "./store-domains/store-domains.port";
+import { createStoreDomains } from "./store-domains/store-domains.registry";
 
 /**
  * The only place that wires each capability's port to its adapter (plans/04). Modules inject
@@ -70,6 +72,23 @@ import { createStoreGateways } from "./store-payments/store-payments.registry";
           {
             SIMULATIONS_ENABLED: config.get("SIMULATIONS_ENABLED"), SIMULATIONS_DELAY_MS: config.get("SIMULATIONS_DELAY_MS"), STORE_PAYMENTS_PROVIDER_SIMULATION_ENABLED: config.get("STORE_PAYMENTS_PROVIDER_SIMULATION_ENABLED"),
             STORE_PAYMENTS_PROVIDERS: config.get("STORE_PAYMENTS_PROVIDERS"),
+          },
+          logger,
+        );
+      },
+    },
+    {
+      provide: STORE_DOMAINS,
+      inject: [AppConfig, PinoLogger],
+      useFactory: (config: AppConfig, logger: PinoLogger) => {
+        logger.setContext("StoreDomainProvider");
+        return createStoreDomains(
+          {
+            SIMULATIONS_ENABLED: config.get("SIMULATIONS_ENABLED"), SIMULATIONS_DELAY_MS: config.get("SIMULATIONS_DELAY_MS"), STORE_DOMAINS_PROVIDER_SIMULATION_ENABLED: config.get("STORE_DOMAINS_PROVIDER_SIMULATION_ENABLED"),
+            STORE_DOMAINS_PROVIDER: config.get("STORE_DOMAINS_PROVIDER"),
+            STORE_DOMAINS_PROVIDER_API_KEY: config.get("STORE_DOMAINS_PROVIDER_API_KEY"),
+            STORE_DOMAINS_PROVIDER_ZONE: config.get("STORE_DOMAINS_PROVIDER_ZONE"),
+            STORE_DOMAINS_TARGET: config.get("STORE_DOMAINS_TARGET"),
           },
           logger,
         );
@@ -143,6 +162,6 @@ import { createStoreGateways } from "./store-payments/store-payments.registry";
       },
     },
   ],
-  exports: [EMAIL_PROVIDER, PAYMENT_ADAPTERS, STORE_GATEWAYS, TEXT_MODEL, AI_ACCOUNT, MEDIA_MODEL, FILE_STORAGE, SOCIAL_PROVIDER],
+  exports: [EMAIL_PROVIDER, PAYMENT_ADAPTERS, STORE_GATEWAYS, STORE_DOMAINS, TEXT_MODEL, AI_ACCOUNT, MEDIA_MODEL, FILE_STORAGE, SOCIAL_PROVIDER],
 })
 export class ProvidersModule {}

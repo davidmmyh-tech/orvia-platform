@@ -56,8 +56,8 @@ describe("Storefront access (integration)", () => {
 
     it("accepts the current key and the previous one, so the key can be changed one side at a time", async () => {
       const { storeA } = await twoStores();
-      expect((await bySlug("test-store-1").expect(200)).body.data).toEqual({ kind: "unavailable", id: storeA.id, movedTo: null, language: null, languages: [] });
-      expect((await bySlug("test-store-1", PREVIOUS_KEY).expect(200)).body.data).toEqual({ kind: "unavailable", id: storeA.id, movedTo: null, language: null, languages: [] });
+      expect((await bySlug("test-store-1").expect(200)).body.data).toEqual({ kind: "unavailable", id: storeA.id, slug: null, movedTo: null, host: null, language: null, languages: [] });
+      expect((await bySlug("test-store-1", PREVIOUS_KEY).expect(200)).body.data).toEqual({ kind: "unavailable", id: storeA.id, slug: null, movedTo: null, host: null, language: null, languages: [] });
     });
 
     it("does not open any other route: the key is no session", async () => {
@@ -70,7 +70,7 @@ describe("Storefront access (integration)", () => {
   describe("finding a store by its host", () => {
     it("answers the store behind a slug, and store_not_found for a slug no store has or a text that is no slug", async () => {
       const { storeB } = await twoStores();
-      expect((await bySlug("test-store-2").expect(200)).body.data).toEqual({ kind: "unavailable", id: storeB.id, movedTo: null, language: null, languages: [] });
+      expect((await bySlug("test-store-2").expect(200)).body.data).toEqual({ kind: "unavailable", id: storeB.id, slug: null, movedTo: null, host: null, language: null, languages: [] });
       expect((await bySlug("test-store-9").expect(404)).body.errorCode).toBe("store_not_found");
       for (const text of ["Test-Store-1", "test--store", "-test", "test_store", "a".repeat(64)]) {
         expect((await bySlug(text).expect(404)).body.errorCode).toBe("store_not_found");
@@ -88,11 +88,11 @@ describe("Storefront access (integration)", () => {
   describe("the store a request acts for", () => {
     it("is the store the sites app named, and no other: nothing in the address can change it", async () => {
       const { storeA, storeB } = await twoStores();
-      expect((await current(storeA.id).expect(200)).body.data).toEqual({ id: storeA.id, slug: "test-store-1", language: "en", languages: ["en"] });
-      expect((await current(storeB.id).expect(200)).body.data).toEqual({ id: storeB.id, slug: "test-store-2", language: "en", languages: ["en"] });
+      expect((await current(storeA.id).expect(200)).body.data).toEqual({ id: storeA.id, slug: "test-store-1", language: "en", languages: ["en"], host: null });
+      expect((await current(storeB.id).expect(200)).body.data).toEqual({ id: storeB.id, slug: "test-store-2", language: "en", languages: ["en"], host: null });
       // Store A's request asking for store B by the address still reads store A.
       const res = await t.http().get(`/v1/storefront/store?storeId=${storeB.id}&store=${storeB.slug}`).set(INTERNAL_KEY_HEADER, KEY).set(STORE_ID_HEADER, storeA.id).expect(200);
-      expect(res.body.data).toEqual({ id: storeA.id, slug: "test-store-1", language: "en", languages: ["en"] });
+      expect(res.body.data).toEqual({ id: storeA.id, slug: "test-store-1", language: "en", languages: ["en"], host: null });
     });
 
     it("refuses with store_not_found when the id is missing, is not an id, or is no store's", async () => {

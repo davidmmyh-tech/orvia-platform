@@ -60,6 +60,7 @@ export const limitsSchema = (complete: boolean) =>
       storageMb: limitField(complete),
       rollover: z.object({ enabled: z.boolean(), cap: z.string().trim() }),
       includesMarketing: z.boolean(),
+      includesOwnDomain: z.boolean(),
       // Mirrors the API's bounds on a version's websitesCovered (0 to its MAX_LIMIT).
       websitesCovered: z
         .string()
@@ -105,6 +106,7 @@ export const toLimitsValues = (pkg: Package): LimitsValues => ({
   },
   websitesCovered: String(pkg.websitesCovered),
   includesMarketing: pkg.includesMarketing,
+  includesOwnDomain: pkg.includesOwnDomain,
 });
 
 /** An empty number is "not set yet" (drafts only). */
@@ -117,14 +119,14 @@ const toLimit = (value: { unlimited: boolean; max: string }): Limit | null =>
 
 export function toLimitsRequest(
   values: LimitsValues,
-): Pick<UpdatePackageBody, "limits" | "rollover" | "websitesCovered" | "includesMarketing"> {
+): Pick<UpdatePackageBody, "limits" | "rollover" | "websitesCovered" | "includesMarketing" | "includesOwnDomain"> {
   const limits = Object.fromEntries(
     LIMIT_KEYS.map((key: LimitKey) => [key, toLimit(values[key])]),
   ) as unknown as Limits;
   const rollover: Rollover = values.rollover.enabled
     ? { enabled: true, cap: Number(values.rollover.cap) }
     : { enabled: false, cap: null };
-  return { limits, rollover, websitesCovered: Number(values.websitesCovered), includesMarketing: values.includesMarketing };
+  return { limits, rollover, websitesCovered: Number(values.websitesCovered), includesMarketing: values.includesMarketing, includesOwnDomain: values.includesOwnDomain };
 }
 
 /** One feature line: both languages, always (an empty line has no place on the card). */

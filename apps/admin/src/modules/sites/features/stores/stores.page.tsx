@@ -11,10 +11,11 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { storeNumbersQuery, storesQuery } from "../../shared/sites-queries";
 import type { AdminStore, StoreListFilter, StoreNumbers } from "../../shared/sites.service";
-import { STATE_LABELS, STATE_TONE } from "../../shared/store-labels";
+import { DOMAIN_LABELS, STATE_LABELS, STATE_TONE } from "../../shared/store-labels";
 import { CatalogNumbers } from "./catalog-numbers";
 import { CheckoutNumbers } from "./checkout-numbers";
 import { PaymentNumbers } from "./payment-numbers";
+import { DomainNumbers } from "./domain-numbers";
 import { DraftNumbers } from "./draft-numbers";
 import { PageNumbers } from "./page-numbers";
 
@@ -74,6 +75,7 @@ export function StoresPage({ filter, q, onFilter, onSearch, onClear, accountLink
       <PaymentNumbers />
       <DraftNumbers />
       <PageNumbers />
+      <DomainNumbers />
 
       <div className="flex flex-wrap items-end gap-4">
         <div className="w-56 space-y-1.5">
@@ -101,7 +103,7 @@ export function StoresPage({ filter, q, onFilter, onSearch, onClear, accountLink
         >
           <div className="flex-1 space-y-1.5">
             <Label htmlFor="stores-q">Search</Label>
-            <Input id="stores-q" dir="ltr" autoComplete="off" placeholder="Part of an address" value={typed} onChange={(event) => setTyped(event.target.value)} />
+            <Input id="stores-q" dir="ltr" autoComplete="off" placeholder="Part of an address or a domain" value={typed} onChange={(event) => setTyped(event.target.value)} />
           </div>
           <Button type="submit">Search</Button>
         </form>
@@ -159,6 +161,11 @@ export function StoresPage({ filter, q, onFilter, onSearch, onClear, accountLink
                       </bdi>
                     )}
                     <span className="block text-sm text-muted-foreground">{store.workspaceName}</span>
+                    {store.ownDomain && (
+                      <span className="block text-sm text-muted-foreground">
+                        <bdi dir="ltr">{store.ownDomain.hostname}</bdi> ({DOMAIN_LABELS[store.ownDomain.status].toLowerCase()})
+                      </span>
+                    )}
                   </TableRowHeader>
                   <TableCell>{accountLink(store, <bdi dir="ltr">{store.ownerEmail || "No owner"}</bdi>)}</TableCell>
                   <TableCell>

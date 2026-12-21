@@ -41,12 +41,12 @@ describe("DeleteWorkspaceDialog", () => {
         }),
     });
     renderWithApp(<DeleteWorkspaceDialog workspace={workspace} />);
-    fireEvent.click(screen.getByRole("button", { name: "حذف Test Business 2" }));
-    expect(screen.getByRole("heading", { name: "حذف Test Business 2؟" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "احذف Test Business 2" }));
+    expect(screen.getByRole("heading", { name: "تحذف Test Business 2؟" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("كلمة المرور"), {
       target: { value: "test-password-123" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "حذف مساحة العمل" }));
+    fireEvent.click(screen.getByRole("button", { name: "احذف مساحة العمل" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(

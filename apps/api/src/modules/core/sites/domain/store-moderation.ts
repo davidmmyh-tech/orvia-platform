@@ -3,6 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { AppConfig } from "@/config/app-config";
 import type { Prisma } from "@/generated/prisma/client";
+import { StoreAddresses } from "./store-addresses";
 import { StoreBriefLink } from "./store-brief-link";
 import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/audit.module";
 import { Clock } from "@/infra/clock/clock";
@@ -15,7 +16,6 @@ import { decodeCursor, encodeCursor } from "./list-cursor";
 import type { AdminStoreDto, AdminStoresPageDto, ListStoresQuery, StoreNumbersDto } from "./moderation.dto";
 import { StoreChanges } from "./store-changes";
 import { SitesEvent } from "./sites.events";
-import { storeUrl } from "./slug-rules";
 import { storeState } from "./store-state-rules";
 
 const PAGE = 25;
@@ -29,6 +29,7 @@ const LISTED = {
   publishedAt: true,
   suspendedAt: true,
   updatedAt: true,
+  ownDomain: { select: { hostname: true, status: true } },
   workspace: { select: { id: true, name: true, accountId: true, account: { select: { members: { where: { role: "owner" as const }, select: { user: { select: { email: true } } } } } } } },
   _count: { select: { reports: { where: { closedAt: null } } } },
 } satisfies Prisma.StoreSelect;
@@ -47,6 +48,7 @@ export class StoreModeration {
     private readonly audit: AuditLog,
     private readonly changes: StoreChanges,
     private readonly briefLink: StoreBriefLink,
+    private readonly addresses: StoreAddresses,
     private readonly notifications: Notifications,
     private readonly config: AppConfig,
     private readonly clock: Clock,
@@ -62,7 +64,7 @@ export class StoreModeration {
     if (filter === "suspended") filters.push({ suspendedAt: { not: null } });
     if (filter === "reported") filters.push({ reports: { some: { closedAt: null } } });
     const part = q?.trim().toLowerCase();
-    if (part) filters.push({ slug: { contains: part } });
+    if (part) filters.push({ OR: [{ slug: { contains: part } }, { ownDomain: { hostname: { contains: part } } }] });
     const after = decodeCursor(cursor);
     if (after) filters.push({ OR: [{ updatedAt: { lt: after.at } }, { updatedAt: after.at, id: { lt: after.id } }] });
 
@@ -130,6 +132,8 @@ export class StoreModeration {
    */
   async takeBackAddress(storeId: string, reason: string, staffId: string): Promise<AdminStoreDto> {
     const now = this.clock.now();
+    const before = await this.prisma.store.findUnique({ where: { id: storeId }, select: { id: true, workspaceId: true, slug: true } });
+    const was = before && (await this.addresses.urlOf(before));
     const done = await this.prisma.$transaction(async (tx) => {
       const store = await tx.store.findUnique({ where: { id: storeId }, select: { slug: true, publishedAt: true, workspaceId: true, workspace: { select: { accountId: true } } } });
       if (!store) throw storeNotFound();
@@ -150,7 +154,7 @@ export class StoreModeration {
     this.logger.info({ event: SitesEvent.addressTakenBack, storeId, accountId: done.accountId, slug: done.from, newSlug: done.to, staffId }, "Store address taken back");
     await this.changes.send([done.owed]);
     // Campaigns no longer send people to an address that leads nowhere.
-    await this.briefLink.withdrawn(done.workspaceId, done.from, null);
+    await this.briefLink.withdrawn(done.workspaceId, was, null);
     await this.tellOwner(storeId, "store_address_taken_back", done.from, now);
     return this.one(storeId);
   }
@@ -167,7 +171,8 @@ export class StoreModeration {
     return {
       id: row.id,
       slug: row.slug ?? "",
-      url: storeUrl(row.slug, this.config.get("STORES_DOMAIN"), this.config.get("STORES_PREVIEW_URL")),
+      url: await this.addresses.urlOf({ id: row.id, workspaceId: row.workspace.id, slug: row.slug }),
+      ownDomain: row.ownDomain,
       accountId: row.workspace.accountId,
       workspaceId: row.workspace.id,
       workspaceName: row.workspace.name,

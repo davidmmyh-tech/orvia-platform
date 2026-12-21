@@ -69,6 +69,9 @@ export const AuditAction = {
   /** Staff took a store's address back, with a reason: the address is blocked and the store is a draft on a generated one. */
   storeAddressTakenBack: "store.address_taken_back",
   storeReportClosed: "store.report_closed",
+  /** A store's own domain was asked for, or let go, by its owner, an admin or staff (sites/own-domains.md). */
+  storeDomainAdded: "store.domain_added",
+  storeDomainRemoved: "store.domain_removed",
   /** A store's currency, low-stock number or language rule for products changed (commerce/catalog.md). */
   catalogSettingsChanged: "catalog.settings_changed",
   /** A store's shipping ways were saved, or its number for orders through chat (commerce/checkout.md). */

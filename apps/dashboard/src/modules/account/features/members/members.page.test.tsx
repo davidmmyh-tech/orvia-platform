@@ -76,8 +76,8 @@ describe("MembersPage", () => {
     expect((await screen.findAllByText("كل مساحات العمل")).length).toBe(2);
     expect(screen.getByText("المالك")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "الأعضاء" })).toBeInTheDocument();
-    expect(screen.getByText("(أنت)")).toBeInTheDocument();
-    expect(await screen.findByText(/دعاه Test Owner/)).toBeInTheDocument();
+    expect(screen.getByText("(إنت)")).toBeInTheDocument();
+    expect(await screen.findByText(/Test Owner دعاه/)).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
   });
 });

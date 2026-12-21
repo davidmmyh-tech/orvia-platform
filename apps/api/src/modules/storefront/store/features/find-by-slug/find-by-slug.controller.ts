@@ -33,4 +33,20 @@ export class FindBySlugController {
     if (!store) throw new AppException(ErrorCode.store_not_found, HttpStatus.NOT_FOUND, "Store not found");
     return store;
   }
+
+  @Get("by-host/:hostname")
+  @WithoutStore()
+  @ApiOperation({
+    operationId: "storefront_findStoreByHost",
+    summary: "What a merchant's own hostname leads to",
+    description: "The sites app only, with the internal key, for a host that is not under the stores domain. The answer is a slug's: `host` says where the store is now, and a visitor who asked for another host is sent there.",
+  })
+  @ApiDataResponse(StoreLookupDto)
+  @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`: the internal key is missing or wrong." })
+  @ApiNotFoundResponse({ type: ErrorResponse, description: "`store_not_found`" })
+  async findByHost(@Param("hostname") hostname: string): Promise<StoreLookupDto> {
+    const store = await this.stores.byHost(hostname);
+    if (!store) throw new AppException(ErrorCode.store_not_found, HttpStatus.NOT_FOUND, "Store not found");
+    return store;
+  }
 }

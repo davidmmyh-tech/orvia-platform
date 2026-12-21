@@ -12,7 +12,7 @@ export const ADDED: Record<Locale, (p: EmailParams["add_on_bought"]) => string> 
       : p.feature === "workspaces"
         ? `${count(p.quantity, "en")} more ${p.quantity === 1 ? "workspace" : "workspaces"}`
         : `${count(p.credits ?? 0, "en")} more AI credits`,
-  ar: (p) => (p.feature === "users" ? `${count(p.quantity, "ar")} أشخاص إضافيون` : p.feature === "workspaces" ? `${count(p.quantity, "ar")} مساحات عمل إضافية` : `${count(p.credits ?? 0, "ar")} رصيد ذكاء اصطناعي إضافي`),
+  ar: (p) => (p.feature === "users" ? `${count(p.quantity, "ar")} أشخاص زيادة` : p.feature === "workspaces" ? `${count(p.quantity, "ar")} مساحات عمل زيادة` : `${count(p.credits ?? 0, "ar")} رصيد ذكاء اصطناعي زيادة`),
 };
 
 export const day = (iso: string, locale: Locale) => new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(iso));
@@ -26,19 +26,19 @@ export const SUSPENSION_REASON: Record<Locale, Record<AccountSuspensionReason, s
     other: "our team needs to talk with you.",
   },
   ar: {
-    payment_issue: "هناك مشكلة في دفعة.",
-    terms_violation: "استُخدم بطريقة لا تسمح بها شروطنا.",
-    security_review: "نراجع أمانه.",
-    other: "يحتاج فريقنا إلى التحدث معك.",
+    payment_issue: "فيه مشكلة في دفعة.",
+    terms_violation: "اتستخدم بطريقة شروطنا ما بتسمحش بيها.",
+    security_review: "بنراجع أمانه.",
+    other: "فريقنا محتاج يتكلم معاك.",
   },
 };
 
 export const PERIOD_NAME: Record<Locale, Record<BillingPeriod, string>> = {
   en: { month_1: "1 month", month_3: "3 months", month_6: "6 months", month_12: "12 months" },
-  ar: { month_1: "شهر واحد", month_3: "3 أشهر", month_6: "6 أشهر", month_12: "12 شهرًا" },
+  ar: { month_1: "شهر واحد", month_3: "3 شهور", month_6: "6 شهور", month_12: "12 شهر" },
 };
 export const TEST_EN = "TEST: no money was taken. Orvistra isn't taking real payments yet.";
-export const TEST_AR = "تجربة: لم يُخصم أي مبلغ. لا تستقبل أورفيسترا مدفوعات حقيقية بعد.";
+export const TEST_AR = "تجربة: ما اتخصمتش أي فلوس. أورفيسترا لسه مش بتستقبل مدفوعات حقيقية.";
 
 /** Why a subscription ended, in the reader's language. */
 export const END_REASON: Record<Locale, Record<SubscriptionEndReason, string>> = {
@@ -53,16 +53,16 @@ export const END_REASON: Record<Locale, Record<SubscriptionEndReason, string>> =
     account_deleted: "the account is being deleted.",
   },
   ar: {
-    payment_failed: "لم تتم دفعته الأولى.",
-    canceled_by_owner: "ضُبط لينتهي مع نهاية مدته المدفوعة.",
-    renewal_failed: "لم نتمكن من تحصيل دفعة التجديد بعد عدة محاولات.",
-    renewal_unpaid: "لم تُدفع المدة التالية قبل انتهاء المدة الحالية.",
-    package_ended: "لم تعد باقته متاحة.",
-    refunded: "استُرد مبلغ دفعة له.",
-    chargeback: "ألغى بنك البطاقة دفعة له.",
-    account_deleted: "الحساب قيد الحذف.",
+    payment_failed: "أول دفعة ليها ما تمتش.",
+    canceled_by_owner: "كانت متحددة تنتهي مع نهاية مدتها المدفوعة.",
+    renewal_failed: "ما قدرناش ناخد دفعة التجديد بعد كذا محاولة.",
+    renewal_unpaid: "المدة الجاية ما اتدفعتش قبل ما المدة دي تنتهي.",
+    package_ended: "ما بقتش متاحة.",
+    refunded: "فيه دفعة ليها رجعت فلوسها.",
+    chargeback: "بنك البطاقة لغى دفعة ليها.",
+    account_deleted: "الحساب بيتحذف.",
   },
 };
 
 export const IGNORE_EN = "If this wasn't you, you can ignore this email.";
-export const IGNORE_AR = "إذا لم تكن أنت، يمكنك تجاهل هذه الرسالة.";
+export const IGNORE_AR = "لو ده مش إنت، تقدر تتجاهل الرسالة دي.";

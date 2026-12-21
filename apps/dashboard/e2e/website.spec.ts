@@ -24,6 +24,21 @@ COMMIT;`,
   );
 }
 
+/** The paid period of the workspace's account, whose package includes a store's own domain. */
+function includeOwnDomain(pageUrl: string): void {
+  const workspaceId = /\/w\/([0-9a-f-]{36})\//.exec(pageUrl)![1]!;
+  runSql(
+    { databaseUrl: E2E_DATABASE_URL, redisUrl: E2E_REDIS_URL, apiDir: API_DIR },
+    `BEGIN;
+WITH paid AS (INSERT INTO payments (id, account_id, kind, purpose, package_version_id, billing_period, provider, amount, currency, status, simulated, created_at)
+  SELECT gen_random_uuid(), account_id, 'charge', 'subscription_start', '00000000-0000-4000-8000-0000000000e2', 'month_1', 'simulated', 10000, 'EGP', 'succeeded', true, now() FROM workspaces WHERE id = '${workspaceId}' RETURNING id, account_id)
+INSERT INTO subscription_periods (id, subscription_id, number, starts_at, ends_at, package_version_id, period, currency, amount, name, limits, rollover_enabled, includes_own_domain, payment_id)
+  SELECT gen_random_uuid(), s.id, 1, now(), now() + interval '30 days', v.id, 'month_1', 'EGP', 10000, v.name, v.limits, false, true, paid.id
+  FROM paid JOIN subscriptions s ON s.account_id = paid.account_id JOIN package_versions v ON v.id = '00000000-0000-4000-8000-0000000000e2';
+COMMIT;`,
+  );
+}
+
 test.describe("a workspace's website (docs/features/sites/store.md)", () => {
   test("an owner sets up the store: the offered address, then another, and sees why it cannot be published yet", async ({ page }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 70");
@@ -149,6 +164,21 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
     await expect(settings.getByLabel("Title")).toHaveValue("Proposed by the team");
     await page.getByRole("link", { name: "Back to your website" }).click();
 
+    // Its own domain (docs/features/sites/own-domains.md): not on this plan, then on one that includes it. The simulated service finds every record.
+    const domain = page.getByRole("region", { name: "Your domain" });
+    await expect(domain.getByText("Your plan doesn't include your own domain. Choose one that does to connect it.")).toBeVisible();
+    includeOwnDomain(page.url());
+    await page.reload();
+    await domain.getByLabel("Domain name").fill("test-brand-74.com");
+    await domain.getByRole("button", { name: "Connect the domain" }).click();
+    await expect(domain.getByText("Connected", { exact: true })).toBeVisible();
+    await expect(domain.getByText(/send test-brand-74\.com to https:\/\/www\.test-brand-74\.com/)).toBeVisible();
+    await expect(publishing.getByRole("link", { name: "www.test-brand-74.com", exact: true })).toHaveAttribute("href", "https://www.test-brand-74.com");
+    await domain.getByRole("button", { name: "Remove the domain" }).click();
+    await page.getByRole("dialog", { name: "Remove www.test-brand-74.com?" }).getByRole("button", { name: "Remove the domain" }).click();
+    await expect(domain.getByRole("button", { name: "Connect the domain" })).toBeVisible();
+    await expect(publishing.getByRole("link", { name: "test-store-74.stores.test", exact: true })).toBeVisible();
+
     await publishing.getByRole("button", { name: "Unpublish" }).click();
     const back = page.getByRole("dialog", { name: "Take your store back to a draft?" });
     const unpublished = page.waitForResponse((response) => response.request().method() === "DELETE" && response.url().endsWith("/store/publish"));
@@ -264,10 +294,10 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     await expect(page.getByLabel("الحالة: مسودة")).toBeVisible();
     await page.getByLabel("العنوان", { exact: true }).fill("test-store-73");
-    await expect(page.getByText("هذا العنوان متاح.")).toBeVisible();
-    await page.getByRole("button", { name: "حفظ" }).click();
+    await expect(page.getByText("العنوان ده متاح.")).toBeVisible();
+    await page.getByRole("button", { name: "احفظ" }).click();
     const facts = page.getByRole("region", { name: "العنوان واللغات" });
     await expect(facts.getByText("test-store-73.stores.test")).toBeVisible();
-    await expect(page.getByText("يمكنك بناء متجرك خلال الفترة التجريبية. لنشره، اختر باقة.")).toBeVisible();
+    await expect(page.getByText("تقدر تبني متجرك في الفترة التجريبية. عشان تنشره، اختار باقة.")).toBeVisible();
   });
 });

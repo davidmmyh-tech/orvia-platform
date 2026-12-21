@@ -13,27 +13,28 @@ const UNKNOWN_KEY = Symbol.for("orvistra.sites.unknown-hosts");
 const unknown = (shared[UNKNOWN_KEY] ??= new UnknownHosts());
 
 /**
- * Asks the API what a slug leads to. Anything but an answer or "nowhere" is the lookup being down.
+ * Asks the API what a slug, or a hostname that is not on the stores domain, leads to. Anything but an answer or "nowhere" is the lookup being down.
  * `page`: the question is asked while a page is rendered for the cache, where only a call that may
  * itself be kept is allowed.
  */
-export async function findStore(slug: string, page?: ApiCall["page"]): Promise<Found | null> {
-  const res = await callApi(`/stores/by-slug/${encodeURIComponent(slug)}`, { page });
+export async function findStore(name: string, page?: ApiCall["page"]): Promise<Found | null> {
+  // A slug has no dot and a hostname always has one.
+  const res = await callApi(`/stores/${name.includes(".") ? "by-host" : "by-slug"}/${encodeURIComponent(name)}`, { page });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Store lookup answered ${String(res.status)}`);
-  const { data } = (await res.json()) as { data: { kind: string; id: string | null; movedTo: string | null; language?: unknown; languages?: unknown } };
+  const { data } = (await res.json()) as { data: { kind: string; id: string | null; slug: string | null; movedTo: string | null; host: string | null; language?: unknown; languages?: unknown } };
   const languages = languagesIn(data);
-  if (data.kind === "store" && data.id && languages) return { kind: "store", id: data.id, ...languages };
+  if (data.kind === "store" && data.id && data.slug && languages) return { kind: "store", id: data.id, slug: data.slug, host: data.host, ...languages };
   if (data.kind === "unavailable" && data.id) return { kind: data.kind, id: data.id };
-  if (data.kind === "moved" && data.movedTo) return { kind: "moved", to: data.movedTo };
+  if (data.kind === "moved" && data.movedTo) return { kind: "moved", to: data.movedTo, host: data.host };
   // A kind this version does not know: not shown, and not called missing.
   throw new Error("Store lookup answered a kind this app does not know");
 }
 
-const find: FindStore = (slug) => findStore(slug);
+const find: FindStore = (name) => findStore(name);
 
-/** What a slug leads to, for the proxy and the routes: asked on every request, so remembered. */
-export const resolveStore = (slug: string): Promise<Lookup> => lookupStore(slug, { cache: lookupCache(), find, unknown });
+/** What a slug or an own hostname leads to, for the proxy and the routes: asked on every request, so remembered. */
+export const resolveStore = (name: string): Promise<Lookup> => lookupStore(name, { cache: lookupCache(), find, unknown });
 
-/** Forgets what these slugs lead to (a store was published, unpublished or moved). */
-export const forgetStores = (slugs: readonly string[]): Promise<void> => forget(slugs, { cache: lookupCache(), unknown });
+/** Forgets what these names lead to (a store was published, unpublished or moved). */
+export const forgetStores = (names: readonly string[]): Promise<void> => forget(names, { cache: lookupCache(), unknown });

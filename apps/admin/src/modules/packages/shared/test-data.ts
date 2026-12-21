@@ -18,6 +18,7 @@ export const activePackage: Package = {
   rollover: { enabled: false, cap: null },
   websitesCovered: 0,
   includesMarketing: true,
+  includesOwnDomain: false,
   kind: "marketing",
   prices: [
     { period: "month_1", amount: 150_000, currency: "EGP" },

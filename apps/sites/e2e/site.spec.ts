@@ -47,9 +47,9 @@ test.describe("a store's site", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Test Business 2");
-    await expect(page.getByRole("banner").getByRole("link", { name: "من نحن" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "لماذا نحن" })).toBeVisible();
-    await expect(page.getByTestId("store-footer")).toContainText("الإبلاغ عن هذا المتجر");
+    await expect(page.getByRole("banner").getByRole("link", { name: "إحنا مين" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "ليه تختارنا" })).toBeVisible();
+    await expect(page.getByTestId("store-footer")).toContainText("بلّغ عن المتجر ده");
     await shot(page, "home-ar");
   });
 
@@ -68,7 +68,7 @@ test.describe("a store's site", () => {
     // Any other made-up address is the same page; a store that wrote nothing says it in the platform's words, in its language.
     expect((await page.goto(storeUrl(STORE_1.slug, "/policies/cookies")))?.status()).toBe(404);
     expect((await page.goto(storeUrl(STORE_2.slug, "/nothing")))?.status()).toBe(404);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("هذه الصفحة غير موجودة");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("الصفحة دي مش موجودة");
     await expect(page.getByTestId("store-root")).toHaveAttribute("data-store", STORE_2.slug);
   });
 

@@ -166,8 +166,8 @@ describe("WorkspaceMenu", () => {
   it("works in Arabic", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     await renderWithRouter(<WorkspaceMenu me={both} currentId="w1" />, "/w/w1");
-    open("تبديل مساحة العمل");
-    expect(await screen.findByRole("menuitem", { name: "إضافة مساحة عمل" })).toBeInTheDocument();
+    open("غيّر مساحة العمل");
+    expect(await screen.findByRole("menuitem", { name: "ضيف مساحة عمل" })).toBeInTheDocument();
     expect(screen.getByText("حسابك")).toBeInTheDocument();
   });
 });

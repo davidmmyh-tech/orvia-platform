@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const site = inLanguage(await readSite(store.id, "kept"), lang);
   const { storesDomain, indexable } = settings();
   // The store's public address: where its shared links and its other language's pages lead.
-  return storeMetadata(pageMeta(site, pageAt(path), ""), site, { origin: storeOrigin(store.slug, storesDomain), indexable });
+  return storeMetadata(pageMeta(site, pageAt(path), ""), site, { origin: storeOrigin(store, storesDomain), indexable });
 }
 
 /**
@@ -39,7 +39,7 @@ export default async function Page({ params }: Props) {
   return (
     <>
       {/* Who the store is, for a search engine: the platform's, on the home page only (docs/features/sites/seo.md). */}
-      {page === "home" && structuredData(site, storeOrigin(store.slug, settings().storesDomain)).map((item, index) => <script key={index} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(item) }} />)}
+      {page === "home" && structuredData(site, storeOrigin(store, settings().storesDomain)).map((item, index) => <script key={index} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(item) }} />)}
       <StorePage site={site} page={page} base="" catalog={await readShop(store.id, "kept", lang, "", page === "home")} />
     </>
   );

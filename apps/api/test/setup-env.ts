@@ -32,6 +32,12 @@ process.env.SOCIAL_PROVIDER_WEBHOOK_SECRET = "whsec_dGVzdC1zb2NpYWwtd2ViaG9vay1z
 process.env.STORE_PAYMENTS_PROVIDER_SIMULATION_ENABLED = "true";
 process.env.STORE_PAYMENTS_PROVIDERS = "simulated";
 process.env.STORE_SECRETS_KEY = "dGVzdC1zdG9yZS1zZWNyZXRzLWtleS1ub3QtcmVhbCE=";
+// Own domains ask no DNS and no service (forced): the simulator, with no key.
+process.env.STORE_DOMAINS_PROVIDER_SIMULATION_ENABLED = "true";
+process.env.STORE_DOMAINS_PROVIDER = "simulated";
+process.env.STORE_DOMAINS_PROVIDER_API_KEY = "";
+process.env.STORE_DOMAINS_PROVIDER_ZONE = "";
+process.env.STORE_DOMAINS_TARGET = "";
 // Forced (not ??=): a real provider or key in the shell or a local .env never reaches the tests.
 process.env.AI_PROVIDER_API_KEY = "";
 process.env.EMAIL_PROVIDER_API_KEY = "";

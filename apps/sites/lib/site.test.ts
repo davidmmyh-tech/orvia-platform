@@ -131,7 +131,7 @@ describe("a page's props", () => {
     const written = { site: { seo: { about: { title: { en: "Who makes Test Business 1", ar: "" }, description: { en: "Meet the people behind the bags.", ar: "تعرّف على صانعي الحقائب." } } } } };
     const site = siteOf(data({ facts: { ...bilingual, offer: long }, settings: written }));
     // Arabic is the default and has no title of its own: the page's name, never the other language's text.
-    expect(pageMeta(site, "about", "")).toMatchObject({ title: "من نحن | Test Business 1", description: "تعرّف على صانعي الحقائب." });
+    expect(pageMeta(site, "about", "")).toMatchObject({ title: "إحنا مين | Test Business 1", description: "تعرّف على صانعي الحقائب." });
     expect(pageMeta(inLanguage(site, "en"), "about", "")).toMatchObject({ title: "Who makes Test Business 1", description: "Meet the people behind the bags." });
     // Not written: the page's name and the store's, and the offer cut at a word.
     const home = pageMeta(inLanguage(site, "en"), "home", "");
@@ -152,10 +152,10 @@ describe("a page's props", () => {
     const en = siteOf(data());
     const ar = siteOf(data({ facts: { ...facts, defaultLanguage: "ar" } }));
     expect(viewProps(en, "home", "").text("nav.about")).toBe("About");
-    expect(viewProps(ar, "home", "").text("nav.about")).toBe("من نحن");
+    expect(viewProps(ar, "home", "").text("nav.about")).toBe("إحنا مين");
     expect(pageTitle(en, "home")).toBe("Test Business 1");
     expect(pageTitle(en, "shipping")).toBe("Shipping and delivery | Test Business 1");
     expect(pageTitle(en, "notFound")).toBe("This page doesn't exist | Test Business 1");
-    expect(pageTitle(ar, "contact")).toBe("تواصل معنا | Test Business 1");
+    expect(pageTitle(ar, "contact")).toBe("كلمنا | Test Business 1");
   });
 });

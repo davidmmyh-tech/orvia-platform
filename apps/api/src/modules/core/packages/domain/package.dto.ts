@@ -185,6 +185,11 @@ export class UpdatePackageDto extends RevisionDto {
   @IsOptional()
   @IsBoolean()
   includesMarketing?: boolean;
+
+  @ApiPropertyOptional({ description: "Whether a store may open at the merchant's own domain. It does not change the package's kind.", example: false })
+  @IsOptional()
+  @IsBoolean()
+  includesOwnDomain?: boolean;
 }
 
 export class SetCardDto extends RevisionDto {
@@ -345,6 +350,9 @@ export class PackageDto {
   @ApiProperty({ description: "Whether the package includes the marketing team: the AI team and social posting.", example: true })
   includesMarketing: boolean;
 
+  @ApiProperty({ description: "Whether a store may open at the merchant's own domain.", example: false })
+  includesOwnDomain: boolean;
+
   @ApiProperty({ enum: ["marketing", "website", "bundle", "none"], description: "What the package is, worked out from the marketing switch and the websites it covers. `none`: it sells nothing and cannot be published.", example: "marketing" })
   kind: "marketing" | "website" | "bundle" | "none";
 
@@ -409,6 +417,9 @@ export class PublicPackageDto {
 
   @ApiProperty({ description: "Whether the package includes the marketing team: the AI team and social posting.", example: true })
   includesMarketing: boolean;
+
+  @ApiProperty({ description: "Whether a store may open at the merchant's own domain.", example: false })
+  includesOwnDomain: boolean;
 
   @ApiProperty({ enum: ["marketing", "website", "bundle", "none"], description: "What the package is, worked out from the marketing switch and the websites it covers. `none`: it sells nothing and cannot be published.", example: "marketing" })
   kind: "marketing" | "website" | "bundle" | "none";

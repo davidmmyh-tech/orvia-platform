@@ -87,13 +87,13 @@ test.describe("social analytics (docs/features/social-analytics.md)", () => {
   test("in Arabic: the analytics page reads right to left, in light and dark", async ({ page }, testInfo) => {
     await useArabic(page);
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner-ar"), "Test Business 81", "ar");
-    const workspaceId = await connectInstagram(page, { channels: "القنوات", connect: "اربط إنستغرام", done: "تم" });
+    const workspaceId = await connectInstagram(page, { channels: "القنوات", connect: "اربط إنستجرام", done: "تم" });
     readWeek(workspaceId, "حقائب القماش عادت");
     await page.getByRole("link", { name: "التحليلات", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "التحليلات" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("group", { name: "الوصول" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "أفضل المنشورات" }).getByRole("link", { name: /حقائب القماش عادت/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: "أحسن المنشورات" }).getByRole("link", { name: /حقائب القماش عادت/ })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("analytics-ar.png"), fullPage: true });
     await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
     await page.screenshot({ path: testInfo.outputPath("analytics-ar-dark.png"), fullPage: true });

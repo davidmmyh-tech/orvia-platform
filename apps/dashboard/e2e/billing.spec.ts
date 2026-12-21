@@ -184,12 +184,12 @@ test.describe("subscriptions and payments (docs/features/billing/subscriptions-a
     await useArabic(page);
     const owner = uniqueEmail(testInfo, "owner");
     await signUpAndVerify(page, owner, "Test Business 31", "ar");
-    await goFromMenu(page, "الفوترة", "ar");
-    await page.getByRole("link", { name: "اختيار خطة" }).click();
+    await goFromMenu(page, "الفواتير", "ar");
+    await page.getByRole("link", { name: "اختار باقة" }).click();
     await page.getByRole("button", { name: "اشترك" }).click();
     await page.getByRole("dialog").getByRole("button", { name: /^ادفع/ }).click();
     await expect(page.getByRole("heading", { level: 2, name: "باقة الاختبار" })).toBeVisible();
-    await expect(page.getByText("نشطة", { exact: true })).toBeVisible();
+    await expect(page.getByText("شغالة", { exact: true })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   });
 });

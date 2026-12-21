@@ -104,7 +104,7 @@ describe("BillingPage", () => {
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
     expect(
       await screen.findByText(
-        "لا توجد خطة: يبقى الأشخاص ومساحات العمل كما هم. أرصدة الذكاء الاصطناعي والمزيد من التخزين تأتي مع الخطة.",
+        "مفيش باقة: الأشخاص ومساحات العمل هيفضلوا زي ما هم. رصيد الذكاء الاصطناعي ومساحة التخزين الزيادة بييجوا مع الباقة.",
       ),
     ).toBeInTheDocument();
   });
@@ -137,8 +137,8 @@ describe("BillingPage", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ ...withUsage(), "GET /v1/accounts/a1/subscription": () => ok(state(null)) });
     await renderWithRouter(<BillingPage accountId="a1" isOwner={false} />, path);
-    expect(await screen.findByText("يختار مالك الحساب خطته.")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "اختيار خطة" })).not.toBeInTheDocument();
+    expect(await screen.findByText("مالك الحساب هو اللي بيختار الباقة.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "اختار باقة" })).not.toBeInTheDocument();
   });
 
   it("leads the owner back to a first payment still waiting on its provider's page", async () => {
@@ -189,9 +189,9 @@ describe("BillingPage", () => {
       "POST /v1/accounts/a1/subscription/cancel-payment": () => apiError(503, "payments_unavailable"),
     });
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
-    fireEvent.click(await screen.findByRole("button", { name: "إلغاء هذه الدفعة" }));
-    fireEvent.click(screen.getByRole("button", { name: "إلغاء الدفعة" }));
-    expect(await screen.findByText("الدفع غير متاح الآن. حاول مرة أخرى لاحقًا.")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "الغي الدفعة دي" }));
+    fireEvent.click(screen.getByRole("button", { name: "الغي الدفعة" }));
+    expect(await screen.findByText("الدفع مش متاح دلوقتي. جرّب تاني بعدين.")).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     window.localStorage.clear();
   });

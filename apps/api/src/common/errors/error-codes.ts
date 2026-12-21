@@ -123,6 +123,11 @@ export const ErrorCode = {
   page_changed: "page_changed",
   page_not_ready: "page_not_ready",
   page_run_going: "page_run_going",
+  // A store at its merchant's own domain (docs/features/sites/own-domains.md)
+  own_domains_closed: "own_domains_closed",
+  own_domain_not_in_plan: "own_domain_not_in_plan",
+  own_domain_taken: "own_domain_taken",
+  own_domain_check_failed: "own_domain_check_failed",
   product_draft_open: "product_draft_open",
   preview_unavailable: "preview_unavailable",
   publish_needs_plan: "publish_needs_plan",

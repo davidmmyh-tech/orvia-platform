@@ -67,7 +67,7 @@ describe("The outbox (integration)", () => {
     const [row] = await rows();
     expect(row).toMatchObject({ kind: "store.changed", payload: { storeId, slugs: ["test-store-1"], pictures: true }, attempts: 0 });
     expect(row!.sentAt).not.toBeNull();
-    expect(clear).toHaveBeenCalledWith(storeId, ["test-store-1"]);
+    expect(clear).toHaveBeenCalledWith(storeId, ["test-store-1"], []);
     expect(pictures).toHaveBeenCalledWith(storeId);
     // Sent: the worker sends nothing again.
     t.clock.advance(LATER);
@@ -97,7 +97,7 @@ describe("The outbox (integration)", () => {
     expect(await outbox.drain()).toBe(0);
     t.clock.advance(LATER);
     expect(await outbox.drain()).toBe(1);
-    expect(clear).toHaveBeenCalledWith(storeId, ["test-store-1", "test-store-old"]);
+    expect(clear).toHaveBeenCalledWith(storeId, ["test-store-1", "test-store-old"], []);
     expect(pictures).not.toHaveBeenCalled();
     expect((await rows())[0]!.sentAt).not.toBeNull();
   });
@@ -137,7 +137,7 @@ describe("The outbox (integration)", () => {
 
     const seen = (await admin.get("/v1/admin/monitoring/outbox").expect(200)).body.data;
     expect(seen.numbers).toEqual({ waiting: 0, failed: 1, oldestWaitingAt: null });
-    expect(seen.failed).toEqual([expect.objectContaining({ id: row!.id, kind: "store.changed", attempts: 10, lastError: "sites_status_503", payload: { storeId, slugs: ["test-store-1"], pictures: true } })]);
+    expect(seen.failed).toEqual([expect.objectContaining({ id: row!.id, kind: "store.changed", attempts: 10, lastError: "sites_status_503", payload: { storeId, slugs: ["test-store-1"], hosts: [], pictures: true } })]);
 
     // The sites app is back: staff try it again, and it is sent at once.
     clear.mockResolvedValue(undefined);

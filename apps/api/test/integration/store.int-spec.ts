@@ -288,7 +288,7 @@ describe("A workspace's store (integration)", () => {
       await publish(a.browser, first).expect(200);
       expect((await host("test-store-1").expect(200)).body.data).toMatchObject({ language: "ar", languages: ["ar", "en"] });
       const asStore = () => t.http().get("/v1/storefront/store").set("x-orvistra-internal-key", KEY).set("x-orvistra-store-id", storeId);
-      expect((await asStore().expect(200)).body.data).toEqual({ id: storeId, slug: "test-store-1", language: "ar", languages: ["ar", "en"] });
+      expect((await asStore().expect(200)).body.data).toEqual({ id: storeId, slug: "test-store-1", language: "ar", languages: ["ar", "en"], host: null });
 
       // The default language changes on a published store: allowed, and the answer follows at once.
       await a.browser.put(path(first), { ...FACTS, defaultLanguage: "en" }).expect(200);
@@ -304,7 +304,7 @@ describe("A workspace's store (integration)", () => {
       await host("test-store-1").expect(404);
 
       expect((await publish(a.browser, first).expect(200)).body.data).toMatchObject({ state: "published", publish: { allowed: true, refusal: null } });
-      expect((await host("test-store-1").expect(200)).body.data).toEqual({ kind: "store", id: storeId, movedTo: null, language: "ar", languages: ["ar", "en"] });
+      expect((await host("test-store-1").expect(200)).body.data).toEqual({ kind: "store", id: storeId, slug: "test-store-1", movedTo: null, host: null, language: "ar", languages: ["ar", "en"] });
       // Its pictures' public copies are the worker's to make (sites/pictures.md): asked for with the publish.
       const pictures = t.app.get<Queue>(getQueueToken(SYNC_PICTURES_QUEUE), { strict: false });
       expect((await pictures.getJobs(["waiting", "delayed", "prioritized"])).map((job) => job.data.storeId)).toContain(storeId);
@@ -387,7 +387,7 @@ describe("A workspace's store (integration)", () => {
       await publish(a.browser, first).expect(200);
       // The kill switch: published stores answer "unavailable", and come back when it is on again.
       await t.setFlag("storefront", false);
-      expect((await host("test-store-1").expect(200)).body.data).toEqual({ kind: "unavailable", id: storeId, movedTo: null, language: null, languages: [] });
+      expect((await host("test-store-1").expect(200)).body.data).toEqual({ kind: "unavailable", id: storeId, slug: null, movedTo: null, host: null, language: null, languages: [] });
       expect((await read(a.browser, first)).state).toBe("unavailable");
       // Taking a store down is never closed.
       await unpublish(a.browser, first).expect(200);
@@ -400,7 +400,7 @@ describe("A workspace's store (integration)", () => {
       const leads = async () => (await host("test-store-1")).body.data?.kind ?? null;
       expect(await leads()).toBe("store");
       await give(a.accountId, first, false, "Taken back").expect(200);
-      expect((await host("test-store-1").expect(200)).body.data).toEqual({ kind: "unavailable", id: storeId, movedTo: null, language: null, languages: [] });
+      expect((await host("test-store-1").expect(200)).body.data).toEqual({ kind: "unavailable", id: storeId, slug: null, movedTo: null, host: null, language: null, languages: [] });
       await give(a.accountId, first, true).expect(200);
       expect(await leads()).toBe("store");
       await t.prisma.workspace.update({ where: { id: first }, data: { lockedAt: t.clock.now() } });
@@ -416,7 +416,7 @@ describe("A workspace's store (integration)", () => {
       await publish(a.browser, first).expect(200);
       await a.browser.put(path(first), { ...FACTS, slug: "test-store-2" }).expect(200);
       expect(await t.prisma.storeSlugHold.findUniqueOrThrow({ where: { slug: "test-store-1" } })).toMatchObject({ storeId });
-      expect((await host("test-store-1").expect(200)).body.data).toEqual({ kind: "moved", id: null, movedTo: "test-store-2", language: null, languages: [] });
+      expect((await host("test-store-1").expect(200)).body.data).toEqual({ kind: "moved", id: null, slug: null, movedTo: "test-store-2", host: null, language: null, languages: [] });
       expect((await host("test-store-2").expect(200)).body.data).toMatchObject({ kind: "store" });
 
       // Not public: the old address leads nowhere, and never to an "unavailable" page.
@@ -467,7 +467,7 @@ describe("A workspace's store (integration)", () => {
       expect(await link(member.browser, workspaceId)).toBe(url);
       expect(await link(a.browser, workspaceId)).toBe(url);
       // A store that was never published is found by its link, and not by its host.
-      expect((await behind(url).expect(200)).body.data).toEqual({ id: store.id, slug: "test-store-1", language: "ar", languages: ["ar", "en"] });
+      expect((await behind(url).expect(200)).body.data).toEqual({ id: store.id, slug: "test-store-1", language: "ar", languages: ["ar", "en"], host: null });
       await t.http().get("/v1/storefront/stores/by-slug/test-store-1").set("x-orvistra-internal-key", KEY).expect(404);
     });
 

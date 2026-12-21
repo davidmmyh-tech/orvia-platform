@@ -22,11 +22,16 @@ import { StorePictureSources } from "./domain/store-picture-sources";
 import { StorePictures } from "./domain/store-pictures";
 import { SiteFills } from "./domain/site-fills";
 import { DrawnPictures } from "./domain/drawn-pictures";
+import { OwnDomains } from "./domain/own-domains";
+import { StoreAddresses } from "./domain/store-addresses";
 
 /** Public surface for other modules (they import only this file). */
 export { type StoreRef, Stores } from "./domain/stores";
+export { StoreAddresses } from "./domain/store-addresses";
+export { OwnDomains } from "./domain/own-domains";
+export { ConnectDomainDto, DomainNumbersDto, OwnDomainDto, StaffConnectDomainDto, StaffRemoveDomainDto } from "./domain/own-domain.dto";
 export { inStore, type StoreScope } from "./domain/store-scope";
-export { isSlug, RESERVED_SLUGS, storeUrl, SLUG_CHOICE_MAX, SLUG_CHOICE_MIN, SLUG_HOLD_DAYS, SLUG_MAX_LENGTH } from "./domain/slug-rules";
+export { isSlug, RESERVED_SLUGS, SLUG_CHOICE_MAX, SLUG_CHOICE_MIN, SLUG_HOLD_DAYS, SLUG_MAX_LENGTH } from "./domain/slug-rules";
 export { PUBLISH_REFUSALS, type PublishRefusal, STORE_STATES, type StoreState } from "./domain/store-state-rules";
 export { AccountWebsitesDto, GiveWebsiteDto, PreviewLinkDto, SaveStoreDto, SlugCheckDto, StoreDto, StoreLookupDto, StoreRefDto } from "./domain/sites.dto";
 export { StoreSites } from "./domain/store-sites";
@@ -70,7 +75,7 @@ export { sitesRules } from "./retention";
  */
 @Module({
   imports: [BullModule.registerQueue({ name: FILL_SITE_QUEUE }, { name: SYNC_PICTURES_QUEUE }), EntitlementsModule, FlagsModule, NotificationsModule, BriefModule, BrandModule, FilesModule, AiModule, OutboxModule],
-  providers: [Stores, StoreChanges, SitesCache, StoreBriefLink, StorePictureRequests, StorePictureSources, StorePictures, StoreModeration, StoreReports, StoreSites, DrawnPictures, SiteFills],
-  exports: [Stores, StoreChanges, StoreModeration, StoreReports, StoreSites, DrawnPictures, SiteFills, StorePictures, StorePictureSources, StorePictureRequests, SitesCache],
+  providers: [Stores, StoreAddresses, OwnDomains, StoreChanges, SitesCache, StoreBriefLink, StorePictureRequests, StorePictureSources, StorePictures, StoreModeration, StoreReports, StoreSites, DrawnPictures, SiteFills],
+  exports: [Stores, StoreAddresses, OwnDomains, StoreChanges, StoreModeration, StoreReports, StoreSites, DrawnPictures, SiteFills, StorePictures, StorePictureSources, StorePictureRequests, SitesCache],
 })
 export class SitesModule {}

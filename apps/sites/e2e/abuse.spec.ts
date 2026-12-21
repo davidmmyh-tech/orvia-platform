@@ -15,10 +15,10 @@ test.describe("a store's footer", () => {
     await expect(footer.getByText("Powered by Orvistra")).toBeVisible();
 
     await page.goto(storeUrl(STORE_2.slug));
-    const arabic = page.getByRole("contentinfo", { name: "عن هذا المتجر" });
+    const arabic = page.getByRole("contentinfo", { name: "عن المتجر ده" });
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(arabic.getByRole("link", { name: "الإبلاغ عن هذا المتجر" })).toBeVisible();
-    await expect(arabic.getByText("يعمل بواسطة أورفيسترا")).toBeVisible();
+    await expect(arabic.getByRole("link", { name: "بلّغ عن المتجر ده" })).toBeVisible();
+    await expect(arabic.getByText("شغال على أورفيسترا")).toBeVisible();
   });
 });
 
@@ -52,12 +52,12 @@ test.describe("reporting a store", () => {
   test("in Arabic on a store whose language is Arabic", async ({ page }) => {
     await page.goto(storeUrl(STORE_2.slug, "/report"));
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page.getByRole("heading", { level: 1, name: "الإبلاغ عن هذا المتجر" })).toBeVisible();
-    await page.getByRole("button", { name: "إرسال البلاغ" }).click();
-    await expect(page.getByText("اختر نوع المشكلة.")).toBeVisible();
-    await page.getByRole("radio", { name: "شيء آخر" }).check();
-    await page.getByRole("button", { name: "إرسال البلاغ" }).click();
-    await expect(page.getByRole("status")).toContainText("شكرًا لك. وصلنا بلاغك.");
+    await expect(page.getByRole("heading", { level: 1, name: "بلّغ عن المتجر ده" })).toBeVisible();
+    await page.getByRole("button", { name: "ابعت البلاغ" }).click();
+    await expect(page.getByText("اختار نوع المشكلة.")).toBeVisible();
+    await page.getByRole("radio", { name: "حاجة تانية" }).check();
+    await page.getByRole("button", { name: "ابعت البلاغ" }).click();
+    await expect(page.getByRole("status")).toContainText("شكرًا ليك. بلاغك وصلنا.");
     expectOneReport(`store_id = '${STORE_2.id}' AND reason = 'other' AND note = '' AND contact_email IS NULL`);
   });
 });

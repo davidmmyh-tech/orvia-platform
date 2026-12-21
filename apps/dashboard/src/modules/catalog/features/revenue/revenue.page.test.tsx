@@ -97,7 +97,7 @@ describe("RevenuePage", () => {
     mockApi({ [`GET ${BASE}`]: () => ok(revenue) });
     await show();
     expect(await screen.findByRole("heading", { name: "الإيرادات", level: 1 })).toBeInTheDocument();
-    expect(await screen.findByText("أدخلته بنفسك")).toBeInTheDocument();
+    expect(await screen.findByText("دخّلته بنفسك")).toBeInTheDocument();
   });
 });
 

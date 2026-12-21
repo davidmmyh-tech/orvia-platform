@@ -8,6 +8,7 @@ import { workspaceLeftBytes } from "@/lib/limits";
 import { EditorPage } from "./features/editor/editor.page";
 import { PageEditorPage } from "./features/page-editor/page-editor.page";
 import { PagesPage } from "./features/pages/pages.page";
+import { OwnDomainCard } from "./features/own-domain/own-domain.card";
 import { PreviewCard } from "./features/preview/preview.card";
 import { PublishCard } from "./features/publish/publish.card";
 import { StorePage } from "./features/store/store.page";
@@ -35,6 +36,23 @@ const websiteRoute = createRoute({
           key={workspaceId}
           workspaceId={workspaceId}
           preview={(canReset) => <PreviewCard workspaceId={workspaceId} canReset={canReset} />}
+          domain={(canEdit) => (
+            <OwnDomainCard
+              workspaceId={workspaceId}
+              canEdit={canEdit}
+              plansLink={
+                accountId && owns
+                  ? (label) => (
+                      <Button asChild variant="outline" size="sm">
+                        <Link to="/accounts/$accountId/billing" params={{ accountId }}>
+                          {label}
+                        </Link>
+                      </Button>
+                    )
+                  : undefined
+              }
+            />
+          )}
           publishing={(store) => <PublishCard workspaceId={workspaceId} store={store} />}
           editorLink={(label) => (
             <Button asChild size="sm">

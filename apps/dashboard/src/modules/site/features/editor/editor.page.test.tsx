@@ -298,11 +298,11 @@ describe("EditorPage", () => {
     });
     page();
     const preview = await frame("معاينة موقعك");
-    expect(await screen.findByRole("heading", { name: "تعديل موقعك" })).toBeInTheDocument();
-    expect(screen.getByText("يُحفظ كل تغيير فور إجرائه. المتجر المنشور يعرضه خلال ثوانٍ.")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "عدّل موقعك" })).toBeInTheDocument();
+    expect(screen.getByText("كل تغيير بيتحفظ وإنت بتعمله. لو المتجر منشور، هيظهر فيه خلال ثواني.")).toBeInTheDocument();
     // The store's default language is the one edited first.
     expect(within(screen.getByRole("tablist", { name: "لغة النص" })).getByRole("tab", { selected: true })).toHaveTextContent("العربية");
-    fireEvent.click(screen.getByRole("button", { name: "الرئيسية: الافتتاحية" }));
+    fireEvent.click(screen.getByRole("button", { name: "الرئيسية: البداية" }));
     const title = screen.getByLabelText("العنوان");
     expect(title).toHaveAttribute("dir", "rtl");
     fireEvent.change(title, { target: { value: "حقائب تدوم" } });

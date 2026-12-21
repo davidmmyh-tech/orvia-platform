@@ -26,7 +26,7 @@ describe("WorkspacesPage", () => {
   it("works in Arabic", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     renderWithApp(page());
-    expect(screen.getByText("مقفلة")).toBeInTheDocument();
+    expect(screen.getByText("مقفولة")).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
   });
 });

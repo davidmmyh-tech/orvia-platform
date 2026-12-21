@@ -387,12 +387,12 @@ describe("PreparePage", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ [`GET ${BRIEF}`]: () => ok(prepared) });
     renderWithApp(<PreparePage workspaceId="w1" />);
-    expect(await screen.findByRole("heading", { name: "جهّز مساحة عملك" })).toBeInTheDocument();
-    expect(screen.getByText("مساحة عملك جاهزة")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "جهّز مساحة العمل بتاعتك" })).toBeInTheDocument();
+    expect(screen.getByText("مساحة العمل بتاعتك جاهزة")).toBeInTheDocument();
     expect(within(card("النشاط")).getByText("الأعمال اليدوية")).toBeInTheDocument();
     expect(within(card("الجمهور")).getByText("المصرية")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "تعديل النشاط" }));
-    expect(screen.getByLabelText("ماذا تبيع، في سطر واحد")).toHaveValue("Handmade leather bags");
-    expect(screen.getByRole("button", { name: "حفظ" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "عدّل النشاط" }));
+    expect(screen.getByLabelText("بتبيع إيه، في سطر واحد")).toHaveValue("Handmade leather bags");
+    expect(screen.getByRole("button", { name: "احفظ" })).toBeInTheDocument();
   });
 });

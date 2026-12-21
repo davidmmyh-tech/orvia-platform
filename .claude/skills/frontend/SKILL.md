@@ -108,6 +108,7 @@ The dashboard and landing are bilingual. The admin is English only (CLAUDE.md): 
 
 - **Text:** every visible string comes from a messages catalog, in English and Arabic, in the same change. The module's `messages.ts` holds feature text; `@orvistra/i18n` holds shared text.
 - **The frontend owns all display text.** The API sends keys, enums and numbers, never a sentence for a person. Map each to text here: an `errorCode` through `errors.*`, a status or kind through a message per value (a lookup typed on the enum, so a new value fails the type check until it has text). Never show an API `message`, a raw enum value or a raw key, and never build a sentence in the API to save a catalog entry. A value the app does not know yet falls back to a general text, not to the raw value.
+- **Arabic is Egyptian**, never formal: `egyptian-arabic.md` beside this file, read before writing any Arabic text.
 - **Direction:** logical classes only (`ms-`, `pe-`, `start-`, `end-`, `text-start`). Icons that point a direction flip with `rtl:rotate-180`.
 - **Formatting:** dates, numbers and sizes use `Intl` with the current locale, never a hand-written format.
 - **Checking:** look at each new screen in Arabic before calling it done.

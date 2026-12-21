@@ -206,7 +206,7 @@ describe("FileLibraryDialog", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ [`GET ${files}`]: () => page([file("tote")]) });
     open();
-    expect(await screen.findByRole("heading", { name: "إضافة صور" })).toBeInTheDocument();
-    expect(screen.getByText("تم اختيار 0 من 2")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "ضيف صور" })).toBeInTheDocument();
+    expect(screen.getByText("اخترت 0 من 2")).toBeInTheDocument();
   });
 });
