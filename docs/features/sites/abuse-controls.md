@@ -140,6 +140,7 @@ files:
   apps/admin/src/modules/sites/routes.tsx
   apps/admin/src/modules/sites/shared/store-labels.ts
   apps/admin/src/modules/sites/features/stores/**
+  !apps/admin/src/modules/sites/features/stores/page-numbers.tsx
   !apps/admin/src/modules/sites/features/stores/payment-numbers.tsx
   apps/admin/src/modules/sites/features/store-reports/**
   apps/admin/src/modules/sites/features/moderate-store/**

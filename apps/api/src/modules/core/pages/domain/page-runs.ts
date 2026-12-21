@@ -1,0 +1,255 @@
+import { InjectQueue } from "@nestjs/bullmq";
+import { Injectable, type OnModuleInit } from "@nestjs/common";
+import { type PageNode, isPageBlock } from "@orvistra/templates";
+import type { Queue } from "bullmq";
+import { PinoLogger } from "nestjs-pino";
+import { AppException } from "@/common/errors/app-exception";
+import { currentRequestId } from "@/common/responses/request-id.middleware";
+import { Prisma } from "@/generated/prisma/client";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { DailyCounters } from "@/infra/metrics/daily-counters";
+import { AiRunner, Campaigns } from "@/modules/core/ai/ai.module";
+import { briefIncomplete, Briefs } from "@/modules/core/brief/brief.module";
+import { Catalogs, textOf } from "@/modules/core/commerce/commerce.module";
+import { templateOf } from "@/modules/core/sites/sites.module";
+import { type LandingPageAsk, type LandingPageMade, type LandingPageMaker, LandingPages, ROLES } from "@/modules/core/team/team.module";
+import { pageNotFound, pageRunGoing } from "./errors";
+import { cleanPage, pageHtml } from "./page-cleaner";
+import { bodiesOf, PAGE_LIMITS, type PageBodies, showsAnything } from "./page-rules";
+import type { PageNumbersDto, PageRunDto, StartPageRunDto } from "./page-run.dto";
+import { isRunLost, PAGE_ACTION, PAGE_CHOICES, PAGE_RUN_GOING, PAGE_RUN_STUCK_MINUTES, PAGE_WRITER, type PageChoices, pageRequest, type PageRunError, pageRunErrorOf, type PageRunStatus, pageSystemTurn, readPages, WRITE_PAGE_QUEUE, type WritePageJob } from "./page-run-rules";
+import { PagesEvent } from "./pages.events";
+import { StorePages } from "./store-pages";
+
+const runSelect = { id: true, status: true, error: true, credits: true, revision: true, createdAt: true, finishedAt: true, page: { select: { revision: true } } } as const satisfies Prisma.StorePageRunSelect;
+type RunRow = Prisma.StorePageRunGetPayload<{ select: typeof runSelect }>;
+
+const toDto = (row: RunRow): PageRunDto => ({
+  id: row.id,
+  status: row.status as PageRunStatus,
+  error: row.error === null ? null : pageRunErrorOf(row.error),
+  credits: row.credits,
+  canUndo: row.revision !== null && row.revision === row.page.revision,
+  createdAt: row.createdAt.toISOString(),
+  finishedAt: row.finishedAt?.toISOString() ?? null,
+});
+
+/** A page's words in reading order, for a person who reviews it as text. */
+function wordsOf(nodes: readonly PageNode[]): string {
+  const inline = (node: PageNode): string => (typeof node === "string" ? node : isPageBlock(node) ? "" : (node.children ?? []).map(inline).join(""));
+  const lines = (node: PageNode): string[] => {
+    if (typeof node === "string" || isPageBlock(node)) return [inline(node)];
+    const holds = (node.children ?? []).some((child) => typeof child !== "string" && !isPageBlock(child) && !["a", "strong", "em", "b", "i", "span", "br", "small"].includes(child.tag));
+    return holds ? (node.children ?? []).flatMap(lines) : [inline(node)];
+  };
+  return nodes.flatMap(lines).map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n\n");
+}
+
+interface Asked {
+  accountId: string;
+  workspaceId: string;
+  pageId: string;
+  note: string | null;
+}
+
+/**
+ * The Web designer's pages (docs/features/sites/custom-pages.md): a person asks for a page, or
+ * asks again with a note, and the worker writes it in every language of the store. What comes
+ * back is cleaned like anything else and becomes the draft; a visitor sees it only when a person
+ * publishes it. The draft it replaced can be put back until the page is saved again. A
+ * campaign's plan may ask for a landing page the same way (`LandingPages`). The note and what is
+ * written are never logged.
+ */
+@Injectable()
+export class PageRuns implements LandingPageMaker, OnModuleInit {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly clock: Clock,
+    private readonly pages: StorePages,
+    private readonly catalogs: Catalogs,
+    private readonly briefs: Briefs,
+    private readonly campaigns: Campaigns,
+    private readonly runner: AiRunner,
+    private readonly counters: DailyCounters,
+    private readonly landingPages: LandingPages,
+    @InjectQueue(WRITE_PAGE_QUEUE) private readonly queue: Queue<WritePageJob>,
+    private readonly logger: PinoLogger,
+  ) {
+    this.logger.setContext(PageRuns.name);
+  }
+
+  onModuleInit(): void {
+    this.landingPages.use(this);
+  }
+
+  /** The page's last run, so the editor knows whether one is going and how the last one ended. */
+  async latest(workspaceId: string, pageId: string): Promise<PageRunDto | null> {
+    await this.pages.get(workspaceId, pageId);
+    await this.endLost(pageId);
+    const row = await this.prisma.storePageRun.findFirst({ where: { pageId }, orderBy: { createdAt: "desc" }, select: runSelect });
+    return row ? toDto(row) : null;
+  }
+
+  /** Asks for the page. Refused before anything is queued: no such page, a brief that is not complete, a run already going. */
+  async start(workspaceId: string, pageId: string, userId: string, input: StartPageRunDto): Promise<PageRunDto> {
+    await this.pages.get(workspaceId, pageId);
+    if (!(await this.briefs.ready(workspaceId))) throw briefIncomplete();
+    await this.endLost(pageId);
+    const note = input.note?.trim() || null;
+    let row: RunRow;
+    try {
+      row = await this.prisma.storePageRun.create({ data: { pageId, note, status: "queued", requestedById: userId, createdAt: this.clock.now() }, select: runSelect });
+    } catch (error) {
+      // The index that allows one running run per page.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw pageRunGoing();
+      throw error;
+    }
+    try {
+      await this.queue.add("write", { runId: row.id, requestId: currentRequestId() }, { attempts: 1, removeOnComplete: true, removeOnFail: 50 });
+    } catch (error) {
+      await this.end(row.id, "failed", { error: "failed" });
+      throw error;
+    }
+    this.logger.info({ event: PagesEvent.asked, workspaceId, pageId, runId: row.id, actorId: userId, hasNote: note !== null }, "Page asked of the Web designer");
+    return toDto(row);
+  }
+
+  /** The worker's part: one run. Never throws: a run records how it ended. */
+  async run(runId: string): Promise<void> {
+    const claimed = await this.prisma.storePageRun.updateMany({ where: { id: runId, status: "queued" }, data: { status: "working", startedAt: this.clock.now() } });
+    if (claimed.count === 0) return;
+    const run = await this.prisma.storePageRun.findUniqueOrThrow({ where: { id: runId }, select: { note: true, pageId: true, page: { select: { campaignId: true, store: { select: { workspaceId: true, workspace: { select: { accountId: true } } } } } } } });
+    const { workspaceId, workspace } = run.page.store;
+    const base = { workspaceId, pageId: run.pageId, runId };
+    const spent = { credits: 0 };
+    try {
+      const wrote = await this.write({ accountId: workspace.accountId, workspaceId, pageId: run.pageId, note: run.note }, async (credits) => {
+        spent.credits += credits;
+        if (run.page.campaignId) await this.campaigns.charged(run.page.campaignId, credits);
+      });
+      if (wrote === null) return await this.failed(base, "nothing_usable", spent.credits);
+      await this.end(runId, "done", { credits: spent.credits, before: wrote.before as Prisma.InputJsonObject, revision: wrote.revision });
+      await this.counters.add("page_runs_done");
+      this.logger.info({ event: PagesEvent.written, ...base, credits: spent.credits, languages: wrote.languages }, "Page written by the Web designer");
+    } catch (error) {
+      await this.failed(base, pageRunErrorOf(error instanceof AppException ? error.errorCode : null), spent.credits, error instanceof AppException ? undefined : error);
+    }
+  }
+
+  /** Puts back the draft the last run replaced. Refused with `page_changed` once the page was saved again. */
+  async undo(workspaceId: string, pageId: string, userId: string): Promise<void> {
+    await this.pages.get(workspaceId, pageId);
+    const run = await this.prisma.storePageRun.findFirst({ where: { pageId }, orderBy: { createdAt: "desc" }, select: { id: true, before: true, revision: true } });
+    if (!run || run.revision === null || run.before === null) throw pageNotFound();
+    await this.pages.putDraft(workspaceId, pageId, () => bodiesOf(run.before), run.revision);
+    await this.prisma.storePageRun.update({ where: { id: run.id }, data: { before: Prisma.DbNull, revision: null } });
+    this.logger.info({ event: PagesEvent.undone, workspaceId, pageId, runId: run.id, actorId: userId }, "Page put back as it was before the Web designer");
+  }
+
+  /** Whether a campaign's plan may ask for a landing page: the store has an address and custom pages are open. */
+  async offered(workspaceId: string): Promise<boolean> {
+    if (!(await this.pages.isOpen())) return false;
+    const store = await this.prisma.store.findUnique({ where: { workspaceId }, select: { slug: true, _count: { select: { pages: true } } } });
+    return Boolean(store?.slug) && store!._count.pages < PAGE_LIMITS.perStore;
+  }
+
+  /** A campaign task's landing page: a new page of the campaign, or the one it made before written again with the changes asked for. */
+  async make(ask: LandingPageAsk, charge: (credits: number) => Promise<void>): Promise<LandingPageMade | null> {
+    const kept = ask.pageId ? await this.prisma.storePage.findFirst({ where: { id: ask.pageId, store: { workspaceId: ask.workspaceId } }, select: { id: true } }) : null;
+    const pageId = kept?.id ?? (await this.newPage(ask));
+    const note = [ask.what, ask.startFrom ? `Start from these approved words:\n${ask.startFrom}` : "", ask.note ? `Changes asked for on the page as it is now:\n${ask.note}` : ""].filter(Boolean).join("\n\n");
+    let wrote: { text: string } | null = null;
+    try {
+      wrote = await this.write({ accountId: ask.accountId, workspaceId: ask.workspaceId, pageId, note }, charge);
+      return wrote ? { pageId, text: wrote.text } : null;
+    } finally {
+      // Nothing was written: no empty page is left in the store.
+      if (!wrote && !kept) await this.pages.remove(ask.workspaceId, pageId, ask.userId);
+    }
+  }
+
+  private async newPage(ask: LandingPageAsk): Promise<string> {
+    const { defaultLanguage } = await this.catalogs.storeOf(ask.workspaceId);
+    return (await this.pages.create(ask.workspaceId, { kind: "campaign", campaignId: ask.campaignId, title: { [defaultLanguage]: ask.title.slice(0, PAGE_LIMITS.title) } }, ask.userId)).id;
+  }
+
+  /** For staff: pages across every store, and the Web designer's runs. */
+  async numbers(): Promise<PageNumbersDto> {
+    const [counts, pages, published, running] = await Promise.all([this.counters.read(30), this.prisma.storePage.count(), this.prisma.storePage.count({ where: { publishedAt: { not: null } } }), this.prisma.storePageRun.count({ where: { status: { in: [...PAGE_RUN_GOING] } } })]);
+    const total = (series: number[]) => series.reduce((sum, value) => sum + value, 0);
+    return { pages, published, written: total(counts.series.page_runs_done), failed: total(counts.series.page_runs_failed), running };
+  }
+
+  /** One call to the Web designer, its answer cleaned and saved as the draft. Null when the answer held no usable page in the store's main language. */
+  private async write(asked: Asked, charge: (credits: number) => Promise<void>): Promise<{ before: unknown; revision: number; languages: string[]; text: string } | null> {
+    const { accountId, workspaceId, pageId } = asked;
+    const [store, brief, page, look] = await Promise.all([
+      this.catalogs.storeOf(workspaceId),
+      this.briefs.compiled(workspaceId),
+      this.prisma.storePage.findFirst({ where: { id: pageId, store: { workspaceId } }, select: { title: true, draft: true, campaignId: true } }),
+      this.prisma.store.findUniqueOrThrow({ where: { workspaceId }, select: { templateKey: true, orderChatPhone: true } }),
+    ]);
+    if (!page) throw pageNotFound();
+    const [choices, campaign] = await Promise.all([this.choices(store.id, look.orderChatPhone !== null), page.campaignId ? this.campaigns.forPlanning(workspaceId, page.campaignId, 0) : null]);
+    const title = textOf(page.title);
+    const now = bodiesOf(page.draft)[store.defaultLanguage];
+    const started = await this.runner.start({
+      accountId,
+      workspaceId,
+      action: PAGE_ACTION,
+      role: PAGE_WRITER,
+      turns: [
+        pageSystemTurn(templateOf(look.templateKey).customPage.instructions, brief),
+        pageRequest({ title: title[store.defaultLanguage] || title.en || title.ar, note: asked.note, languages: store.languages, campaign, choices, now: now && showsAnything(now) ? { html: pageHtml(now.tree), css: now.css } : null }),
+      ],
+      maxOutputTokens: ROLES[PAGE_WRITER].maxOutputTokens,
+      cache: "5m",
+    });
+    const outcome = await started.run(new AbortController().signal, () => undefined);
+    await charge(outcome.credits);
+    // An answer cut short is a page cut short.
+    const answer = outcome.status === "complete" ? readPages(outcome.text, store.languages, choices) : null;
+    const written: PageBodies = {};
+    for (const language of store.languages) {
+      const source = answer?.[language];
+      const cleaned = source ? cleanPage(source.html, source.css) : null;
+      if (cleaned && "body" in cleaned && showsAnything(cleaned.body)) written[language] = cleaned.body;
+    }
+    if (!written[store.defaultLanguage]) return null;
+    const saved = await this.pages.putDraft(workspaceId, pageId, (before) => ({ ...before, ...written }));
+    return { ...saved, languages: Object.keys(written), text: wordsOf(written[store.defaultLanguage]!.tree) };
+  }
+
+  /** What the page may place, by name: the newest products on the store, its categories and the discounts running now. */
+  private async choices(storeId: string, chat: boolean): Promise<PageChoices> {
+    const now = this.clock.now();
+    const named = (rows: ReadonlyArray<{ id: string; name: unknown }>) => rows.map(({ id, name }) => ({ id, name: [textOf(name).en, textOf(name).ar].filter(Boolean).join(" / ") }));
+    const [products, categories, discounts] = await Promise.all([
+      this.prisma.product.findMany({ where: { storeId, publishedAt: { not: null }, archivedAt: null }, orderBy: [{ publishedAt: "desc" }, { id: "asc" }], take: PAGE_CHOICES.products, select: { id: true, title: true } }),
+      this.prisma.category.findMany({ where: { storeId }, orderBy: { position: "asc" }, take: PAGE_CHOICES.categories, select: { id: true, name: true } }),
+      this.prisma.discount.findMany({ where: { storeId, endedAt: null, startsAt: { lte: now }, OR: [{ endsAt: null }, { endsAt: { gt: now } }] }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: PAGE_CHOICES.discounts, select: { id: true, name: true, code: true } }),
+    ]);
+    return { products: named(products.map(({ id, title }) => ({ id, name: title }))), categories: named(categories), discounts: named(discounts).map((one, index) => ({ ...one, name: one.name || discounts[index]!.code || "Discount" })), chat };
+  }
+
+  private async failed(base: { workspaceId: string; pageId: string; runId: string }, error: PageRunError, credits: number, err?: unknown): Promise<void> {
+    await this.end(base.runId, "failed", { error, credits });
+    await this.counters.add("page_runs_failed");
+    this.logger.warn({ event: PagesEvent.runFailed, ...base, errorCode: error, credits, ...(err === undefined ? {} : { err }) }, "The Web designer wrote no page");
+  }
+
+  /** A page deleted while it was written took its run with it: nothing to record. */
+  private async end(runId: string, status: "done" | "failed", data: Omit<Prisma.StorePageRunUpdateManyMutationInput, "status">): Promise<void> {
+    await this.prisma.storePageRun.updateMany({ where: { id: runId }, data: { status, finishedAt: this.clock.now(), ...data } });
+  }
+
+  /** A run nobody is working on any more (its worker died) is ended, so the page is not held by it. */
+  private async endLost(pageId: string): Promise<void> {
+    const now = this.clock.now();
+    const going = await this.prisma.storePageRun.findFirst({ where: { pageId, status: { in: [...PAGE_RUN_GOING] } }, select: { id: true, status: true, createdAt: true } });
+    if (!going || !isRunLost(going.status, going.createdAt, now)) return;
+    await this.prisma.storePageRun.updateMany({ where: { id: going.id, status: { in: [...PAGE_RUN_GOING] } }, data: { status: "failed", error: "failed", finishedAt: now } });
+    this.logger.warn({ event: PagesEvent.runLost, pageId, runId: going.id, minutes: PAGE_RUN_STUCK_MINUTES }, "Page run lost by its worker");
+  }
+}

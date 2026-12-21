@@ -9,6 +9,7 @@ import { ORDER_STATUSES } from "./order-rules";
 import type { CompareDto, MaybeCompareDto, OrderSourceName, SalesDto, SalesProductDto, SalesQueryDto } from "./sales.dto";
 import { daysOf, periodOf, shareOf, type Span, storeTimeZone, VISIT_PAGES } from "./sales-rules";
 import { inAnySpan, inSpan, isSold, moneyIn, placedIn } from "./sales-sql";
+import { MissedSearches } from "./missed-searches";
 import { StoreVisits } from "./store-visits";
 
 const TOP = 10;
@@ -32,6 +33,7 @@ export class Sales {
     private readonly prisma: PrismaService,
     private readonly catalogs: Catalogs,
     private readonly visits: StoreVisits,
+    private readonly searches: MissedSearches,
     private readonly clock: Clock,
   ) {}
 
@@ -44,7 +46,7 @@ export class Sales {
     const id = store.id;
     const m = <T>(value: T): T | null => (seesMoney ? value : null);
 
-    const [totals, totalsBefore, kept, keptBefore, byDay, byHour, bySource, ends, times, timesBefore, products, stock, shoppers, waiting, visits, visitsBefore, sources, cartsLeft] = await Promise.all([
+    const [totals, totalsBefore, kept, keptBefore, byDay, byHour, bySource, ends, times, timesBefore, products, stock, shoppers, waiting, visits, visitsBefore, sources, missedSearches, cartsLeft] = await Promise.all([
       this.totals(id, current),
       this.totals(id, previous),
       this.kept(id, current),
@@ -62,6 +64,7 @@ export class Sales {
       this.visits.read(id, current, zone),
       this.visits.read(id, previous, zone),
       this.visits.bySource(id, current),
+      this.searches.read(id, current),
       this.prisma.cart.count({ where: { storeId: id, touchedAt: { lt: new Date(this.clock.now().getTime() - CART_LEFT_HOURS * 3_600_000) }, lines: { some: {} } } }),
     ]);
 
@@ -129,6 +132,7 @@ export class Sales {
         landings: VISIT_PAGES.map((page) => ({ page, visits: visits.landings[page] ?? 0 }))
           .filter((item) => item.visits > 0)
           .sort((a, b) => b.visits - a.visits),
+        missedSearches,
         steps: { productViews: step("productViews"), cartAdds: step("cartAdds"), checkouts: step("checkouts") },
         cartsLeft,
       },

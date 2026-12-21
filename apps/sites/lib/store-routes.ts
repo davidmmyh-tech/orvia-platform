@@ -1,4 +1,4 @@
-import { catalogRouteOf, ORDER_PAGE_PATH, pageOfPath } from "@orvistra/templates";
+import { catalogRouteOf, customSlugOf, ORDER_PAGE_PATH, pageOfPath } from "@orvistra/templates";
 
 /** Where a store's pictures are served from, under its own host (and under the token in a preview). */
 export const MEDIA_PREFIX = "/media/";
@@ -18,7 +18,7 @@ const ORDER_PAGES = new Set([CART_PATH, CHECKOUT_PATH, ORDER_PATH, ACCOUNT_PATH,
  */
 export const MISSING_PATH = "/-/missing";
 /**
- * Where the catalog's pages (products, a category, one product, search) live inside the app: apart
+ * Where the catalog's pages (products, a category, one product, search) and the custom ones live inside the app: apart
  * from the kept pages, because they read the address's parameters and are drawn for each visit
  * (docs/features/commerce/storefront-catalog.md). Never an address a visitor can ask for.
  */
@@ -37,12 +37,12 @@ const CRAWLER_PATHS = new Set([SITEMAP_PATH, ROBOTS_PATH]);
  *
  * `page`: a document, which exists in each of the store's languages (one of the pages every
  * store has, or the platform's report page on a public store). `catalog`: a document too, one of
- * the catalog's; whether its product or category exists is the page's to find out. `plain`: a picture or a call the
+ * the catalog's or a custom page, drawn for each visit; whether its product, category or page exists is the page's to find out. `plain`: a picture or a call the
  * page makes, which has one address whatever the language.
  */
 export function routeOf(pathname: string, where: "public" | "preview"): "page" | "catalog" | "plain" | null {
   if (pageOfPath(pathname || "/") !== null) return "page";
-  if (catalogRouteOf(pathname) !== null) return "catalog";
+  if (catalogRouteOf(pathname) !== null || customSlugOf(pathname) !== null) return "catalog";
   if (pathname.startsWith(MEDIA_PREFIX)) return "plain";
   if (where !== "public") return null;
   return pathname === REPORT_PATH || ORDER_PAGES.has(pathname) ? "page" : API_PATHS.has(pathname) || CRAWLER_PATHS.has(pathname) ? "plain" : null;

@@ -1,4 +1,4 @@
-import { type CatalogPage, isCatalogPage } from "./catalog.ts";
+import { isCatalogPage, type ShownPage } from "./catalog.ts";
 import type { PictureFacts } from "./facts.ts";
 import { type Language, LANGUAGES } from "./localized.ts";
 import { PAGE_KEYS, type PageKey } from "./pages.ts";
@@ -35,7 +35,7 @@ export interface ShowMessage {
 export interface ReadyMessage {
   source: typeof PREVIEW_SOURCE;
   type: "ready";
-  page: PageKey | CatalogPage | "notFound";
+  page: ShownPage;
   language: Language;
 }
 
@@ -68,5 +68,5 @@ export function readEditorMessage(data: unknown): EditorMessage | null {
 /** A message from a preview, or null. */
 export function readPreviewMessage(data: unknown): ReadyMessage | null {
   if (!isObject(data) || data.source !== PREVIEW_SOURCE || data.type !== "ready") return null;
-  return (data.page === "notFound" || isPage(data.page) || isCatalogPage(data.page)) && isLanguage(data.language) ? { source: PREVIEW_SOURCE, type: "ready", page: data.page, language: data.language } : null;
+  return (data.page === "notFound" || data.page === "custom" || isPage(data.page) || isCatalogPage(data.page)) && isLanguage(data.language) ? { source: PREVIEW_SOURCE, type: "ready", page: data.page, language: data.language } : null;
 }

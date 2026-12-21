@@ -1,16 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAppForm } from "@orvistra/api-client/form";
-import { queryOptions, useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { queryClient } from "@/lib/api";
 import { productsQuery } from "../../shared/catalog-queries";
-import { createDiscount, type Discount, endDiscount, listDiscounts, updateDiscount } from "../../shared/discounts.service";
+import { discountsQuery } from "../../shared/discounts-queries";
+import { createDiscount, type Discount, endDiscount, updateDiscount } from "../../shared/discounts.service";
 import { discountSchema, discountValues, type DiscountValues, toDiscountInput } from "./discount.schema";
 
 /** The discounts page's data and forms. No markup. */
-
-export const discountsQuery = (workspaceId: string) => queryOptions({ queryKey: ["workspaces", workspaceId, "discounts"] as const, queryFn: ({ signal }) => listDiscounts(workspaceId, signal) });
 
 /** The list, which discount's form is open, and ending one. */
 export function useDiscounts(workspaceId: string) {

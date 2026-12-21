@@ -607,3 +607,18 @@ model StoreGatewayMessage {
   @@index([receivedAt])
   @@map("store_gateway_messages")
 }
+
+/// Words a store's shoppers searched for on one of its days and did not find: how many times, never who.
+model StoreMissedSearch {
+  id      String   @id @default(uuid()) @db.Uuid
+  storeId String   @map("store_id") @db.Uuid
+  day     DateTime @db.Date
+  words   String
+  times   Int
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, day, words])
+  @@index([day])
+  @@map("store_missed_searches")
+}

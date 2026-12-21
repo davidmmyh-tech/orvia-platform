@@ -12,8 +12,8 @@ const answer = (tasks: unknown) => JSON.stringify({ tasks });
 const parse = (text: string, makers: Parameters<typeof parsePlan>[1] = ["copywriter", "social", "designer"]) => parsePlan(text, makers, products, ids());
 
 describe("who a plan is for", () => {
-  it("gives work to every role but the Strategist, who plans, and the one asked directly", () => {
-    expect(PLAN_MAKERS).toEqual(["copywriter", "social", "designer"]);
+  it("gives work to every role but the Strategist, who plans, and those asked directly; the Web designer makes landing pages", () => {
+    expect(PLAN_MAKERS).toEqual(["copywriter", "social", "designer", "web"]);
   });
 });
 

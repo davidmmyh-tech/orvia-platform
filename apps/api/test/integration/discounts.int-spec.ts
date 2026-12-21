@@ -136,6 +136,8 @@ describe("A store's discounts (integration)", () => {
 
   it("checks a discount: its code, its value, its products; a code taken twice; ending one; audited", async () => {
     const s = await live();
+    // No name at all is refused like any other field, never an error of the server's.
+    await s.browser.post(discounts(s), { kind: "code", code: "NAMED", valueKind: "percent", value: 10, target: "order" }).expect(400);
     const bad = await s.browser.post(discounts(s), { kind: "code", code: "a!", name: text(""), valueKind: "percent", value: 120, target: "products", productIds: [], oncePerShopper: true }).expect(400);
     expect(bad.body.details).toEqual(expect.arrayContaining([{ field: "code", rule: "invalid" }, { field: "value", rule: "too_large" }, { field: "productIds", rule: "required" }]));
     await s.browser.post(discounts(s), { kind: "automatic", name: text(""), valueKind: "percent", value: 10, target: "order", oncePerShopper: true }).expect(400);

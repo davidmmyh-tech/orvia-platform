@@ -55,6 +55,8 @@ model User {
   brandsUpdated        WorkspaceBrand[]
   storeSettingsUpdated StoreTemplateSettings[]
   storeSiteFills       StoreSiteFill[]
+  storePagesCreated    StorePage[]
+  storePageRuns        StorePageRun[]
   productsCreated      Product[]
   productDrafts        ProductDraft[]
   stockMovements       StockMovement[]

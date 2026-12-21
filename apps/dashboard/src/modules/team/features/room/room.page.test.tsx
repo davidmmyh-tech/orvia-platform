@@ -34,16 +34,20 @@ describe("RoomPage", () => {
     expect(screen.queryByText("Analyst")).not.toBeInTheDocument();
   });
 
-  it("the Web designer's work is the store's site: the way to its editor and talking, with no tasks or history of its own", async () => {
-    mockApi({ [`GET ${base}`]: () => ok({ roles: [{ id: "web", team: "marketing", abilities: ["draft_site", "talk"], tasks: NONE }] }) });
+  it("the Web designer's work is the store's site and a campaign's landing page: the way to its editor, and its tasks", async () => {
+    const at = "2026-01-12T09:00:00.000Z";
+    const landingPage = { taskId: "t1", role: "web", campaignId: "c1", campaignTitle: "Winter launch", what: "A landing page", status: "in_review", error: null, changeNote: null, make: null, sourceFileIds: [], cleanFileIds: [], full: false, changePicture: null, draft: { version: 1, text: "Gift sets", fileId: null, pageId: "p1", preview: false, pictures: [], createdAt: at }, updatedAt: at };
+    mockApi({ [`GET ${base}`]: () => ok({ roles: [{ id: "web", team: "marketing", abilities: ["draft_site", "plan_tasks", "talk"], tasks: { ...NONE, inReview: 1 } }] }), [`GET ${base}/roles/web/outputs`]: () => ok({ outputs: [landingPage] }) });
     await page();
-    await open("Open the Web designer");
+    await open("Open the Web designer: 1 to review");
     const person = await screen.findByRole("dialog", { name: "Web designer" });
     expect(within(person).getByText(/Drafts your store's site from your brief/)).toBeInTheDocument();
     expect(within(person).getByRole("link", { name: "Open your site's editor" })).toHaveAttribute("href", "/w/w1/website/editor");
     expect(within(person).getByRole("button", { name: "Talk to the Web designer" })).toBeInTheDocument();
-    expect(within(person).queryByRole("button", { name: /work/ })).not.toBeInTheDocument();
-    expect(within(person).queryByRole("link", { name: "View work history" })).not.toBeInTheDocument();
+    expect(within(person).getByRole("link", { name: "View work history" })).toBeInTheDocument();
+    fireEvent.click(within(person).getByRole("button", { name: "Review the Web designer's work" }));
+    // A landing page is looked at, and published, on its own page.
+    expect(await screen.findByRole("link", { name: "Open the page" })).toHaveAttribute("href", "/w/w1/website/pages/p1");
   });
 
   it("the Store manager's work is the store's products: the way to them and talking, with no tasks or history of its own", async () => {

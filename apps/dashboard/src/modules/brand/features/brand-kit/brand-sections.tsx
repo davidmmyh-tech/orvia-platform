@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n";
 import type { Brand, BrandColor, LogoSlot } from "../../shared/brand.service";
 import { Choice } from "../../shared/choice";
 import { FilePicture, RemoveFileDialog, UploadZone } from "../../shared/file-parts";
-import { hasPreview, previewFamily, useFontPreviews } from "../../shared/font-preview";
+import { hasPreview, previewFamily, useFontPreviews } from "@/lib/font-preview";
 import { CAPS, colorTitle, colorValues, NONE, OTHER_FONT } from "./brand.schema";
 import { ColorDialog } from "./color.dialog";
 import { type OpenPart, useFontsForm, useRemoveColor } from "./use-brand";

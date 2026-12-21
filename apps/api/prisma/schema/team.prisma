@@ -140,16 +140,20 @@ model TaskDraft {
   credits     Int      @default(0)
   /// A 3D model's cheap preview: approving it asks for the full model. False for everything else.
   preview     Boolean  @default(false)
+  /// The Web designer's landing page: a draft of the store. Null for everything else, and once the page is deleted.
+  pageId      String?  @map("page_id") @db.Uuid
   createdAt   DateTime @map("created_at")
 
   task      CampaignTask       @relation(fields: [taskId], references: [id], onDelete: Cascade)
   workspace Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   file      WorkspaceFile?     @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  page      StorePage?         @relation(fields: [pageId], references: [id], onDelete: SetNull)
   pictures  TaskDraftPicture[]
 
   @@unique([taskId, version])
   @@index([workspaceId])
   @@index([fileId])
+  @@index([pageId])
   @@map("task_drafts")
 }
 

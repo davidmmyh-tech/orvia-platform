@@ -218,6 +218,31 @@ describe("Running a store's orders (integration)", () => {
     expect(shoppers.items).toEqual([{ name: SHOPPER.name, phone: "+201012345678", email: "shopper-1@example.test", orders: 2, total: 30000, firstAt: expect.any(String), lastAt: expect.any(String) }]);
   });
 
+  it("lists the words shoppers searched several times and did not find: never one person's, never a phone, never another store's", async () => {
+    const s = await live();
+    const other = await live("owner-2@example.test", "test-store-2");
+    const from = (n: number, store = s) => shop(store.storeId, `203.0.113.${String(n)}`);
+    const read = async (store = s, query: object = { period: "7d" }) => (await store.browser.get(`/v1/workspaces/${store.workspaceId}/sales`).query(query).expect(200)).body.data.visits.missedSearches;
+    // One person asking again within the hour is one search.
+    for (let i = 0; i < 4; i += 1) await from(1).missed("Leather  belt").expect(204);
+    await from(2).missed("leather belt").expect(204);
+    expect(await read()).toEqual([]);
+    await from(3).missed("LEATHER BELT").expect(204);
+    for (const n of [1, 2, 3, 4]) await from(n).missed("حزام جلد").expect(204);
+    // What may be about a person is not kept at all.
+    for (const n of [1, 2, 3]) for (const words of ["010 1234 5678", "shopper-1@example.test", "a gift for my friend test shopper"]) await from(n).missed(words).expect(204);
+    expect(await read()).toEqual([{ words: "حزام جلد", times: 4 }, { words: "leather belt", times: 3 }]);
+    expect(await t.prisma.storeMissedSearch.count()).toBe(2);
+    expect(await read(other)).toEqual([]);
+
+    // Days of the period add up, and what is before it is not in it.
+    t.clock.advance(24 * 60 * 60 * 1000);
+    await from(9).missed("leather belt").expect(204);
+    expect(await read()).toEqual([{ words: "leather belt", times: 4 }, { words: "حزام جلد", times: 4 }]);
+    expect(await read(s, { period: "today" })).toEqual([]);
+    await from(1).missed("x".repeat(81)).expect(400);
+  });
+
   it("counts the period's sales and visits, beside the period before, in the store's days", async () => {
     const s = await live();
     const o = await placed(s, { quantity: 2, cost: 4000 });

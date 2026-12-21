@@ -34,15 +34,20 @@ export const previewFamily = (font: string | null | undefined): string | undefin
 
 const started = new Set<string>();
 
+/** Loads one font's files, once. One that does not load leaves the page's own font in its place: nothing to tell anyone. */
+async function load(font: string): Promise<void> {
+  if (started.has(font)) return;
+  started.add(font);
+  await LOADERS[font]?.().catch(() => started.delete(font));
+}
+
+/** These fonts' files, waited for: for a document of its own that needs them (the page editor's canvas). */
+export const loadFonts = async (fonts: ReadonlyArray<string | null | undefined>): Promise<void> => void (await Promise.all(fonts.filter(hasPreview).map(load)));
+
 /** Loads these fonts' files, once each. Others, and ones with no preview, are left alone. */
 export function useFontPreviews(fonts: ReadonlyArray<string | null | undefined>): void {
   const wanted = fonts.filter(hasPreview).join("|");
   useEffect(() => {
-    for (const font of wanted ? wanted.split("|") : []) {
-      if (started.has(font)) continue;
-      started.add(font);
-      // A font that does not load leaves the page's own font in its place: nothing to tell anyone.
-      void LOADERS[font]?.().catch(() => started.delete(font));
-    }
+    for (const font of wanted ? wanted.split("|") : []) void load(font);
   }, [wanted]);
 }

@@ -6,6 +6,7 @@ import { AiModule } from "@/modules/core/ai/ai.module";
 import { BriefModule } from "@/modules/core/brief/brief.module";
 import { FilesModule } from "@/modules/core/files/files.module";
 import { SocialModule } from "@/modules/core/social/social.module";
+import { LandingPages } from "./domain/landing-pages";
 import { Plans } from "./domain/plans";
 import { Posts } from "./domain/posts";
 import { ProductWork } from "./domain/product-work";
@@ -27,6 +28,7 @@ export { PRODUCT_MAKES, type ProductMake } from "./domain/product-rules";
 export { TALK_ACTION } from "./domain/role-chat-rules";
 export { Posts } from "./domain/posts";
 export { ListPostsDto, PostDto, PostsDto, SavePostDto } from "./domain/post.dto";
+export { type LandingPageAsk, type LandingPageMade, type LandingPageMaker, LandingPages } from "./domain/landing-pages";
 export { Plans } from "./domain/plans";
 export { PLAN_ACTION } from "./domain/plan-rules";
 export { EditPlanTaskDto, PlanDto, PlanTaskDto } from "./domain/plan.dto";
@@ -44,7 +46,7 @@ export { teamRules } from "./retention";
  */
 @Module({
   imports: [BullModule.registerQueue({ name: RUN_TASKS_QUEUE }), FlagsModule, AiModule, BriefModule, FilesModule, SocialModule, EntitlementsModule],
-  providers: [Team, Plans, Posts, Tasks, TaskRunner, RoleChats, ProductWork],
-  exports: [Team, Plans, Posts, Tasks, TaskRunner, RoleChats, ProductWork],
+  providers: [LandingPages, Team, Plans, Posts, Tasks, TaskRunner, RoleChats, ProductWork],
+  exports: [LandingPages, Team, Plans, Posts, Tasks, TaskRunner, RoleChats, ProductWork],
 })
 export class TeamModule {}

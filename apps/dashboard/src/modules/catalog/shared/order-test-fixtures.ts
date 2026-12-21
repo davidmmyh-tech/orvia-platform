@@ -78,7 +78,7 @@ export const sales: Sales = {
   stock: { outOfStock: 1, low: 2, pieces: 40, value: 400000, lasting: [] },
   shoppers: { new: 3, returning: 1, orderedAgain: 0.25, best: [{ name: "Test Shopper 1", orders: 3, total: 50000 }], byPlace: [] },
   waiting: { received: { count: 2, oldestSince: "2027-03-01T08:00:00.000Z" }, approved: waiting, shipped: waiting },
-  visits: { visits: { now: 120, before: 100 }, views: { now: 300, before: 260 }, ordered: { now: 0.04, before: 0.03 }, landings: [{ page: "home", visits: 80 }], steps: { productViews: 60, cartAdds: 12, checkouts: 8 }, cartsLeft: 3 },
+  visits: { visits: { now: 120, before: 100 }, views: { now: 300, before: 260 }, ordered: { now: 0.04, before: 0.03 }, landings: [{ page: "home", visits: 80 }], missedSearches: [{ words: "leather belt", times: 7 }], steps: { productViews: 60, cartAdds: 12, checkouts: 8 }, cartsLeft: 3 },
 };
 
 /** What a member sees: the same numbers without money. */

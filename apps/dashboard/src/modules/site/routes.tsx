@@ -1,10 +1,13 @@
 /** The dashboard's website page, at `/w/$workspaceId/website` (sites/store.md, Routes). */
 import { Button } from "@orvistra/ui/ui/button";
-import { createRoute, Link, redirect } from "@tanstack/react-router";
+import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { FlagClosed } from "@/lib/flag-gate";
+import { useFlag } from "@/lib/flags";
 import { signedInRoute, useMe } from "@/root-route";
 import { workspaceLeftBytes } from "@/lib/limits";
 import { EditorPage } from "./features/editor/editor.page";
+import { PageEditorPage } from "./features/page-editor/page-editor.page";
+import { PagesPage } from "./features/pages/pages.page";
 import { PreviewCard } from "./features/preview/preview.card";
 import { PublishCard } from "./features/publish/publish.card";
 import { StorePage } from "./features/store/store.page";
@@ -24,6 +27,7 @@ const websiteRoute = createRoute({
     const me = useMe();
     const accountId = me.workspaces.find((w) => w.id === workspaceId)?.accountId;
     const owns = me.accounts.some((a) => a.id === accountId && a.role === "owner");
+    const pagesOpen = useFlag("site_pages");
     return (
       <FlagClosed flag="sites">
         {/* A new page for another workspace: nothing open carries over. */}
@@ -39,6 +43,17 @@ const websiteRoute = createRoute({
               </Link>
             </Button>
           )}
+          pagesLink={
+            pagesOpen
+              ? (label) => (
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/w/$workspaceId/website/pages" params={{ workspaceId }}>
+                      {label}
+                    </Link>
+                  </Button>
+                )
+              : undefined
+          }
           billingLink={
             accountId && owns
               ? (label) => (
@@ -88,4 +103,74 @@ const editorRoute = createRoute({
   },
 });
 
-export const siteRoutes = [websiteRoute, editorRoute] as const;
+/** The store's custom pages (sites/custom-pages.md). */
+const pagesRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/website/pages",
+  beforeLoad: ({ context, params }) => {
+    if (!context.me.workspaces.some((w) => w.id === params.workspaceId)) throw redirect({ to: "/" });
+  },
+  component: function PagesRoute() {
+    const { workspaceId } = pagesRoute.useParams();
+    const navigate = useNavigate();
+    return (
+      <FlagClosed flag="sites">
+        <FlagClosed flag="site_pages">
+          <PagesPage
+            key={workspaceId}
+            workspaceId={workspaceId}
+            back={(label) => (
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/w/$workspaceId/website" params={{ workspaceId }}>
+                  {label}
+                </Link>
+              </Button>
+            )}
+            pageLink={(pageId, label) => (
+              <Button asChild variant="outline" size="sm">
+                <Link to="/w/$workspaceId/website/pages/$pageId" params={{ workspaceId, pageId }}>
+                  {label}
+                </Link>
+              </Button>
+            )}
+            onCreated={(page) => void navigate({ to: "/w/$workspaceId/website/pages/$pageId", params: { workspaceId, pageId: page.id } })}
+          />
+        </FlagClosed>
+      </FlagClosed>
+    );
+  },
+});
+
+/** A custom page's editor, edge to edge in the shell like the site's. */
+const pageRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/website/pages/$pageId",
+  beforeLoad: ({ context, params }) => {
+    if (!context.me.workspaces.some((w) => w.id === params.workspaceId)) throw redirect({ to: "/" });
+  },
+  component: function PageRoute() {
+    const { workspaceId, pageId } = pageRoute.useParams();
+    const me = useMe();
+    return (
+      <FlagClosed flag="sites">
+        <FlagClosed flag="site_pages">
+          <PageEditorPage
+            key={pageId}
+            workspaceId={workspaceId}
+            pageId={pageId}
+            leftBytes={workspaceLeftBytes(me, workspaceId)}
+            back={(label) => (
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/w/$workspaceId/website/pages" params={{ workspaceId }}>
+                  {label}
+                </Link>
+              </Button>
+            )}
+          />
+        </FlagClosed>
+      </FlagClosed>
+    );
+  },
+});
+
+export const siteRoutes = [websiteRoute, editorRoute, pagesRoute, pageRoute] as const;

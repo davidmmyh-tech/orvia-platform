@@ -118,6 +118,11 @@ export const ErrorCode = {
   product_archived: "product_archived",
   site_proposal_open: "site_proposal_open",
   site_fill_running: "site_fill_running",
+  // A store's custom pages (docs/features/sites/custom-pages.md)
+  site_pages_closed: "site_pages_closed",
+  page_changed: "page_changed",
+  page_not_ready: "page_not_ready",
+  page_run_going: "page_run_going",
   product_draft_open: "product_draft_open",
   preview_unavailable: "preview_unavailable",
   publish_needs_plan: "publish_needs_plan",

@@ -129,6 +129,31 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
   }
 
   /**
+   * What a custom page's blocks show (sites/custom-pages.md): these products, and the first of
+   * each list, of a category or of the whole store. What the store does not show is left out.
+   */
+  async picked(
+    scope: StoreScope,
+    productIds: readonly string[],
+    lists: ReadonlyArray<{ category: string | null; count: number }>,
+  ): Promise<{ products: StoreProductCardDto[]; lists: Array<{ category: string | null; count: number; items: StoreProductCardDto[] }>; pictureFacts: StoreProductsDto["pictureFacts"] }> {
+    const found = await Promise.all(
+      lists.map((list) =>
+        this.prisma.product.findMany({
+          where: { ...shown(scope), ...(list.category ? { categories: { some: { categoryId: list.category } } } : {}) },
+          orderBy: [{ featured: "desc" }, { publishedAt: "desc" }, { id: "asc" }],
+          take: list.count,
+          select: { id: true },
+        }),
+      ),
+    );
+    const { items, pictureFacts } = await this.cards(scope, [...new Set([...productIds, ...found.flat().map((row) => row.id)])]);
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const cardsOf = (ids: readonly string[]) => ids.flatMap((id) => byId.get(id) ?? []);
+    return { products: cardsOf([...new Set(productIds)]), lists: lists.map((list, at) => ({ ...list, items: cardsOf(found[at]!.map((row) => row.id)) })), pictureFacts };
+  }
+
+  /**
    * One product by the key in its address (the start of its id). Null: no shown product of this
    * store starts so. The caller compares the slug it was asked with to the one answered and
    * sends an old address on.

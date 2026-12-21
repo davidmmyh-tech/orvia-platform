@@ -72,8 +72,8 @@ test.describe("a store's pages for a search engine", () => {
     expect(sitemap.headers()["content-type"]).toContain("application/xml");
     const xml = await sitemap.text();
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-    // The store's own pages; its catalog's are listed after them (e2e/catalog.spec.ts).
-    expect(locs.filter((loc) => !/\/(products|categories)(\/|$)/.test(loc ?? ""))).toHaveLength(PAGES.length * 2);
+    // The store's own pages; its catalog's and its custom ones are listed after them (e2e/catalog.spec.ts, e2e/custom-pages.spec.ts).
+    expect(locs.filter((loc) => !/\/(products|categories|pages)(\/|$)/.test(loc ?? ""))).toHaveLength(PAGES.length * 2);
     expect(new Set(locs).size).toBe(locs.length);
     expect(locs).toEqual(expect.arrayContaining([`${ORIGIN_1}/`, `${ORIGIN_1}/ar`, `${ORIGIN_1}/policies/terms`, `${ORIGIN_1}/ar/policies/terms`]));
     expect(xml.match(/<lastmod>\d{4}-\d{2}-\d{2}T[^<]+<\/lastmod>/g)).toHaveLength(locs.length);

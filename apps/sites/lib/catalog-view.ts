@@ -163,7 +163,8 @@ export function pictureFactsOf(facts: Record<string, PictureFacts>, copies: bool
   return copies ? facts : Object.fromEntries(Object.entries(facts).map(([id, { width, height }]) => [id, { width, height }]));
 }
 
-function tools(context: CatalogContext, pictures: Record<string, PictureFacts>) {
+/** How a page's language, currency and addresses are written, and one product's card with them. */
+export function cardTools(context: CatalogContext, pictures: Record<string, PictureFacts>) {
   const { site, base, catalog } = context;
   const say = (value: Localized | null | undefined): string => (value ? textIn(value, site.language, site.facts.defaultLanguage) : "");
   const money = (amount: number | null): string | null => (amount === null || !catalog.currency ? null : formatMoney(amount, catalog.currency, catalog.minorUnits, site.language, site.facts.country));
@@ -183,7 +184,7 @@ function tools(context: CatalogContext, pictures: Record<string, PictureFacts>) 
 
 /** What every page of the store is handed: whether the store shows products, and the first of them for its home page. */
 export function shopView(context: CatalogContext, featured: ProductsData | null, shown: number): CatalogView {
-  const { card } = tools(context, pictureFactsOf(featured?.pictureFacts ?? {}, context.copies));
+  const { card } = cardTools(context, pictureFactsOf(featured?.pictureFacts ?? {}, context.copies));
   return { open: context.catalog.products > 0, productsHref: catalogAddress(context, { page: "products" }), cartHref: context.cart, featured: (featured?.items ?? []).slice(0, shown).map(card), list: null, product: null };
 }
 
@@ -192,7 +193,7 @@ export type ListRoute = Extract<CatalogRoute, { page: "products" | "category" | 
 /** A list page: the whole store, a category, or a search. `result` null: a search that did not run (`notice` says why). */
 export function listView(context: CatalogContext, route: ListRoute, query: ListQuery, result: ProductsData | null, notice: CatalogListView["notice"]): CatalogListView {
   const { t, catalog } = context;
-  const { say, card } = tools(context, pictureFactsOf(result?.pictureFacts ?? {}, context.copies));
+  const { say, card } = cardTools(context, pictureFactsOf(result?.pictureFacts ?? {}, context.copies));
   const path = catalogAddress(context, route);
   const here = (change: Partial<ListQuery>): string => listHref(path, { ...query, page: 1, ...change });
   const category = route.page === "category" ? catalog.categories.find((item) => item.slug === route.slug) : undefined;
@@ -243,7 +244,7 @@ export function chosenVariant(product: ProductData, asked: string | null): Varia
 /** One product's page. `origin`: the store's public address, for what is shared. */
 export function productView(context: CatalogContext, product: ProductData, asked: string | null, origin: string): ProductView {
   const { t, site } = context;
-  const { say, money, picture, card } = tools(context, pictureFactsOf(product.pictureFacts, context.copies));
+  const { say, money, picture, card } = cardTools(context, pictureFactsOf(product.pictureFacts, context.copies));
   const address = catalogAddress(context, { page: "product", slug: product.slug, key: product.key });
   const chosen = chosenVariant(product, asked);
   const title = say(product.title);

@@ -60,7 +60,7 @@ export class StoreCatalogController {
   @ApiOperation({
     operationId: "storefront_searchProducts",
     summary: "Search the store's products",
-    description: `The sites app only, for a shopper: never kept, so limited per shopper and store (30 a minute). Titles in both languages and SKUs, by trigram, with no stemming; under 2 letters finds nothing. Narrowed and sorted like a list. ${shownOnly}`,
+    description: `The sites app only, for a shopper: its answer is never kept, so limited per shopper and store (30 a minute). Titles in both languages and SKUs, by trigram, with no stemming; under 2 letters finds nothing. Narrowed and sorted like a list. ${shownOnly}`,
   })
   @ApiDataResponse(StoreProductsDto)
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed` (`q`, and a list's own)" })

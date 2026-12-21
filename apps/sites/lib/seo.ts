@@ -1,4 +1,4 @@
-import { catalogPath, type CatalogRoute, type Language, languagePrefix, PAGE_KEYS, readSiteContent, type SiteContent } from "@orvistra/templates";
+import { catalogPath, customPagePath, type CatalogRoute, type Language, languagePrefix, PAGE_KEYS, readSiteContent, type SiteContent } from "@orvistra/templates";
 import { logoPictures } from "./picture-addresses";
 import { SITEMAP_PATH } from "./store-routes";
 import { pageAddress, type Site } from "./site";
@@ -44,6 +44,7 @@ export function sitemapXml(site: Site, origin: string, catalog: CatalogAddresses
     ...PAGE_KEYS.flatMap((page) => entries((language) => at(page, language), site.updatedAt)),
     ...(catalog.products.length > 0 ? entries(inCatalog({ page: "products" }), site.updatedAt) : []),
     ...catalog.categories.flatMap((category) => entries(inCatalog({ page: "category", slug: category.slug }), category.updatedAt)),
+    ...site.pages.filter((page) => page.listed).flatMap((page) => entries((language) => xml(`${origin}${languagePrefix(language, defaultLanguage)}${customPagePath(page.slug)}`), page.updatedAt)),
     ...catalog.products.flatMap((product) => entries(inCatalog({ page: "product", slug: product.slug, key: product.key }), product.updatedAt)),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join("\n")}\n</urlset>\n`;

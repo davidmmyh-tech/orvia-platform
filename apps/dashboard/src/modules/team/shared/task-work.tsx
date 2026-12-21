@@ -177,6 +177,17 @@ export function TaskWorkCard({ workspaceId, work }: { workspaceId: string; work:
               <RichText>{draft.text}</RichText>
             </div>
           )}
+          {/* A landing page: its words are above, and the page itself is the store's, a draft until it is published there. */}
+          {draft.pageId && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-subtle px-3 py-2">
+              <p className="text-[13px]">{t("team.work.page")}</p>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/w/$workspaceId/website/pages/$pageId" params={{ workspaceId, pageId: draft.pageId }}>
+                  {t("team.work.page.open")}
+                </Link>
+              </Button>
+            </div>
+          )}
           {work.make === "shots" && work.status === "approved" && <p className="rounded-lg bg-subtle px-3 py-2 text-[13px]">{t("team.product.note.kept")}</p>}
           <PictureViewerDialog workspaceId={workspaceId} pictures={viewed} at={viewing} onAt={setViewing} />
         </>

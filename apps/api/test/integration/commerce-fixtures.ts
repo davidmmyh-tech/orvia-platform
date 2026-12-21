@@ -79,6 +79,7 @@ export function commerceFixtures(t: () => TestApp, fx: ReturnType<typeof account
     },
     order: (reference: string, token: string) => storefront("get", `/orders/${reference}`, storeId, null).query({ token }),
     visit: (body: object, touch?: string) => cameBy(storefront("post", "/visits", storeId, ip), touch).send(body),
+    missed: (words: string) => storefront("post", "/missed-searches", storeId, ip).send({ words }),
     code: (token: string, code: string) => storefront("put", "/cart/code", storeId, ip).set("x-orvistra-cart", token).send({ code }),
     uncode: (token: string) => storefront("delete", "/cart/code", storeId, ip).set("x-orvistra-cart", token),
   });

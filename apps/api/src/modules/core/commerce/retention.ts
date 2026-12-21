@@ -1,5 +1,6 @@
 import { age, keep, moduleRules, withParent } from "@/infra/retention/retention-rule";
 import { CART_KEEP_DAYS } from "./domain/checkout-rules";
+import { MISSED_SEARCH_KEEP_DAYS } from "./domain/missed-search-rules";
 
 /** How long the catalog's and checkout's data is kept (docs/features/commerce/catalog.md, commerce/checkout.md, docs/features/data-retention.md). */
 export const commerceRules = moduleRules("commerce", [
@@ -30,6 +31,7 @@ export const commerceRules = moduleRules("commerce", [
   withParent({ id: "commerce.campaign_costs", model: "CampaignCost", parent: "Campaign", personalData: false, description: "What a campaign cost, as its owner or an admin typed it, is kept while the campaign is." }),
   withParent({ id: "commerce.tracked_links", model: "TrackedLink", parent: "Store", personalData: false, description: "A store's tracked links (the channel, campaign and post each stands for, and the campaign's name) are kept while the store is, so its orders still say where they came from; deleted with it. Nothing about who opened one is kept." }),
   age({ id: "commerce.store_source_days", model: "StoreSourceDay", personalData: false, field: "day", days: 800, description: "How many visits, product views, cart adds and checkouts a store had from one source on one day (nothing about a person) are deleted after 800 days, and with the store." }),
+  age({ id: "commerce.missed_searches", model: "StoreMissedSearch", personalData: false, field: "day", days: MISSED_SEARCH_KEEP_DAYS, description: "Words shoppers searched for in a store and did not find, with how many times on one day (never who; words that may be a phone, an email or a sentence are not kept at all), are deleted after 90 days, and with the store." }),
   age({ id: "commerce.order_placings", model: "OrderPlacing", personalData: false, field: "createdAt", days: 1, description: "The key a shopper's page sent with placing an order, and the secret of the order's link with it, are deleted a day after." }),
   withParent({ id: "commerce.store_gateways", model: "StoreGatewayAccount", parent: "Store", personalData: false, description: "The gateway account a store connected (its sealed keys and the values shown of it) is deleted when the merchant disconnects it, and at once with the store." }),
   withParent({ id: "commerce.order_payments", model: "OrderPayment", parent: "Order", personalData: false, description: "An online order's payment on the gateway (its ids, amount and state; nothing about the card or the shopper) is deleted with the order." }),

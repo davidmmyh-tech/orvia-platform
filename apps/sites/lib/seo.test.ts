@@ -32,6 +32,13 @@ describe("what a store's host tells a search engine (docs/features/sites/seo.md)
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
   });
 
+  it("lists the custom pages the merchant lets search engines list, and no other", () => {
+    const page = { title: { en: "Winter", ar: "" }, inMenu: false, updatedAt: "2027-01-20T10:00:00.000Z" };
+    const xml = sitemapXml({ ...site(), pages: [{ ...page, slug: "winter", listed: true }, { ...page, slug: "partners", listed: false }] }, ORIGIN);
+    expect(locs(xml)).toContain(`${ORIGIN}/pages/winter`);
+    expect(xml).not.toContain("partners");
+  });
+
   it("lists every page once per language, each naming the page in both and where everyone else is sent", () => {
     const xml = sitemapXml(site({ languages: ["ar", "en"], defaultLanguage: "ar" }), ORIGIN);
     const all = locs(xml);

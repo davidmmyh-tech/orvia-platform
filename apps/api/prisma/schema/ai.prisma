@@ -169,6 +169,7 @@ model Campaign {
   roleChats    RoleChat[]
   posts        Post[]
   storeLinks   TrackedLink[]
+  storePages   StorePage[]
   typedOrders  Order[]
   cost         CampaignCost?
 

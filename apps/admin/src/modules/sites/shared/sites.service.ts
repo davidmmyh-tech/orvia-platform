@@ -69,6 +69,13 @@ export async function getCheckoutNumbers(signal?: AbortSignal): Promise<Checkout
   return unwrap(await api.GET("/v1/admin/catalog/checkout/numbers", { signal }));
 }
 
+export type PageNumbers = components["schemas"]["PageNumbersDto"];
+
+/** Custom pages across every store, and the Web designer's runs. */
+export async function getPageNumbers(signal?: AbortSignal): Promise<PageNumbers> {
+  return unwrap(await api.GET("/v1/admin/store-pages/numbers", { signal }));
+}
+
 export type DraftNumbers = components["schemas"]["DraftNumbersDto"];
 
 /** The Store manager's runs across every store (commerce/store-manager.md). */

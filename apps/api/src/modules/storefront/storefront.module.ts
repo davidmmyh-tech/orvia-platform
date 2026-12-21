@@ -3,6 +3,7 @@ import { StorefrontAccessModule } from "./access/access.module";
 import { StorefrontAccountModule } from "./account/account.module";
 import { StorefrontCatalogModule } from "./catalog/catalog.module";
 import { StorefrontCheckoutModule } from "./checkout/checkout.module";
+import { StorefrontPagesModule } from "./pages/pages.module";
 import { StorefrontStoreModule } from "./store/store.module";
 
 /**
@@ -10,6 +11,6 @@ import { StorefrontStoreModule } from "./store/store.module";
  * these, with the internal key, on the internal network (docs/architecture.md).
  */
 @Module({
-  imports: [StorefrontAccessModule, StorefrontStoreModule, StorefrontCatalogModule, StorefrontCheckoutModule, StorefrontAccountModule],
+  imports: [StorefrontAccessModule, StorefrontStoreModule, StorefrontCatalogModule, StorefrontCheckoutModule, StorefrontAccountModule, StorefrontPagesModule],
 })
 export class StorefrontModule {}

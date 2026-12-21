@@ -3,15 +3,17 @@
  * reads the API's answers and hands back what the page draws and says of itself. Server only.
  */
 import "server-only";
-import { type CatalogPage, catalogPath, catalogRouteOf, type PictureFacts, VARIANT_PARAM } from "@orvistra/templates";
-import type { CatalogView } from "@orvistra/templates/view";
+import { catalogPath, catalogRouteOf, type PictureFacts, type ShownPage, VARIANT_PARAM } from "@orvistra/templates";
+import type { CatalogView, CustomPageView } from "@orvistra/templates/view";
+import { after } from "next/server";
 import { cache } from "react";
 import { catalogAddress, type CatalogContext, chosenVariant, isNarrowed, listHref, listView, NO_QUERY, pictureFactsOf, productView, readListQuery, shopView } from "./catalog-view";
-import { readCatalog, readProduct, readProducts, readSite } from "./page-data";
+import { asking, readCatalog, readProduct, readProducts, readSite } from "./page-data";
 import { breadcrumbData, productData, storeOrigin } from "./seo";
 import { settings } from "./settings";
 import { cartAddress, catalogMeta, inLanguage, type PageMeta, type Site } from "./site";
 import { storefrontText } from "./storefront-text";
+import { countMissedSearch } from "./visits";
 
 /** A search runs from this many letters: the API's own rule (`store-catalog-rules.ts`), said to the visitor before any call. */
 const SEARCH_MIN = 2;
@@ -19,12 +21,12 @@ const SEARCH_MIN = 2;
 const HOME_PRODUCTS = 8;
 
 export type CatalogPageAnswer =
-  | { kind: "page"; site: Site; page: CatalogPage; path: string; catalog: CatalogView; pictures: Record<string, PictureFacts>; meta: PageMeta; data: object[] }
+  | { kind: "page"; site: Site; page: ShownPage; path: string; catalog: CatalogView; custom?: CustomPageView; pictures: Record<string, PictureFacts>; meta: PageMeta; data: object[] }
   /** The product is there under another name: its one address is the one with its name as it is now. */
   | { kind: "redirect"; to: string }
   | { kind: "missing"; site: Site; catalog: CatalogView };
 
-async function contextOf(storeId: string, how: "kept" | "now", lang: string, base: string): Promise<CatalogContext> {
+export async function contextOf(storeId: string, how: "kept" | "now", lang: string, base: string): Promise<CatalogContext> {
   const site = inLanguage(await readSite(storeId, how), lang);
   const kept = how === "kept";
   return { site, base, t: storefrontText(site.language).t, catalog: await readCatalog(storeId, how), copies: kept && settings().publicFilesDir !== null, cart: kept && base === "" ? cartAddress(site) : null };
@@ -97,6 +99,11 @@ export const loadCatalogPage = cache(async (storeId: string, slug: string, how: 
     const typed = query.q;
     const answer = typed.length >= SEARCH_MIN ? await readProducts(storeId, how, query, catalog.minorUnits, null) : null;
     if (answer?.kind === "missing") return missing;
+    // Nothing in the whole store has these words: the merchant's sales page may say so. Never a preview's search.
+    if (how === "kept" && answer?.kind === "found" && answer.data.total === 0 && !isNarrowed({ ...query, q: "" })) {
+      const { shopperIp, person } = await asking();
+      if (person) after(() => countMissedSearch(storeId, typed, shopperIp));
+    }
     const notice = answer?.kind === "limited" ? "limited" : typed.length > 0 && typed.length < SEARCH_MIN ? "short" : null;
     const list = listView(context, route, query, answer?.kind === "found" ? answer.data : null, notice);
     // A search's results are never listed; its one address is the search page itself.

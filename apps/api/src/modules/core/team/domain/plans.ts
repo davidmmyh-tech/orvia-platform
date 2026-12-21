@@ -15,6 +15,7 @@ import type { PlanDto, PlanTaskDto } from "./plan.dto";
 import { parsePlan, PLAN_ACTION, PLAN_MAKERS, PLAN_RETRY_NOTE, type PlanLine, planRequest, planSystemTurn, startingStatus, withoutLine, withWhat } from "./plan-rules";
 import { CHAT_LEAD, type RoleId, ROLES } from "./roles";
 import type { TaskError } from "./task-rules";
+import { LandingPages } from "./landing-pages";
 import { Tasks } from "./tasks";
 import { PlanEvent } from "./team.events";
 
@@ -48,6 +49,7 @@ export class Plans {
     private readonly entitlements: Entitlements,
     private readonly prisma: PrismaService,
     private readonly tasks: Tasks,
+    private readonly landingPages: LandingPages,
     private readonly campaigns: Campaigns,
     private readonly briefs: Briefs,
     private readonly runner: AiRunner,
@@ -74,7 +76,9 @@ export class Plans {
     const workspaceId = caller.workspaceId!;
     const context = await this.campaigns.forPlanning(workspaceId, campaignId);
     if ((await this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: { status: true } }))?.status === "approved") throw alreadyApproved();
-    const makers = PLAN_MAKERS;
+    // A landing page is planned only where the store can have one.
+    const pages = await this.landingPages.offered(workspaceId);
+    const makers = PLAN_MAKERS.filter((role) => ROLES[role].output !== "site" || pages);
     // Throws `brief_incomplete`: the plan starts from the brief.
     const [brief, { products }] = await Promise.all([this.briefs.compiled(workspaceId), this.briefs.get(workspaceId)]);
 

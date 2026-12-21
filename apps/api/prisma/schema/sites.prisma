@@ -38,6 +38,7 @@ model Store {
   slugHolds        StoreSlugHold[]
   templateSettings StoreTemplateSettings[]
   siteFills        StoreSiteFill[]
+  pages            StorePage[]
   publicPictures   StorePublicPicture[]
   products         Product[]
   categories       Category[]
@@ -54,6 +55,7 @@ model Store {
   gateway          StoreGatewayAccount?
   gatewayMessages  StoreGatewayMessage[]
   visitDays        StoreVisitDay[]
+  missedSearches   StoreMissedSearch[]
 
   @@map("stores")
 }
@@ -206,4 +208,87 @@ model StorePublicPicture {
   @@id([storeId, fileId])
   @@index([keys], type: Gin)
   @@map("store_public_pictures")
+}
+
+enum StorePageKind {
+  campaign
+  extra
+
+  @@map("store_page_kind")
+}
+
+/// A store's custom page (docs/features/sites/custom-pages.md). Its content is a checked tree and
+/// its own style sheet per language, written only by the cleaner, never HTML. Visitors see `live`;
+/// the draft becomes it when a person publishes.
+model StorePage {
+  id               String        @id @default(uuid()) @db.Uuid
+  storeId          String        @map("store_id") @db.Uuid
+  kind             StorePageKind
+  /// The campaign it is the landing page of. Null for an extra page, and once the campaign is deleted.
+  campaignId       String?       @map("campaign_id") @db.Uuid
+  /// `{ en, ar }`
+  title            Json
+  /// `{ en, ar }`: what a search engine and a shared link say.
+  description      Json
+  /// Its address after `/pages/`; fixed once it was public.
+  slug             String
+  inMenu           Boolean       @default(false) @map("in_menu")
+  /// Whether search engines may list it.
+  listed           Boolean       @default(true)
+  /// `{ en?, ar? }` of `{ tree, css }` (`PageBody` of `@orvistra/templates`).
+  draft            Json
+  /// Goes up with each save of the draft.
+  revision         Int           @default(0)
+  /// What visitors see, in the draft's shape. Null while it is not public.
+  live             Json?
+  /// The draft's revision when it was published.
+  liveRevision     Int?          @map("live_revision")
+  publishedAt      DateTime?     @map("published_at")
+  /// Kept when it is taken off: links to it exist.
+  firstPublishedAt DateTime?     @map("first_published_at")
+  createdAt        DateTime      @map("created_at")
+  updatedAt        DateTime      @map("updated_at")
+  /// Null once the person is deleted.
+  createdById      String?       @map("created_by_id") @db.Uuid
+
+  store     Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  campaign  Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  createdBy User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  runs       StorePageRun[]
+  taskDrafts TaskDraft[]
+
+  @@unique([storeId, slug])
+  @@index([campaignId])
+  @@map("store_pages")
+}
+
+/// A run of the Web designer on a custom page (docs/features/sites/custom-pages.md): who asked,
+/// how it ended and what it took. What it wrote is the page's draft. At most one per page is
+/// `queued` or `working` (a partial unique index in its migration).
+model StorePageRun {
+  id            String    @id @default(uuid()) @db.Uuid
+  pageId        String    @map("page_id") @db.Uuid
+  /// What the person asked for in their own words, if anything. Never logged.
+  note          String?
+  /// queued, working, done or failed.
+  status        String
+  /// Why it failed: a key. Null otherwise.
+  error         String?
+  credits       Int       @default(0)
+  /// The draft it replaced, to put back. Null once it was put back.
+  before        Json?
+  /// The page's revision right after it: the old draft can be put back while the page is still at it.
+  revision      Int?
+  /// Null once the person is deleted.
+  requestedById String?   @map("requested_by_id") @db.Uuid
+  createdAt     DateTime  @map("created_at")
+  startedAt     DateTime? @map("started_at")
+  finishedAt    DateTime? @map("finished_at")
+
+  page        StorePage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  requestedBy User?     @relation(fields: [requestedById], references: [id], onDelete: SetNull)
+
+  @@index([pageId, createdAt])
+  @@index([createdAt])
+  @@map("store_page_runs")
 }

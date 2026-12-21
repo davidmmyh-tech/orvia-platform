@@ -1,10 +1,11 @@
 /** What the sales page reads (docs/features/commerce/sales.md). Money is null for a member: only the owner and admins see it. */
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsBoolean, IsIn, IsOptional, Matches } from "class-validator";
+import { IsBoolean, IsIn, IsOptional, IsString, Matches, MaxLength } from "class-validator";
 import { LocalTextDto } from "./catalog.dto";
 import { CartOptionDto } from "./checkout.dto";
 import { ORDER_STATUSES } from "./order-rules";
 import { SALES_PERIODS, type SalesPeriod, VISIT_PAGES, type VisitPage } from "./sales-rules";
+import { SEARCH_MAX } from "./store-catalog-rules";
 
 const money = { description: "In the store's currency, whole minor units. Null for a member." } as const;
 /** How an order was made: on the website, sent through chat, or typed in by the merchant. */
@@ -311,6 +312,14 @@ export class SalesLandingDto {
   visits!: number;
 }
 
+export class SalesMissedSearchDto {
+  @ApiProperty({ example: "leather belt", description: "What was searched, in small letters." })
+  words!: string;
+
+  @ApiProperty({ description: "How many times in the period, not by how many people." })
+  times!: number;
+}
+
 export class SalesStepsDto {
   @ApiProperty({ description: "Product pages seen." })
   productViews!: number;
@@ -334,6 +343,9 @@ export class SalesVisitsDto {
 
   @ApiProperty({ type: [SalesLandingDto], description: "The kinds of page visits started on, the most first." })
   landings!: SalesLandingDto[];
+
+  @ApiProperty({ type: [SalesMissedSearchDto], description: "Searches that found nothing, only words searched at least 3 times in the period; the 10 most searched. Words are kept 90 days." })
+  missedSearches!: SalesMissedSearchDto[];
 
   @ApiProperty({ type: SalesStepsDto, description: "The way to an order, in the period. How many times, not how many people." })
   steps!: SalesStepsDto;
@@ -389,4 +401,12 @@ export class CountVisitDto {
   @ApiProperty({ description: "True when the visitor came from outside the store: the first page of a visit." })
   @IsBoolean()
   entry!: boolean;
+}
+
+/** What the sites app says of a search that found nothing. */
+export class CountMissedSearchDto {
+  @ApiProperty({ maxLength: SEARCH_MAX, description: "What was typed." })
+  @IsString()
+  @MaxLength(SEARCH_MAX)
+  words!: string;
 }

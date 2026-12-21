@@ -15,7 +15,7 @@ export const OTHERS_SHOWN = 4;
 export const MAX_SPEC_FILTERS = 10;
 /** The most addresses of each kind a store's sitemap is given. */
 export const SITEMAP_PRODUCTS = 5000;
-/** One visitor's searches in one store, a minute. A search is never kept, so each one reaches the database. */
+/** One visitor's searches in one store, a minute. Its answer is never kept, so each one reaches the database. */
 export const SEARCHES_PER_MINUTE = 30;
 
 export const STORE_SORTS = ["newest", "price_asc", "price_desc"] as const;

@@ -1,7 +1,7 @@
 /** What the API takes and answers for a store's discounts (docs/features/commerce/discounts.md). */
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { ArrayMaxSize, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from "class-validator";
+import { ArrayMaxSize, IsBoolean, IsDefined, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from "class-validator";
 import { LocalTextDto, textInput } from "./catalog.dto";
 import { DISCOUNT_BOUNDS } from "./discount-rules";
 
@@ -106,6 +106,7 @@ export class DiscountInputDto {
   code?: string;
 
   @ApiProperty({ type: DiscountNameInputDto, description: "Needed in at least one language for an automatic discount." })
+  @IsDefined()
   @ValidateNested()
   @Type(() => DiscountNameInputDto)
   name!: DiscountNameInputDto;

@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
 import { LivePreview } from "@/components/live-preview";
 import { loadCatalogPage, searchText } from "@/lib/catalog-page";
+import { loadCustomPage } from "@/lib/custom-page";
 import { readStoreNow } from "@/lib/page-data";
 import { settings } from "@/lib/settings";
 import { pageTitle, storeMetadata } from "@/lib/site";
@@ -17,7 +18,8 @@ async function load({ params, searchParams }: Props) {
   const storeId = (await headers()).get(STORE_ID_HEADER);
   const store = storeId ? await readStoreNow(storeId) : null;
   if (!store) return null;
-  return { store, base: `/${token}`, answer: await loadCatalogPage(store.id, store.slug, "now", lang, `/${token}`, `/${path.join("/")}`, searchText(await searchParams)) };
+  const [base, pathname] = [`/${token}`, `/${path.join("/")}`];
+  return { store, base, answer: (await loadCustomPage(store.id, "now", lang, base, pathname)) ?? (await loadCatalogPage(store.id, store.slug, "now", lang, base, pathname, searchText(await searchParams))) };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -28,11 +30,11 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return storeMetadata(found.answer.meta, found.answer.site, null);
 }
 
-/** The catalog's pages in a store's preview (docs/features/sites/preview.md): the same markup a visitor gets, as the catalog is now. */
+/** The catalog's pages in a store's preview (docs/features/sites/preview.md): the same markup a visitor gets, as the catalog is now; and its custom pages, as their drafts are. */
 export default async function PreviewCatalogPage(props: Props) {
   const found = await load(props);
   if (!found || found.answer.kind === "missing") notFound();
   const { answer, store, base } = found;
   if (answer.kind === "redirect") permanentRedirect(answer.to);
-  return <LivePreview site={answer.site} slug={store.slug} page={answer.page} base={base} editorOrigins={settings().editorOrigins} catalog={answer.catalog} path={answer.path} pictures={answer.pictures} />;
+  return <LivePreview site={answer.site} slug={store.slug} page={answer.page} base={base} editorOrigins={settings().editorOrigins} catalog={answer.catalog} path={answer.path} pictures={answer.pictures} custom={answer.custom} />;
 }

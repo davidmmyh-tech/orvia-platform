@@ -30,11 +30,10 @@ describe("roles", () => {
       for (const ability of ROLES[id].abilities) expect(ROLE_ABILITIES).toContain(ability);
       expect(new Set(ROLES[id].abilities).size).toBe(ROLES[id].abilities.length);
     }
-    expect(rolesWith("plan_tasks")).toEqual(["copywriter", "social", "designer"]);
+    expect(rolesWith("plan_tasks")).toEqual(["copywriter", "social", "designer", "web"]);
     expect(rolesWith("direct_work")).toEqual(["product"]);
-    // The Web designer is asked from the site's editor: never through a plan, and it has no page of its own.
+    // The Web designer is asked from the site's editor, and by a plan for a landing page; it has no page of its own.
     expect(rolesWith("draft_site")).toEqual(["web"]);
-    expect(can("web", "plan_tasks")).toBe(false);
     expect(can("web", "direct_work")).toBe(false);
     expect(rolesWith("talk")).toEqual([...ROLE_IDS]);
     expect(rolesWith("talk", "marketing")).toEqual([...ROLE_IDS]);

@@ -28,6 +28,7 @@ import { Sales } from "./domain/sales";
 import { Discounts } from "./domain/discounts";
 import { ShopperAccounts } from "./domain/shopper-accounts";
 import { ShopperSessionStore } from "./domain/shopper-sessions";
+import { MissedSearches } from "./domain/missed-searches";
 import { StoreVisits } from "./domain/store-visits";
 import { TrackedLinks } from "./domain/tracked-links";
 import { Shipping } from "./domain/shipping";
@@ -37,6 +38,7 @@ import { FlagsModule } from "@/modules/core/flags/flags.module";
 
 /** Public surface for other modules (they import only this file). */
 export { Catalogs } from "./domain/catalogs";
+export { freeSlug, isCatalogSlug, slugFrom, textOf, tidyText } from "./domain/catalog-rules";
 export { Categories } from "./domain/categories";
 export { Products } from "./domain/products";
 export { ProductVariants } from "./domain/product-variants";
@@ -67,7 +69,7 @@ export {
   UpdateVariantDto,
 } from "./domain/catalog.dto";
 export { StoreCatalog } from "./domain/store-catalog";
-export { ListStoreProductsDto, SearchStoreProductsDto, StoreCatalogAddressesDto, StoreCatalogDto, StoreProductDto, StoreProductsDto } from "./domain/store-catalog.dto";
+export { ListStoreProductsDto, SearchStoreProductsDto, StoreCatalogAddressesDto, StoreCatalogDto, StoreProductCardDto, StoreProductDto, StoreProductsDto } from "./domain/store-catalog.dto";
 export { searchWords, SEARCHES_PER_MINUTE } from "./domain/store-catalog-rules";
 export { commerceRules } from "./retention";
 export { type CartKey, Carts } from "./domain/carts";
@@ -86,10 +88,11 @@ export { Sales } from "./domain/sales";
 export { GatewayAccounts } from "./domain/gateway-accounts";
 export { type MessageOutcome, OnlinePayments } from "./domain/online-payments";
 export { ConnectGatewayDto, OnlinePaymentNumbersDto, PaymentSettingsDto } from "./domain/online-payment.dto";
+export { MissedSearches } from "./domain/missed-searches";
 export { StoreVisits } from "./domain/store-visits";
 export { TrackedLinks } from "./domain/tracked-links";
 export { StoreLinksDto, StoreLinksQueryDto } from "./domain/tracked-links.dto";
-export { CountVisitDto, SalesDto, SalesQueryDto } from "./domain/sales.dto";
+export { CountMissedSearchDto, CountVisitDto, SalesDto, SalesQueryDto } from "./domain/sales.dto";
 export { VISIT_PAGES, type VisitPage } from "./domain/sales-rules";
 export {
   EditOrderDto,
@@ -128,7 +131,7 @@ export {
  */
 @Module({
   imports: [BullModule.registerQueue({ name: DRAFT_PRODUCT_QUEUE }), BriefModule, FilesModule, AiModule, SitesModule, NotificationsModule, OutboxModule, FlagsModule, SocialModule],
-  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, Sales, Revenue, Discounts, ShopperSessionStore, ShopperAccounts, GatewayAccounts, OnlinePayments],
-  exports: [GatewayAccounts, OnlinePayments, Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, Sales, Revenue, Discounts, ShopperAccounts],
+  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, MissedSearches, Sales, Revenue, Discounts, ShopperSessionStore, ShopperAccounts, GatewayAccounts, OnlinePayments],
+  exports: [GatewayAccounts, OnlinePayments, Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, MissedSearches, Sales, Revenue, Discounts, ShopperAccounts],
 })
 export class CommerceModule {}

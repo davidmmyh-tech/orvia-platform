@@ -36,6 +36,9 @@ export class TaskDraftDto {
   @ApiProperty({ description: "A 3D model's cheap preview, made to judge the shape: approving it asks for the full model. False for everything else.", example: false })
   preview: boolean;
 
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "The Web designer's landing page: a custom page of the store, a draft until a person publishes it. `text` is its words. Null for everything else, and once the page is deleted." })
+  pageId: string | null;
+
   @ApiProperty({ type: String, format: "date-time" })
   createdAt: Date;
 }

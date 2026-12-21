@@ -13,6 +13,7 @@ import { FileLibraryDialog } from "@/lib/files/file-library.dialog";
 import { PictureTile } from "@/lib/files/picture-tile";
 import { useT } from "@/lib/i18n";
 import { isUntranslated } from "./editor.schema";
+import { LANGUAGE_NAME } from "../../shared/template";
 
 /** What an input needs from the editor around it, whatever setting it edits. */
 export interface InputContext {
@@ -46,7 +47,6 @@ interface InputProps {
 /** No choice of its own: the brand kit's value is used. A `Select` needs a value that is not empty. */
 const FROM_BRAND = "__brand__";
 const OTHER_ADDRESS = "__url__";
-export const LANGUAGE_NAME = { en: "site.language.en", ar: "site.language.ar" } as const satisfies Record<Language, string>;
 const PAGE_LABEL = {
   home: "site.editor.page.home",
   about: "site.editor.page.about",

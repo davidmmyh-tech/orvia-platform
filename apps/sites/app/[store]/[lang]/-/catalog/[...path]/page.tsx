@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { StorePage } from "@/components/store-page";
 import { loadCatalogPage, searchText } from "@/lib/catalog-page";
+import { loadCustomPage } from "@/lib/custom-page";
 import { readStore } from "@/lib/page-data";
 import { jsonLd, storeOrigin } from "@/lib/seo";
 import { settings } from "@/lib/settings";
@@ -20,7 +21,8 @@ async function load({ params, searchParams }: Props) {
   const { store: slug, lang, path } = await params;
   const store = await readStore(slug);
   if (!store) return null;
-  return { store, answer: await loadCatalogPage(store.id, store.slug, "kept", lang, "", `/${path.join("/")}`, searchText(await searchParams)) };
+  const pathname = `/${path.join("/")}`;
+  return { store, answer: (await loadCustomPage(store.id, "kept", lang, "", pathname)) ?? (await loadCatalogPage(store.id, store.slug, "kept", lang, "", pathname, searchText(await searchParams))) };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -32,7 +34,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return storeMetadata(answer.meta, answer.site, { origin: storeOrigin(store.slug, storesDomain), indexable });
 }
 
-/** The catalog's pages on a store's own address: its products, a category, one product, a search. */
+/** The catalog's pages on a store's own address: its products, a category, one product, a search; and its custom pages (docs/features/sites/custom-pages.md). */
 export default async function CatalogPage(props: Props) {
   const found = await load(props);
   if (!found || found.answer.kind === "missing") notFound();
@@ -43,7 +45,7 @@ export default async function CatalogPage(props: Props) {
       {answer.data.map((item, index) => (
         <script key={index} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(item) }} />
       ))}
-      <StorePage site={answer.site} page={answer.page} base="" catalog={answer.catalog} path={answer.path} pictures={answer.pictures} />
+      <StorePage site={answer.site} page={answer.page} base="" catalog={answer.catalog} path={answer.path} pictures={answer.pictures} custom={answer.custom} />
     </>
   );
 }

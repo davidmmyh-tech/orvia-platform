@@ -108,12 +108,14 @@ export function RoomPage({ workspaceId }: { workspaceId: string }) {
   const chosen = doing ? (roles.find((role) => role.id === doing.roleId) ?? null) : null;
   /** The page where the chosen role is asked for work directly, when it is asked that way and has one. */
   const studio = chosen && can(chosen, "direct_work") ? STUDIOS[chosen.id] : undefined;
-  /** A role asked from the site's editor (`draft_site`) has no tasks: its work is the store's site. */
+  /** A role asked from the site's editor (`draft_site`): its work is the store's site, and the tasks a plan gives it. */
   const draftsSite = can(chosen ?? undefined, "draft_site");
-  /** A role asked from the products pages (`draft_product`) has no tasks either: its work is the store's products. */
+  /** A role asked from the products pages (`draft_product`) has no tasks: its work is the store's products. */
   const draftsProduct = can(chosen ?? undefined, "draft_product");
-  /** Its work is on another page, so this window offers the way there in place of a work list. */
+  /** Its work is on another page, so this window offers the way there first. */
   const elsewhere = draftsSite || draftsProduct;
+  /** Work of its own to review and look back on: every role's but one that is only asked from another page. */
+  const hasWork = !elsewhere || can(chosen ?? undefined, "plan_tasks");
   const choose = (roleId: string) => setDoing({ roleId: roleId as TeamRole["id"], what: "choose" });
   const shown = roles.map((role) => {
     const name = t(`roles.${role.id}.name`);
@@ -214,13 +216,13 @@ export function RoomPage({ workspaceId }: { workspaceId: string }) {
                   {t("team.room.talk", { role: t(`roles.${chosen.id}.name`) })}
                 </Button>
               )}
-              {!studio && !elsewhere && (
+              {!studio && hasWork && (
                 <Button size="lg" variant="outline" className="justify-start" onClick={() => setDoing({ roleId: chosen.id, what: "work" })}>
                   <FolderOpen aria-hidden />
                   {t(chosen.tasks.inReview > 0 ? "team.room.review" : "team.room.work", { role: t(`roles.${chosen.id}.name`) })}
                 </Button>
               )}
-              {!elsewhere && (
+              {hasWork && (
                 <Button asChild size="lg" variant="outline" className="justify-start">
                   <Link to="/w/$workspaceId/team/$roleId/work" params={{ workspaceId, roleId: chosen.id }}>
                     <History aria-hidden />

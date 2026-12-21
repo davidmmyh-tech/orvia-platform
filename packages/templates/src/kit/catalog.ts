@@ -1,3 +1,4 @@
+import type { PageKey } from "./pages.ts";
 import type { RichText } from "./rich-text.ts";
 import type { ShownPicture } from "./view-types.ts";
 
@@ -9,6 +10,8 @@ import type { ShownPicture } from "./view-types.ts";
  */
 export const CATALOG_PAGES = ["products", "category", "product", "search"] as const;
 export type CatalogPage = (typeof CATALOG_PAGES)[number];
+/** Every kind of page a store shows through its template: its own, the catalog's, a custom one (sites/custom-pages.md), and "not found". */
+export type ShownPage = PageKey | CatalogPage | "custom" | "notFound";
 export const isCatalogPage = (value: unknown): value is CatalogPage => (CATALOG_PAGES as readonly unknown[]).includes(value);
 
 export type CatalogRoute = { page: "products" } | { page: "search" } | { page: "category"; slug: string } | { page: "product"; slug: string; key: string };

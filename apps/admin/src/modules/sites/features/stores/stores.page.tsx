@@ -16,6 +16,7 @@ import { CatalogNumbers } from "./catalog-numbers";
 import { CheckoutNumbers } from "./checkout-numbers";
 import { PaymentNumbers } from "./payment-numbers";
 import { DraftNumbers } from "./draft-numbers";
+import { PageNumbers } from "./page-numbers";
 
 type Props = {
   filter: StoreListFilter;
@@ -72,6 +73,7 @@ export function StoresPage({ filter, q, onFilter, onSearch, onClear, accountLink
       <CheckoutNumbers />
       <PaymentNumbers />
       <DraftNumbers />
+      <PageNumbers />
 
       <div className="flex flex-wrap items-end gap-4">
         <div className="w-56 space-y-1.5">

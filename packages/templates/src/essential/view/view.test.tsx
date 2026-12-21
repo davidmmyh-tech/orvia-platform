@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { defaultSettings, type Language, PAGE_KEYS, type PageKey, pagePath, readSettings, type StoreFacts, templates } from "../../index.ts";
-import { type CatalogView, type StoreTextKey, type ViewProps, views } from "../../view.ts";
+import { type CatalogView, type CustomPageView, type StoreTextKey, type ViewProps, views } from "../../view.ts";
 import type { EssentialSettings } from "../schema.ts";
 
 const LOGO = "00000000-0000-4000-8000-0000000000f1";
@@ -18,7 +18,7 @@ const facts: StoreFacts = {
   defaultLanguage: "en",
 };
 
-function render(page: ViewProps<EssentialSettings>["page"], change: { catalog?: CatalogView; settings?: unknown; facts?: Partial<StoreFacts>; language?: Language; files?: string[]; alternates?: ViewProps<EssentialSettings>["alternates"] } = {}): string {
+function render(page: ViewProps<EssentialSettings>["page"], change: { catalog?: CatalogView; custom?: CustomPageView; menu?: ViewProps<EssentialSettings>["menu"]; settings?: unknown; facts?: Partial<StoreFacts>; language?: Language; files?: string[]; alternates?: ViewProps<EssentialSettings>["alternates"] } = {}): string {
   const settings = change.settings ? readSettings(templates.essential, change.settings, 1)! : defaultSettings(templates.essential);
   const files = new Set(change.files ?? []);
   const props: ViewProps<EssentialSettings> = {
@@ -27,6 +27,8 @@ function render(page: ViewProps<EssentialSettings>["page"], change: { catalog?: 
     language: change.language ?? "en",
     page,
     catalog: change.catalog ?? null,
+    custom: change.custom ?? null,
+    menu: change.menu ?? [],
     address: (path) => path,
     alternates: change.alternates ?? [],
     href: (to) => (typeof to === "string" ? pagePath(to) : to.kind === "page" ? pagePath(to.page) : to.url),

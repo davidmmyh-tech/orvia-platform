@@ -353,3 +353,5 @@ export const siteMessages = defineMessages("site", {
     "defaultLanguage.notChosen": "اختر إحدى لغات المتجر.",
   },
 });
+
+export { pagesMessages } from "./pages-messages";

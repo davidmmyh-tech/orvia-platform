@@ -83,7 +83,7 @@ export class Discounts {
       }),
     );
     this.logger.info({ event: CommerceEvent.discountSaved, storeId: store.id, discountId: row.id }, "Discount added");
-    await this.pagesFollow(workspaceId, row);
+    await this.pagesFollow(workspaceId);
     return this.toDto(row, zone, now);
   }
 
@@ -106,7 +106,7 @@ export class Discounts {
       }),
     );
     this.logger.info({ event: CommerceEvent.discountSaved, storeId: store.id, discountId }, "Discount changed");
-    await this.pagesFollow(workspaceId, before, row);
+    await this.pagesFollow(workspaceId);
     return this.toDto(row, zone, now);
   }
 
@@ -124,8 +124,18 @@ export class Discounts {
       return ended;
     });
     this.logger.info({ event: CommerceEvent.discountEnded, storeId: store.id, discountId }, "Discount ended by hand");
-    await this.pagesFollow(workspaceId, row);
+    await this.pagesFollow(workspaceId);
     return this.toDto(row, zone, now);
+  }
+
+  /** The discounts a custom page's banners name (sites/custom-pages.md), as they stand at `now`. A code is shown: the merchant put it on the page. */
+  async onPage(storeId: string, ids: readonly string[], now: Date) {
+    if (ids.length === 0) return [];
+    const rows = await this.prisma.discount.findMany({ where: { storeId, id: { in: [...ids] } }, select: SELECT });
+    return rows.map((row) => {
+      const state = stateOf(row, now);
+      return { id: row.id, code: row.code, name: textOf(row.name), valueKind: row.valueKind, value: row.value, minimumSubtotal: row.minimumSubtotal, state: state === "active" || state === "scheduled" ? state : ("over" as const), endsAt: row.endsAt?.toISOString() ?? null };
+    });
   }
 
   /** A code a shopper typed, checked before it goes in their cart. Answers it as it is kept. */
@@ -201,7 +211,7 @@ export class Discounts {
     ]);
     if (started.length > 0) await this.prisma.discount.updateMany({ where: { id: { in: started.map((row) => row.id) } }, data: { startSeenAt: now } });
     if (ended.length > 0) await this.prisma.discount.updateMany({ where: { id: { in: ended.map((row) => row.id) } }, data: { endSeenAt: now } });
-    const workspaces = new Set([...started, ...ended].filter(onPages).map((row) => row.store.workspaceId));
+    const workspaces = new Set([...started, ...ended].map((row) => row.store.workspaceId));
     for (const workspaceId of workspaces) await this.storeCatalog.changed(workspaceId);
     if (started.length + ended.length > 0) this.logger.info({ event: CommerceEvent.discountsSwept, started: started.length, ended: ended.length, stores: workspaces.size }, "Discounts that started or ended were told to their stores");
     return workspaces.size;
@@ -270,9 +280,9 @@ export class Discounts {
     }
   }
 
-  /** A discount a product's page shows draws the store's pages again, at once. */
-  private async pagesFollow(workspaceId: string, ...rows: Row[]): Promise<void> {
-    if (rows.some(onPages)) await this.storeCatalog.changed(workspaceId);
+  /** The store's pages are drawn again, at once: a product's price may show the discount, and a custom page's banner any of them. */
+  private async pagesFollow(workspaceId: string): Promise<void> {
+    await this.storeCatalog.changed(workspaceId);
   }
 
   private toDto(row: Row, zone: string, now: Date): DiscountDto {
@@ -300,7 +310,6 @@ export class Discounts {
   }
 }
 
-const onPages = (row: { kind: string; target: string }) => row.kind === "automatic" && row.target === "products";
 export const usedUp = () => new AppException(ErrorCode.discount_used_up, HttpStatus.CONFLICT, "The discount has no uses left", [{ field: "code", rule: "used_up" }]);
 export const alreadyUsed = () => new AppException(ErrorCode.discount_already_used, HttpStatus.CONFLICT, "This shopper used the code before", [{ field: "code", rule: "already_used" }]);
 const auditOf = (row: Row) => ({ kind: row.kind, code: row.code, valueKind: row.valueKind, value: row.value, target: row.target, products: row.products.length, minimumSubtotal: row.minimumSubtotal, usageLimit: row.usageLimit, oncePerShopper: row.oncePerShopper, startsAt: row.startsAt.toISOString(), endsAt: row.endsAt?.toISOString() ?? null });

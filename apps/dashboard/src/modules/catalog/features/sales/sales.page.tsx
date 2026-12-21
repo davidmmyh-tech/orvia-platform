@@ -125,6 +125,7 @@ function SalesBody({ sales }: { sales: Sales }) {
             ]}
           />
           <List title={t("orders.sales.landings")} rows={sales.visits.landings.map((row) => ({ key: row.page, name: t(`orders.page.${row.page}`), value: count(row.visits) }))} />
+          <List title={t("orders.sales.missedSearches")} hint={t("orders.sales.missedSearches.hint")} rows={sales.visits.missedSearches.map((row) => ({ key: row.words, name: row.words, value: t("orders.sales.missedSearches.times", { count: count(row.times) }) }))} />
         </div>
       </Section>
 
@@ -178,18 +179,19 @@ function Waiting({ label, waiting }: { label: string; waiting: Sales["waiting"][
 }
 
 /** A short ranked list: a name and its number. Says so when it is empty. */
-function List({ title, rows }: { title: string; rows: Array<{ key: string; name: string; value: string; note?: string }> }) {
+function List({ title, hint, rows }: { title: string; hint?: string; rows: Array<{ key: string; name: string; value: string; note?: string }> }) {
   const { t } = useT();
   return (
     <div className="space-y-2 rounded-2xl border border-border bg-card p-5">
       <h3 className="text-[13px] font-medium text-muted-foreground">{title}</h3>
+      {hint && <p className="text-[13px] text-muted-foreground">{hint}</p>}
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("orders.sales.chart.empty")}</p>
       ) : (
         <ol className="space-y-1.5 text-sm">
           {rows.map((row) => (
             <li key={row.key} className="flex items-baseline justify-between gap-3">
-              <span className="min-w-0">{row.name}</span>
+              <bdi className="min-w-0 break-words">{row.name}</bdi>
               <span className="shrink-0 text-end tabular-nums">
                 {row.value}
                 {row.note && <span className="ms-2 text-muted-foreground">{row.note}</span>}

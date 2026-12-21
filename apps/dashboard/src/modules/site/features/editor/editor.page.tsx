@@ -12,13 +12,14 @@ import { type ReactNode, useId, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { useT } from "@/lib/i18n";
 import type { SiteFill, StoreSite } from "../../shared/site.service";
-import { fieldsOf, problemCount, problemsIn, type Template, untranslatedCount, warningsIn } from "./editor.schema";
+import { fieldsOf, problemCount, problemsIn, untranslatedCount, warningsIn } from "./editor.schema";
 import { FillDialog } from "./fill.dialog";
 import { fillErrorKey, pictureOffer, proposedByGroup } from "./fill.schema";
 import { ListInput } from "./list-input";
-import { type InputContext, LANGUAGE_NAME, SettingInput } from "./setting-input";
-import { templateOf, useSite, useSiteEditor } from "./use-site-editor";
+import { type InputContext, SettingInput } from "./setting-input";
+import { useSite, useSiteEditor } from "./use-site-editor";
 import { type SiteFillState, useSiteFill } from "./use-site-fill";
+import { LANGUAGE_NAME, type Template, templateOf } from "../../shared/template";
 
 interface PageProps {
   workspaceId: string;

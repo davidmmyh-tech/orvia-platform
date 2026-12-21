@@ -8,7 +8,7 @@ import { authMessages } from "@/modules/auth/messages";
 import { billingMessages } from "@/modules/billing/messages";
 import { brandMessages } from "@/modules/brand/messages";
 import { catalogMessages, discountsMessages, ordersMessages, revenueMessages } from "@/modules/catalog/messages";
-import { siteMessages } from "@/modules/site/messages";
+import { pagesMessages, siteMessages } from "@/modules/site/messages";
 import { briefMessages } from "@/modules/brief/messages";
 import { settingsMessages } from "@/modules/settings/messages";
 import { workspaceMessages } from "@/modules/workspace/messages";
@@ -206,6 +206,7 @@ export const { I18nProvider, useT, messages } = createI18n(
   briefMessages,
   brandMessages,
   siteMessages,
+  pagesMessages,
   catalogMessages,
   ordersMessages,
   discountsMessages,

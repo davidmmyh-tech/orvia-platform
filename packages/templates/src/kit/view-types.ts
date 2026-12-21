@@ -1,8 +1,9 @@
 import type { ReactElement } from "react";
-import type { CatalogPage, CatalogView } from "./catalog.ts";
+import type { CatalogView, ProductCardView, ShownPage } from "./catalog.ts";
 import type { StoreFacts } from "./facts.ts";
 import type { Language } from "./localized.ts";
 import type { Link, PageKey } from "./pages.ts";
+import type { PageNode } from "./page-tree.ts";
 import type { ResolvedTheme } from "./theme.ts";
 
 /**
@@ -67,6 +68,11 @@ export const STORE_TEXT_KEYS = [
   "product.quantity",
   "product.optional",
   "nav.cart",
+  "page.buy",
+  "page.chat",
+  "page.video",
+  "page.offerOver",
+  "page.offerSoon",
 ] as const;
 export type StoreTextKey = (typeof STORE_TEXT_KEYS)[number];
 
@@ -76,6 +82,26 @@ export interface ShownPicture {
   srcSet?: string;
   width: number | null;
   height: number | null;
+}
+
+/** What a live block shows, ready to draw: texts in the page's language, prices written, links as addresses. */
+export type PageBlockView =
+  | { block: "product"; card: ProductCardView }
+  | { block: "buy"; href: string; available: boolean }
+  | { block: "products"; items: ProductCardView[] }
+  | { block: "discount"; title: string; code: string | null; lines: string[]; state: "active" | "scheduled" | "over" }
+  | { block: "chat"; href: string }
+  | { block: "video"; src: string };
+
+/** A custom page as a template is handed it. */
+export interface CustomPageView {
+  title: string;
+  tree: PageNode[];
+  css: string;
+  /** The language it is written in: the store's default one where it has no text in the page's. */
+  language: Language;
+  /** By `pageBlockKey`. A block with nothing to show (a product taken off the store) is not here and is not drawn. */
+  blocks: Record<string, PageBlockView>;
 }
 
 /**
@@ -88,9 +114,13 @@ export interface ViewProps<S> {
   facts: StoreFacts;
   /** The language of this page. */
   language: Language;
-  page: PageKey | CatalogPage | "notFound";
+  page: ShownPage;
   /** The store's catalog as this page shows it; null on a page that was handed none (an older caller, a test). */
   catalog: CatalogView | null;
+  /** The custom page this is (docs/features/sites/custom-pages.md); null on every other page. */
+  custom: CustomPageView | null;
+  /** The custom pages the merchant put in the store's menu, in its order. */
+  menu: Array<{ label: string; href: string; current: boolean }>;
   /** A path inside the store, as a merchant's own text names it (`/about`), as this visitor must ask for it. */
   address: (path: string) => string;
   /** This page in the store's other languages, for the switch. Empty in a store with one language. */

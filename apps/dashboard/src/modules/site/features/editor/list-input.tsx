@@ -5,8 +5,9 @@ import { type Field, SOCIAL_NAMES, type SocialLink, socialOffers } from "@orvist
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useT } from "@/lib/i18n";
-import { emptyItem, isUntranslated, itemFields, itemTitle, moved, type Template } from "./editor.schema";
+import { emptyItem, isUntranslated, itemFields, itemTitle, moved } from "./editor.schema";
 import { type InputContext, SettingInput } from "./setting-input";
+import type { Template } from "../../shared/template";
 
 type Item = Record<string, unknown>;
 

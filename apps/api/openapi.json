@@ -8266,6 +8266,63 @@
         ]
       }
     },
+    "/v1/admin/store-pages/numbers": {
+      "get": {
+        "description": "Pages kept and public, the Web designer's runs in the last 30 days that wrote one and that did not, and runs going now.",
+        "operationId": "pages_numbers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PageNumbersDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Custom pages across every store",
+        "tags": [
+          "pages",
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/stores": {
       "get": {
         "description": "The last changed first, so a store just published or set up is at the top. 25 a page. Each with its state as a visitor meets it, and its open reports.",
@@ -22521,6 +22578,1111 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/store/pages": {
+      "get": {
+        "description": "Newest first, each with its state worked out now.",
+        "operationId": "pages_list",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StorePagesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `site_pages_closed` (flag `site_pages` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The store's custom pages",
+        "tags": [
+          "pages"
+        ]
+      },
+      "post": {
+        "description": "An empty draft. Its address is made from the English title, or `page`, and can be changed until the page is first published.",
+        "operationId": "pages_create",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStorePageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StorePageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: `title` (`required`), `campaignId` (`required`, `campaign_pages_only`, `unknown`), `pages` (`too_many`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed`, `site_pages_closed`, `forbidden` (a member: only the owner and admins change pages), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Add a custom page",
+        "tags": [
+          "pages"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/store/pages/{pageId}": {
+      "get": {
+        "description": "The draft as the editor opens it, per language.",
+        "operationId": "pages_get",
+        "parameters": [
+          {
+            "name": "pageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StorePageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `site_pages_closed` (flag `site_pages` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such page in this store.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "One custom page, with its draft",
+        "tags": [
+          "pages"
+        ]
+      },
+      "patch": {
+        "description": "Applies at once, on a public page too: only the content waits for publishing. What is left out stays.",
+        "operationId": "pages_save",
+        "parameters": [
+          {
+            "name": "pageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveStorePageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StorePageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: `title` (`required`, `required_while_published`), `slug` (`invalid`, `taken`, `fixed`: the page has been public), `inMenu` (`too_many`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed`, `site_pages_closed`, `forbidden` (a member: only the owner and admins change pages), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such page in this store.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Change a page's title, description, address, menu or listing",
+        "tags": [
+          "pages"
+        ]
+      },
+      "delete": {
+        "description": "For good, its draft too. A public one is taken off the store.",
+        "operationId": "pages_delete",
+        "parameters": [
+          {
+            "name": "pageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed`, `site_pages_closed`, `forbidden` (a member: only the owner and admins change pages), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such page in this store.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Delete a page",
+        "tags": [
+          "pages"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/store/pages/{pageId}/draft": {
+      "put": {
+        "description": "The HTML and CSS are read into a tree of what a page may hold; everything else is left out and named in `removed`. Visitors see nothing of it until the page is published.",
+        "operationId": "pages_saveDraft",
+        "parameters": [
+          {
+            "name": "pageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePageDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SavedPageDraftDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: `html` (`too_long`, `too_many_nodes`, `too_deep`, `too_many_pictures`, `too_many_blocks`, `unreadable`), `language` (`not_a_store_language`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed`, `site_pages_closed`, `forbidden` (a member: only the owner and admins change pages), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such page in this store.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`page_changed`: someone else saved the page since it was read; it is read again. Or `store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Save one language of a page's draft",
+        "tags": [
+          "pages"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/store/pages/{pageId}/publish": {
+      "post": {
+        "description": "The draft becomes the page, if it is still the one the person looked at (`revision`). On a store that is not public the page waits with it.",
+        "operationId": "pages_publish",
+        "parameters": [
+          {
+            "name": "pageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishStorePageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StorePageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed`, `site_pages_closed`, `forbidden` (a member: only the owner and admins change pages), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such page in this store.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`page_not_ready` (details: `title`, `body`), `page_changed`: someone else saved the page since it was read; it is read again. Or `store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Show the draft to visitors",
+        "tags": [
+          "pages"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/store/pages/{pageId}/unpublish": {
+      "post": {
+        "description": "Its address answers \"not found\"; the draft stays. A page that is not public answers as it is.",
+        "operationId": "pages_unpublish",
+        "parameters": [
+          {
+            "name": "pageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StorePageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed`, `site_pages_closed`, `forbidden` (a member: only the owner and admins change pages), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such page in this store.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Take a page off the store",
+        "tags": [
+          "pages"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/store/pages/{pageId}/run": {
+      "get": {
+        "description": "Asked again while it is `queued` or `working`. A run nobody is working on after 10 minutes reads as `failed`.",
+        "operationId": "pages_run",
+        "parameters": [
+          {
+            "name": "pageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PageRunStateDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `site_pages_closed` (flag `site_pages` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such page in this store.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The Web designer's last run on a page",
+        "tags": [
+          "pages"
+        ]
+      },
+      "post": {
+        "description": "Starts one run: the page is written from the brief, its campaign and the person's note, in every language of the store and in its template's look. A page that has content is written again with the note. What comes back becomes the draft; a public page keeps showing what was published. It uses AI credits: what it took is on the run once it has ended. What only the run can meet (`credits_exhausted`, `plan_required`, `ai_unavailable`) ends it as `failed` with that key.",
+        "operationId": "pages_ask",
+        "parameters": [
+          {
+            "name": "pageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPageRunDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PageRunDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: `note` too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed`, `site_pages_closed`, `forbidden` (a member: only the owner and admins change pages), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such page in this store.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`brief_incomplete`, `page_run_going` (one run at a time per page), or `store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Ask the Web designer to write the page",
+        "tags": [
+          "pages"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/store/pages/{pageId}/run/undo": {
+      "post": {
+        "description": "While the run says `canUndo`: the page was not saved since.",
+        "operationId": "pages_undoRun",
+        "parameters": [
+          {
+            "name": "pageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StorePageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed`, `site_pages_closed`, `forbidden` (a member: only the owner and admins change pages), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such page, or nothing to put back\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`page_changed`: someone else saved the page since it was read; it is read again. Or `store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Put back the draft the Web designer replaced",
+        "tags": [
+          "pages"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/catalog": {
       "get": {
         "description": "The store's one currency (null until chosen), its low-stock number, whether a product is written in every language of the store, and how many products it has.",
@@ -29325,7 +30487,7 @@
     },
     "/v1/storefront/catalog/search": {
       "get": {
-        "description": "The sites app only, for a shopper: never kept, so limited per shopper and store (30 a minute). Titles in both languages and SKUs, by trigram, with no stemming; under 2 letters finds nothing. Narrowed and sorted like a list. Only products that are published and not archived. Published store or not: the sites app decides who sees it.",
+        "description": "The sites app only, for a shopper: its answer is never kept, so limited per shopper and store (30 a minute). Titles in both languages and SKUs, by trigram, with no stemming; under 2 letters finds nothing. Narrowed and sorted like a list. Only products that are published and not archived. Published store or not: the sites app decides who sees it.",
         "operationId": "storefront_searchProducts",
         "parameters": [
           {
@@ -29616,6 +30778,77 @@
           }
         ],
         "summary": "One product, by the key in its address",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/missed-searches": {
+      "post": {
+        "description": "The sites app only, after a person's search in a public store found nothing (not a robot, not a preview). The words and how many times a day are kept, never who searched. Words that may name a person (a phone, an email, a long line) are not kept, and the answer does not say so.",
+        "operationId": "storefront_countMissedSearch",
+        "parameters": [
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountMissedSearchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Count a search that found nothing",
         "tags": [
           "storefront"
         ]
@@ -31124,6 +32357,158 @@
           "storefront"
         ]
       }
+    },
+    "/v1/storefront/pages": {
+      "get": {
+        "description": "The sites app only, for the store's menu and its sitemap. None while the `site_pages` flag is off.",
+        "operationId": "storefront_pages",
+        "parameters": [
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PublicPagesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "The request's store's public custom pages",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/pages/{slug}": {
+      "get": {
+        "description": "The sites app only. A product, a price or a discount is read for each answer, never stored in the page.",
+        "operationId": "storefront_page",
+        "parameters": [
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "show",
+            "required": false,
+            "in": "query",
+            "description": "`draft`: the page as it is being written, public or not. For a preview only.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PublicPageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`show`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the store shows no such page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "One custom page, with what its live blocks show now",
+        "tags": [
+          "storefront"
+        ]
+      }
     }
   },
   "info": {
@@ -32523,6 +33908,7 @@
           "sites",
           "storefront",
           "store_payments",
+          "site_pages",
           "ai_chat",
           "ai_feedback",
           "workspace_brief",
@@ -39438,6 +40824,38 @@
           "reason"
         ]
       },
+      "PageNumbersDto": {
+        "type": "object",
+        "properties": {
+          "pages": {
+            "type": "number",
+            "description": "Custom pages kept across every store."
+          },
+          "published": {
+            "type": "number",
+            "description": "Those that are public."
+          },
+          "written": {
+            "type": "number",
+            "description": "Pages the Web designer wrote in the last 30 days."
+          },
+          "failed": {
+            "type": "number",
+            "description": "Its runs in the last 30 days that wrote nothing."
+          },
+          "running": {
+            "type": "number",
+            "description": "Runs waiting or working now."
+          }
+        },
+        "required": [
+          "pages",
+          "published",
+          "written",
+          "failed",
+          "running"
+        ]
+      },
       "AdminStoreDto": {
         "type": "object",
         "properties": {
@@ -44043,6 +45461,12 @@
             "description": "A 3D model's cheap preview, made to judge the shape: approving it asks for the full model. False for everything else.",
             "example": false
           },
+          "pageId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The Web designer's landing page: a custom page of the store, a draft until a person publishes it. `text` is its words. Null for everything else, and once the page is deleted."
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -44054,6 +45478,7 @@
           "fileId",
           "pictures",
           "preview",
+          "pageId",
           "createdAt"
         ]
       },
@@ -46888,6 +48313,11 @@
             "description": "Stores take online payments on their own gateway. Off: the payments page says it is closed; checkout offers cash only.",
             "example": true
           },
+          "site_pages": {
+            "type": "boolean",
+            "description": "Stores have custom pages. Off: the pages screen says it is closed and no store shows one.",
+            "example": true
+          },
           "agents": {
             "type": "boolean",
             "description": "The team's roles can be given work. Off: the team page is hidden.",
@@ -46908,6 +48338,7 @@
           "ai_media",
           "social_publishing",
           "store_payments",
+          "site_pages",
           "agents"
         ]
       },
@@ -47629,6 +49060,571 @@
           "template",
           "version"
         ]
+      },
+      "StorePageKind": {
+        "type": "string",
+        "enum": [
+          "campaign",
+          "extra"
+        ]
+      },
+      "PageTextDto": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string",
+            "description": "Empty where not written."
+          },
+          "ar": {
+            "type": "string",
+            "description": "Empty where not written."
+          }
+        },
+        "required": [
+          "en",
+          "ar"
+        ]
+      },
+      "StorePageState": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "public",
+          "changed"
+        ],
+        "description": "`changed`: public, with edits visitors do not see until it is published again."
+      },
+      "StorePageSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StorePageKind"
+              }
+            ]
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null for an extra page, and once its campaign is deleted."
+          },
+          "title": {
+            "$ref": "#/components/schemas/PageTextDto"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "state": {
+            "description": "`changed`: public, with edits visitors do not see until it is published again.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StorePageState"
+              }
+            ]
+          },
+          "inMenu": {
+            "type": "boolean"
+          },
+          "listed": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "campaignId",
+          "title",
+          "slug",
+          "state",
+          "inMenu",
+          "listed",
+          "updatedAt"
+        ]
+      },
+      "StorePagesDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorePageSummaryDto"
+            }
+          },
+          "canAdd": {
+            "type": "boolean",
+            "description": "Whether the store may have one more."
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "Whether the caller may change pages (the owner and admins)."
+          }
+        },
+        "required": [
+          "items",
+          "canAdd",
+          "canEdit"
+        ]
+      },
+      "PageSourceDto": {
+        "type": "object",
+        "properties": {
+          "html": {
+            "type": "string",
+            "description": "The draft as the editor opens it."
+          },
+          "css": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "html",
+          "css"
+        ]
+      },
+      "PageSourcesDto": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageSourceDto"
+              }
+            ]
+          },
+          "ar": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageSourceDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "en",
+          "ar"
+        ]
+      },
+      "StorePageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StorePageKind"
+              }
+            ]
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null for an extra page, and once its campaign is deleted."
+          },
+          "title": {
+            "$ref": "#/components/schemas/PageTextDto"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "state": {
+            "description": "`changed`: public, with edits visitors do not see until it is published again.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StorePageState"
+              }
+            ]
+          },
+          "inMenu": {
+            "type": "boolean"
+          },
+          "listed": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "$ref": "#/components/schemas/PageTextDto"
+          },
+          "slugOpen": {
+            "type": "boolean",
+            "description": "False once the page has been public: links to it exist."
+          },
+          "draft": {
+            "description": "The draft, per language; null where nothing is written. A page with only the default language shows it in both.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageSourcesDto"
+              }
+            ]
+          },
+          "revision": {
+            "type": "number",
+            "description": "Goes up with each save of the draft."
+          },
+          "missing": {
+            "type": "array",
+            "description": "What it still needs, in the store's default language, before it can be published.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "title",
+                "body"
+              ]
+            }
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "Whether the caller may change it (the owner and admins)."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "campaignId",
+          "title",
+          "slug",
+          "state",
+          "inMenu",
+          "listed",
+          "updatedAt",
+          "description",
+          "slugOpen",
+          "draft",
+          "revision",
+          "missing",
+          "canEdit"
+        ]
+      },
+      "PageTitleInputDto": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "ar": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      },
+      "CreateStorePageDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "`campaign`: a campaign's landing page. `extra`: any other page (a story, a size guide).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StorePageKind"
+              }
+            ]
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required for `campaign`, and only there: a campaign of this workspace."
+          },
+          "title": {
+            "description": "In one language at least.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageTitleInputDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "title"
+        ]
+      },
+      "PageDescriptionInputDto": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "ar": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "SaveStorePageDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "$ref": "#/components/schemas/PageTitleInputDto"
+          },
+          "description": {
+            "description": "What a search engine and a shared link say of the page. Empty: the store's own.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageDescriptionInputDto"
+              }
+            ]
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Its address after `/pages/`: lowercase letters, digits and hyphens. Fixed once the page has been public."
+          },
+          "inMenu": {
+            "type": "boolean",
+            "description": "In the store's menu while it is public. At most 5 pages."
+          },
+          "listed": {
+            "type": "boolean",
+            "description": "Whether search engines may list it."
+          }
+        }
+      },
+      "PageRemovedKind": {
+        "type": "string",
+        "enum": [
+          "element",
+          "attribute",
+          "link",
+          "picture",
+          "block",
+          "rule",
+          "style"
+        ]
+      },
+      "PageRemovedDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageRemovedKind"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "What it was: an element's name, a link, a style."
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ]
+      },
+      "SavedPageDraftDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number"
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StorePageState"
+              }
+            ]
+          },
+          "removed": {
+            "description": "What a page may not have and was left out.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageRemovedDto"
+            }
+          },
+          "source": {
+            "description": "The draft as it was stored.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageSourceDto"
+              }
+            ]
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "title",
+                "body"
+              ]
+            }
+          }
+        },
+        "required": [
+          "revision",
+          "state",
+          "removed",
+          "source",
+          "missing"
+        ]
+      },
+      "SavePageDraftDto": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "description": "The language written; the other is not touched."
+          },
+          "revision": {
+            "type": "number",
+            "description": "The `revision` this was made from."
+          },
+          "html": {
+            "type": "string",
+            "description": "At most 100000 letters. Cleaned by a list of what is allowed before anything is stored."
+          },
+          "css": {
+            "type": "string",
+            "description": "At most 50000 letters."
+          }
+        },
+        "required": [
+          "language",
+          "revision",
+          "html",
+          "css"
+        ]
+      },
+      "PublishStorePageDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number",
+            "description": "The `revision` the person looked at when they approved the page."
+          }
+        },
+        "required": [
+          "revision"
+        ]
+      },
+      "PageRunStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "working",
+          "done",
+          "failed"
+        ],
+        "description": "`queued` and `working`: it is running, and the page is not to be edited meanwhile. `done`: the page's draft is what it wrote. `failed`: nothing was written."
+      },
+      "PageRunError": {
+        "type": "string",
+        "enum": [
+          "credits_exhausted",
+          "plan_required",
+          "ai_unavailable",
+          "brief_incomplete",
+          "workspace_locked",
+          "nothing_usable",
+          "failed"
+        ],
+        "description": "Why it wrote nothing, as a key; null otherwise."
+      },
+      "PageRunDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "description": "`queued` and `working`: it is running, and the page is not to be edited meanwhile. `done`: the page's draft is what it wrote. `failed`: nothing was written.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageRunStatus"
+              }
+            ]
+          },
+          "error": {
+            "nullable": true,
+            "description": "Why it wrote nothing, as a key; null otherwise.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageRunError"
+              }
+            ]
+          },
+          "credits": {
+            "type": "number",
+            "description": "The credits it took: known once it has ended."
+          },
+          "canUndo": {
+            "type": "boolean",
+            "description": "Whether the draft it replaced can be put back: until the page is saved again."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "error",
+          "credits",
+          "canUndo",
+          "createdAt",
+          "finishedAt"
+        ]
+      },
+      "PageRunStateDto": {
+        "type": "object",
+        "properties": {
+          "latest": {
+            "nullable": true,
+            "description": "The page's last run, or null when it never had one.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageRunDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "latest"
+        ]
+      },
+      "StartPageRunDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "What the person asks for in their own words. Never logged."
+          }
+        }
       },
       "CatalogDto": {
         "type": "object",
@@ -51373,6 +53369,24 @@
           "visits"
         ]
       },
+      "SalesMissedSearchDto": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string",
+            "example": "leather belt",
+            "description": "What was searched, in small letters."
+          },
+          "times": {
+            "type": "number",
+            "description": "How many times in the period, not by how many people."
+          }
+        },
+        "required": [
+          "words",
+          "times"
+        ]
+      },
       "SalesStepsDto": {
         "type": "object",
         "properties": {
@@ -51429,6 +53443,13 @@
               "$ref": "#/components/schemas/SalesLandingDto"
             }
           },
+          "missedSearches": {
+            "description": "Searches that found nothing, only words searched at least 3 times in the period; the 10 most searched. Words are kept 90 days.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesMissedSearchDto"
+            }
+          },
           "steps": {
             "description": "The way to an order, in the period. How many times, not how many people.",
             "allOf": [
@@ -51447,6 +53468,7 @@
           "views",
           "ordered",
           "landings",
+          "missedSearches",
           "steps",
           "cartsLeft"
         ]
@@ -53245,6 +55267,19 @@
           "pictureFacts"
         ]
       },
+      "CountMissedSearchDto": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "What was typed."
+          }
+        },
+        "required": [
+          "words"
+        ]
+      },
       "CountVisitDto": {
         "type": "object",
         "properties": {
@@ -54134,6 +56169,254 @@
         },
         "required": [
           "address"
+        ]
+      },
+      "PublicPageRefDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "$ref": "#/components/schemas/PageTextDto"
+          },
+          "inMenu": {
+            "type": "boolean"
+          },
+          "listed": {
+            "type": "boolean",
+            "description": "Whether search engines may list it."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "inMenu",
+          "listed",
+          "updatedAt"
+        ]
+      },
+      "PublicPagesDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "The store's public pages, the first published first: the menu's order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicPageRefDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "PageBodyDto": {
+        "type": "object",
+        "properties": {
+          "tree": {
+            "type": "array",
+            "items": {},
+            "description": "`PageNode[]` of `@orvistra/templates`: the checked tree."
+          },
+          "css": {
+            "type": "string",
+            "description": "Scoped to the page's own element."
+          }
+        },
+        "required": [
+          "tree",
+          "css"
+        ]
+      },
+      "PageBodiesDto": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageBodyDto"
+              }
+            ]
+          },
+          "ar": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageBodyDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "en",
+          "ar"
+        ]
+      },
+      "PageProductsDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null: the whole store."
+          },
+          "count": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreProductCardDto"
+            }
+          }
+        },
+        "required": [
+          "category",
+          "count",
+          "items"
+        ]
+      },
+      "PageDiscountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "description": "The code to type; null for one that applies by itself."
+          },
+          "name": {
+            "$ref": "#/components/schemas/PageTextDto"
+          },
+          "valueKind": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "fixed"
+            ]
+          },
+          "value": {
+            "type": "number"
+          },
+          "minimumSubtotal": {
+            "type": "number",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "scheduled",
+              "over"
+            ],
+            "description": "`over`: ended or used up; the page stays and says so."
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "valueKind",
+          "value",
+          "minimumSubtotal",
+          "state",
+          "endsAt"
+        ]
+      },
+      "PublicPageDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "$ref": "#/components/schemas/PageTextDto"
+          },
+          "inMenu": {
+            "type": "boolean"
+          },
+          "listed": {
+            "type": "boolean",
+            "description": "Whether search engines may list it."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "$ref": "#/components/schemas/PageTextDto"
+          },
+          "bodies": {
+            "description": "Per language; null where the page was not written in it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageBodiesDto"
+              }
+            ]
+          },
+          "products": {
+            "description": "The products its blocks name, as they are now. One that is not on the store is not here, and its block is not drawn.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreProductCardDto"
+            }
+          },
+          "lists": {
+            "description": "What each products block shows.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageProductsDto"
+            }
+          },
+          "discounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageDiscountDto"
+            }
+          },
+          "chatPhone": {
+            "type": "string",
+            "nullable": true,
+            "description": "The store's number for its chat block; null when the page has none or the store gave no number."
+          },
+          "pictureFacts": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StorePictureDto"
+            },
+            "description": "The size and public copies of every picture this answer names, by file id."
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "inMenu",
+          "listed",
+          "updatedAt",
+          "description",
+          "bodies",
+          "products",
+          "lists",
+          "discounts",
+          "chatPhone",
+          "pictureFacts"
         ]
       }
     }

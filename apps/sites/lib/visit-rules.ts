@@ -1,4 +1,4 @@
-import { catalogRouteOf, pageOfPath, splitLanguage, type VisitPage } from "@orvistra/templates";
+import { catalogRouteOf, customSlugOf, pageOfPath, splitLanguage, type VisitPage } from "@orvistra/templates";
 import { CART_PATH, CHECKOUT_PATH, ORDER_PATH } from "./store-routes";
 
 /**
@@ -10,6 +10,9 @@ import { CART_PATH, CHECKOUT_PATH, ORDER_PATH } from "./store-routes";
 /** Robots, link previews and tools: what no person asks with. An empty agent is counted as one. */
 const NOT_A_PERSON = /bot|crawl|spider|slurp|scrape|preview|facebookexternalhit|whatsapp|telegram|discord|slack|embedly|curl|wget|python|java\/|go-http|node-fetch|axios|headless|lighthouse|pingdom|uptime|monitor/i;
 
+/** Whether a person's browser asks, as far as it says. */
+export const isPerson = (agent: string | null): boolean => Boolean(agent) && !NOT_A_PERSON.test(agent!);
+
 export interface VisitAsked {
   method: string;
   /** The path asked for, with its language. */
@@ -20,8 +23,7 @@ export interface VisitAsked {
 
 export function visitOf({ method, pathname, host, headers }: VisitAsked): { page: VisitPage; entry: boolean } | null {
   if (method.toUpperCase() !== "GET") return null;
-  const agent = headers.get("user-agent") ?? "";
-  if (!agent || NOT_A_PERSON.test(agent)) return null;
+  if (!isPerson(headers.get("user-agent"))) return null;
   // A prefetch or a page's own data request is not a page seen.
   if (headers.get("next-router-prefetch") || headers.get("rsc") || /prefetch|prerender/i.test(headers.get("purpose") ?? headers.get("sec-purpose") ?? "")) return null;
   const page = pageKind(splitLanguage(pathname).rest);
@@ -35,6 +37,7 @@ function pageKind(rest: string): VisitPage | null {
   if (page !== null) return page === "home" ? "home" : "page";
   const catalog = catalogRouteOf(path);
   if (catalog !== null) return catalog.page;
+  if (customSlugOf(path) !== null) return "page";
   if (path === CART_PATH) return "cart";
   if (path === CHECKOUT_PATH) return "checkout";
   if (path === ORDER_PATH) return "order";

@@ -30,6 +30,9 @@ export const DAILY_COUNTERS = [
   // The fill action (sites/fill.md): runs that wrote a store's texts, and runs that wrote nothing.
   "site_fills_used",
   "site_fills_failed",
+  // The Web designer's custom pages (sites/custom-pages.md): runs that wrote a page, and runs that wrote none.
+  "page_runs_done",
+  "page_runs_failed",
   // The Store manager (commerce/store-manager.md): runs that made a draft, and runs that made none.
   "product_drafts_made",
   "product_drafts_failed",

@@ -9,10 +9,12 @@ const STORES = "/v1/admin/stores";
 const NUMBERS = "/v1/admin/stores/numbers";
 const CATALOG = "/v1/admin/catalog/numbers";
 const DRAFTS = "/v1/admin/catalog/drafts/numbers";
+const PAGES = "/v1/admin/store-pages/numbers";
 const CHECKOUT = "/v1/admin/catalog/checkout/numbers";
 const PAYMENTS = "/v1/admin/catalog/payments/numbers";
 const paymentNumbers = { storesConnected: 4, storesStopped: 1, awaiting: 2, paidLast7Days: 9, endedUnpaidLast7Days: 3, mismatchesLast7Days: 0 };
 const checkoutNumbers = { storesTakingOrders: 3, carts: 11, ordersLast7Days: 14, chatOrdersLast7Days: 5, linkOrdersLast7Days: 4, campaignsWithCost: 2 };
+const pageNumbers = { pages: 18, published: 13, written: 21, failed: 3, running: 0 };
 const draftNumbers = { made: 31, failed: 4, running: 2, waiting: 9 };
 const catalogNumbers = { storesWithProducts: 7, products: 40, published: 22, archived: 3, variants: 95, outOfStock: 8, addedLast7Days: 6 };
 
@@ -58,6 +60,7 @@ describe("StoresPage", () => {
       [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
+      [`GET ${PAGES}`]: () => ok(pageNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () =>
         ok({ items: [store(), store({ id: "s2", slug: "test-store-2", url: null, state: "suspended", suspendedAt: "2026-01-04T10:00:00.000Z", publishedAt: null, ownerEmail: "", openReports: 0 })], nextCursor: null }),
@@ -95,6 +98,7 @@ describe("StoresPage", () => {
       [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
+      [`GET ${PAGES}`]: () => ok(pageNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: (request) =>
         new URL(request.url).searchParams.get("cursor") ? ok({ items: [store({ id: "s2", slug: "test-store-2" })], nextCursor: null }) : ok({ items: [store()], nextCursor: "next-1" }),
@@ -120,6 +124,7 @@ describe("StoresPage", () => {
       [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
+      [`GET ${PAGES}`]: () => ok(pageNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers), [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }) });
     const first = renderPage();
     expect(await screen.findByText(/No store has an address yet\./)).toBeInTheDocument();
@@ -139,6 +144,7 @@ describe("StoresPage", () => {
       [`GET ${CHECKOUT}`]: () => (fail ? apiError(403, "forbidden") : ok(checkoutNumbers)),
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
+      [`GET ${PAGES}`]: () => ok(pageNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
     });
@@ -160,6 +166,7 @@ describe("StoresPage", () => {
       [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
       [`GET ${PAYMENTS}`]: () => (fail ? apiError(500, "internal_error") : ok(paymentNumbers)),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
+      [`GET ${PAGES}`]: () => ok(pageNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
     });
@@ -182,6 +189,7 @@ describe("StoresPage", () => {
       [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
+      [`GET ${PAGES}`]: () => ok(pageNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
     });
@@ -196,6 +204,29 @@ describe("StoresPage", () => {
     expect(within(products.getByRole("group", { name: "Products" })).getByText("6 added in the last 7 days, 3 archived")).toBeInTheDocument();
     expect(within(products.getByRole("group", { name: "Variants" })).getByText("8 on a store with none left")).toBeInTheDocument();
     expect(within(products.getByRole("group", { name: "Stores with products" })).getByText("7")).toBeInTheDocument();
+  });
+
+  it("shows the custom pages' numbers, and their own failure with a way to try again", async () => {
+    let fail = true;
+    mockApi({
+      [`GET ${CATALOG}`]: () => ok(catalogNumbers),
+      [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
+      [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
+      [`GET ${DRAFTS}`]: () => ok(draftNumbers),
+      [`GET ${PAGES}`]: () => (fail ? apiError(403, "forbidden") : ok(pageNumbers)),
+      [`GET ${NUMBERS}`]: () => ok(numbers),
+      [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
+    });
+    renderPage();
+    const pages = within(screen.getByRole("region", { name: "Custom pages" }));
+    expect(within(pages.getByRole("group", { name: "Pages" })).getByText("—")).toBeInTheDocument();
+    expect(await pages.findByText(/The custom pages' numbers could not be read\./)).toBeInTheDocument();
+    fail = false;
+    fireEvent.click(pages.getByRole("button", { name: "Try again" }));
+    expect(await within(pages.getByRole("group", { name: "Pages" })).findByText("18")).toBeInTheDocument();
+    expect(within(pages.getByRole("group", { name: "Pages" })).getByText("13 public")).toBeInTheDocument();
+    expect(within(pages.getByRole("group", { name: "Written by the Web designer" })).getByText("21")).toBeInTheDocument();
+    expect(within(pages.getByRole("group", { name: "Runs that wrote none" })).getByText("3")).toBeInTheDocument();
   });
 
   it("shows the Store manager's numbers, and their own failure with a way to try again", async () => {
@@ -227,6 +258,7 @@ describe("StoresPage", () => {
       [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
+      [`GET ${PAGES}`]: () => ok(pageNumbers),
       [`GET ${NUMBERS}`]: () => (fail ? apiError(403, "forbidden") : ok(numbers)),
       [`GET ${STORES}`]: () => (fail ? apiError(403, "forbidden") : ok({ items: [store()], nextCursor: null })),
     });

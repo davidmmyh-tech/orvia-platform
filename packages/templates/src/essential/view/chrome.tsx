@@ -25,7 +25,7 @@ function Announcement({ settings, facts, language, text }: Props) {
 
 /** The store's name or logo, and the way to its pages. No script: the menu wraps on a narrow screen. */
 export function Header(props: Props) {
-  const { settings, facts, page, href, picture, text, alternates, catalog } = props;
+  const { settings, facts, page, href, picture, text, alternates, catalog, menu } = props;
   const inCatalog = page === "products" || page === "category" || page === "product" || page === "search";
   const logo = picture(facts.logo.main);
   return (
@@ -62,6 +62,18 @@ export function Header(props: Props) {
                 </a>
               </li>
             )}
+            {/* The pages the merchant made and put here. */}
+            {menu.map((item) => (
+              <li key={item.href}>
+                <a
+                  href={item.href}
+                  aria-current={item.current ? "page" : undefined}
+                  className="inline-flex min-h-11 items-center border-b-2 border-transparent text-s-muted transition hover:text-s-ink aria-[current=page]:border-s-main aria-[current=page]:text-s-ink"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
             {/* The shopper's cart, where the store takes orders. */}
             {catalog?.cartHref && (
               <li>

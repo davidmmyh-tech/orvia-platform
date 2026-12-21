@@ -4,8 +4,10 @@ import { cache } from "react";
 import { apiListSearch, type CatalogData, isKeptList, type ListQuery, type ProductData, type ProductsData } from "./catalog-view";
 import type { CatalogAddresses } from "./seo";
 import { shopperIp } from "./shopper-request";
-import { type Site, type SiteData, siteOf } from "./site";
+import type { CustomPageData } from "./custom-page-view";
+import { type PageRef, type Site, type SiteData, siteOf } from "./site";
 import { callApi } from "./storefront-api";
+import { isPerson } from "./visit-rules";
 import { settings } from "./settings";
 import { findStore } from "./stores";
 
@@ -52,10 +54,11 @@ export async function readStore(slug: string): Promise<StoreRef | null> {
  * preview, asked on every visit. Asked once for one render: the layout and the page share the answer.
  */
 export const readSite = cache(async (storeId: string, how: "kept" | "now"): Promise<Site> => {
-  const res = await callApi("/store/site", { storeId, ...(how === "kept" ? { page: { tags: [storeTag(storeId)], seconds: PAGE_CACHE_SECONDS } } : {}) });
+  const [res, pages] = await Promise.all([callApi("/store/site", { storeId, ...keptFor(storeId, how) }), callApi("/pages", { storeId, ...keptFor(storeId, how) })]);
   if (!res.ok) throw new Error(`Reading the store's site answered ${String(res.status)}`);
+  if (!pages.ok) throw new Error(`Reading the store's custom pages answered ${String(pages.status)}`);
   // A public page names its pictures' public copies when this server has the folder they are in; a preview never does.
-  return siteOf(((await res.json()) as { data: SiteData }).data, how === "kept" && settings().publicFilesDir !== null);
+  return siteOf(((await res.json()) as { data: SiteData }).data, how === "kept" && settings().publicFilesDir !== null, ((await pages.json()) as { data: { items: PageRef[] } }).data.items);
 });
 
 /** The store as it is now, for a preview: asked on every visit and never kept. Null when it is gone. */
@@ -79,6 +82,11 @@ export const readCatalog = cache(async (storeId: string, how: "kept" | "now"): P
 /** The address this visit came from, for a call made in its name. Only in a page drawn for each visit. */
 async function visitor(): Promise<string | null> {
   return shopperIp((await headers()).get("x-forwarded-for"), settings().trustedProxies);
+}
+
+/** Who asks, for what is told once the page is on its way: their address, and whether a person's browser asks. Only in a page drawn for each visit. */
+export async function asking(): Promise<{ shopperIp: string | null; person: boolean }> {
+  return { shopperIp: await visitor(), person: isPerson((await headers()).get("user-agent")) };
 }
 
 export type ListAnswer = { kind: "found"; data: ProductsData } | { kind: "missing" } | { kind: "limited" };
@@ -105,6 +113,14 @@ export async function readProduct(storeId: string, how: "kept" | "now", key: str
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Reading the product answered ${String(res.status)}`);
   return ((await res.json()) as { data: ProductData }).data;
+}
+
+/** One custom page (docs/features/sites/custom-pages.md): as it was published, or in a preview its draft, public or not. Null: the store has no such page. */
+export async function readCustomPage(storeId: string, how: "kept" | "now", slug: string): Promise<CustomPageData | null> {
+  const res = await callApi(`/pages/${slug}${how === "now" ? "?show=draft" : ""}`, { storeId, ...keptFor(storeId, how) });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Reading a custom page answered ${String(res.status)}`);
+  return ((await res.json()) as { data: CustomPageData }).data;
 }
 
 /** Every address the catalog has, for the sitemap. */

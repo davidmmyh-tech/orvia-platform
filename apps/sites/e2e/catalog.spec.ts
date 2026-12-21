@@ -196,3 +196,18 @@ test.describe("the catalog beside the store's pages", () => {
     await expect(page.getByTestId("preview-banner")).toBeVisible();
   });
 });
+
+test("a person's search that finds nothing is counted for the merchant's sales page; a robot's is not", async ({ browser }) => {
+  const kept = (words: string, rows: number) => runSql({ databaseUrl: E2E_DATABASE_URL, redisUrl: E2E_REDIS_URL, apiDir: API_DIR }, `DO $$ BEGIN IF (SELECT count(*) FROM store_missed_searches WHERE store_id = '${STORE_1.id}' AND words = '${words}') <> ${String(rows)} THEN RAISE EXCEPTION 'not what is kept'; END IF; END $$;`);
+  const search = async (userAgent: string, words: string) => {
+    const context = await browser.newContext({ userAgent });
+    const page = await context.newPage();
+    await page.goto(storeUrl(STORE_1.slug, `/search?q=${encodeURIComponent(words)}`));
+    await expect(page.locator("main")).toContainText("No product matches your search.");
+    await context.close();
+  };
+  await search("Testbot/1.0", "robot zeppelin");
+  await search("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0.0.0 Safari/537.36", "Quilted  zeppelin");
+  await expect(() => kept("quilted zeppelin", 1)).toPass({ timeout: 10_000 });
+  kept("robot zeppelin", 0);
+});

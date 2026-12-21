@@ -32,6 +32,12 @@ describe("routeOf", () => {
     for (const path of ["/api/health", "/api/revalidate", "/api/anything"]) expect(routeOf(path, "public")).toBeNull();
   });
 
+  it("knows a custom page's address, drawn for each visit like the catalog's", () => {
+    expect(routeOf("/pages/winter-sale", "public")).toBe("catalog");
+    expect(routeOf("/pages/winter-sale", "preview")).toBe("catalog");
+    for (const path of ["/pages", "/pages/a/b", "/pages/Winter"]) expect(routeOf(path, "public")).toBeNull();
+  });
+
   it("refuses everything else", () => {
     for (const path of ["/products/chair", "/policies", "/policies/cookies", "/About", "/-/missing", "/test-store-2", "/media"]) expect(routeOf(path, "public")).toBeNull();
   });

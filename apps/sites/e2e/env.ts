@@ -40,6 +40,8 @@ export const UNAVAILABLE_STORE = { id: "00000000-0000-4000-8000-0000000000c4", s
 export const TOGGLED_STORE = { id: "00000000-0000-4000-8000-0000000000c5", slug: "test-store-5" };
 /** Published, paid for, and suspended by staff: gone for visitors, its preview too. The token is fake and fixed. */
 export const SUSPENDED_STORE = { id: "00000000-0000-4000-8000-0000000000c6", slug: "test-store-6", previewToken: "e2e-preview-token-not-real-000000000000000S" };
+/** The first store's custom pages: one public and in its menu, one still a draft. */
+export const CUSTOM_PAGE = { slug: "winter-sale", draftSlug: "not-yet" };
 /** An address the first store gave up and still holds. */
 export const OLD_SLUG = "test-store-old";
 /** Stands in for the dashboard: the one origin whose frame a preview listens to. No server answers there; a test serves its page itself. */

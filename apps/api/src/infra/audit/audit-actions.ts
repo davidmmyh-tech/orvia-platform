@@ -90,6 +90,11 @@ export const AuditAction = {
   storeGatewayConnected: "store.gateway_connected",
   storeGatewayDisconnected: "store.gateway_disconnected",
   orderChatChanged: "store.order_chat_changed",
+  /** A store's custom page was made, shown to visitors, taken off or deleted (sites/custom-pages.md). Never what it says. */
+  pageCreated: "page.created",
+  pagePublished: "page.published",
+  pageUnpublished: "page.unpublished",
+  pageDeleted: "page.deleted",
   /** A product went on the store or came off it, was archived, restored or deleted (commerce/catalog.md). */
   productPublished: "product.published",
   productUnpublished: "product.unpublished",
@@ -144,6 +149,7 @@ export const AuditTarget = {
   discount: "discount",
   shopper: "shopper",
   storeReport: "store_report",
+  storePage: "store_page",
   product: "product",
   recoveryRequest: "account_recovery_request",
   emailSuppression: "email_suppression",

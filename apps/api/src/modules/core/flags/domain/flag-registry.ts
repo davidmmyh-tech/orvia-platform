@@ -22,6 +22,8 @@ export const FLAG_KEYS = [
   "storefront",
   /** Shoppers paying a store online on its own gateway (docs/features/commerce/online-payment.md). Off: checkout offers cash only and connecting is closed (the kill switch); payments already started still get their messages. */
   "store_payments",
+  /** A store's custom pages (docs/features/sites/custom-pages.md). Off: none is made, changed or published, and no store shows one (the kill switch); nothing is deleted. */
+  "site_pages",
   /** The workspace chat (docs/features/ai-and-chat.md). Off: no new replies (the kill switch); conversations stay readable. */
   "ai_chat",
   /** Rating and reporting outputs (docs/features/output-feedback.md). Off: no new feedback; what was given stays for staff. */
@@ -48,5 +50,5 @@ export const isFlagKey = (value: string): value is FlagKey => (FLAG_KEYS as read
  * The flags the customer apps read (`flags_get`), to hide or disable what is off before anyone
  * asks. Staff-only switches (`account_purge_paused`, `retention_paused`) are left out. The API still refuses on its own.
  */
-export const CUSTOMER_FLAG_KEYS = ["customer_signup", "customer_invites", "account_recovery", "customer_subscriptions", "add_ons", "sites", "ai_chat", "ai_feedback", "workspace_brief", "brand_assets", "ai_media", "agents", "social_publishing", "store_payments"] as const satisfies readonly FlagKey[];
+export const CUSTOMER_FLAG_KEYS = ["customer_signup", "customer_invites", "account_recovery", "customer_subscriptions", "add_ons", "sites", "ai_chat", "ai_feedback", "workspace_brief", "brand_assets", "ai_media", "agents", "social_publishing", "store_payments", "site_pages"] as const satisfies readonly FlagKey[];
 export type CustomerFlagKey = (typeof CUSTOMER_FLAG_KEYS)[number];

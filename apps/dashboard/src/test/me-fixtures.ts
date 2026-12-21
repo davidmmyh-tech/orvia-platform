@@ -79,6 +79,7 @@ export const flagsOn = {
   ai_media: true,
   agents: true,
   sites: true,
+  site_pages: true,
 };
 
 /** The account's lines (`lines_list`): a healthy plan covering two workspaces, with one more slot priced or not sold. */

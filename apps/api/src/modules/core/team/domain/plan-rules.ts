@@ -36,6 +36,7 @@ const PLAN_SHAPE = [
   `{"tasks": [{"role": a role from the list you are given, "what": what to make, in one or two sentences, "products": names of the products it is about, from the list you are given (may be empty), "waitsFor": the number of an earlier task whose approved result this one needs, or null}]}`,
   `At most ${PLAN_MAX_TASKS} tasks; fewer is better. Tasks are numbered from 1 in the order you give them. Give work only to the roles in the list. One task makes one thing.`,
   PICTURES_PLAN_NOTE,
+  "When web is in the list, it makes one thing: a landing page on the business's own store, where the campaign's posts send people. At most one such task in a plan. When the list has no web, plan no page of the store.",
   `Write "what" in the language of the campaign's goal, in at most ${TASK_WHAT_MAX} characters.`,
 ].join("\n");
 

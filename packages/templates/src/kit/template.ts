@@ -2,6 +2,14 @@ import type { z } from "zod";
 import type { StoreFacts } from "./facts.ts";
 import type { Field, FieldGroup, SettingNote } from "./fields.ts";
 import type { Localized } from "./localized.ts";
+import type { ResolvedTheme } from "./theme.ts";
+
+/** A ready section of a custom page: what a person adds and then makes their own. Written as a page is, with the template's own classes. */
+export interface PageSection {
+  key: string;
+  label: Localized;
+  html: Localized;
+}
 
 /**
  * A template as the platform sees it (plan 10, "The template model"): its own settings, whose
@@ -17,6 +25,16 @@ export interface TemplateDefinition<S = unknown> {
   groups: FieldGroup[];
   fields: Field[];
   notes: Record<string, SettingNote>;
+  /** How this template draws a store's custom pages (docs/features/sites/custom-pages.md). */
+  customPage: {
+    /** The look of a page that has no style of its own: the store's page and the editor's canvas use this same sheet. */
+    css: string;
+    sections: PageSection[];
+    /** What the Web designer must keep to when it writes a page for a store with this template. English, never shown. */
+    instructions: string;
+  };
+  /** The store's look with these settings: its own colours and fonts, resolved. */
+  theme: (settings: S, facts: StoreFacts) => ResolvedTheme;
   /** Stored settings of an older version, one step forward: `migrations[n]` takes version n to n + 1. */
   migrations: Record<number, (settings: unknown) => unknown>;
   /**

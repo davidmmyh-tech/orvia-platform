@@ -35,7 +35,7 @@ const OPEN = ["queued", "waiting", "working", "changes_requested", "failed"] as 
 /** The most tasks listed for a role. */
 const WORK_SHOWN = 50;
 
-const workSelect = { id: true, role: true, campaignId: true, make: true, sourceFileIds: true, cleanFileIds: true, full: true, what: true, status: true, error: true, changeNote: true, changePicture: true, updatedAt: true, campaign: { select: { title: true } }, drafts: { orderBy: { version: "desc" }, take: 1, select: { version: true, text: true, fileId: true, preview: true, createdAt: true, pictures: { orderBy: { position: "asc" }, select: { fileId: true, format: true, forPosts: true } } } } } as const;
+const workSelect = { id: true, role: true, campaignId: true, make: true, sourceFileIds: true, cleanFileIds: true, full: true, what: true, status: true, error: true, changeNote: true, changePicture: true, updatedAt: true, campaign: { select: { title: true } }, drafts: { orderBy: { version: "desc" }, take: 1, select: { version: true, text: true, fileId: true, preview: true, pageId: true, createdAt: true, pictures: { orderBy: { position: "asc" }, select: { fileId: true, format: true, forPosts: true } } } } } as const;
 type WorkRow = Prisma.CampaignTaskGetPayload<{ select: typeof workSelect }>;
 const toWork = (task: WorkRow): TaskWorkDto => ({
   taskId: task.id,

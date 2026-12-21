@@ -12,15 +12,16 @@ export { FIELD_KINDS, type Field, type FieldGroup, type FieldKind, type SettingN
 export { directionOf, EMPTY, type Language, languagePrefix, LANGUAGES, type Localized, localized, splitLanguage, textIn } from "./kit/localized.ts";
 export { clipText, type PageSeo, seoOf } from "./kit/seo.ts";
 export { isEmptyRichText, isRichLink, picturesInRichText, readRichText, RICH_TEXT_BOUNDS, RICH_TEXT_RULES, type RichBlock, type RichInline, type RichMark, type RichText, type RichTextRule, richTextOf } from "./kit/rich-text.ts";
+export { customPagePath, customSlugOf, isPageBlock, isPageTag, PAGE_BOUNDS, PAGE_NAME_PREFIX, PAGE_SCOPE, PAGE_TAGS, type PageBlock, pageBlockKey, pageBlockSchema, type PageBody, type PageElement, type PageNode, type PageTag, picturesInPage } from "./kit/page-tree.ts";
 export { missingPolicies, readSiteContent, SEO_PAGES, type SeoPage, SITE_BOUNDS, SITE_KEY, type SiteContent, siteSchema, type SocialLink, SOCIAL_NAMES, SOCIAL_NETWORKS, type SocialNetwork, socialOffers, type WithSite } from "./kit/site-content.ts";
-export { catalogPath, type CatalogPage, CATALOG_PAGES, type CatalogRoute, catalogRouteOf, formatMoney, isCatalogPage, LIST_PARAMS, LIST_SORTS, type ListSort, PRODUCTS_PATH, SEARCH_PATH, VARIANT_PARAM } from "./kit/catalog.ts";
+export { catalogPath, type CatalogPage, CATALOG_PAGES, type CatalogRoute, catalogRouteOf, formatMoney, isCatalogPage, LIST_PARAMS, LIST_SORTS, type ListSort, PRODUCTS_PATH, SEARCH_PATH, type ShownPage, VARIANT_PARAM } from "./kit/catalog.ts";
 export { type AddressInput, type AddressProblem, CHECKOUT_BOUNDS, OTHER_AREA, ORDER_PAGE_PATH, orderPageAddress, phoneOf, type PlacedAddress, placesOf, readAddress, type Shopper, type ShopperInput, shopperSchema } from "./kit/checkout.ts";
 export { VISIT_PAGES, type VisitPage } from "./kit/visits.ts";
 export { isLinkCode, LINK_CODE_LENGTH, LINK_PARAM, readTouch, type Touch, TOUCH_DAYS, TOUCH_SECONDS, trackedUrl, writeTouch } from "./kit/touch.ts";
 export { storeTimeZone } from "./kit/time-zone.ts";
 export { EGYPT_GOVERNORATES, type Governorate, type Place } from "./kit/places-eg.ts";
 export { isPolicy, type Link, LINK_URL_MAX, linkSchema, PAGE_KEYS, type PageKey, pageOfPath, pagePath, POLICY_KEYS, type PolicyKey, toPage } from "./kit/pages.ts";
-export { defaultSettings, readSettings, settingPaths, type TemplateDefinition } from "./kit/template.ts";
+export { defaultSettings, readSettings, settingPaths, type PageSection, type TemplateDefinition } from "./kit/template.ts";
 export { applyChanges, CHANGE_RULES, type ChangeProblem, type ChangeRule, changeableFields, changesBetween, type SettingChanges, valueAt, withValue } from "./kit/changes.ts";
 export { type FillTarget, fillTargets, type PictureSlot, pictureSlots, type FillText, readFill } from "./kit/fill.ts";
 export { EDITOR_SOURCE, type EditorMessage, PREVIEW_SOURCE, readEditorMessage, readPreviewMessage, type ReadyMessage, type SettingsMessage, type ShowMessage } from "./kit/preview-messages.ts";

@@ -6,7 +6,7 @@ import { errorMessageKey } from "@orvistra/i18n";
 import { z } from "zod";
 import type { Language } from "@orvistra/templates";
 import type { SiteFillError, SiteFillPictureError } from "../../shared/site.service";
-import type { Template } from "./editor.schema";
+import type { Template } from "../../shared/template";
 
 /** Mirrors the API's `FILL_NOTE_MAX` (core/sites/domain/site-fill-rules.ts), which still checks. */
 export const FILL_NOTE_MAX = 1000;

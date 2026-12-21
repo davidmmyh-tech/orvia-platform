@@ -29,6 +29,7 @@ export { isSlug, RESERVED_SLUGS, storeUrl, SLUG_CHOICE_MAX, SLUG_CHOICE_MIN, SLU
 export { PUBLISH_REFUSALS, type PublishRefusal, STORE_STATES, type StoreState } from "./domain/store-state-rules";
 export { AccountWebsitesDto, GiveWebsiteDto, PreviewLinkDto, SaveStoreDto, SlugCheckDto, StoreDto, StoreLookupDto, StoreRefDto } from "./domain/sites.dto";
 export { StoreSites } from "./domain/store-sites";
+export { templateOf } from "./domain/site-rules";
 export { StoreFactsDto, StorePictureDto, StoreSiteDto } from "./domain/site.dto";
 export { type PictureSource, StorePictureSources } from "./domain/store-picture-sources";
 export { StorePictureRequests } from "./domain/store-picture-requests";

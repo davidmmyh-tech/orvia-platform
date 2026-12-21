@@ -33,7 +33,7 @@ sequenceDiagram
 
 - **Only an approved plan creates work** (decided 2026-12-13). A draft plan is lines the person edits; tasks exist only after approval.
 - **Who can be asked.** Every workspace has every role (team-roles.md), so a plan can always be asked for. The Strategist only plans: no task is for it.
-- **What the Strategist reads:** the compiled brief (workspace-brief.md), the campaign's goal and working summary, the chat's latest 8 messages, the roles it may give work to (every role that makes things for a campaign; never the Product designer), and the brief's product names.
+- **What the Strategist reads:** the compiled brief (workspace-brief.md), the campaign's goal and working summary, the chat's latest 8 messages, the roles it may give work to (every role that makes things for a campaign; never the Product designer, and the Web designer only where a landing page can be made: [custom pages](sites/custom-pages.md)), and the brief's product names.
 - **What it answers:** at most 10 tasks, each with a role, what to make (up to 300 characters), the products it is about, and at most one earlier task it waits for.
 - **The answer is checked** (Zod). Not a plan: no JSON, no task, more than 10, a role it may not give work to, or a task waiting for one that is not before it. It is then asked for once more; a second failure answers `plan_failed`. A product name that is not in the brief is dropped and the task stands.
 - **Both attempts are charged**, and added to the campaign's credits. No cost is shown before; the plan shows the credits it used.

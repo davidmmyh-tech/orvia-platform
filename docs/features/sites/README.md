@@ -12,6 +12,7 @@ A workspace can have a store: its own site on its own host, built in the dashboa
 | The site's editor: every edit live at once, saved by field, the preview redrawn in place beside the form | api, dashboard, sites | [editor.md](editor.md) |
 | The fill action: the Web designer drafts the site from the brief and the Designer makes its pictures, in one worker's run, for credits; on a public store what they made is a proposal to approve | api, dashboard | [fill.md](fill.md) |
 | A public store's pictures: public copies in set sizes made by the worker, the logo's icons and share picture, served by the sites app from the storage's public folder | api, sites | [pictures.md](pictures.md) |
+| Custom pages: a campaign's landing page or an extra page, made in a visual editor or written by the Web designer, made safe, kept as a draft and a live copy, drawn inside the store | api, dashboard, admin, sites | [custom-pages.md](custom-pages.md) |
 | For search engines: each page's title, description, one address and languages, the sitemap and robots.txt per host, who the store is on its home page; the brief's link set to the store's address on publish | sites, api, dashboard | [seo.md](seo.md) |
 | The abuse controls: suspension, visitors' reports, taking an address back, the footer no store can remove, the admin's list | api, sites, admin, dashboard | [abuse-controls.md](abuse-controls.md) |
 

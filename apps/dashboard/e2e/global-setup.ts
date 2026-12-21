@@ -46,7 +46,7 @@ export default async function globalSetup(): Promise<void> {
   await resetE2eStores(stores);
   runSql(
     stores,
-    `INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('customer_signup', true, now()), ('storefront', true, now()), ('customer_invites', true, now()), ('customer_subscriptions', true, now()), ('add_ons', true, now()), ('ai_chat', true, now()), ('agents', true, now()), ('ai_media', true, now()), ('ai_feedback', true, now()), ('workspace_brief', true, now()), ('brand_assets', true, now()), ('social_publishing', true, now()), ('sites', true, now());`,
+    `INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('customer_signup', true, now()), ('storefront', true, now()), ('customer_invites', true, now()), ('customer_subscriptions', true, now()), ('add_ons', true, now()), ('ai_chat', true, now()), ('agents', true, now()), ('ai_media', true, now()), ('ai_feedback', true, now()), ('workspace_brief', true, now()), ('brand_assets', true, now()), ('social_publishing', true, now()), ('sites', true, now()), ('site_pages', true, now());`,
   );
   runSql(stores, TEST_PACKAGE);
   runSql(stores, TEST_TRIAL);

@@ -29,9 +29,12 @@ export function StorePage({
   preview,
   publishing,
   editorLink,
+  pagesLink,
 }: {
   /** The way to the site's editor, shown once the store is set up. */
   editorLink?: (label: string) => ReactNode;
+  /** The way to the store's custom pages; absent while they are closed. */
+  pagesLink?: (label: string) => ReactNode;
   workspaceId: string;
   billingLink?: (label: string) => ReactNode;
   preview?: (canReset: boolean) => ReactNode;
@@ -96,6 +99,23 @@ export function StorePage({
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground">{t("site.editor.card.intro")}</p>
+            </CardContent>
+          </Card>
+        </section>
+      )}
+      {data.setUp && pagesLink && (
+        <section aria-labelledby="store-pages-title">
+          <Card>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+              <CardTitle>
+                <h2 id="store-pages-title" className="text-lg font-semibold">
+                  {t("pages.title")}
+                </h2>
+              </CardTitle>
+              {pagesLink(t("pages.card.open"))}
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground">{t("pages.card.intro")}</p>
             </CardContent>
           </Card>
         </section>

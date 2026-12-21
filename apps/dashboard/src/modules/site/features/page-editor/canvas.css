@@ -1,0 +1,11 @@
+/* The library's own frame, in Orvistra's identity: its canvas fills the box, on the box's ground. */
+.page-canvas {
+  --gjs-canvas-top: 0px;
+  --gjs-left-width: 0px;
+  --gjs-primary-color: transparent;
+  --gjs-main-color: transparent;
+  --gjs-placeholder-background-color: var(--primary);
+}
+.page-canvas .gjs-cv-canvas-bg {
+  background-color: transparent;
+}

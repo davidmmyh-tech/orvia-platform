@@ -154,6 +154,8 @@ files:
   !apps/sites/app/[store]/[lang]/[[...path]]/**
   !apps/sites/app/[store]/[lang]/-/catalog/**
   !apps/sites/lib/catalog-*
+  !apps/sites/lib/custom-page*
+  !apps/sites/e2e/custom-pages.spec.ts
   !apps/sites/components/copy-links.tsx
   !apps/sites/e2e/catalog.spec.ts
   !apps/sites/lib/cart*
@@ -180,6 +182,7 @@ files:
   apps/api/src/modules/storefront/**
   !apps/api/src/modules/storefront/catalog/**
   !apps/api/src/modules/storefront/checkout/**
+  !apps/api/src/modules/storefront/pages/**
   !apps/api/src/modules/storefront/account/**
   apps/api/src/common/security/internal-key.ts
   apps/api/test/integration/storefront-access.int-spec.ts

@@ -14,6 +14,7 @@ import { Briefs } from "@/modules/core/brief/brief.module";
 import { Files } from "@/modules/core/files/files.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { DESIGN_FORMAT_DEFAULT, DESIGN_FORMATS, type DesignFormat, joinPictures, postsForDesign, redonePicture, type SplitPicture, splitPictures } from "./design-rules";
+import { LandingPages } from "./landing-pages";
 import { splitPosts } from "./post-rules";
 import { Posts } from "./posts";
 import { cleanPrompt, conceptPrompt, isProductPhotoType, PRODUCT_CONCEPT_ACTION, PRODUCT_MODEL_ACTION, PRODUCT_PREVIEW_ACTION, PRODUCT_SHOT_ACTION, PRODUCT_SHOTS_MAX } from "./product-rules";
@@ -41,6 +42,8 @@ interface Made {
   pictures: Array<SplitPicture & { fileId: string }>;
   /** The 3D model made, a workspace file; and whether it is the cheap preview. */
   model?: { fileId: string; preview: boolean };
+  /** The Web designer's landing page, a draft of the store. */
+  pageId?: string;
 }
 
 /** The task cannot be made, and trying again as it is would not help. */
@@ -68,6 +71,7 @@ export class TaskRunner {
     private readonly runner: AiRunner,
     private readonly media: MediaRunner,
     private readonly files: Files,
+    private readonly landingPages: LandingPages,
     private readonly flags: FeatureFlags,
     private readonly clock: Clock,
     @Inject(REDIS) private readonly redis: Redis,
@@ -159,7 +163,7 @@ export class TaskRunner {
       const last = await tx.taskDraft.aggregate({ where: { taskId: task.id }, _max: { version: true } });
       const next = (last._max.version ?? 0) + 1;
       const now = this.clock.now();
-      const saved = await tx.taskDraft.create({ data: { taskId: task.id, workspaceId: task.workspaceId, version: next, text: draft.text, fileId: draft.pictures[0]?.fileId ?? draft.model?.fileId ?? null, preview: draft.model?.preview ?? false, credits: spent.credits, createdAt: now }, select: { id: true } });
+      const saved = await tx.taskDraft.create({ data: { taskId: task.id, workspaceId: task.workspaceId, version: next, text: draft.text, fileId: draft.pictures[0]?.fileId ?? draft.model?.fileId ?? null, preview: draft.model?.preview ?? false, pageId: draft.pageId ?? null, credits: spent.credits, createdAt: now }, select: { id: true } });
       if (draft.pictures.length > 0) await tx.taskDraftPicture.createMany({ data: draft.pictures.map((picture, position) => ({ draftId: saved.id, workspaceId: task.workspaceId, position, format: picture.format, forPosts: picture.forPosts, prompt: picture.prompt, fileId: picture.fileId, createdAt: now })) });
       return next;
     });
@@ -185,6 +189,7 @@ export class TaskRunner {
       if (campaignId) await this.campaigns.charged(campaignId, credits);
     };
     if (task.make === "model3d") return this.model(task, who, charge);
+    if (ROLES[role].output === "site") return this.landingPage(task, who, charge);
     // Asked of the Product designer: every shot is made from the product's photos, as many as the image model takes.
     const photos = task.make ? (await this.photosOf(workspaceId, task.sourceFileIds)).slice(0, Math.max(1, (await this.media.limits("image"))?.maxInputs ?? 1)) : null;
     // Throws `brief_incomplete`: the task waits for the brief.
@@ -242,6 +247,19 @@ export class TaskRunner {
       }
     }
     return pictures.length > 0 ? { text, pictures } : null;
+  }
+
+  /** A campaign's landing page, made by the store's pages. */
+  private async landingPage(task: Task, who: { accountId: string; workspaceId: string; userId: string | null }, charge: (credits: number) => Promise<void>): Promise<Made | null> {
+    // The store's address, custom pages or room for one more went after the plan was approved.
+    const last = await this.prisma.taskDraft.findFirst({ where: { taskId: task.id }, orderBy: { version: "desc" }, select: { pageId: true } });
+    if (!task.campaignId || (!last?.pageId && !(await this.landingPages.offered(task.workspaceId)))) throw new TaskStop("failed");
+    const [campaign, startFrom] = await Promise.all([
+      this.prisma.campaign.findUniqueOrThrow({ where: { id: task.campaignId }, select: { title: true } }),
+      task.waitsForId ? this.prisma.taskDraft.findFirst({ where: { taskId: task.waitsForId }, orderBy: { version: "desc" }, select: { text: true } }) : null,
+    ]);
+    const made = await this.landingPages.make({ ...who, campaignId: task.campaignId, title: campaign.title, what: task.what, startFrom: startFrom?.text ?? null, pageId: last?.pageId ?? null, note: task.changeNote }, charge);
+    return made ? { text: made.text, pictures: [], pageId: made.pageId } : null;
   }
 
   /**

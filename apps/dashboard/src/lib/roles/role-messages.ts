@@ -19,7 +19,7 @@ export const roleMessages = defineMessages("roles", {
     "store.name": "Store manager",
     "store.summary": "Turns what you tell it into a product ready for your store: its name, details, options and what is still missing. You ask from your products page, and you approve before anything changes.",
     "web.name": "Web designer",
-    "web.summary": "Drafts your store's site from your brief: what each page says, which sections it shows and how they are laid out. You ask from your site's editor.",
+    "web.summary": "Drafts your store's site from your brief: what each page says, which sections it shows and how they are laid out. It also writes your store's own pages and a campaign's landing page.",
   },
   ar: {
     "strategist.name": "المخطط الاستراتيجي",
@@ -35,6 +35,6 @@ export const roleMessages = defineMessages("roles", {
     "store.name": "مدير المتجر",
     "store.summary": "يحوّل ما تخبره به إلى منتج جاهز لمتجرك: اسمه وتفاصيله وخياراته وما ينقصه. تطلب منه من صفحة منتجاتك، وتوافق قبل أن يتغير أي شيء.",
     "web.name": "مصمم الموقع",
-    "web.summary": "يكتب مسودة موقع متجرك من ملخص نشاطك: ما تقوله كل صفحة، وأي الأقسام تظهر، وكيف تُرتَّب. تطلب منه من محرر موقعك.",
+    "web.summary": "يكتب مسودة موقع متجرك من ملخص نشاطك: ما تقوله كل صفحة، وأي الأقسام تظهر، وكيف تُرتَّب. ويكتب أيضًا صفحات متجرك الخاصة وصفحة الهبوط لكل حملة.",
   },
 });

@@ -1,0 +1,252 @@
+import { defaultSettings, essential } from "@orvistra/templates";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { apiError, mockApi, ok, renderWithApp } from "@/test/render";
+import type { StorePage } from "../../shared/pages.service";
+import type { StoreSite } from "../../shared/site.service";
+import type { CanvasOptions } from "./canvas";
+import type { ElementInfo } from "./element-rules";
+import { PageEditorPage } from "./page-editor.page";
+
+/** The canvas itself is the library's, seen in the e2e test; here it is a stand-in that says what it was asked. */
+const canvas = vi.hoisted(() => ({ options: null as unknown, asked: [] as unknown[][], destroyed: 0 }));
+vi.mock("./canvas", () => ({
+  createCanvas: (options: { onReady: () => void }) => {
+    canvas.options = options;
+    queueMicrotask(options.onReady);
+    return new Proxy({}, { get: (_, name) => (name === "then" ? undefined : name === "textOf" ? () => "Shop now" : name === "destroy" ? () => (canvas.destroyed += 1) : (...args: unknown[]) => void canvas.asked.push([name, ...args])) });
+  },
+}));
+const drawn = () => canvas.options as CanvasOptions;
+
+const PAGE = "/v1/workspaces/w1/store/pages/p1";
+const SITE = "/v1/workspaces/w1/store/site";
+const HTML = "<section><h1>Winter</h1></section>";
+const page = (over: Partial<StorePage> = {}): StorePage => ({
+  id: "p1", kind: "extra", campaignId: null, title: { en: "Winter sale", ar: "" }, description: { en: "", ar: "" }, slug: "winter-sale", state: "draft", inMenu: false, listed: true, updatedAt: "2026-12-20T10:00:00.000Z",
+  slugOpen: true, draft: { en: { html: HTML, css: "" }, ar: null }, revision: 3, missing: [], canEdit: true, ...over,
+});
+const site = (languages: Array<"en" | "ar"> = ["en"]): StoreSite =>
+  ({
+    template: "essential", version: essential.version, settings: defaultSettings(essential), pictures: {}, canEdit: true, fontChoices: [],
+    facts: { name: "Test Business 1", offer: null, country: "EG", languages, defaultLanguage: "en", logo: { main: null, dark: null }, colors: { main: null, accent: null, background: null, text: null }, fonts: { heading: null, body: null }, channels: [] },
+  }) as unknown as StoreSite;
+const saved = (over: object = {}) => ok({ revision: 4, state: "draft", removed: [], source: { html: HTML, css: "" }, missing: [], ...over });
+
+const mock = (over: Parameters<typeof mockApi>[0] = {}, languages?: Array<"en" | "ar">) =>
+  mockApi({
+    [`GET ${PAGE}`]: () => ok(page()),
+    [`GET ${SITE}`]: () => ok(site(languages)),
+    [`GET ${PAGE}/run`]: () => ok({ latest: null }),
+    "GET /v1/workspaces/w1/store/preview": () => ok({ url: "https://preview.stores.test/token" }),
+    "GET /v1/workspaces/w1/store/pages": () => ok({ items: [], canAdd: true, canEdit: true }),
+    "GET /v1/workspaces/w1/catalog/categories": () => ok([{ id: "c1", slug: "bags", name: { en: "Bags", ar: "" }, products: 2 }]),
+    "GET /v1/workspaces/w1/discounts": () => ok({ items: [] }),
+    [`PUT ${PAGE}/draft`]: () => saved(),
+    ...over,
+  });
+const open = () => renderWithApp(<PageEditorPage workspaceId="w1" pageId="p1" leftBytes={null} back={(label) => <a href="/pages">{label}</a>} />);
+const ready = () => screen.findByRole("heading", { name: "Ready sections" });
+const change = (html: string) => act(() => drawn().onChange({ html, css: "" }));
+const select = (element: Partial<ElementInfo>) => act(() => drawn().onSelect({ id: "e1", kind: "box", tag: "div", attributes: {}, classes: [], style: {}, canMoveUp: false, canMoveDown: true, hasParent: false, ...element }));
+const sent = async (requests: Request[], method: string) => Promise.all(requests.filter((request) => request.method === method).map((request) => request.clone().json() as Promise<Record<string, unknown>>));
+
+describe("the page editor", () => {
+  beforeEach(() => Object.assign(canvas, { options: null, asked: [], destroyed: 0 }));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("opens the draft in the template's look, with its ready sections and the store's live things", async () => {
+    mock();
+    open();
+    expect(screen.getByRole("status")).toHaveTextContent("Opening the page…");
+    await ready();
+    expect(drawn()).toMatchObject({ html: HTML, language: "en", direction: "ltr" });
+    expect(drawn().look).toContain(essential.customPage.css);
+    for (const section of essential.customPage.sections) expect(screen.getByRole("button", { name: section.label.en })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Products with a heading" }));
+    expect(canvas.asked).toContainEqual(["add", essential.customPage.sections.find(({ key }) => key === "products")!.html.en]);
+  });
+
+  it("saves a change by itself, naming the revision, and publishes the one that was saved", async () => {
+    const requests = mock({ [`POST ${PAGE}/publish`]: () => ok(page({ state: "public", revision: 4 })) });
+    open();
+    await ready();
+    change("<p>New</p>");
+    // Publishing at once sends the waiting change first.
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    expect(await screen.findByText("Public")).toBeInTheDocument();
+    expect(await sent(requests, "PUT")).toEqual([{ language: "en", revision: 3, html: "<p>New</p>", css: "" }]);
+    expect(await sent(requests, "POST")).toEqual([{ revision: 4 }]);
+    expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
+  });
+
+  it("does not publish what it could not save; says why and tries again", async () => {
+    let fails = true;
+    const requests = mock({ [`PUT ${PAGE}/draft`]: () => (fails ? { status: 400, body: { errorCode: "validation_failed", message: "x", requestId: "r", details: [{ field: "html", rule: "too_many_pictures" }] } } : saved()) });
+    open();
+    await ready();
+    change("<p>New</p>");
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    expect(await screen.findByText(/The page has too many pictures/)).toBeInTheDocument();
+    expect(requests.some((request) => request.method === "POST")).toBe(false);
+    fails = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.queryByText(/too many pictures/)).not.toBeInTheDocument());
+  });
+
+  it("stops when someone else saved the page, and writes nothing over theirs", async () => {
+    const requests = mock({ [`PUT ${PAGE}/draft`]: () => apiError(409, "page_changed") });
+    open();
+    await ready();
+    change("<p>Mine</p>");
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    expect(await screen.findByText(/Someone else changed this page/)).toBeInTheDocument();
+    change("<p>Mine again</p>");
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    await act(async () => {});
+    expect(requests.filter((request) => request.method === "PUT")).toHaveLength(1);
+  });
+
+  it("says what a page could not keep, and nothing of a block still to be chosen", async () => {
+    let removed = [{ kind: "element", name: "script" }, { kind: "block", name: "product" }];
+    mock({ [`PUT ${PAGE}/draft`]: () => saved({ removed }) });
+    open();
+    await ready();
+    change("<p>1</p>");
+    fireEvent.click(screen.getByRole("link", { name: "Preview" }));
+    expect(await screen.findByText(/it was left out: script\./)).toBeInTheDocument();
+    removed = [{ kind: "block", name: "product" }];
+    change("<p>2</p>");
+    fireEvent.click(screen.getByRole("link", { name: "Preview" }));
+    await waitFor(() => expect(screen.queryByText(/left out/)).not.toBeInTheDocument());
+  });
+
+  it("starts another language from the first one's page, saved as that language's", async () => {
+    const requests = mock({}, ["en", "ar"]);
+    open();
+    await ready();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Arabic" }), { button: 0 });
+    expect(await screen.findByText("This page has no Arabic text yet")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Start from the English page" }));
+    await waitFor(() => expect(drawn()).toMatchObject({ html: HTML, language: "ar", direction: "rtl" }));
+    fireEvent.click(screen.getByRole("link", { name: "Preview" }));
+    expect(screen.getByRole("link", { name: "Preview" })).toHaveAttribute("href", "https://preview.stores.test/token/ar/pages/winter-sale");
+    await waitFor(async () => expect(await sent(requests, "PUT")).toEqual([{ language: "ar", revision: 3, html: HTML, css: "" }]));
+  });
+
+  it("offers a few choices for what is chosen, in the store's own look", async () => {
+    mock();
+    open();
+    await ready();
+    await select({ kind: "heading", tag: "h2" });
+    const color = screen.getByRole("group", { name: "Colour" });
+    expect(within(color).getAllByRole("button").map((button) => button.textContent)).toEqual(["Text", "Main", "Accent"]);
+    expect(within(color).getByRole("button", { name: "Text" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(color).getByRole("button", { name: "Main" }));
+    expect(canvas.asked).toContainEqual(["setStyle", "color", "var(--s-main)"]);
+    // Nothing to make bold until words are being typed.
+    expect(screen.getByRole("button", { name: "Bold" })).toBeDisabled();
+    act(() => drawn().onTyping(true));
+    expect(screen.getByRole("button", { name: "Bold" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Move earlier" })).toBeDisabled();
+  });
+
+  it("shows which products a block holds: a category or the newest, and how many", async () => {
+    mock();
+    open();
+    await ready();
+    await select({ kind: "block", attributes: { "data-block": "products", "data-category": "c1", "data-count": "5" } });
+    expect(await screen.findByRole("combobox", { name: "Which products" })).toHaveTextContent("Bags");
+    expect(screen.getByRole("combobox", { name: "How many" })).toHaveTextContent("5");
+    expect(drawn().standIn({ "data-block": "products", "data-category": "c1", "data-count": "5" })).toMatchObject({ title: "Bags", cards: 5 });
+    expect(drawn().standIn({ "data-block": "product" })).toMatchObject({ note: "Choose what it shows" });
+  });
+
+  it("shows a member the page's state and its preview, and no editor", async () => {
+    mock({ [`GET ${PAGE}`]: () => ok(page({ canEdit: false })) });
+    open();
+    expect(await screen.findByText("Open the preview to see this page as it is now.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Publish" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Preview" })).toBeInTheDocument();
+  });
+
+  it("says when the page is gone, or could not be read", async () => {
+    mock({ [`GET ${PAGE}`]: () => apiError(404, "not_found") });
+    open();
+    expect(await screen.findByText("This page is no longer in your store.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "All pages" })).toBeInTheDocument();
+    mock({ [`GET ${SITE}`]: () => apiError(403, "sites_closed") });
+    open();
+    expect(await screen.findByText(/We couldn't open the page\./)).toBeInTheDocument();
+  });
+
+  it("asks the Web designer with a note, waits, then shows the page it wrote; and the old one can be put back", async () => {
+    const run = { id: "r1", status: "queued", error: null, credits: 0, canUndo: false, createdAt: "2026-12-20T10:00:00.000Z", finishedAt: null };
+    let latest: object | null = null;
+    let content = HTML;
+    const requests = mock({
+      [`GET ${PAGE}`]: () => ok(page({ draft: { en: { html: content, css: "" }, ar: null } })),
+      [`GET ${PAGE}/run`]: () => ok({ latest }),
+      [`POST ${PAGE}/run`]: () => {
+        latest = { ...run, status: "done", credits: 42, canUndo: true };
+        content = "<h1>Written</h1>";
+        return { status: 201, body: { data: run } };
+      },
+      [`POST ${PAGE}/run/undo`]: () => {
+        latest = { ...run, status: "done", credits: 42, canUndo: false };
+        content = HTML;
+        return ok(page());
+      },
+    });
+    open();
+    await ready();
+    change("<p>Mine</p>");
+    fireEvent.click(screen.getByRole("button", { name: "Ask your Web designer" }));
+    const dialog = await screen.findByRole("dialog", { name: "Have your Web designer write this page again?" });
+    fireEvent.change(within(dialog).getByLabelText("What should change?"), { target: { value: "Shorter" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Write it" }));
+    expect(await screen.findByText("Your Web designer is writing this page. This takes a minute or two.")).toBeInTheDocument();
+    // Nothing is edited meanwhile, and what was typed before it was saved first.
+    expect(screen.queryByRole("button", { name: "Publish" })).not.toBeInTheDocument();
+    expect(requests.filter(({ method }) => method !== "GET").map(({ method, url }) => `${method} ${new URL(url).pathname}`)).toEqual([`PUT ${PAGE}/draft`, `POST ${PAGE}/run`]);
+    expect(await sent(requests, "POST")).toEqual([{ note: "Shorter" }]);
+
+    expect(await screen.findByText(/Your Web designer wrote this page\..* Credits used: 42\./, undefined, { timeout: 5_000 })).toBeInTheDocument();
+    await waitFor(() => expect(drawn().html).toBe("<h1>Written</h1>"));
+    fireEvent.click(await screen.findByRole("button", { name: "Put the old page back" }));
+    await waitFor(() => expect(drawn().html).toBe(HTML));
+    expect(screen.queryByText(/wrote this page/)).not.toBeInTheDocument();
+  });
+
+  it("says why the Web designer wrote nothing, and keeps a refusal in the dialog", async () => {
+    const run = { id: "r1", status: "working", error: null as string | null, credits: 0, canUndo: false, createdAt: "2026-12-20T10:00:00.000Z", finishedAt: null };
+    let latest = run;
+    mock({ [`GET ${PAGE}/run`]: () => ok({ latest }), [`POST ${PAGE}/run`]: () => apiError(409, "brief_incomplete") });
+    open();
+    expect(await screen.findByText(/is writing this page/)).toBeInTheDocument();
+    latest = { ...run, status: "failed", error: "nothing_usable" };
+    expect(await screen.findByText(/couldn't write this page\. Nothing usable came back\./, undefined, { timeout: 5_000 })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Ask your Web designer" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Write it" }));
+    expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
+  });
+
+  it("changes a page's settings at once, and puts a refusal under its field", async () => {
+    let taken = true;
+    const requests = mock({ [`PATCH ${PAGE}`]: () => (taken ? { status: 400, body: { errorCode: "validation_failed", message: "x", requestId: "r", details: [{ field: "slug", rule: "taken" }] } } : ok(page({ title: { en: "Sale", ar: "" }, inMenu: true }))) });
+    open();
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Page settings" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Title"), { target: { value: "Sale" } });
+    fireEvent.click(within(dialog).getByRole("switch", { name: "In the store's menu" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await within(dialog).findByText("Another page has this address. Choose another.")).toBeInTheDocument();
+    taken = false;
+    fireEvent.change(within(dialog).getByLabelText("Address"), { target: { value: "sale-2" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Sale" })).toBeInTheDocument();
+    expect((await sent(requests, "PATCH")).at(-1)).toMatchObject({ slug: "sale-2", inMenu: true, listed: true });
+  });
+});

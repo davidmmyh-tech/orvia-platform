@@ -6,7 +6,7 @@ import {
   defaultSettings,
   isPolicy,
   isTemplateKey,
-  type CatalogPage,
+  customPagePath,
   type Language,
   languagePrefix,
   LANGUAGES,
@@ -15,16 +15,19 @@ import {
   type PageKey,
   pageOfPath,
   pagePath,
+  type Localized,
   type PictureFacts,
   readSettings,
   seoOf,
+  type ShownPage,
   SITE_BOUNDS,
   type StoreFacts,
   type TemplateDefinition,
   type TemplateKey,
   templates,
+  textIn,
 } from "@orvistra/templates";
-import type { CatalogView, StoreTextKey, ViewProps } from "@orvistra/templates/view";
+import type { CatalogView, CustomPageView, StoreTextKey, ViewProps } from "@orvistra/templates/view";
 import type { Metadata } from "next";
 import { type LogoPictures, logoPictures, shownPicture } from "./picture-addresses";
 import { ACCOUNT_PATH, ACCOUNT_PRIVACY_PATH, CART_PATH, CHECKOUT_PATH, REPORT_PATH } from "./store-routes";
@@ -40,6 +43,15 @@ export interface SiteData {
   updatedAt?: string;
 }
 
+/** One of the store's public custom pages, as its menu and its sitemap need it (`PublicPageRefDto`). */
+export interface PageRef {
+  slug: string;
+  title: Localized;
+  inMenu: boolean;
+  listed: boolean;
+  updatedAt: string;
+}
+
 /** A store's site, ready to draw. Each template's settings are its own shape, checked by its schema. */
 export interface Site {
   template: TemplateKey;
@@ -50,6 +62,8 @@ export interface Site {
   language: Language;
   /** When the store or its settings last changed, for its sitemap. Null: an API that does not say yet. */
   updatedAt: string | null;
+  /** The store's public custom pages, in the menu's order. */
+  pages: PageRef[];
 }
 
 /**
@@ -57,13 +71,13 @@ export interface Site {
  * they can differ for a moment: a template or a version this app does not know yet is drawn with
  * the defaults, never an error page.
  */
-export function siteOf(data: SiteData, copies = false): Site {
+export function siteOf(data: SiteData, copies = false, pages: PageRef[] = []): Site {
   const template = isTemplateKey(data.template) ? data.template : DEFAULT_TEMPLATE;
   const definition = templates[template] as unknown as TemplateDefinition<unknown>;
   const settings = (template === data.template ? readSettings(definition, data.settings, data.version) : null) ?? defaultSettings(definition);
   // Without the public folder (or in a preview, where nothing is kept) no copy is named: every picture is asked for through the API.
   const pictures = copies ? data.pictures : Object.fromEntries(Object.entries(data.pictures).map(([id, { width, height }]) => [id, { width, height }]));
-  return { template, settings, facts: data.facts, pictures, language: data.facts.defaultLanguage, updatedAt: data.updatedAt ?? null };
+  return { template, settings, facts: data.facts, pictures, language: data.facts.defaultLanguage, updatedAt: data.updatedAt ?? null, pages };
 }
 
 /**
@@ -99,9 +113,10 @@ export interface PageExtra {
   catalog?: CatalogView | null;
   path?: string;
   pictures?: Record<string, PictureFacts>;
+  custom?: CustomPageView | null;
 }
 
-export function viewProps(site: Site, page: PageKey | CatalogPage | "notFound", base: string, extra: PageExtra = {}): ViewProps<unknown> {
+export function viewProps(site: Site, page: ShownPage, base: string, extra: PageExtra = {}): ViewProps<unknown> {
   const t = storeText(site.language);
   const pictures = extra.pictures ? { ...site.pictures, ...extra.pictures } : site.pictures;
   const isOwn = (value: string): value is PageKey => (PAGE_KEYS as readonly string[]).includes(value);
@@ -113,6 +128,10 @@ export function viewProps(site: Site, page: PageKey | CatalogPage | "notFound", 
     language: site.language,
     page,
     catalog: extra.catalog ?? null,
+    custom: extra.custom ?? null,
+    menu: site.pages
+      .filter((item) => item.inMenu)
+      .map((item) => ({ label: textIn(item.title, site.language, site.facts.defaultLanguage), href: `${base}${languagePrefix(site.language, site.facts.defaultLanguage)}${customPagePath(item.slug)}`, current: extra.path === customPagePath(item.slug) })),
     address: (path) => `${base}${languagePrefix(site.language, site.facts.defaultLanguage)}${path}`,
     // The same page in the store's other languages; a page that is not there leads to that language's home.
     alternates: site.facts.languages.filter((language) => language !== site.language).map((language) => ({ language, href: inOther(language) })),

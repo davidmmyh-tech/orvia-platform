@@ -47,6 +47,9 @@ export class FlagStatesDto implements Record<CustomerFlagKey, boolean> {
   @flag("Stores take online payments on their own gateway. Off: the payments page says it is closed; checkout offers cash only.")
   store_payments: boolean;
 
+  @flag("Stores have custom pages. Off: the pages screen says it is closed and no store shows one.")
+  site_pages: boolean;
+
   @flag("The team's roles can be given work. Off: the team page is hidden.")
   agents: boolean;
 }

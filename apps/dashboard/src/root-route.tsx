@@ -69,8 +69,8 @@ function AppShell() {
   const sitesOpen = useFlag("sites");
   // A campaign's page is a workspace of its own: its chat fills the space beside the side bar, edge to edge.
   // So is the team room.
-  // And a site's editor: its settings beside the store's own page.
-  const flush = /^\/w\/[^/]+\/(campaigns\/[^/]+|team|website\/editor)\/?$/.test(pathname) && !suspension;
+  // And a site's editors: its settings beside the store's own page, and a custom page on its canvas.
+  const flush = /^\/w\/[^/]+\/(campaigns\/[^/]+|team|website\/editor|website\/pages\/[^/]+)\/?$/.test(pathname) && !suspension;
   const leave = async () => {
     await signOut();
     await router.navigate({ to: "/sign-in", search: { redirect: undefined, notice: undefined } });

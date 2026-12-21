@@ -12,10 +12,10 @@ import {
   LANGUAGES,
   type SettingChanges,
   type StoreFacts,
-  type TemplateDefinition,
   toPage,
   valueAt,
 } from "@orvistra/templates";
+import type { Template } from "../../shared/template";
 
 /**
  * The editor's rules (sites/editor.md). Pure: no React, no API. The editor is generic: it knows
@@ -23,7 +23,6 @@ import {
  * is decided by the template's own schema, the same code the API runs (`applyChanges` in
  * `@orvistra/templates`), so a refusal shows before anything is sent; the API still checks.
  */
-export type Template = TemplateDefinition<unknown>;
 export type Settings = Record<string, unknown>;
 
 /** How long after the last keystroke a change is saved. The preview does not wait for it. */

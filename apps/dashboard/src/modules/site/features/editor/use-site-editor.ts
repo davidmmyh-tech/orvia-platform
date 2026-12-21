@@ -1,12 +1,13 @@
 import { ApiError } from "@orvistra/api-client";
 import { useAppForm } from "@orvistra/api-client/form";
-import { EDITOR_SOURCE, type EditorMessage, isTemplateKey, type Language, type PageKey, readPreviewMessage, templates, withValue } from "@orvistra/templates";
+import { EDITOR_SOURCE, type EditorMessage, type Language, type PageKey, readPreviewMessage, withValue } from "@orvistra/templates";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FieldErrors, Resolver } from "react-hook-form";
 import { previewLinkQuery, siteQuery, storeKey } from "../../shared/site-queries";
 import { saveSite, type StoreSite } from "../../shared/site.service";
-import { changesToSave, problemKey, problemsIn, SAVE_DELAY_MS, type Settings, settingsToShow, type Template } from "./editor.schema";
+import { changesToSave, problemKey, problemsIn, SAVE_DELAY_MS, type Settings, settingsToShow } from "./editor.schema";
+import type { Template } from "../../shared/template";
 
 /** The editor's data and logic (sites/editor.md). No markup. */
 
@@ -14,9 +15,6 @@ import { changesToSave, problemKey, problemsIn, SAVE_DELAY_MS, type Settings, se
 export function useSite(workspaceId: string) {
   return { site: useQuery(siteQuery(workspaceId)), link: useQuery(previewLinkQuery(workspaceId)) };
 }
-
-/** The template this app has for the site, or null: a template newer than this page, which then asks to be reloaded. */
-export const templateOf = (site: StoreSite): Template | null => (isTemplateKey(site.template) && templates[site.template].version === site.version ? (templates[site.template] as unknown as Template) : null);
 
 /** The form's check: the template's own schema, each problem under its field as a message key. */
 const resolverFor =

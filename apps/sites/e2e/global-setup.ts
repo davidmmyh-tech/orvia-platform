@@ -1,6 +1,6 @@
 import { createCipheriv, randomBytes } from "node:crypto";
 import { resetE2eStores, runSql } from "@orvistra/testing/e2e";
-import { CATALOG, STORE_1_GATEWAY_KEY, STORE_1_PREVIEW_TOKEN, STORE_SECRETS_KEY } from "./env";
+import { CATALOG, CUSTOM_PAGE, STORE_1_GATEWAY_KEY, STORE_1_PREVIEW_TOKEN, STORE_SECRETS_KEY } from "./env";
 import { API_DIR, DRAFT_STORE, E2E_DATABASE_URL, E2E_REDIS_URL, OLD_SLUG, STORE_1, STORE_2, SUSPENDED_STORE, TOGGLED_STORE, UNAVAILABLE_STORE } from "./env";
 
 /**
@@ -42,7 +42,7 @@ INSERT INTO subscriptions (id, account_id, status, package_id, period, start_key
   ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000a1', 'active', '00000000-0000-4000-8000-0000000000e1', 'month_1', '00000000-0000-4000-8000-0000000000f1', now(), now()),
   ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-0000000000a2', 'active', '00000000-0000-4000-8000-0000000000e1', 'month_1', '00000000-0000-4000-8000-0000000000f2', now(), now());
 UPDATE workspaces SET website_given_at = now() WHERE id <> '00000000-0000-4000-8000-0000000000b4';
-INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('storefront', true, now()), ('store_payments', true, now());
+INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('storefront', true, now()), ('store_payments', true, now()), ('site_pages', true, now());
 INSERT INTO stores (id, workspace_id, slug, languages, default_language, set_up_at, published_at, created_at, updated_at) VALUES
   ('${STORE_1.id}', '00000000-0000-4000-8000-0000000000b1', '${STORE_1.slug}', ARRAY['en','ar'], 'en', now(), now(), now(), now()),
   ('${STORE_2.id}', '00000000-0000-4000-8000-0000000000b2', '${STORE_2.slug}', ARRAY['ar'], 'ar', now(), now(), now(), now()),
@@ -102,6 +102,12 @@ UPDATE stores SET order_chat_phone = '+201000000001' WHERE id = '${STORE_1.id}';
 INSERT INTO product_sections (id, product_id, position, title, content) VALUES
   ('00000000-0000-4000-8000-000000000331', '${CATALOG.tote.id}', 0, '{"en":"Care","ar":"العناية"}',
    '{"en":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Wash cold. See our "},{"type":"text","text":"returns","marks":[{"type":"link","attrs":{"href":"/policies/returns"}}]}]}]},"ar":null}');
+-- Its custom pages, as the API's cleaner stores them (docs/features/sites/custom-pages.md).
+INSERT INTO store_pages (id, store_id, kind, title, description, slug, in_menu, draft, revision, live, live_revision, published_at, first_published_at, created_at, updated_at) VALUES
+  ('00000000-0000-4000-8000-000000000401', '${STORE_1.id}', 'extra', '{"en":"Winter sale","ar":"تخفيضات الشتاء"}', '{"en":"","ar":""}', '${CUSTOM_PAGE.slug}', true, '{}', 1,
+   '{"en":{"css":".custom-page .cp-cover{position:absolute;inset:-2000px 0;z-index:9999;background:var(--s-main);opacity:.01}","tree":[{"tag":"div","attrs":{"class":"cp-cover"},"children":[]},{"tag":"section","children":[{"tag":"h1","children":["Winter at the test shop"]},{"tag":"p","attrs":{"class":"cp-lead"},"children":["Warm things."]}]},{"tag":"section","attrs":{"class":"cp-soft"},"children":[{"block":"product","product":"${CATALOG.tote.id}"},{"block":"products","category":"00000000-0000-4000-8000-000000000301","count":4}]}]},"ar":{"css":"","tree":[{"tag":"section","children":[{"tag":"h1","children":["شتاء متجر الاختبار"]}]}]}}', 1, now(), now(), now(), now()),
+  ('00000000-0000-4000-8000-000000000402', '${STORE_1.id}', 'extra', '{"en":"Not yet","ar":""}', '{"en":"","ar":""}', '${CUSTOM_PAGE.draftSlug}', false, '{"en":{"css":"","tree":[{"tag":"h1","children":["Not shown yet"]}]}}', 1, NULL, NULL, NULL, NULL, now(), now());
+UPDATE store_pages SET draft = live WHERE live IS NOT NULL;
 COMMIT;`;
 
 export default async function globalSetup(): Promise<void> {
