@@ -59,7 +59,7 @@ describe("ReceiptPage", () => {
       "GET /v1/accounts/a1/payments/p1": () =>
         ok({
           ...receipt,
-          refundRequest: { id: "r1", status: "requested", createdAt: "2026-01-10T00:00:00.000Z" },
+          refundRequest: { id: "r1", status: "requested", createdAt: "2026-01-10T12:00:00.000Z" },
         }),
     });
     await renderWithRouter(<ReceiptPage accountId="a1" paymentId="p1" refund={refundSlot} />, path);

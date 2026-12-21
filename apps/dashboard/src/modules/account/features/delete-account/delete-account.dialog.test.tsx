@@ -7,7 +7,7 @@ import { DeleteAccountDialog } from "./delete-account.dialog";
 const preview = {
   id: "a1",
   workspaces: ["Test Business 1", "Test Business 2"],
-  dueAt: "2026-12-26T00:00:00.000Z",
+  dueAt: "2026-12-26T12:00:00.000Z",
   scheduledFor: null,
   memberCount: 2,
   userGoes: false,

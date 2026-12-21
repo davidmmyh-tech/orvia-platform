@@ -7,8 +7,8 @@ import { DeletionPage } from "./deletion.page";
 const scheduled = {
   id: "a1",
   workspaces: ["Test Business 1"],
-  dueAt: "2026-12-26T00:00:00.000Z",
-  scheduledFor: "2026-12-26T00:00:00.000Z",
+  dueAt: "2026-12-26T12:00:00.000Z",
+  scheduledFor: "2026-12-26T12:00:00.000Z",
   memberCount: 0,
   userGoes: true,
   staysIn: [],
