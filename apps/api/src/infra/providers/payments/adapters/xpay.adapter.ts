@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { callProvider, type ProviderLog, type RetryPolicy } from "../../call-provider";
 import { ProviderErrorCode, ProviderRejected, ProviderUnavailable, type ProviderError } from "../../provider-error";
-import { type IncomingPaymentEvent, PaymentErrorCode, type PaymentEvent, PaymentOperation, type PaymentOutcome, type PaymentProvider, type Purchase } from "../payment-provider.port";
+import { CHECKOUT_CANCELED, type IncomingPaymentEvent, PaymentErrorCode, type PaymentEvent, PaymentOperation, type PaymentOutcome, type PaymentProvider, type Purchase } from "../payment-provider.port";
 
 export const XPAY_API_URL = "https://api.xpay.app";
 
@@ -66,6 +66,22 @@ export class XPayPaymentsProvider implements PaymentProvider {
 
   getPayment(providerPaymentId: string): Promise<PaymentOutcome> {
     return this.call(PaymentOperation.getPayment, "GET", `/checkout/sessions/${encodeURIComponent(providerPaymentId)}`, undefined, undefined, (session) => outcomeOf(session));
+  }
+
+  /**
+   * Expires the session (https://docs.xpay.app/en/api-reference/checkout-sessions/expireCheckoutSession):
+   * nothing can be paid on it after. Only an open session expires; any other (paid, or expired
+   * already) answers 409, and is read for where it ended.
+   */
+  async closeCheckout(providerPaymentId: string): Promise<PaymentOutcome> {
+    const path = `/checkout/sessions/${encodeURIComponent(providerPaymentId)}`;
+    try {
+      const outcome = await this.call(PaymentOperation.closeCheckout, "POST", `${path}/expire`, undefined, undefined, (session) => outcomeOf(session));
+      return outcome.status === "failed" ? { ...outcome, failureCode: CHECKOUT_CANCELED } : outcome;
+    } catch (error) {
+      if (!(error instanceof ProviderRejected && error.errorCode === PaymentErrorCode.checkoutNotOpen)) throw error;
+      return this.getPayment(providerPaymentId);
+    }
   }
 
   /** A refund is made against the session's payment intent; `amount` in the smallest unit. */
@@ -180,6 +196,8 @@ function errorFor(status: number, body: XPayErrorBody, path: string): ProviderEr
   if (status === 401 || status === 403) return new ProviderRejected(ProviderErrorCode.authFailed, options);
   if (status === 404) return new ProviderRejected(PaymentErrorCode.unknownPayment, options);
   if (status === 429) return new ProviderUnavailable(ProviderErrorCode.rateLimited, options);
+  // Expiring a session that is no longer open: an answer, not a reason to try again.
+  if (status === 409 && path.endsWith("/expire")) return new ProviderRejected(PaymentErrorCode.checkoutNotOpen, options);
   // The same idempotency key is still being handled by an earlier attempt.
   if (status === 409 && path !== "/refunds") return new ProviderUnavailable(`${ProviderErrorCode.statusPrefix}409`, options);
   if (status >= 500) return new ProviderUnavailable(`${ProviderErrorCode.statusPrefix}${status}`, options);

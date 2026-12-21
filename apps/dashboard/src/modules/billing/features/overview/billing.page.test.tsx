@@ -141,6 +141,70 @@ describe("BillingPage", () => {
     expect(screen.queryByRole("link", { name: "اختيار خطة" })).not.toBeInTheDocument();
   });
 
+  it("leads the owner back to a first payment still waiting on its provider's page", async () => {
+    const waiting = {
+      ...activeSubscription,
+      status: "pending_payment",
+      currentPeriod: null,
+      simulated: false,
+      checkoutUrl: "https://pay.example.test/c/1",
+    };
+    mockApi({ ...withUsage(), "GET /v1/accounts/a1/subscription": () => ok(state(waiting)) });
+    await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
+    expect(await screen.findByText("We're waiting for the payment to be confirmed.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Continue paying" })).toHaveAttribute(
+      "href",
+      "https://pay.example.test/c/1",
+    );
+  });
+
+  it("cancels a first payment still waiting after saying nothing is charged, then shows the plan ended", async () => {
+    const waiting = { ...activeSubscription, status: "pending_payment", currentPeriod: null, simulated: false, checkoutUrl: "https://pay.example.test/c/1" };
+    const ended = { ...waiting, status: "canceled", checkoutUrl: null, canceledAt: "2026-01-05T10:00:00.000Z", endReason: "payment_failed" };
+    let current: object = waiting;
+    const requests = mockApi({
+      ...withUsage(),
+      "GET /v1/accounts/a1/subscription": () => ok(state(current)),
+      "POST /v1/accounts/a1/subscription/cancel-payment": () => {
+        current = ended;
+        return ok(ended);
+      },
+      "GET /v1/auth/me": () => apiError(401, "unauthorized"),
+    });
+    await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel this payment" }));
+    expect(screen.getByText(/The payment page closes and nothing is charged/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel payment" }));
+    expect(await screen.findByText(/Its first payment wasn't completed\./)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(requests.some((r) => r.method === "POST" && r.url.endsWith("/subscription/cancel-payment"))).toBe(true);
+  });
+
+  it("keeps the dialog open with the reason when the payment cannot be given up on, in Arabic", async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+    const waiting = { ...activeSubscription, status: "pending_payment", currentPeriod: null, simulated: false, checkoutUrl: "https://pay.example.test/c/1" };
+    mockApi({
+      ...withUsage(),
+      "GET /v1/accounts/a1/subscription": () => ok(state(waiting)),
+      "POST /v1/accounts/a1/subscription/cancel-payment": () => apiError(503, "payments_unavailable"),
+    });
+    await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
+    fireEvent.click(await screen.findByRole("button", { name: "إلغاء هذه الدفعة" }));
+    fireEvent.click(screen.getByRole("button", { name: "إلغاء الدفعة" }));
+    expect(await screen.findByText("الدفع غير متاح الآن. حاول مرة أخرى لاحقًا.")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    window.localStorage.clear();
+  });
+
+  it("gives a member no payment page for a first payment still waiting", async () => {
+    const waiting = { ...activeSubscription, status: "pending_payment", currentPeriod: null, checkoutUrl: "https://pay.example.test/c/1" };
+    mockApi({ ...withUsage(), "GET /v1/accounts/a1/subscription": () => ok(state(waiting)) });
+    await renderWithRouter(<BillingPage accountId="a1" isOwner={false} />, path);
+    expect(await screen.findByText("We're waiting for the payment to be confirmed.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Continue paying" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel this payment" })).not.toBeInTheDocument();
+  });
+
   it("says why an ended plan ended, and offers the owner a new one", async () => {
     mockApi({
       ...withUsage(),

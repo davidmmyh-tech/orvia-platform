@@ -21,6 +21,7 @@ export const SubscriptionsEvent = {
   cancelAtPeriodEnd: "subscriptions.cancel_at_period_end",
   resumed: "subscriptions.resumed",
   payStarted: "subscriptions.pay_started",
+  firstPaymentCanceled: "subscriptions.first_payment_canceled",
   reminderSent: "subscriptions.reminder_sent",
   renewalPaid: "subscriptions.renewal_paid",
   renewalsRan: "subscriptions.renewals_ran",

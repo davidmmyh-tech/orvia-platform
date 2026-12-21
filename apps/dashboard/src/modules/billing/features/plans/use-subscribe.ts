@@ -1,3 +1,4 @@
+import { ApiError } from "@orvistra/api-client";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { refreshBilling } from "../../shared/billing-queries";
@@ -13,7 +14,7 @@ type Choice = SubscriptionChoice;
 
 /**
  * Subscribing, or switching at the next renewal when a plan is live. Waits for the API.
- * One start key per opened dialog: a retry after a lost answer never charges twice. No markup.
+ * One start key per attempt: a retry after a lost answer never charges twice. No markup.
  */
 export function useSubscribe(
   accountId: string,
@@ -34,6 +35,11 @@ export function useSubscribe(
       }
       await refreshBilling(accountId);
       onDone(subscription);
+    },
+    // That payment is over: paying again is a new attempt with its own key. Any other error keeps
+    // the key, so a retry after a lost answer is still the same purchase.
+    onError: (error) => {
+      if (error instanceof ApiError && error.errorCode === "payment_failed") setStartKey(crypto.randomUUID());
     },
   });
   const reset = () => {

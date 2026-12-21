@@ -161,6 +161,11 @@ export async function payNextPeriod(accountId: string): Promise<Subscription> {
   return unwrap(await api.POST("/v1/accounts/{accountId}/subscription/next-period", account(accountId)));
 }
 
+/** Gives up on a first payment still waiting; answers `active` when it was paid just before. */
+export async function cancelFirstPayment(accountId: string): Promise<Subscription> {
+  return unwrap(await api.POST("/v1/accounts/{accountId}/subscription/cancel-payment", account(accountId)));
+}
+
 export async function listPayments(accountId: string, signal?: AbortSignal): Promise<Payment[]> {
   return unwrap(
     await api.GET("/v1/accounts/{accountId}/payments", { ...account(accountId), signal }),

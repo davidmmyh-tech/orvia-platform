@@ -11,6 +11,7 @@ import { SubscriptionStatusBadge } from "../../shared/status-badge";
 import { TestBadge } from "../../shared/test-badge";
 import { useBillingFormat } from "../../shared/use-billing-format";
 import { AddOnsSection } from "./add-ons.section";
+import { CancelPaymentDialog } from "./cancel-payment.dialog";
 import { CancelPlanDialog } from "./cancel-plan.dialog";
 import { UsageList } from "./usage-list";
 import { useBillingOverview } from "./use-billing-overview";
@@ -146,7 +147,7 @@ function PlanCard({
 }) {
   const { t } = useT();
   const { money, date, text } = useBillingFormat();
-  const { payNext, cancel, resume, undoChange, nameOf } = useBillingOverview(accountId);
+  const { payNext, cancel, cancelPayment, resume, undoChange, nameOf } = useBillingOverview(accountId);
   const period = subscription.currentPeriod;
   const name = period ? text(period.name) : subscription.package.key;
   const change = subscription.scheduledChange;
@@ -169,6 +170,16 @@ function PlanCard({
           </p>
         )}
         {subscription.status === "pending_payment" && <p>{t("billing.pending")}</p>}
+        {isOwner && subscription.status === "pending_payment" && (
+          <div className="flex flex-wrap gap-3">
+            {subscription.checkoutUrl && (
+              <Button asChild>
+                <a href={subscription.checkoutUrl}>{t("billing.next.continue")}</a>
+              </Button>
+            )}
+            <CancelPaymentDialog cancelPayment={cancelPayment} />
+          </div>
+        )}
         {period && subscription.status !== "pending_payment" && (
           <p className="font-semibold">
             {subscription.cancelAtPeriodEnd

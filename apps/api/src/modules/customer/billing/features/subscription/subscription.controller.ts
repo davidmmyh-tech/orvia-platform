@@ -61,6 +61,23 @@ export class SubscriptionController {
     return this.subscriptions.start(caller.accountId, body);
   }
 
+  @Post("cancel-payment")
+  @HttpCode(200)
+  @AccountAccess("owner")
+  @WhenSuspended()
+  @ApiOperation({
+    operationId: "subscriptions_cancelPayment",
+    summary: "Give up on a first payment still waiting",
+    description:
+      "The owner only, while the subscription is `pending_payment`. Closes the provider's page first, so nothing can be paid on it, then ends the subscription (`canceled`, `payment_failed`) and nothing is charged; the owner can subscribe again at once. Paid just before, the payment is kept and the answer is the subscription `active`.",
+  })
+  @ApiDataResponse(SubscriptionDto)
+  @ApiConflictResponse({ type: ErrorResponse, description: `${stateInvalid} No first payment is waiting, or its provider is still completing it.` })
+  @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`payments_unavailable`: the provider could not be reached, or is no longer configured; nothing changed." })
+  cancelPayment(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership): Promise<SubscriptionDto> {
+    return this.subscriptions.cancelFirstPayment(caller.accountId, user.id);
+  }
+
   @Put("scheduled-change")
   @AccountAccess("owner")
   @WhenSuspended()

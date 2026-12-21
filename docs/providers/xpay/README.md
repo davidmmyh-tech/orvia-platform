@@ -20,6 +20,10 @@ The one payments provider (EGP), for Orvistra's own plans (plan 13, stage 3; pla
   of `<t>.<raw body>` with the endpoint's secret, within 5 minutes. Read: `checkout.session.completed`,
   `.async_payment_succeeded`, `.async_payment_failed`, `.expired`. Everything else is ignored. xPay
   documents no dispute event, so a chargeback is not read.
+- **Closing a page** (the owner cancels a first payment): `POST /checkout/sessions/{id}/expire`
+  (https://docs.xpay.app/en/api-reference/checkout-sessions/expireCheckoutSession). Only an `open`
+  session expires; any other answers 409, and the adapter reads the session for where it ended, so one
+  paid just before is kept. Not yet run in test mode (live check 6).
 - **Refunds:** `POST /refunds` with the session's `paymentIntentId` and the amount, keyed by our
   refund's key.
 - **Without events** (no secret, or this machine): the owner coming back to the payment's page has
@@ -73,6 +77,9 @@ opens in a frame, with a list of outcomes (`(Y) Authenticated` passes) and Submi
    (`payment_events`) and settled the payment.
 5. **Answered.** Statuses are lowercase (`succeeded`), and the event's `data.object` is the checkout
    session as `GET` answers it.
+6. **To run.** Closing a page: expire an open session (it answers `expired`, and paying on the page is
+   refused); expire a paid one (409, the adapter reads it paid); whether `checkout.session.expired`
+   follows an expiry asked through the API (the docs do not say).
 
 Also learnt: a session lives at least 30 minutes (`expiresAfterMinutes` under 30 is
 `parameter_out_of_range`); with no `locale` sent the page follows the payer's browser; the page shows

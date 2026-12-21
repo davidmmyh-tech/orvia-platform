@@ -1,7 +1,7 @@
 import type { ProviderLog } from "../../call-provider";
 import { ProviderRejected, ProviderUnavailable } from "../../provider-error";
 import { ProviderEvent } from "../../providers.events";
-import { type IncomingPaymentEvent, PaymentErrorCode, PaymentOperation, type PaymentOutcome, type PaymentProvider, type Purchase } from "../payment-provider.port";
+import { CHECKOUT_CANCELED, type IncomingPaymentEvent, PaymentErrorCode, PaymentOperation, type PaymentOutcome, type PaymentProvider, type Purchase } from "../payment-provider.port";
 import { recordingLog } from "../../contract/recording-log";
 
 /**
@@ -92,6 +92,22 @@ export function describePaymentProviderContract(name: string, setup: (log: Provi
       expect(await contract.provider.getPayment(pending.providerPaymentId)).toMatchObject({ status: "succeeded" });
       const event = contract.provider.parseEvent(contract.paymentEvent(pending.providerPaymentId, "test-event-1"));
       expect(event).toMatchObject({ kind: "payment", eventId: "test-event-1", outcome: { status: "succeeded", providerPaymentId: pending.providerPaymentId } });
+    });
+
+    it("closes a pending page so nothing is paid on it, and keeps a payment made before", async () => {
+      const contract = setup(recordingLog());
+      const { provider } = contract;
+      contract.nextPayment("pending");
+      const open = await provider.createCheckout(purchase());
+      expect(await provider.closeCheckout(open.providerPaymentId)).toMatchObject({ status: "failed", failureCode: CHECKOUT_CANCELED });
+      expect(await provider.getPayment(open.providerPaymentId)).toMatchObject({ status: "failed" });
+      // Closing again answers the same.
+      expect(await provider.closeCheckout(open.providerPaymentId)).toMatchObject({ status: "failed" });
+
+      contract.nextPayment("pending");
+      const paid = await provider.createCheckout(purchase());
+      contract.settle(paid.providerPaymentId, "succeeded");
+      expect(await provider.closeCheckout(paid.providerPaymentId)).toMatchObject({ status: "succeeded", providerPaymentId: paid.providerPaymentId });
     });
 
     it("refuses an event whose signature does not match", () => {

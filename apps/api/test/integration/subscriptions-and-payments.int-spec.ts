@@ -136,6 +136,18 @@ describe("Subscriptions and payments (integration)", () => {
       expect(second.body.errorCode).toBe("subscription_exists");
     });
 
+    it("answers a repeated start key whose payment failed with payment_failed, and a new key pays again", async () => {
+      const a = await fx.account();
+      const pkg = await activePackage("starter", starterPrices);
+      const key = startKey();
+      egypt.willAnswer("fail");
+      expect((await a.browser.post(sub(a.accountId), { packageId: pkg.id, period: "month_1", startKey: key }).expect(402)).body.errorCode).toBe("payment_failed");
+      expect((await a.browser.post(sub(a.accountId), { packageId: pkg.id, period: "month_1", startKey: key }).expect(402)).body.errorCode).toBe("payment_failed");
+      expect(await t.prisma.payment.count()).toBe(1);
+      const paid = (await a.browser.post(sub(a.accountId), { packageId: pkg.id, period: "month_1", startKey: startKey() }).expect(201)).body.data;
+      expect(paid.status).toBe("active");
+    });
+
     it("refuses a period not sold, a draft package, and everyone but the owner", async () => {
       const a = await fx.account();
       const pkg = await activePackage("starter", starterPrices);
@@ -206,6 +218,54 @@ describe("Subscriptions and payments (integration)", () => {
       expect(await t.prisma.subscriptionPeriod.count()).toBe(1);
       expect(await t.prisma.paymentEventReceipt.count()).toBe(1);
       expect((await templates()).filter((x) => x === "subscription_started")).toHaveLength(1);
+    });
+
+    it("gives the waiting first payment's page again: to a repeated start key and on the plan", async () => {
+      const a = await fx.account();
+      const pkg = await activePackage("starter", starterPrices);
+      const key = startKey();
+      egypt.willAnswer("pending");
+      await a.browser.post(sub(a.accountId), { packageId: pkg.id, period: "month_1", startKey: key }).expect(201);
+      // A real provider answers its page; the simulator has none.
+      const page = "https://pay.example.test/c/1";
+      await t.prisma.payment.updateMany({ data: { checkoutUrl: page } });
+      const again = (await a.browser.post(sub(a.accountId), { packageId: pkg.id, period: "month_1", startKey: key }).expect(201)).body.data;
+      expect(again).toMatchObject({ status: "pending_payment", checkoutUrl: page, nextPeriod: null });
+      expect((await a.browser.get(sub(a.accountId)).expect(200)).body.data.subscription).toMatchObject({ checkoutUrl: page });
+      expect(await t.prisma.payment.count()).toBe(1);
+    });
+
+    it("lets the owner give up on a first payment: the page closes, the plan ends, and they can subscribe again", async () => {
+      const a = await pending();
+      const res = await a.browser.post(`${sub(a.accountId)}/cancel-payment`).expect(200);
+      expect(res.body.data).toMatchObject({ status: "canceled", endReason: "payment_failed", checkoutUrl: null });
+      expect(egypt.calls.at(-1)).toMatchObject({ operation: "closeCheckout", paymentId: a.payment.providerPaymentId });
+      expect(await t.prisma.payment.findFirstOrThrow()).toMatchObject({ status: "failed", failureCode: "checkout_canceled" });
+      expect(await templates()).not.toContain("subscription_canceled");
+      // Nothing is waiting any more: a second call is refused, and a new plan can be chosen.
+      expect((await a.browser.post(`${sub(a.accountId)}/cancel-payment`).expect(409)).body.errorCode).toBe("subscription_state_invalid");
+      const pkg = await t.prisma.package.findFirstOrThrow();
+      expect((await a.browser.post(sub(a.accountId), { packageId: pkg.id, period: "month_1", startKey: startKey() }).expect(201)).body.data.status).toBe("active");
+    });
+
+    it("keeps a first payment made just before the owner gave up on it, and starts the plan", async () => {
+      const a = await pending();
+      egypt.settle(a.payment.providerPaymentId!, "succeeded");
+      const res = await a.browser.post(`${sub(a.accountId)}/cancel-payment`).expect(200);
+      expect(res.body.data.status).toBe("active");
+      expect(await t.prisma.payment.findFirstOrThrow()).toMatchObject({ status: "succeeded" });
+      expect(await t.prisma.subscriptionPeriod.count()).toBe(1);
+    });
+
+    it("refuses giving up on a payment to members, and when no first payment is waiting", async () => {
+      const a = await pending();
+      const member = await fx.member(a.accountId, [a.workspaces[0]!.id]);
+      expect((await member.browser.post(`${sub(a.accountId)}/cancel-payment`).expect(403)).body.errorCode).toBe("forbidden");
+      // A plan already active has no first payment waiting.
+      const b = await fx.account("owner-2@example.test", ["Test Business 3"]);
+      const pkg = await t.prisma.package.findFirstOrThrow();
+      await b.browser.post(sub(b.accountId), { packageId: pkg.id, period: "month_1", startKey: startKey() }).expect(201);
+      expect((await b.browser.post(`${sub(b.accountId)}/cancel-payment`).expect(409)).body.errorCode).toBe("subscription_state_invalid");
     });
 
     it("refuses an unsigned or tampered event, and a provider no slot runs", async () => {

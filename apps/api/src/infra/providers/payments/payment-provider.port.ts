@@ -16,7 +16,11 @@ export const PaymentOperation = {
   checkout: "payments.checkout",
   refund: "payments.refund",
   getPayment: "payments.get",
+  closeCheckout: "payments.close_checkout",
 } as const;
+
+/** The failure code of a payment whose page the owner closed before paying. */
+export const CHECKOUT_CANCELED = "checkout_canceled";
 
 /** Codes this capability adds to ProviderErrorCode. */
 export const PaymentErrorCode = {
@@ -26,6 +30,8 @@ export const PaymentErrorCode = {
   unknownPayment: "payments_unknown_payment",
   /** A refund larger than what is left of the payment. */
   refundTooLarge: "payments_refund_too_large",
+  /** Closing a page that is no longer open (paid or expired). Adapters read the payment instead. */
+  checkoutNotOpen: "payments_checkout_not_open",
 } as const;
 
 /** One thing to pay for: a subscription's period, a renewing line or an add-on. */
@@ -83,6 +89,13 @@ export interface PaymentProvider {
   parseEvent(request: IncomingPaymentEvent): PaymentEvent;
   /** A payment's current state, for reconciliation. */
   getPayment(providerPaymentId: string): Promise<PaymentOutcome>;
+  /**
+   * Closes a pending payment's page so nothing can be paid on it, and answers where the payment
+   * ended: `failed` with CHECKOUT_CANCELED when the page was still open; otherwise what it already
+   * was, `succeeded` included (paid just before), so money taken is never lost. `pending` means it
+   * is still being decided and the page could not be closed. Calling it again answers the same.
+   */
+  closeCheckout(providerPaymentId: string): Promise<PaymentOutcome>;
 }
 
 /** The configured adapter. */

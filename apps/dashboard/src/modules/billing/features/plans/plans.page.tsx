@@ -41,9 +41,11 @@ export function PlansPage({
   const renewsOn = live?.currentPeriod ? date(live.currentPeriod.endsAt) : null;
   // Switching needs a plan that renews; new subscriptions need the flag on.
   const blocked = live
-    ? live.cancelAtPeriodEnd || live.status === "pending_payment"
-      ? t("billing.plans.ending")
-      : null
+    ? live.status === "pending_payment"
+      ? t("billing.plans.pending")
+      : live.cancelAtPeriodEnd
+        ? t("billing.plans.ending")
+        : null
     : !subscriptionsOpen
       ? t("billing.plans.closed")
       : !paymentsOpen

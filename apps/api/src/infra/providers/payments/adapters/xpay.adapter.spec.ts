@@ -60,6 +60,15 @@ function fakeXPay() {
       next = null;
       return json(201, session(created));
     }
+    const expire = init?.method === "POST" ? /^\/checkout\/sessions\/([^/]+)\/expire$/.exec(path) : null;
+    if (expire) {
+      const found = sessions.get(decodeURIComponent(expire[1]!));
+      if (!found) return error(404, "invalid_request_error", "resource_missing");
+      // Only an open session expires.
+      if (found.status !== "open") return error(409, "invalid_request_error", "session_not_open");
+      found.status = "expired";
+      return json(200, session(found));
+    }
     const read = /^\/checkout\/sessions\/([^/]+)$/.exec(path);
     if (read) {
       const found = sessions.get(decodeURIComponent(read[1]!));

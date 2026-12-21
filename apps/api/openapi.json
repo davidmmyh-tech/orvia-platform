@@ -12395,6 +12395,102 @@
         ]
       }
     },
+    "/v1/accounts/{accountId}/subscription/cancel-payment": {
+      "post": {
+        "description": "The owner only, while the subscription is `pending_payment`. Closes the provider's page first, so nothing can be paid on it, then ends the subscription (`canceled`, `payment_failed`) and nothing is charged; the owner can subscribe again at once. Paid just before, the payment is kept and the answer is the subscription `active`.",
+        "operationId": "subscriptions_cancelPayment",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SubscriptionDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`subscription_state_invalid`: not allowed in the subscription's state. No first payment is waiting, or its provider is still completing it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`payments_unavailable`: the provider could not be reached, or is no longer configured; nothing changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Give up on a first payment still waiting",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/v1/accounts/{accountId}/subscription/scheduled-change": {
       "put": {
         "description": "The owner only, while active, not ending, and before the next period is paid. Replaces an earlier change; choosing the current package and period clears it. No proration.",

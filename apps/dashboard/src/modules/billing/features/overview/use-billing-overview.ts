@@ -6,13 +6,14 @@ import {
   usageQuery,
 } from "../../shared/billing-queries";
 import {
+  cancelFirstPayment,
   cancelSubscription,
   clearScheduledChange,
   payNextPeriod,
   resumeSubscription,
 } from "../../shared/billing.service";
 
-/** The account's plan and usage, and the owner's actions on it: pay the next period, cancel, resume, undo a scheduled change. Each waits for the API. No markup. */
+/** The account's plan and usage, and the owner's actions on it: pay the next period, cancel, give up on a waiting first payment, resume, undo a scheduled change. Each waits for the API. No markup. */
 export function useBillingOverview(accountId: string) {
   const state = useQuery(subscriptionQuery(accountId));
   const usage = useQuery(usageQuery(accountId));
@@ -41,11 +42,16 @@ export function useBillingOverview(accountId: string) {
       await refresh();
     },
   });
+  // Closes the provider's page first; the plan then reads ended, or active if it was paid just before.
+  const cancelPayment = useMutation({
+    mutationFn: () => cancelFirstPayment(accountId),
+    onSuccess: refresh,
+  });
   const undoChange = useMutation({
     mutationFn: () => clearScheduledChange(accountId),
     onSuccess: refresh,
   });
   const nameOf = (packageId: string) =>
     packages.data?.packages.find((p) => p.id === packageId)?.name;
-  return { state, usage, payNext, cancel, resume, undoChange, nameOf };
+  return { state, usage, payNext, cancel, cancelPayment, resume, undoChange, nameOf };
 }

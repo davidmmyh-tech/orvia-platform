@@ -6,14 +6,15 @@ import type { BillingPeriod, Currency, SubscriptionEndReason, SubscriptionStatus
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
-import type { PaymentOutcome } from "@/infra/providers/payments/payment-provider.port";
+import { CHECKOUT_CANCELED, type PaymentOutcome } from "@/infra/providers/payments/payment-provider.port";
+import { ProviderError } from "@/infra/providers/provider-error";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { BillingMail, localized } from "./billing-mail";
 import { LinesEvent, SubscriptionsEvent } from "./billing.events";
 import type { ScheduleChangeDto, StartSubscriptionDto, SubscriptionChoiceDto, SubscriptionDto, SubscriptionQuoteDto, SubscriptionStateDto } from "./billing.dto";
 import { canMove, DAY_MS, LIVE_STATUSES, PENDING_LIMIT_MS, periodEnd, paidAheadDates, CURRENCY, REMINDER_DAYS, reminderDue, type Transition, TRANSITIONS } from "./billing-rules";
 import { SUBSCRIPTION_VIEW, type SubscriptionRow, toSubscriptionDto } from "./billing-views";
-import { addOnsClosed, sitesClosed, lineUnavailable, notFound, packageUnavailable, paymentFailed, subscriptionExists, subscriptionsClosed, subscriptionStateInvalid } from "./errors";
+import { addOnsClosed, sitesClosed, lineUnavailable, notFound, packageUnavailable, paymentFailed, paymentsUnavailable, subscriptionExists, subscriptionsClosed, subscriptionStateInvalid } from "./errors";
 import { Credits, Trials } from "@/modules/core/entitlements/entitlements.module";
 import { AddOnPurchases } from "./add-ons/add-on-purchases";
 import { LinePurchases } from "./lines/line-purchases";
@@ -103,8 +104,8 @@ export class Subscriptions {
    * checkout URL. The price comes from the package, never the browser.
    */
   async start(accountId: string, body: StartSubscriptionDto): Promise<SubscriptionDto> {
-    const repeat = await this.prisma.subscription.findUnique({ where: { accountId_startKey: { accountId, startKey: body.startKey } }, select: { id: true } });
-    if (repeat) return this.view(repeat.id);
+    const repeat = await this.repeatedStart(accountId, body.startKey);
+    if (repeat) return repeat;
     if (!(await this.flags.isEnabled("customer_subscriptions"))) throw subscriptionsClosed();
     if ((await this.prisma.subscription.count({ where: { accountId, status: { in: [...LIVE_STATUSES] } } })) > 0) throw subscriptionExists();
 
@@ -129,8 +130,8 @@ export class Subscriptions {
       });
     } catch (error) {
       if (isUniqueViolation(error)) {
-        const again = await this.prisma.subscription.findUnique({ where: { accountId_startKey: { accountId, startKey: body.startKey } }, select: { id: true } });
-        if (again) return this.view(again.id);
+        const again = await this.repeatedStart(accountId, body.startKey);
+        if (again) return again;
         throw subscriptionExists();
       }
       throw error;
@@ -146,6 +147,18 @@ export class Subscriptions {
     const settled = await this.settleAndApply(created.payment.id, outcome);
     if (settled.status === "failed") throw paymentFailed();
     return this.view(created.subscriptionId, outcome.status === "pending" ? (outcome.checkoutUrl ?? null) : null);
+  }
+
+  /**
+   * The answer a start key already had, so a repeat says the same as the first call: the
+   * subscription (with its payment page while the first payment waits), or `payment_failed` when
+   * that payment failed. Null for a new key.
+   */
+  private async repeatedStart(accountId: string, startKey: string): Promise<SubscriptionDto | null> {
+    const sub = await this.prisma.subscription.findUnique({ where: { accountId_startKey: { accountId, startKey } }, select: { id: true, endReason: true } });
+    if (!sub) return null;
+    if (sub.endReason === "payment_failed") throw paymentFailed();
+    return this.view(sub.id);
   }
 
   /** What a first purchase would charge and who would keep their place, before anything is paid. */
@@ -244,6 +257,38 @@ export class Subscriptions {
     const settled = await this.settleAndApply(created.payment.id, outcome);
     if (settled.status === "failed") throw paymentFailed();
     return this.view(sub.id, outcome.status === "pending" ? (outcome.checkoutUrl ?? null) : null);
+  }
+
+  /**
+   * Gives up on a first payment still waiting (subscriptions-and-payments.md): its provider's page
+   * is closed first, so nothing can be paid on it, then the subscription ends and the owner can
+   * choose again. Paid just before, the payment is kept and the plan starts as it would have.
+   */
+  async cancelFirstPayment(accountId: string, actorId: string): Promise<SubscriptionDto> {
+    // Not `live`: an owner whose plan already ended has nothing waiting either, and is told the same.
+    const sub = await this.prisma.subscription.findFirst({ where: { accountId, status: "pending_payment" } });
+    const payment = sub ? await this.prisma.payment.findFirst({ where: { subscriptionId: sub.id, kind: "charge", purpose: "subscription_start", status: "pending" } }) : null;
+    if (!sub || !payment) throw subscriptionStateInvalid("No first payment is waiting");
+
+    let outcome: PaymentOutcome;
+    if (payment.providerPaymentId) {
+      const adapter = this.payments.adapterOf(payment);
+      if (!adapter) throw paymentsUnavailable();
+      try {
+        outcome = await adapter.closeCheckout(payment.providerPaymentId);
+      } catch (error) {
+        if (error instanceof ProviderError) throw paymentsUnavailable();
+        throw error;
+      }
+      // Still being decided by the provider: nothing is given up on while money may move.
+      if (outcome.status === "pending") throw subscriptionStateInvalid("The payment is still being completed");
+    } else {
+      // The provider never gave a page, so there is nothing to pay on.
+      outcome = { status: "failed", providerPaymentId: "", failureCode: CHECKOUT_CANCELED };
+    }
+    const settled = await this.settleAndApply(payment.id, outcome);
+    this.logger.info({ event: SubscriptionsEvent.firstPaymentCanceled, accountId, subscriptionId: sub.id, paymentId: payment.id, actorId, status: settled.status }, settled.status === "succeeded" ? "First payment was already paid" : "First payment canceled");
+    return this.view(sub.id);
   }
 
   /** Once the next period is paid its terms are fixed: no change and no cancelling (a refund is asked instead). */

@@ -3,6 +3,7 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { callProvider, type ProviderLog } from "../../call-provider";
 import { ProviderErrorCode, ProviderRejected, ProviderUnavailable } from "../../provider-error";
 import {
+  CHECKOUT_CANCELED,
   type IncomingPaymentEvent,
   type PaymentEvent,
   PaymentErrorCode,
@@ -89,6 +90,16 @@ export class SimulatedPaymentsProvider implements PaymentProvider {
     return this.call(PaymentOperation.getPayment, async () => {
       const stored = this.payments.get(providerPaymentId);
       if (!stored) throw new ProviderRejected(PaymentErrorCode.unknownPayment);
+      return stored.outcome;
+    });
+  }
+
+  closeCheckout(providerPaymentId: string): Promise<PaymentOutcome> {
+    this.calls.push({ operation: "closeCheckout", paymentId: providerPaymentId });
+    return this.call(PaymentOperation.closeCheckout, async () => {
+      const stored = this.payments.get(providerPaymentId);
+      if (!stored) throw new ProviderRejected(PaymentErrorCode.unknownPayment);
+      if (stored.outcome.status === "pending") stored.outcome = { status: "failed", providerPaymentId, failureCode: CHECKOUT_CANCELED };
       return stored.outcome;
     });
   }

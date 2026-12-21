@@ -1,15 +1,20 @@
 import type { Payment, PaymentLine, RefundRequest, Subscription, SubscriptionPeriod } from "@/generated/prisma/client";
+import type { PaymentPurpose } from "@/generated/prisma/enums";
 import type { BoughtAddOnFeature } from "@/modules/core/entitlements/entitlements.module";
 import type { AdminPaymentDto, LocalizedTextDto, PackageRefDto, PaymentDto, SubscriptionDto, SubscriptionPeriodDto } from "./billing.dto";
 import { paidAheadDates } from "./billing-rules";
+
+/** Charges that buy a period, whose period may not have started yet: the next one, or the first. */
+const NOT_STARTED_PURPOSES: PaymentPurpose[] = ["renewal", "subscription_start"];
 
 /** How a subscription is read for its views: its packages' current names and its latest period. */
 export const SUBSCRIPTION_VIEW = {
   package: { select: { id: true, key: true, currentVersion: true, versions: { select: { version: true, name: true } } } },
   scheduledPackage: { select: { id: true, key: true, currentVersion: true, versions: { select: { version: true, name: true } } } },
   periods: { orderBy: { number: "desc" }, take: 1, include: { payment: { select: { simulated: true } } } },
-  // The next period's payment, if any: paid ahead (not started, not refunded) or waiting for its provider.
-  payments: { where: { kind: "charge", purpose: "renewal", status: { not: "failed" }, period: { is: null }, refunds: { none: {} } }, orderBy: { createdAt: "desc" }, take: 1, select: { simulated: true, status: true } },
+  // A payment that has not started its period: the next period's (paid ahead and not refunded, or
+  // waiting for its provider), or a first one still waiting, with the page it is paid on.
+  payments: { where: { kind: "charge", purpose: { in: NOT_STARTED_PURPOSES }, status: { not: "failed" }, period: { is: null }, refunds: { none: {} } }, orderBy: { createdAt: "desc" }, take: 1, select: { simulated: true, status: true, purpose: true, checkoutUrl: true } },
 } as const;
 
 type PackageRow = { id: string; key: string; currentVersion: number; versions: { version: number; name: unknown }[] };
@@ -17,7 +22,7 @@ export type SubscriptionRow = Subscription & {
   package: PackageRow;
   scheduledPackage: PackageRow | null;
   periods: (SubscriptionPeriod & { payment: { simulated: boolean } })[];
-  payments: Pick<Payment, "simulated" | "status">[];
+  payments: Pick<Payment, "simulated" | "status" | "purpose" | "checkoutUrl">[];
 };
 
 const iso = (date: Date | null) => date?.toISOString() ?? null;
@@ -43,8 +48,13 @@ export function toPeriodDto(period: SubscriptionPeriod): SubscriptionPeriodDto {
   };
 }
 
+// A subscription as the owner reads it. `checkoutUrl` is the page just opened for a payment, else
+// the one a first payment still waits on, so the owner can always get back to it.
 export function toSubscriptionDto(row: SubscriptionRow, checkoutUrl: string | null = null): SubscriptionDto {
   const current = row.periods[0];
+  const waiting = row.payments[0];
+  const next = waiting?.purpose === "renewal" ? waiting : undefined;
+  const firstPage = row.status === "pending_payment" && waiting?.purpose === "subscription_start" && waiting.status === "pending" ? waiting.checkoutUrl : null;
   return {
     id: row.id,
     status: row.status,
@@ -53,9 +63,9 @@ export function toSubscriptionDto(row: SubscriptionRow, checkoutUrl: string | nu
     currentPeriod: current ? toPeriodDto(current) : null,
     cancelAtPeriodEnd: row.cancelAtPeriodEnd,
     scheduledChange: row.scheduledPackage && row.scheduledPeriod ? { package: packageRef(row.scheduledPackage), period: row.scheduledPeriod } : null,
-    nextPeriod: row.payments[0] ? (row.payments[0].status === "succeeded" ? "paid" : "pending") : null,
-    simulated: row.periods[0]?.payment.simulated ?? row.payments[0]?.simulated ?? false,
-    checkoutUrl,
+    nextPeriod: next ? (next.status === "succeeded" ? "paid" : "pending") : null,
+    simulated: current?.payment.simulated ?? waiting?.simulated ?? false,
+    checkoutUrl: checkoutUrl ?? firstPage,
     createdAt: row.createdAt.toISOString(),
     canceledAt: iso(row.canceledAt),
     endReason: row.endReason,

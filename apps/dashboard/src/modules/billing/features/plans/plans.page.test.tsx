@@ -74,6 +74,46 @@ describe("PlansPage", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
+  it("pays again with a new start key after a failed payment, so the retry is a new attempt", async () => {
+    let calls = 0;
+    const requests = mockApi({
+      "GET /v1/accounts/a1/subscription": () => ok(state(null)),
+      "GET /v1/packages": () => ok(packages),
+      "POST /v1/accounts/a1/subscription": () =>
+        ++calls === 1 ? apiError(402, "payment_failed") : apiError(503, "payments_unavailable"),
+      [QUOTE]: () => ok(quote()),
+    });
+    await renderWithRouter(<PlansPage accountId="a1" onDone={vi.fn()} />, path);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Subscribe" }))[0]!);
+    fireEvent.click(await pay(/^Pay/));
+    await screen.findByRole("alert");
+    fireEvent.click(await pay(/^Pay/));
+    await waitFor(() => expect(calls).toBe(2));
+    fireEvent.click(await pay(/^Pay/));
+    await waitFor(() => expect(calls).toBe(3));
+    const keys = await Promise.all(
+      requests
+        .filter((r) => r.method === "POST" && r.url.endsWith("/subscription"))
+        .map(async (r) => ((await r.json()) as { startKey: string }).startKey),
+    );
+    // A new key after payment_failed; the same key again after any other error.
+    expect(keys[1]).not.toBe(keys[0]);
+    expect(keys[2]).toBe(keys[1]);
+  });
+
+  it("says a first payment is still waiting, and offers no plan to buy meanwhile", async () => {
+    mockApi({
+      "GET /v1/accounts/a1/subscription": () =>
+        ok(state({ ...activeSubscription, status: "pending_payment", currentPeriod: null })),
+      "GET /v1/packages": () => ok(packages),
+    });
+    await renderWithRouter(<PlansPage accountId="a1" onDone={vi.fn()} />, path);
+    expect(
+      await screen.findByText(/Your first payment isn't confirmed yet/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Subscribe" })).not.toBeInTheDocument();
+  });
+
   it("adds extra workspaces to a first purchase: the API's total, who stays, and what is sent", async () => {
     const onDone = vi.fn();
     const requests = mockApi({
