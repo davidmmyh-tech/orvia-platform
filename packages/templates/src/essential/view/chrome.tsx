@@ -94,7 +94,7 @@ export function Header(props: Props) {
                   lang={other.language}
                   hrefLang={other.language}
                   aria-label={`${text("language.label")}: ${text(`language.${other.language}`)}`}
-                  className="inline-flex min-h-11 items-center rounded-s border border-s-line px-3 text-s-ink transition hover:border-s-ink"
+                  className="inline-flex min-h-11 items-center rounded-store border border-s-line px-3 text-s-ink transition hover:border-s-ink"
                 >
                   {text(`language.${other.language}`)}
                 </a>

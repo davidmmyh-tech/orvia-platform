@@ -1,29 +1,8 @@
+import { SECTIONS } from "../kit/page-sections.ts";
 import type { PageSection } from "../kit/template.ts";
 
-/**
- * Essential's ready sections for custom pages and its instructions for whoever writes one
- * (docs/features/sites/custom-pages.md). A section is made of the classes of `custom-page.ts` and
- * of live blocks, with words that say what to write there; both languages have the same shape.
- */
-const section = (key: string, en: string, ar: string, html: (words: string[]) => string, words: Array<[en: string, ar: string]>): PageSection => ({
-  key,
-  label: { en, ar },
-  html: { en: html(words.map((pair) => pair[0])), ar: html(words.map((pair) => pair[1])) },
-});
-const HEADING: [string, string] = ["Write a short heading", "اكتب عنوان قصير"];
-const TEXT: [string, string] = ["Write one or two sentences that help a shopper decide.", "اكتب جملة أو جملتين يساعدوا المتسوق يختار."];
-const BUTTON: [string, string] = ["See the products", "شوف المنتجات"];
-
-export const essentialSections: PageSection[] = [
-  section("opening", "Opening", "بداية", ([title, text, button]) => `<section class="cp-soft cp-center"><h1>${title}</h1><p class="cp-lead">${text}</p><p><a class="cp-btn" href="/products">${button}</a></p></section>`, [["Say what this page offers", "قول الصفحة دي بتقدّم إيه"], TEXT, BUTTON]),
-  section("picture_text", "Picture and text", "صورة ونص", ([title, text]) => `<section><div class="cp-split"><img alt=""><div><h2>${title}</h2><p>${text}</p></div></div></section>`, [HEADING, TEXT]),
-  section("points", "Three points", "3 نقط", ([title, point, text]) => `<section><h2>${title}</h2><div class="cp-cards">${`<div class="cp-card"><h3>${point}</h3><p>${text}</p></div>`.repeat(3)}</div></section>`, [HEADING, ["One point", "نقطة واحدة"], ["Explain it in a sentence.", "اشرحها في جملة."]]),
-  section("products", "Products with a heading", "منتجات بعنوان", ([title]) => `<section><h2>${title}</h2><div data-block="products" data-count="4"></div></section>`, [["New in the store", "الجديد في المتجر"]]),
-  section("offer", "An offer", "عرض", ([title, text]) => `<section><div class="cp-split"><div><h2>${title}</h2><p>${text}</p><div data-block="discount"></div></div><div data-block="product"></div></div></section>`, [HEADING, TEXT]),
-  section("questions", "Questions and answers", "أسئلة وإجابات", ([title, question, answer]) => `<section><h2>${title}</h2>${`<details><summary>${question}</summary><p>${answer}</p></details>`.repeat(3)}</section>`, [["Good to know", "حاجات تهمك تعرفها"], ["Write a question shoppers ask", "اكتب سؤال المتسوقين بيسألوه"], ["Write the answer.", "اكتب الإجابة."]]),
-  section("text", "Text", "نص", ([title, text]) => `<section><h2>${title}</h2><p>${text}</p></section>`, [HEADING, TEXT]),
-  section("closing", "Closing with a button", "ختام بزر", ([title, text, button]) => `<section class="cp-strong cp-center"><h2>${title}</h2><p>${text}</p><p><a class="cp-btn" href="/products">${button}</a></p></section>`, [HEADING, TEXT, BUTTON]),
-];
+/** Essential's ready sections for custom pages and its instructions for whoever writes one (docs/features/sites/custom-pages.md). */
+export const essentialSections: PageSection[] = [SECTIONS.opening, SECTIONS.picture_text, SECTIONS.points, SECTIONS.products, SECTIONS.offer, SECTIONS.questions, SECTIONS.text, SECTIONS.closing];
 
 /** Given to the Web designer with every page it writes for a store that uses Essential. English: read by the model, never shown. */
 export const ESSENTIAL_PAGE_INSTRUCTIONS = `Essential is calm and roomy: few elements, clear type, a lot of space. The store's own colours and pictures carry the page.

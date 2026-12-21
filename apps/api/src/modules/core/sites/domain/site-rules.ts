@@ -1,4 +1,4 @@
-import { COLOR_ROLES, type ColorRole, defaultSettings, DEFAULT_TEMPLATE, isTemplateKey, readSettings, type TemplateDefinition, templates } from "@orvistra/templates";
+import { carriedSettings, COLOR_ROLES, type ColorRole, defaultSettings, DEFAULT_TEMPLATE, isTemplateKey, readSettings, type TemplateDefinition, type TemplateKey, templates } from "@orvistra/templates";
 
 /**
  * From what a store keeps to what its pages are drawn from (docs/features/sites/templates.md).
@@ -19,6 +19,21 @@ export function settingsOf(template: TemplateDefinition<Record<string, unknown>>
   if (!saved) return { settings: defaultSettings(template), unreadable: false };
   const read = readSettings(template, saved.settings, saved.version);
   return read ? { settings: read, unreadable: false } : { settings: defaultSettings(template), unreadable: true };
+}
+
+/**
+ * The templates a store may choose: all of them, for every store. The one answer to that question:
+ * a template for one customer, or one a plan pays for, is decided here and nowhere else.
+ */
+export const choosableTemplates = (): TemplateKey[] => Object.keys(templates).filter(isTemplateKey);
+
+/**
+ * A store's settings in a template it may not use yet: the ones it saved there before, or, the
+ * first time, what the person made their own in the store's template and the defaults for the rest.
+ */
+export function settingsIn(template: TemplateDefinition<Record<string, unknown>>, saved: { settings: unknown; version: number } | null, now: { template: TemplateDefinition<Record<string, unknown>>; settings: Record<string, unknown> }): Record<string, unknown> {
+  if (template.key === now.template.key) return now.settings;
+  return saved ? settingsOf(template, saved).settings : carriedSettings(now.template, now.settings, template);
 }
 
 /** The brand kit's first colour of each role a store's theme has. */

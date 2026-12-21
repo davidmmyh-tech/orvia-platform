@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, Length, Max, MaxLength, Min, ValidateIf, ValidateNested } from "class-validator";
+import { IsBoolean, IsDateString, IsDefined, IsIn, IsInt, IsOptional, IsString, Length, Max, MaxLength, Min, ValidateIf, ValidateNested } from "class-validator";
 import { CreditEntryKind, LimitFeature } from "@/generated/prisma/enums";
 import { BOUGHT_ADD_ON_FEATURES, type BoughtAddOnFeature, GIFT_FEATURES, PLAN_SOURCES, type PlanSource } from "./limit-rules";
 
@@ -228,6 +228,7 @@ export class SetTrialEndDto {
 
 export class SetLimitOverrideDto {
   @ApiProperty({ type: LimitValueDto })
+  @IsDefined()
   @ValidateNested()
   @Type(() => LimitValueDto)
   limit: LimitValueDto;

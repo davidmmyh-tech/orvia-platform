@@ -155,6 +155,12 @@ files:
   !apps/api/src/modules/customer/site/features/site-editor/**
   !apps/dashboard/src/modules/site/features/editor/**
   !apps/api/src/modules/core/sites/domain/site-rules.ts
+  !apps/api/src/modules/core/sites/domain/site-templates*
+  !apps/api/src/modules/customer/site/features/site-templates/**
+  !apps/dashboard/src/modules/site/features/templates/**
+  !apps/dashboard/src/modules/site/template-messages.ts
+  !apps/dashboard/src/modules/site/shared/use-preview-frame.ts
+  !apps/api/src/modules/core/sites/domain/site-content.ts
   !apps/api/src/modules/customer/site/features/store-pages/**
   !apps/api/src/modules/admin/sites/features/page-numbers/**
   !apps/dashboard/src/modules/site/features/page-editor/**

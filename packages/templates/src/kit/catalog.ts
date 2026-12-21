@@ -171,6 +171,8 @@ export interface CatalogView {
   cartHref: string | null;
   /** For the home page: the first of the store's list. */
   featured: ProductCardView[];
+  /** For the home page: the whole store, then every category that has something to show. */
+  categories: CatalogLinkView[];
   list: CatalogListView | null;
   product: ProductView | null;
 }

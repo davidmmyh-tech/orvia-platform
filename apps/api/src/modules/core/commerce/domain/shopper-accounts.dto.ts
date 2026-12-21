@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsIn, IsString, MaxLength, ValidateNested } from "class-validator";
+import { IsDefined, IsIn, IsString, MaxLength, ValidateNested } from "class-validator";
 import { AddressInputDto } from "./checkout.dto";
 import type { OrderStatus } from "@/generated/prisma/enums";
 import { ORDER_STATUSES } from "./order-rules";
@@ -39,6 +39,7 @@ export class SignedInDto {
 
 export class SaveAddressDto {
   @ApiProperty({ type: AddressInputDto })
+  @IsDefined()
   @ValidateNested()
   @Type(() => AddressInputDto)
   address!: AddressInputDto;

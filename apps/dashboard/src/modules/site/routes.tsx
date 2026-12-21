@@ -12,6 +12,7 @@ import { OwnDomainCard } from "./features/own-domain/own-domain.card";
 import { PreviewCard } from "./features/preview/preview.card";
 import { PublishCard } from "./features/publish/publish.card";
 import { StorePage } from "./features/store/store.page";
+import { TemplatesPage } from "./features/templates/templates.page";
 
 /**
  * A workspace's website. A workspace the user cannot open sends them home. With `sites` off, the
@@ -57,6 +58,13 @@ const websiteRoute = createRoute({
           editorLink={(label) => (
             <Button asChild size="sm">
               <Link to="/w/$workspaceId/website/editor" params={{ workspaceId }}>
+                {label}
+              </Link>
+            </Button>
+          )}
+          templatesLink={(label) => (
+            <Button asChild variant="outline" size="sm">
+              <Link to="/w/$workspaceId/website/templates" params={{ workspaceId }}>
                 {label}
               </Link>
             </Button>
@@ -108,6 +116,33 @@ const editorRoute = createRoute({
           key={workspaceId}
           workspaceId={workspaceId}
           leftBytes={workspaceLeftBytes(me, workspaceId)}
+          back={(label) => (
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/w/$workspaceId/website" params={{ workspaceId }}>
+                {label}
+              </Link>
+            </Button>
+          )}
+        />
+      </FlagClosed>
+    );
+  },
+});
+
+/** Choosing the store's template (sites/templates.md): anyone who can open the workspace looks; the account's owner and admins choose. */
+const templatesRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/website/templates",
+  beforeLoad: ({ context, params }) => {
+    if (!context.me.workspaces.some((w) => w.id === params.workspaceId)) throw redirect({ to: "/" });
+  },
+  component: function TemplatesRoute() {
+    const { workspaceId } = templatesRoute.useParams();
+    return (
+      <FlagClosed flag="sites">
+        <TemplatesPage
+          key={workspaceId}
+          workspaceId={workspaceId}
           back={(label) => (
             <Button asChild variant="ghost" size="sm">
               <Link to="/w/$workspaceId/website" params={{ workspaceId }}>
@@ -191,4 +226,4 @@ const pageRoute = createRoute({
   },
 });
 
-export const siteRoutes = [websiteRoute, editorRoute, pagesRoute, pageRoute] as const;
+export const siteRoutes = [websiteRoute, editorRoute, templatesRoute, pagesRoute, pageRoute] as const;

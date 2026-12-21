@@ -48,6 +48,7 @@ export class SetTrialSettingDto {
   days: number;
 
   @ApiProperty({ type: TrialLimitsDto })
+  @IsDefined()
   @ValidateNested()
   @Type(() => TrialLimitsDto)
   limits: TrialLimitsDto;

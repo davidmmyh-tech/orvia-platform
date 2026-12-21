@@ -2,7 +2,8 @@ import { textIn } from "../../kit/localized.ts";
 import type { PolicyKey } from "../../kit/pages.ts";
 import type { ViewProps } from "../../kit/view-types.ts";
 import type { EssentialSettings } from "../schema.ts";
-import { ButtonLink, Container, Paragraphs, Picture } from "./parts.tsx";
+import { ButtonLink, Channels, Paragraphs, Picture } from "../../kit/parts.tsx";
+import { Container } from "./parts.tsx";
 
 type Props = ViewProps<EssentialSettings>;
 const titleClass = "font-s-heading text-3xl font-semibold tracking-tight text-balance sm:text-4xl";
@@ -21,7 +22,7 @@ export function About({ settings, facts, language, picture }: Props) {
           {text && <Paragraphs text={text} className="text-lg text-s-muted" />}
         </div>
         {shown && (
-          <div className="aspect-[4/3] w-full overflow-hidden rounded-s">
+          <div className="aspect-[4/3] w-full overflow-hidden rounded-store">
             <Picture picture={shown} eager />
           </div>
         )}
@@ -40,7 +41,6 @@ export function About({ settings, facts, language, picture }: Props) {
   );
 }
 
-/** The ways to reach the business the brief lists. A handle that is a safe address is a link; anything else is shown as written. */
 export function Contact({ settings, facts, language, text }: Props) {
   const say = (value: Parameters<typeof textIn>[0]) => textIn(value, language, facts.defaultLanguage);
   return (
@@ -49,26 +49,7 @@ export function Contact({ settings, facts, language, text }: Props) {
         <h1 className={titleClass}>{say(settings.contact.title) || text("nav.contact")}</h1>
         {say(settings.contact.text) && <Paragraphs text={say(settings.contact.text)} className="text-lg text-s-muted" />}
       </div>
-      {facts.channels.length === 0 ? (
-        <p className="rounded-s border border-s-line bg-s-soft p-5 text-s-muted">{text("contact.empty")}</p>
-      ) : (
-        <dl className="divide-y divide-s-line rounded-s border border-s-line">
-          {facts.channels.map((item, index) => (
-            <div key={index} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 py-4">
-              <dt className="font-semibold capitalize">{item.channel.replaceAll("_", " ")}</dt>
-              <dd className="text-s-muted">
-                {/^https:\/\/\S+$/i.test(item.handle) ? (
-                  <a href={item.handle} target="_blank" rel="noopener noreferrer" className="text-s-link underline underline-offset-4">
-                    <bdi dir="ltr">{item.handle.replace(/^https:\/\/(www\.)?/i, "")}</bdi>
-                  </a>
-                ) : (
-                  <bdi dir="ltr">{item.handle}</bdi>
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      <Channels channels={facts.channels} text={text} />
     </Container>
   );
 }
@@ -78,7 +59,7 @@ export function Policy({ policy, settings, facts, language, text }: Props & { po
   return (
     <Container className="max-w-3xl space-y-8 py-14 sm:py-20">
       <h1 className={titleClass}>{text(`policy.${policy}`)}</h1>
-      {written ? <Paragraphs text={written} /> : <p className="rounded-s border border-s-line bg-s-soft p-5 text-s-muted">{text("policy.empty")}</p>}
+      {written ? <Paragraphs text={written} /> : <p className="rounded-store border border-s-line bg-s-soft p-5 text-s-muted">{text("policy.empty")}</p>}
     </Container>
   );
 }

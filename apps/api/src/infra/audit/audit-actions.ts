@@ -61,6 +61,8 @@ export const AuditAction = {
   /** A store went public, or was taken back to a draft, by its owner or an admin (sites/publishing.md). */
   storePublished: "store.published",
   storeUnpublished: "store.unpublished",
+  /** A store's template was changed, by its owner or an admin: a public store looks different at once (sites/templates.md). */
+  storeTemplateChanged: "store.template_changed",
   /** Staff took a store away from the public, or gave it back, with a reason (sites/abuse-controls.md). */
   storeSuspended: "store.suspended",
   outboxRetried: "outbox.retried",

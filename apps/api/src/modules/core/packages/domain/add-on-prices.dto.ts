@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsInt, IsOptional, Max, Min, ValidateIf, ValidateNested } from "class-validator";
+import { IsDefined, IsInt, IsOptional, Max, Min, ValidateIf, ValidateNested } from "class-validator";
 import { Currency } from "@/generated/prisma/enums";
 import { BOUGHT_ADD_ON_FEATURES, type BoughtAddOnFeature } from "@/modules/core/entitlements/entitlements.module";
 import { MAX_ADD_ON_PRICE, MAX_PACK_SIZE } from "@/modules/core/billing/billing.module";
@@ -46,6 +46,7 @@ export class SetAddOnPricesDto {
   revision: number;
 
   @ApiProperty({ type: AddOnPriceListDto })
+  @IsDefined()
   @ValidateNested()
   @Type(() => AddOnPriceListDto)
   prices: AddOnPriceListDto;

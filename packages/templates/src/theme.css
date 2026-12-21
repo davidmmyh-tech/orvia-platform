@@ -17,7 +17,8 @@
   --color-s-muted: color-mix(in srgb, var(--s-ink) 70%, var(--s-bg));
   --font-s-heading: var(--s-font-heading);
   --font-s-body: var(--s-font-body);
-  --radius-s: var(--s-radius);
+  /* Not `s`: `rounded-s` is Tailwind's own class, for the corners at the start side only. */
+  --radius-store: var(--s-radius);
 }
 
 .store-root {

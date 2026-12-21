@@ -13,6 +13,9 @@ export type SlugCheck = Schemas["SlugCheckDto"];
 export type SlugCheckProblem = Schemas["SlugCheckProblem"];
 /** A store's site as the editor reads it: its template's settings, the store's facts and the pictures its pages show. */
 export type StoreSite = Schemas["StoreSiteEditorDto"];
+/** The templates the store may choose, each with the store's settings in it. */
+export type SiteTemplates = Schemas["SiteTemplatesDto"];
+export type TemplateKey = Schemas["ChooseTemplateDto"]["template"];
 export type SiteChanges = Schemas["SaveStoreSiteDto"];
 /** A run of the fill action: the store's texts written from its brief (sites/fill.md). */
 export type SiteFill = Schemas["SiteFillDto"];
@@ -59,6 +62,15 @@ export async function saveSite(workspaceId: string, body: SiteChanges): Promise<
 }
 
 /** The store's last run of the fill action, or null. */
+export async function getSiteTemplates(workspaceId: string, signal?: AbortSignal): Promise<SiteTemplates> {
+  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/store/site/templates", { params: { path: { workspaceId } }, signal }));
+}
+
+/** Changes the store's template. A public store shows it within seconds. */
+export async function chooseSiteTemplate(workspaceId: string, template: TemplateKey): Promise<SiteTemplates> {
+  return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/store/site/templates/current", { params: { path: { workspaceId } }, body: { template } }));
+}
+
 export async function getSiteFill(workspaceId: string, signal?: AbortSignal): Promise<SiteFill | null> {
   return unwrap(await api.GET("/v1/workspaces/{workspaceId}/store/site/fill", { ...at(workspaceId), signal })).latest;
 }

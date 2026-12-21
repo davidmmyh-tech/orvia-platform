@@ -2,16 +2,19 @@ import { textIn } from "../../kit/localized.ts";
 import type { ViewProps } from "../../kit/view-types.ts";
 import type { EssentialSettings } from "../schema.ts";
 import { ProductGrid } from "./catalog.tsx";
-import { ButtonLink, Container, linkTarget, Paragraphs, Picture, PicturePlaceholder } from "./parts.tsx";
+import { ButtonLink, linkTarget, Paragraphs, Picture, PicturePlaceholder } from "../../kit/parts.tsx";
+import { Container } from "./parts.tsx";
 
 type Props = ViewProps<EssentialSettings>;
+/** How many of the store's first products the home page shows. */
+const SHOWN = 8;
 
 /** The home page: the opening, the highlights, the story and the closing. A section with nothing to say is left out. */
 export function Home(props: Props) {
   const { settings, facts, language, href, picture, catalog, text } = props;
   const say = (value: Parameters<typeof textIn>[0]) => textIn(value, language, facts.defaultLanguage);
   const { hero, products, highlights, story, closing } = settings.home;
-  const featured = products.show ? (catalog?.featured ?? []) : [];
+  const featured = products.show ? (catalog?.featured ?? []).slice(0, SHOWN) : [];
 
   const heroPicture = picture(hero.picture);
   const heroText = say(hero.text) || facts.offer || "";
@@ -29,13 +32,13 @@ export function Home(props: Props) {
             {heroText && <p className="text-lg text-s-muted text-pretty">{heroText}</p>}
             {say(hero.button.label) && (
               <p>
-                <a href={href(hero.button.to)} {...linkTarget(hero.button.to)} className="inline-flex min-h-12 items-center justify-center rounded-s bg-s-main px-7 py-3 font-semibold text-s-on-main transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-s-main">
+                <a href={href(hero.button.to)} {...linkTarget(hero.button.to)} className="inline-flex min-h-12 items-center justify-center rounded-store bg-s-main px-7 py-3 font-semibold text-s-on-main transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-s-main">
                   {say(hero.button.label)}
                 </a>
               </p>
             )}
           </div>
-          <div className={`aspect-[4/3] w-full overflow-hidden rounded-s ${split ? "" : "mx-auto max-w-4xl"}`}>
+          <div className={`aspect-[4/3] w-full overflow-hidden rounded-store ${split ? "" : "mx-auto max-w-4xl"}`}>
             {heroPicture ? <Picture picture={heroPicture} eager /> : <PicturePlaceholder name={facts.name} />}
           </div>
         </Container>
@@ -81,7 +84,7 @@ export function Home(props: Props) {
         <section aria-labelledby="story-title">
           <Container className={`grid items-center gap-10 py-14 sm:py-20 ${storyPicture ? "lg:grid-cols-2" : ""}`}>
             {storyPicture && (
-              <div className="aspect-[4/3] w-full overflow-hidden rounded-s">
+              <div className="aspect-[4/3] w-full overflow-hidden rounded-store">
                 <Picture picture={storyPicture} />
               </div>
             )}
@@ -115,7 +118,7 @@ export function Home(props: Props) {
               <a
                 href={href(closing.button.to)}
                 {...linkTarget(closing.button.to)}
-                className="inline-flex min-h-12 items-center justify-center rounded-s bg-s-on-main px-7 py-3 font-semibold text-s-main transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-s-on-main"
+                className="inline-flex min-h-12 items-center justify-center rounded-store bg-s-on-main px-7 py-3 font-semibold text-s-main transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-s-on-main"
               >
                 {say(closing.button.label)}
               </a>

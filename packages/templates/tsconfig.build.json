@@ -10,5 +10,5 @@
     "rewriteRelativeImportExtensions": true
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.tsx", "src/view.ts"]
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/test-catalog.ts", "src/**/*.tsx", "src/view.ts"]
 }

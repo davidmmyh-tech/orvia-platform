@@ -16,7 +16,7 @@ export function StoreRoot({ site, slug, banner, children }: { site: Site; slug: 
   const { t } = storefrontText(site.language);
   return (
     <div className="store-root" style={themeVars(theme) as CSSProperties} data-testid="store-root" data-store={slug}>
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-10 focus:rounded-s focus:bg-s-main focus:px-4 focus:py-2 focus:text-s-on-main">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-10 focus:rounded-store focus:bg-s-main focus:px-4 focus:py-2 focus:text-s-on-main">
         {t("storefront.skip")}
       </a>
       {banner}

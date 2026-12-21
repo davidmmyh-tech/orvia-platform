@@ -1,5 +1,6 @@
 import type { Field, FieldGroup } from "../kit/fields.ts";
 import { siteFields, siteGroups } from "../kit/site-content.ts";
+import { themeFields } from "../kit/theme-fields.ts";
 import { BOUNDS } from "./schema.ts";
 
 /**
@@ -20,7 +21,6 @@ export const essentialGroups: FieldGroup[] = [
   ...siteGroups,
 ];
 
-const brandHint = { en: "Empty: your brand kit's.", ar: "لو فاضي: من هوية علامتك." };
 const title = (path: string, group: string): Field => ({ path, kind: "text", group, label: { en: "Title", ar: "العنوان" }, max: BOUNDS.title });
 const show = (path: string, group: string): Field => ({ path, kind: "toggle", group, label: { en: "Show this section", ar: "اعرض القسم ده" } });
 const picture = (path: string, group: string): Field => ({ path, kind: "picture", group, label: { en: "Picture", ar: "الصورة" }, ratio: [4, 3] });
@@ -35,23 +35,7 @@ const points = (path: string, group: string, label: Field["label"], max: number)
 ];
 
 export const essentialFields: Field[] = [
-  { path: "theme.colors.main", kind: "color", group: "look", label: { en: "Main colour", ar: "اللون الأساسي" }, hint: brandHint },
-  { path: "theme.colors.accent", kind: "color", group: "look", label: { en: "Accent colour", ar: "لون التمييز" }, hint: { en: "Empty: your brand kit's, or the main colour.", ar: "لو فاضي: من هوية علامتك، أو اللون الأساسي." } },
-  { path: "theme.colors.background", kind: "color", group: "look", label: { en: "Background", ar: "الخلفية" }, hint: brandHint },
-  { path: "theme.colors.text", kind: "color", group: "look", label: { en: "Text colour", ar: "لون النص" }, hint: brandHint },
-  { path: "theme.headingFont", kind: "font", group: "look", label: { en: "Headings font", ar: "خط العناوين" }, hint: brandHint },
-  { path: "theme.bodyFont", kind: "font", group: "look", label: { en: "Text font", ar: "خط النص" }, hint: brandHint },
-  {
-    path: "theme.corners",
-    kind: "choice",
-    group: "look",
-    label: { en: "Corners", ar: "الزوايا" },
-    options: [
-      { value: "sharp", label: { en: "Sharp", ar: "حادة" } },
-      { value: "soft", label: { en: "Soft", ar: "ناعمة" } },
-      { value: "round", label: { en: "Round", ar: "مدوّرة" } },
-    ],
-  },
+  ...themeFields,
   { path: "header.showName", kind: "toggle", group: "header", label: { en: "Show the name beside the logo", ar: "اعرض الاسم جنب الشعار" } },
   { path: "footer.note", kind: "text", group: "header", label: { en: "A line in the footer", ar: "سطر في آخر الصفحة" }, max: BOUNDS.line },
 

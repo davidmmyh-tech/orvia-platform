@@ -356,3 +356,4 @@ export const siteMessages = defineMessages("site", {
 
 export { pagesMessages } from "./pages-messages";
 export { ownDomainMessages } from "./own-domain-messages";
+export { templateMessages } from "./template-messages";

@@ -1,4 +1,5 @@
 import { essentialView } from "./essential/view/index.tsx";
+import { shelfView } from "./shelf/view/index.tsx";
 import type { TemplateView } from "./kit/view-types.ts";
 import type { TemplateKey } from "./index.ts";
 
@@ -12,4 +13,4 @@ export { type CustomPageView, type PageBlockView, STORE_TEXT_KEYS, type ShownPic
 
 // Each template's settings are its own shape; whoever picks a view by key has read that template's settings.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the one place two templates' shapes meet
-export const views: Record<TemplateKey, TemplateView<any>> = { essential: essentialView };
+export const views: Record<TemplateKey, TemplateView<any>> = { essential: essentialView, shelf: shelfView };

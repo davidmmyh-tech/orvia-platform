@@ -228,6 +228,19 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
 
     await page.getByRole("link", { name: "Back to your website" }).click();
     await expect(page.getByRole("heading", { name: "Your website" })).toBeVisible();
+
+    // Another template, looked at first and then chosen (docs/features/sites/templates.md): what was written goes along.
+    await page.getByRole("link", { name: "See the templates" }).click();
+    await page.getByRole("list", { name: "Templates" }).getByRole("button", { name: /Shelf/ }).click();
+    await expect(page.getByTitle("Your store in Shelf")).toBeVisible();
+    await page.getByRole("button", { name: "Use Shelf" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Use Shelf" }).click();
+    await expect(page.getByText("Your store uses Shelf now.")).toBeVisible();
+    await page.getByRole("link", { name: "Back to your website" }).click();
+    await page.getByRole("link", { name: "Edit your site" }).click();
+    await settings.getByRole("button", { name: "Home: above the products" }).click();
+    await expect(settings.getByLabel("Title")).toHaveValue("Bags that last");
+    await expect(settings.getByRole("button", { name: "Home: highlights" })).toHaveCount(0);
   });
 
   test("an owner has the Web designer draft the site and the Designer make its pictures, and sees what they made and what it took (docs/features/sites/fill.md)", async ({ page }, testInfo) => {

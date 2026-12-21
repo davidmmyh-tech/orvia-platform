@@ -182,10 +182,19 @@ export function cardTools(context: CatalogContext, pictures: Record<string, Pict
   return { say, money, picture, card };
 }
 
+/** The whole store, then every category that has something to show. `at`: the list the page is, or null on a page that is none. */
+function categoryLinks(context: CatalogContext, at: ListRoute | null): CatalogLinkView[] {
+  const { say } = cardTools(context, {});
+  return [
+    { label: context.t("storefront.catalog.all"), href: catalogAddress(context, { page: "products" }), current: at?.page === "products" },
+    ...context.catalog.categories.filter((item) => item.products > 0).map((item) => ({ label: say(item.name), href: catalogAddress(context, { page: "category", slug: item.slug }), current: at?.page === "category" && at.slug === item.slug })),
+  ];
+}
+
 /** What every page of the store is handed: whether the store shows products, and the first of them for its home page. */
 export function shopView(context: CatalogContext, featured: ProductsData | null, shown: number): CatalogView {
   const { card } = cardTools(context, pictureFactsOf(featured?.pictureFacts ?? {}, context.copies));
-  return { open: context.catalog.products > 0, productsHref: catalogAddress(context, { page: "products" }), cartHref: context.cart, featured: (featured?.items ?? []).slice(0, shown).map(card), list: null, product: null };
+  return { open: context.catalog.products > 0, productsHref: catalogAddress(context, { page: "products" }), cartHref: context.cart, featured: (featured?.items ?? []).slice(0, shown).map(card), categories: categoryLinks(context, null), list: null, product: null };
 }
 
 export type ListRoute = Extract<CatalogRoute, { page: "products" | "category" | "search" }>;
@@ -209,10 +218,7 @@ export function listView(context: CatalogContext, route: ListRoute, query: ListQ
     notice,
     summary: route.page === "search" && (notice !== null || query.q === "") ? t("storefront.search.prompt") : count,
     items: (result?.items ?? []).map(card),
-    categories: [
-      link(t("storefront.catalog.all"), catalogAddress(context, { page: "products" }), route.page === "products"),
-      ...catalog.categories.filter((item) => item.products > 0).map((item) => link(say(item.name), catalogAddress(context, { page: "category", slug: item.slug }), item.slug === category?.slug)),
-    ],
+    categories: categoryLinks(context, route),
     sorts: [link(t("storefront.catalog.sort.default"), here({ sort: null }), query.sort === null), ...LIST_SORTS.map((sort) => link(t(`storefront.catalog.sort.${sort}`), here({ sort }), query.sort === sort))],
     filters: catalog.filters
       .map((filter) => ({

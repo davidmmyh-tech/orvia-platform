@@ -66,6 +66,7 @@ export class PackageCardDto {
   features: CardFeatureDto[];
 
   @ApiProperty({ type: CardCtaDto, description: "The card's button. Empty strings are allowed in a draft." })
+  @IsDefined()
   @ValidateNested()
   @Type(() => CardCtaDto)
   cta: CardCtaDto;
@@ -137,6 +138,7 @@ export class CreatePackageDto {
   key: string;
 
   @ApiProperty({ type: PackageNameDto, description: "Both languages, filled." })
+  @IsDefined()
   @ValidateNested()
   @Type(() => PackageNameDto)
   name: PackageNameDto;
@@ -194,6 +196,7 @@ export class UpdatePackageDto extends RevisionDto {
 
 export class SetCardDto extends RevisionDto {
   @ApiProperty({ type: PackageCardDto })
+  @IsDefined()
   @ValidateNested()
   @Type(() => PackageCardDto)
   card: PackageCardDto;

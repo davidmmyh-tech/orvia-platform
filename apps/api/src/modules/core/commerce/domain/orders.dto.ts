@@ -1,7 +1,7 @@
 /** What the API takes and answers for running a store's orders in the dashboard (docs/features/commerce/orders.md). */
 import { ApiProperty, ApiPropertyOptional, OmitType } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { ArrayMaxSize, ArrayMinSize, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateNested } from "class-validator";
+import { ArrayMaxSize, ArrayMinSize, IsBoolean, IsDefined, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateNested } from "class-validator";
 import type { PostChannel } from "@/generated/prisma/enums";
 import { LocalTextDto } from "./catalog.dto";
 import { AddressInputDto, CartAnswerDto, CartOptionDto, CartWayDto, ShopperInputDto } from "./checkout.dto";
@@ -336,6 +336,7 @@ export class TypedLineDto {
 
 export class TypeOrderDto {
   @ApiProperty({ type: TypedShopperDto })
+  @IsDefined()
   @ValidateNested()
   @Type(() => TypedShopperDto)
   shopper!: TypedShopperDto;

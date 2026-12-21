@@ -1,4 +1,5 @@
 import { essential } from "./essential/index.ts";
+import { shelf } from "./shelf/index.ts";
 import type { TemplateDefinition } from "./kit/template.ts";
 
 /**
@@ -21,6 +22,7 @@ export { isLinkCode, LINK_CODE_LENGTH, LINK_PARAM, readTouch, type Touch, TOUCH_
 export { storeTimeZone } from "./kit/time-zone.ts";
 export { EGYPT_GOVERNORATES, type Governorate, type Place } from "./kit/places-eg.ts";
 export { isPolicy, type Link, LINK_URL_MAX, linkSchema, PAGE_KEYS, type PageKey, pageOfPath, pagePath, POLICY_KEYS, type PolicyKey, toPage } from "./kit/pages.ts";
+export { carriedSettings } from "./kit/carry.ts";
 export { defaultSettings, readSettings, settingPaths, type PageSection, type TemplateDefinition } from "./kit/template.ts";
 export { applyChanges, CHANGE_RULES, type ChangeProblem, type ChangeRule, changeableFields, changesBetween, type SettingChanges, valueAt, withValue } from "./kit/changes.ts";
 export { type FillTarget, fillTargets, type PictureSlot, pictureSlots, type FillText, readFill } from "./kit/fill.ts";
@@ -28,9 +30,16 @@ export { EDITOR_SOURCE, type EditorMessage, PREVIEW_SOURCE, readEditorMessage, r
 export { contrast, CORNERS, type Corners, HEX, luminance, NEUTRAL, readableOn, type ResolvedTheme, resolveTheme, THEME_CHECK_RULES, type ThemeCheckRule, themeChecks, type ThemeSettings, themeSchema, themeVars } from "./kit/theme.ts";
 export { essential } from "./essential/index.ts";
 export type { EssentialSettings } from "./essential/schema.ts";
+export { shelf } from "./shelf/index.ts";
+export type { ShelfSettings } from "./shelf/schema.ts";
 
-/** Every template, by its key. The second template brings the registry's own rules (plan 10, stage 5). */
-export const templates = { essential } as const;
+/**
+ * Every template, by its key, in the order a person choosing one sees them. What a template must
+ * have to be here is what its type asks for and what `templates.test.ts` and
+ * `every-template.test.tsx` check of each: a field and a note for every setting, every page of the
+ * platform drawn in both languages with one main heading, and a custom page's classes all styled.
+ */
+export const templates = { essential, shelf } as const;
 export type TemplateKey = keyof typeof templates;
 /** The template a store has until its owner chooses another. */
 export const DEFAULT_TEMPLATE: TemplateKey = "essential";

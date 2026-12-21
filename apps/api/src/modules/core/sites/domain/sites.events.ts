@@ -5,6 +5,7 @@ export const SitesEvent = {
   slugChanged: "store.slug_changed",
   published: "store.published",
   unpublished: "store.unpublished",
+  templateChanged: "store.template_changed",
   cacheClearFailed: "store.cache_clear_failed",
   suspended: "store.suspended",
   restored: "store.restored",

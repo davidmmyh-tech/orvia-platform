@@ -21,6 +21,8 @@ export interface TemplateDefinition<S = unknown> {
   /** Goes up with every change to the schema that stored settings must follow; each step has a migration. */
   version: number;
   name: Localized;
+  /** Who it suits, in a sentence, for the person choosing a template. */
+  summary: Localized;
   schema: z.ZodType<S>;
   groups: FieldGroup[];
   fields: Field[];

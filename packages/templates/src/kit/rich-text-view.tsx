@@ -68,7 +68,7 @@ function block(node: RichBlock, key: number, draw: Draw): ReactNode {
   if (node.type === "table") {
     return (
       // A wide table scrolls inside its own box; the page never does.
-      <div key={key} className="relative overflow-x-auto rounded-s border border-s-line">
+      <div key={key} className="relative overflow-x-auto rounded-store border border-s-line">
         <table className="w-full border-collapse text-start text-sm">
           <tbody>
             {node.content.map((row, at) => (
@@ -104,7 +104,7 @@ function block(node: RichBlock, key: number, draw: Draw): ReactNode {
       height={shown.height ?? undefined}
       loading="lazy"
       decoding="async"
-      className="h-auto max-w-full rounded-s"
+      className="h-auto max-w-full rounded-store"
     />
   );
 }

@@ -76,7 +76,7 @@ export default async function CartPage({ params, searchParams }: Props) {
               const gone = line.state === "unavailable";
               return (
                 <li key={line.id} className="flex flex-wrap gap-4 py-5">
-                  <div className="size-20 shrink-0 overflow-hidden rounded-s bg-s-soft">
+                  <div className="size-20 shrink-0 overflow-hidden rounded-store bg-s-soft">
                     {/* The copies are already sized: the store's pages draw plain pictures, as the templates do. */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {picture && <img src={picture.src} srcSet={picture.srcSet} sizes="5rem" width={picture.width ?? undefined} height={picture.height ?? undefined} alt="" className="size-full object-cover" />}</div>
@@ -161,7 +161,7 @@ export default async function CartPage({ params, searchParams }: Props) {
             <>
               <p className="mt-2 text-sm text-s-muted">{t("storefront.cart.shippingLater")}</p>
               <p className="mt-6">
-                <a href={checkoutAddress(site)} className="inline-flex min-h-12 items-center rounded-s bg-s-main px-7 font-semibold text-s-on-main">
+                <a href={checkoutAddress(site)} className="inline-flex min-h-12 items-center rounded-store bg-s-main px-7 font-semibold text-s-on-main">
                   {t("storefront.cart.checkout")}
                 </a>
               </p>

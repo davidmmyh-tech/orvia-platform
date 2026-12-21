@@ -34,7 +34,7 @@ export function CopyLinks({ copied }: { copied: string }) {
   }, [copied]);
   return (
     // A quiet live region, there before anything is said so it is read out; not a `status` of the page's own.
-    <p aria-live="polite" data-testid="copy-status" className={said ? "fixed start-1/2 bottom-6 z-20 -translate-x-1/2 rounded-s bg-s-ink px-4 py-2 text-sm text-s-bg rtl:translate-x-1/2" : "sr-only"}>
+    <p aria-live="polite" data-testid="copy-status" className={said ? "fixed start-1/2 bottom-6 z-20 -translate-x-1/2 rounded-store bg-s-ink px-4 py-2 text-sm text-s-bg rtl:translate-x-1/2" : "sr-only"}>
       {said}
     </p>
   );

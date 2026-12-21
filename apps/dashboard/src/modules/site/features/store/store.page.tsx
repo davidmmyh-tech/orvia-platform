@@ -30,10 +30,13 @@ export function StorePage({
   domain,
   publishing,
   editorLink,
+  templatesLink,
   pagesLink,
 }: {
   /** The way to the site's editor, shown once the store is set up. */
   editorLink?: (label: string) => ReactNode;
+  /** The way to choosing the store's template, shown once the store is set up. */
+  templatesLink?: (label: string) => ReactNode;
   /** The way to the store's custom pages; absent while they are closed. */
   pagesLink?: (label: string) => ReactNode;
   workspaceId: string;
@@ -101,6 +104,23 @@ export function StorePage({
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground">{t("site.editor.card.intro")}</p>
+            </CardContent>
+          </Card>
+        </section>
+      )}
+      {data.setUp && templatesLink && (
+        <section aria-labelledby="store-template-title">
+          <Card>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+              <CardTitle>
+                <h2 id="store-template-title" className="text-lg font-semibold">
+                  {t("template.title")}
+                </h2>
+              </CardTitle>
+              {templatesLink(t("template.card.open"))}
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground">{t("template.card.intro")}</p>
             </CardContent>
           </Card>
         </section>

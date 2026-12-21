@@ -1,6 +1,6 @@
 import { COUNTRY } from "@orvistra/content";
 import { Injectable } from "@nestjs/common";
-import { applyChanges, NEUTRAL, picturesIn, readSiteContent, resolveTheme, SITE_KEY, type StoreFacts, themeSchema, withValue } from "@orvistra/templates";
+import { applyChanges, NEUTRAL, picturesIn, resolveTheme, SITE_KEY, type StoreFacts, themeSchema, withValue } from "@orvistra/templates";
 import { Prisma } from "@/generated/prisma/client";
 import { PinoLogger } from "nestjs-pino";
 import { PrismaService } from "@/infra/database/prisma.service";
@@ -13,6 +13,7 @@ import type { StoreSiteDto } from "./site.dto";
 import type { SaveStoreSiteDto, StoreSiteEditorDto } from "./site-editor.dto";
 import { StoreChanges } from "./store-changes";
 import { colorsByRole, settingsOf, templateOf } from "./site-rules";
+import { apart, withSite } from "./site-content";
 import { SitesEvent } from "./sites.events";
 import { type StoreLanguage, STORE_LANGUAGES } from "./sites.dto";
 import type { StoreScope } from "./store-scope";
@@ -23,16 +24,6 @@ import { StorePictureRequests } from "./store-picture-requests";
 
 const storeSelect = { id: true, workspaceId: true, slug: true, languages: true, defaultLanguage: true, templateKey: true, siteContent: true, updatedAt: true } as const;
 
-/**
- * A template's settings as they are stored and as they are used. What every store's site has
- * (`site`: the announcement, the social links, the policies) is kept with the store, so it stays
- * when the store changes its template; everywhere else it is one of the template's settings.
- */
-const withSite = (settings: Record<string, unknown>, siteContent: unknown): Record<string, unknown> => ({ ...settings, [SITE_KEY]: readSiteContent(siteContent) });
-const apart = (settings: Record<string, unknown>): { site: unknown; own: Record<string, unknown> } => {
-  const { [SITE_KEY]: site, ...own } = settings;
-  return { site, own };
-};
 type StoreRow = Prisma.StoreGetPayload<{ select: typeof storeSelect }>;
 
 const isLanguage = (value: string): value is StoreLanguage => (STORE_LANGUAGES as readonly string[]).includes(value);
@@ -193,13 +184,23 @@ export class StoreSites {
   /**
    * One picture of the request's store, or null. Only a picture the store's pages show (its logos
    * and what its settings name, and what another module shows on its pages, such as a product's
-   * pictures): a workspace's other files are never reached from a store.
+   * pictures), or showed in a template it used before, which its owner can look at again: a
+   * workspace's other files are never reached from a store.
    */
   async picture(scope: StoreScope, fileId: string): Promise<{ bytes: Buffer; mimeType: string } | null> {
     const store = await this.prisma.store.findUnique({ where: { id: scope.storeId }, select: { workspaceId: true } });
     if (!store) return null;
     const { pictures } = await this.site(scope);
-    if (!Object.hasOwn(pictures, fileId) && !(await this.sources.shows(scope.storeId, fileId))) return null;
+    if (!Object.hasOwn(pictures, fileId) && !(await this.sources.shows(scope.storeId, fileId)) && !(await this.inSavedTemplate(scope.storeId, fileId))) return null;
     return this.files.pictureBytes(store.workspaceId, fileId);
+  }
+
+  /** Whether the settings the store saved in any template name this picture (sites/templates.md, "Changing template"). */
+  private async inSavedTemplate(storeId: string, fileId: string): Promise<boolean> {
+    const saved = await this.prisma.storeTemplateSettings.findMany({ where: { storeId }, select: { templateKey: true, settings: true, version: true } });
+    return saved.some((row) => {
+      const template = templateOf(row.templateKey);
+      return template.key === row.templateKey && picturesIn(template, settingsOf(template, row).settings).includes(fileId);
+    });
   }
 }

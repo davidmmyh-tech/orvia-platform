@@ -42,6 +42,8 @@ export const TOGGLED_STORE = { id: "00000000-0000-4000-8000-0000000000c5", slug:
 export const SUSPENDED_STORE = { id: "00000000-0000-4000-8000-0000000000c6", slug: "test-store-6", previewToken: "e2e-preview-token-not-real-000000000000000S" };
 /** Published in an account whose plan includes an own domain, and open at one. Its own account, so no other store changes with it. */
 export const DOMAIN_STORE = { id: "00000000-0000-4000-8000-0000000000c7", slug: "test-store-7", hostname: "www.test-brand-7.com" };
+/** Published in the second template, Shelf, with a small catalog of its own (docs/features/sites/templates.md). */
+export const SHELF_STORE = { id: "00000000-0000-4000-8000-0000000000c8", slug: "test-shelf", bowl: "/products/test-bowl-0a1b2d01", page: "/pages/test-gifts" };
 /** The first store's custom pages: one public and in its menu, one still a draft. */
 export const CUSTOM_PAGE = { slug: "winter-sale", draftSlug: "not-yet" };
 /** An address the first store gave up and still holds. */

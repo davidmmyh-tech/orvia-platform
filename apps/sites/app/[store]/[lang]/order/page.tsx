@@ -56,17 +56,17 @@ export default async function OrderPage({ params, searchParams }: Props) {
       <h1 className="font-s-heading text-3xl font-semibold tracking-tight">{t(pay === "pay" ? "storefront.order.pay.title" : fresh ? "storefront.order.title" : "storefront.order.title.later")}</h1>
       {fresh && <p className="mt-3 text-s-muted">{t("storefront.order.intro")}</p>}
       {pay === "pay" && order.payment?.payUrl && (
-        <section aria-labelledby="order-pay" className="mt-6 rounded-s border border-s-line p-5">
+        <section aria-labelledby="order-pay" className="mt-6 rounded-store border border-s-line p-5">
           <p id="order-pay">{t("storefront.order.pay.text", { time: when.format(new Date(order.payment.holdUntil)) })}</p>
           <p className="mt-4">
-            <a href={order.payment.payUrl} rel="noopener noreferrer" className="inline-flex min-h-12 items-center rounded-s bg-s-main px-7 font-semibold text-s-on-main">
+            <a href={order.payment.payUrl} rel="noopener noreferrer" className="inline-flex min-h-12 items-center rounded-store bg-s-main px-7 font-semibold text-s-on-main">
               {t("storefront.order.pay.button")}
             </a>
           </p>
         </section>
       )}
       {(pay === "ended" || pay === "failed") && (
-        <p role="status" className="mt-6 rounded-s border border-s-line p-5">
+        <p role="status" className="mt-6 rounded-store border border-s-line p-5">
           {t(pay === "ended" ? "storefront.order.pay.ended" : "storefront.order.pay.failed")}
         </p>
       )}
@@ -112,13 +112,13 @@ export default async function OrderPage({ params, searchParams }: Props) {
       )}
 
       {message && (
-        <section aria-labelledby="order-chat" className="mt-8 rounded-s border border-s-line p-5">
+        <section aria-labelledby="order-chat" className="mt-8 rounded-store border border-s-line p-5">
           <h2 id="order-chat" className="font-semibold">
             {t("storefront.order.chat.title")}
           </h2>
           <p className="mt-2 text-sm text-s-muted">{t("storefront.order.chat.text")}</p>
           <p className="mt-4">
-            <a href={message} rel="noopener noreferrer" target="_blank" className="inline-flex min-h-12 items-center rounded-s bg-s-main px-7 font-semibold text-s-on-main">
+            <a href={message} rel="noopener noreferrer" target="_blank" className="inline-flex min-h-12 items-center rounded-store bg-s-main px-7 font-semibold text-s-on-main">
               {t("storefront.order.chat.button")}
             </a>
           </p>

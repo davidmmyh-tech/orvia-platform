@@ -2,7 +2,7 @@
 import { ApiProperty, ApiPropertyOptional, getSchemaPath } from "@nestjs/swagger";
 import { CHECKOUT_BOUNDS } from "@orvistra/templates";
 import { Type } from "class-transformer";
-import { ArrayMaxSize, IsArray, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from "class-validator";
+import { ArrayMaxSize, IsArray, IsDefined, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from "class-validator";
 import { StorePictureDto } from "@/modules/core/sites/sites.module";
 import { LocalTextDto, textInput } from "./catalog.dto";
 import { MONEY_MAX } from "./catalog-rules";
@@ -55,6 +55,7 @@ export class ShippingWayInputDto {
   kind!: "delivery" | "pickup";
 
   @ApiProperty({ type: WayNameInputDto, description: "In at least one language." })
+  @IsDefined()
   @ValidateNested()
   @Type(() => WayNameInputDto)
   name!: WayNameInputDto;
@@ -384,6 +385,7 @@ export class PlaceOrderDto {
   expectedTotal!: number;
 
   @ApiProperty({ type: ShopperInputDto })
+  @IsDefined()
   @ValidateNested()
   @Type(() => ShopperInputDto)
   shopper!: ShopperInputDto;

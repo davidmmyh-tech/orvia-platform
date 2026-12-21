@@ -197,7 +197,8 @@ describe("what every store's site has", () => {
 
 describe("the registry", () => {
   it("knows its templates by key", () => {
-    expect(isTemplateKey("essential")).toBe(true);
+    for (const [key, template] of Object.entries(templates)) expect(template.key).toBe(key);
+    expect(isTemplateKey("shelf")).toBe(true);
     expect(isTemplateKey("toString")).toBe(false);
     expect(isTemplateKey("nothing")).toBe(false);
   });

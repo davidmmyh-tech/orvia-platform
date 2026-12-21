@@ -2,7 +2,7 @@
 import { type ResolvedTheme, themeVars } from "@orvistra/templates";
 
 /** What every store page starts from (the sites app's reset), under the template's sheet. */
-const RESET = `@layer reset,base;@layer reset{*,::before,::after{box-sizing:border-box;margin:0;padding:0;border:0 solid}h1,h2,h3,h4{font-size:inherit;font-weight:inherit}ol,ul{list-style:none}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}img,video{display:block;max-width:100%;height:auto}}`;
+const RESET = `@layer reset,components;@layer reset{*,::before,::after{box-sizing:border-box;margin:0;padding:0;border:0 solid}h1,h2,h3,h4{font-size:inherit;font-weight:inherit}ol,ul{list-style:none}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}img,video{display:block;max-width:100%;height:auto}}`;
 
 /** The canvas's marks around what is pointed at and chosen, in the dashboard's own colour. */
 const marks = (color: string): string =>

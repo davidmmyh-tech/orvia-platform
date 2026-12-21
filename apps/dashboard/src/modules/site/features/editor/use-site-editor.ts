@@ -1,13 +1,14 @@
 import { ApiError } from "@orvistra/api-client";
 import { useAppForm } from "@orvistra/api-client/form";
-import { EDITOR_SOURCE, type EditorMessage, type Language, type PageKey, readPreviewMessage, withValue } from "@orvistra/templates";
+import { EDITOR_SOURCE, type Language, type PageKey, withValue } from "@orvistra/templates";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FieldErrors, Resolver } from "react-hook-form";
 import { previewLinkQuery, siteQuery, storeKey } from "../../shared/site-queries";
 import { saveSite, type StoreSite } from "../../shared/site.service";
 import { changesToSave, problemKey, problemsIn, SAVE_DELAY_MS, type Settings, settingsToShow } from "./editor.schema";
 import type { Template } from "../../shared/template";
+import { usePreviewFrame } from "../../shared/use-preview-frame";
 
 /** The editor's data and logic (sites/editor.md). No markup. */
 
@@ -55,18 +56,11 @@ export function useSiteEditor(workspaceId: string, site: StoreSite, template: Te
   /** The site changed under the editor: nothing more is sent from this one. */
   const stopped = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const frame = useRef<HTMLIFrameElement | null>(null);
-  /** Given to the preview's frame, so the editor can speak to it. */
-  const setFrame = useCallback((element: HTMLIFrameElement | null) => {
-    frame.current = element;
-  }, []);
-  const previewOrigin = useMemo(() => (previewUrl ? new URL(previewUrl).origin : null), [previewUrl]);
-
-  const send = useCallback(
-    (message: EditorMessage) => {
-      if (previewOrigin) frame.current?.contentWindow?.postMessage(message, previewOrigin);
-    },
-    [previewOrigin],
+  /** A page of the preview has loaded: it is sent what is being edited (set below, once there is something to send). */
+  const ready = useRef<(shown: Language) => void>(() => undefined);
+  const { setFrame, send } = usePreviewFrame(
+    previewUrl,
+    useCallback((shown: Language) => ready.current(shown), []),
   );
   /** A proposal being looked at (sites/fill.md): laid over the settings in the preview only, never in the form and never saved from here. */
   const overlay = useRef(proposed);
@@ -138,20 +132,13 @@ export function useSiteEditor(workspaceId: string, site: StoreSite, template: Te
     [subscribe, show, save],
   );
 
-  // A page of the preview has loaded (the first one, or another after a link in it): it is sent what is being edited.
   useEffect(() => {
-    if (!previewOrigin) return;
-    const onMessage = (event: MessageEvent) => {
-      if (event.origin !== previewOrigin || event.source !== frame.current?.contentWindow) return;
-      const message = readPreviewMessage(event.data);
-      if (!message) return;
+    ready.current = (shown) => {
       // The text being edited is the language the preview shows, also after its own language link was followed.
-      if (languages.includes(message.language)) setLanguage(message.language);
+      if (languages.includes(shown)) setLanguage(shown);
       show();
     };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [previewOrigin, show, languages]);
+  }, [show, languages]);
 
   // Leaving the editor: what waits is sent now.
   useEffect(

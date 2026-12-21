@@ -73,6 +73,22 @@ test.describe("a preview in the editor's frame", () => {
     await expect.poll(() => page.evaluate(() => (window as unknown as { heard: { data: { page?: string } }[] }).heard.map((item) => item.data.page))).toEqual(["home", "about"]);
   });
 
+  /** docs/features/sites/templates.md, "Changing template": how a person sees their own store in a template before choosing it. */
+  test("draws the store in another template when told, with the store's own name, menu and products, and goes back", async ({ page }) => {
+    await openEditor(page, EDITOR_ORIGIN);
+    const frame = page.frameLocator("#preview");
+    await expect(frame.getByRole("heading", { name: "Why choose us" })).toBeVisible();
+    await send(page, { ...settings({ home: { hero: { title: { en: "Seen in another" } } }, cards: { size: "small" } }), template: "shelf" });
+    await expect(frame.getByRole("heading", { level: 1 })).toHaveText("Seen in another");
+    await expect(frame.getByRole("heading", { name: "Why choose us" })).toHaveCount(0);
+    await expect(frame.getByRole("heading", { name: "Test tote" })).toBeVisible();
+    await expect(frame.getByRole("link", { name: "Winter sale" })).toBeVisible();
+    // Only what is seen changed: the store's page itself is still in its own template.
+    await send(page, settings({ home: { hero: { title: { en: "Back again" } } } }));
+    await expect(frame.getByRole("heading", { level: 1 })).toHaveText("Back again");
+    await expect(frame.getByRole("heading", { name: "Why choose us" })).toBeVisible();
+  });
+
   test("goes to the other language when the editor asks, and says which it shows", async ({ page }) => {
     await openEditor(page, EDITOR_ORIGIN);
     const frame = page.frameLocator("#preview");

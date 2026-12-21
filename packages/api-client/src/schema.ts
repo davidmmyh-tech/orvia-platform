@@ -4867,6 +4867,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/store/site/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The templates the store may choose
+         * @description Each with the store's settings in it (its own there, or what it would start with) and the pictures its pages would show, so the preview can draw the store in it. Nothing changes.
+         */
+        get: operations["store_siteTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/store/site/templates/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the store's template
+         * @description A published store shows it within seconds. The settings of the template it leaves are kept and found again on going back. The first time in a template, it starts with what the person wrote that has a place in both, and the template's defaults for the rest. Choosing the template it has changes nothing.
+         */
+        put: operations["store_chooseTemplate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/store/pages": {
         parameters: {
             query?: never;
@@ -13889,6 +13929,43 @@ export interface components {
              * @default false
              */
             pictures: boolean;
+        };
+        SiteTemplateDto: {
+            /**
+             * @description The template's key in `@orvistra/templates`, where its name is.
+             * @example shelf
+             */
+            key: string;
+            /** @description The version of its settings' schema these settings are in. */
+            version: number;
+            /** @description The store's settings in it: the store's own now for the one it uses, those it saved there before, or what it would start with. */
+            settings: {
+                [key: string]: unknown;
+            };
+            /** @description The pictures its pages would show, by file id. */
+            pictures: {
+                [key: string]: components["schemas"]["StorePictureDto"];
+            };
+        };
+        SiteTemplatesDto: {
+            /**
+             * @description The template the store uses.
+             * @example essential
+             */
+            current: string;
+            /** @description Every template the store may choose, the one it uses included. */
+            templates: components["schemas"]["SiteTemplateDto"][];
+            /** @description Whether a change shows to the public at once: the store is published and not suspended. */
+            public: boolean;
+            /** @description Whether the caller may change the template: the account's owner and admins. */
+            canEdit: boolean;
+        };
+        ChooseTemplateDto: {
+            /**
+             * @example shelf
+             * @enum {string}
+             */
+            template: "essential" | "shelf";
         };
         /** @enum {string} */
         StorePageKind: "campaign" | "extra";
@@ -32078,6 +32155,147 @@ export interface operations {
              *     `not_found`: no such workspace, or the caller cannot open it.
              */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_siteTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SiteTemplatesDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_chooseTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseTemplateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SiteTemplatesDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: no such template to choose. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `forbidden` (a member), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`, `site_fill_running` (the Web designer is writing the site), or `site_proposal_open` (a proposal waits for its answer: it is for the template the store has). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

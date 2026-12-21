@@ -11,6 +11,7 @@ export const essential: TemplateDefinition<EssentialSettings> = {
   key: ESSENTIAL_KEY,
   version: ESSENTIAL_VERSION,
   name: { en: "Essential", ar: "الأساسي" },
+  summary: { en: "A full home page: an opening, your products, your story and why people buy from you.", ar: "صفحة رئيسية كاملة: بداية، ومنتجاتك، وقصتك، وليه الناس بتشتري منك." },
   schema: essentialSchema,
   groups: essentialGroups,
   fields: essentialFields,

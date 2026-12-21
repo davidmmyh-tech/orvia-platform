@@ -1,6 +1,6 @@
 /** The site module's reads with their cache keys. */
 import { queryOptions } from "@tanstack/react-query";
-import { checkSlug, getPreviewLink, getSite, getSiteFill, getStore, type SiteFill } from "./site.service";
+import { checkSlug, getPreviewLink, getSite, getSiteFill, getSiteTemplates, getStore, type SiteFill } from "./site.service";
 
 export const storeKey = (workspaceId: string) => ["workspaces", workspaceId, "store"] as const;
 
@@ -34,6 +34,15 @@ export const siteQuery = (workspaceId: string) =>
     gcTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+  });
+
+export const siteTemplatesKey = (workspaceId: string) => [...storeKey(workspaceId), "templates"] as const;
+
+/** The templates the store may choose (sites/templates.md), each with the store as it would be in it. */
+export const siteTemplatesQuery = (workspaceId: string) =>
+  queryOptions({
+    queryKey: siteTemplatesKey(workspaceId),
+    queryFn: ({ signal }) => getSiteTemplates(workspaceId, signal),
   });
 
 export const siteFillKey = (workspaceId: string) => [...siteKey(workspaceId), "fill"] as const;

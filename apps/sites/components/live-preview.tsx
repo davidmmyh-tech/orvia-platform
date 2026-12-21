@@ -1,6 +1,6 @@
 "use client";
 
-import { isCatalogPage, languagePrefix, PREVIEW_SOURCE, readEditorMessage, readSettings, type ReadyMessage, type ShownPage, type TemplateDefinition, templates } from "@orvistra/templates";
+import { isCatalogPage, isTemplateKey, languagePrefix, PREVIEW_SOURCE, readEditorMessage, readSettings, type ReadyMessage, type ShownPage, type TemplateDefinition, templates } from "@orvistra/templates";
 import { useEffect, useState } from "react";
 import { pageAddress, type PageExtra, type Site } from "@/lib/site";
 import { storefrontText } from "@/lib/storefront-text";
@@ -17,7 +17,7 @@ import { StoreRoot } from "./store-root";
  * The store's facts never come by message.
  */
 export function LivePreview({ site, slug, page, base, editorOrigins, catalog, path, pictures, custom }: { site: Site; slug: string; page: ShownPage; base: string; editorOrigins: readonly string[] } & PageExtra) {
-  const [live, setLive] = useState({ settings: site.settings, pictures: site.pictures });
+  const [live, setLive] = useState<Pick<Site, "template" | "settings" | "pictures">>({ template: site.template, settings: site.settings, pictures: site.pictures });
 
   useEffect(() => {
     if (editorOrigins.length === 0) return;
@@ -35,9 +35,11 @@ export function LivePreview({ site, slug, page, base, editorOrigins, catalog, pa
         else if (to === null && language !== site.language) window.location.assign(path ? `${base}${languagePrefix(language, site.facts.defaultLanguage)}${path}` : pageAddress(base, "home", site, language));
         return;
       }
-      if (message.template !== site.template) return;
-      const settings = readSettings(templates[site.template] as unknown as TemplateDefinition<unknown>, message.settings, message.version);
-      if (settings !== null) setLive({ settings, pictures: message.pictures });
+      // Another template than the store's is drawn too: that is how a person choosing one sees their own store in it (sites/templates.md).
+      const { template } = message;
+      if (!isTemplateKey(template)) return;
+      const settings = readSettings(templates[template] as unknown as TemplateDefinition<unknown>, message.settings, message.version);
+      if (settings !== null) setLive({ template, settings, pictures: message.pictures });
     };
     window.addEventListener("message", onMessage);
     // In an editor's frame: tell it this page can draw now, so it sends what is being edited.

@@ -17,8 +17,8 @@ import { countMissedSearch } from "./visits";
 
 /** A search runs from this many letters: the API's own rule (`store-catalog-rules.ts`), said to the visitor before any call. */
 const SEARCH_MIN = 2;
-/** How many of the store's products its home page shows. */
-const HOME_PRODUCTS = 8;
+/** How many of the store's products its home page is handed: a template shows as many of them as suit it. */
+const HOME_PRODUCTS = 12;
 
 export type CatalogPageAnswer =
   | { kind: "page"; site: Site; page: ShownPage; path: string; catalog: CatalogView; custom?: CustomPageView; pictures: Record<string, PictureFacts>; meta: PageMeta; data: object[] }

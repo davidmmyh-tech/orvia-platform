@@ -1,25 +1,19 @@
 import type { SettingNote } from "../kit/fields.ts";
 import { siteNotes } from "../kit/site-content.ts";
+import { themeNotes } from "../kit/theme-fields.ts";
 
 /**
  * What the fill action (plan 10, stage 6) is told about each of Essential's settings: what it is
  * for, where its value comes from, and how it should read. One note per setting; a test fails
  * when a setting has none.
  */
-const look = (purpose: string): SettingNote => ({ purpose, source: "brand", style: "Leave empty unless the brand kit has no value for it." });
 const sectionSwitch = (section: string): SettingNote => ({ purpose: `Whether the ${section} section is on the home page.`, source: "designer", style: "On when the brief gives enough to fill it well. Off rather than a section padded with general words." });
 const buttonLabel = (where: string): SettingNote => ({ purpose: `The words on the button in ${where}.`, source: "brief", style: "Two or three words, an action, no punctuation." });
 const buttonTo = (where: string): SettingNote => ({ purpose: `Where the button in ${where} leads.`, source: "merchant", style: "One of the store's own pages unless the brief names where people buy." });
 
 export const essentialNotes: Record<string, SettingNote> = {
   ...siteNotes,
-  "theme.colors.main": look("The colour of buttons and links."),
-  "theme.colors.accent": look("A second colour for small marks: the announcement line, a highlight's number."),
-  "theme.colors.background": look("The page's background."),
-  "theme.colors.text": look("The colour of text on the background."),
-  "theme.headingFont": look("The font of titles."),
-  "theme.bodyFont": look("The font of running text."),
-  "theme.corners": { purpose: "How rounded buttons, pictures and cards are.", source: "brand", style: "Sharp for formal and luxury brands, round for playful ones, soft otherwise." },
+  ...themeNotes,
   "header.showName": { purpose: "Whether the store's name is written beside its logo.", source: "merchant", style: "Off when the logo already spells the name." },
   "footer.note": { purpose: "One line at the foot of every page.", source: "brief", style: "A short promise or the place the business works from. Under 100 characters. May stay empty." },
 

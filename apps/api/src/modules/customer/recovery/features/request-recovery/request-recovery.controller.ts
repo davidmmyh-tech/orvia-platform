@@ -6,7 +6,7 @@ import { Body, Controller, HttpCode, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiForbiddenResponse, ApiNoContentResponse, ApiOperation, ApiProperty, ApiTags, ApiTooManyRequestsResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { Type } from "class-transformer";
-import { IsEmail, IsIn, IsString, MaxLength, MinLength, ValidateIf, ValidateNested } from "class-validator";
+import { IsDefined, IsEmail, IsIn, IsString, MaxLength, MinLength, ValidateIf, ValidateNested } from "class-validator";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { Public } from "@/common/security/public";
 import { Locale } from "@/generated/prisma/enums";
@@ -38,6 +38,7 @@ export class RequestRecoveryDto {
   locale: Locale;
 
   @ApiProperty({ type: RecoveryAnswersDto })
+  @IsDefined()
   @ValidateNested()
   @Type(() => RecoveryAnswersDto)
   answers: RecoveryAnswersDto;

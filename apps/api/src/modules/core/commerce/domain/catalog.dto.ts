@@ -1,7 +1,7 @@
 /** What the API takes and answers for a store's catalog (docs/features/commerce/catalog.md). */
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateNested } from "class-validator";
+import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsDefined, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateNested } from "class-validator";
 import { BUYER_ANSWER_DEFAULT, BUYER_ANSWER_MAX, BUYER_LABEL_MAX, MAX_BUYER_FIELDS, MAX_CHOICES, MAX_SECTIONS, MAX_SPECS, SECTION_TITLE_MAX, SPEC_NAME_MAX, SPEC_TEXT_MAX } from "./catalog-rules";
 import { SPEC_TYPES, type SpecType } from "./spec-rules";
 import { ALT_MAX, CATEGORY_NAME_MAX, DESCRIPTION_MAX, MAX_CATEGORIES, MAX_OPTIONS, MAX_PICTURES, MAX_VALUES, MONEY_MAX, OPTION_NAME_MAX, SKU_MAX, SLUG_MAX, STOCK_MAX, TITLE_MAX, VALUE_LABEL_MAX } from "./catalog-rules";
@@ -292,6 +292,7 @@ export class ListProductsDto {
 
 export class CreateProductDto {
   @ApiProperty({ type: TitleInputDto, description: "In at least one language." })
+  @IsDefined()
   @ValidateNested()
   @Type(() => TitleInputDto)
   title!: TitleInputDto;
@@ -364,6 +365,7 @@ export class OptionValueInputDto {
   id?: string;
 
   @ApiProperty({ type: ValueLabelInputDto })
+  @IsDefined()
   @ValidateNested()
   @Type(() => ValueLabelInputDto)
   label!: ValueLabelInputDto;
@@ -376,6 +378,7 @@ export class OptionInputDto {
   id?: string;
 
   @ApiProperty({ type: OptionNameInputDto })
+  @IsDefined()
   @ValidateNested()
   @Type(() => OptionNameInputDto)
   name!: OptionNameInputDto;
@@ -470,6 +473,7 @@ export class CategoryDto {
 
 export class SaveCategoryDto {
   @ApiProperty({ type: CategoryNameInputDto, description: "In at least one language." })
+  @IsDefined()
   @ValidateNested()
   @Type(() => CategoryNameInputDto)
   name!: CategoryNameInputDto;
@@ -529,6 +533,7 @@ export class SpecChoiceInputDto {
   id?: string;
 
   @ApiProperty({ type: ValueLabelInputDto })
+  @IsDefined()
   @ValidateNested()
   @Type(() => ValueLabelInputDto)
   label!: ValueLabelInputDto;
@@ -536,6 +541,7 @@ export class SpecChoiceInputDto {
 
 export class SaveSpecDto {
   @ApiProperty({ type: SpecNameInputDto, description: "In at least one language." })
+  @IsDefined()
   @ValidateNested()
   @Type(() => SpecNameInputDto)
   name!: SpecNameInputDto;
@@ -636,6 +642,7 @@ export class BuyerFieldInputDto {
   id?: string;
 
   @ApiProperty({ type: BuyerLabelInputDto, description: "What the shopper is asked, in at least one language." })
+  @IsDefined()
   @ValidateNested()
   @Type(() => BuyerLabelInputDto)
   label!: BuyerLabelInputDto;
@@ -704,6 +711,7 @@ export class SectionInputDto {
   id?: string;
 
   @ApiProperty({ type: SectionTitleInputDto })
+  @IsDefined()
   @ValidateNested()
   @Type(() => SectionTitleInputDto)
   title!: SectionTitleInputDto;
