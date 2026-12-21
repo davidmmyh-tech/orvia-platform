@@ -18,6 +18,7 @@ import { formatCount, formatWhen } from "../../shared/order-rules";
 import type { MerchantOrder, OrderStatus, PaymentStatus } from "../../shared/orders.service";
 import { EditOrderDialog } from "./edit-order.dialog";
 import { MoveActions } from "./move-actions";
+import { OrderSourceCard } from "./order-source.card";
 import { PackingSheet } from "./packing-sheet";
 import { useOrder } from "./use-order";
 
@@ -169,6 +170,7 @@ export function OrderPage({ workspaceId, orderId, back }: { workspaceId: string;
               <p>{place}</p>
             </CardContent>
           </Card>
+          {order.source && <OrderSourceCard workspaceId={workspaceId} source={order.source} />}
           <Card>
             <CardHeader>
               <CardTitle>{t("orders.payment.title")}</CardTitle>

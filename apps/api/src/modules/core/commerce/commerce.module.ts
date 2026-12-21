@@ -6,6 +6,7 @@ import { FilesModule } from "@/modules/core/files/files.module";
 import { NotificationsModule } from "@/modules/core/notifications/notifications.module";
 import { OutboxModule } from "@/modules/core/outbox/outbox.module";
 import { SitesModule } from "@/modules/core/sites/sites.module";
+import { SocialModule } from "@/modules/core/social/social.module";
 import { Catalogs } from "./domain/catalogs";
 import { Categories } from "./domain/categories";
 import { ProductDetails } from "./domain/product-details";
@@ -27,6 +28,7 @@ import { Discounts } from "./domain/discounts";
 import { ShopperAccounts } from "./domain/shopper-accounts";
 import { ShopperSessionStore } from "./domain/shopper-sessions";
 import { StoreVisits } from "./domain/store-visits";
+import { TrackedLinks } from "./domain/tracked-links";
 import { Shipping } from "./domain/shipping";
 import { GatewayAccounts } from "./domain/gateway-accounts";
 import { OnlinePayments } from "./domain/online-payments";
@@ -82,6 +84,8 @@ export { GatewayAccounts } from "./domain/gateway-accounts";
 export { type MessageOutcome, OnlinePayments } from "./domain/online-payments";
 export { ConnectGatewayDto, OnlinePaymentNumbersDto, PaymentSettingsDto } from "./domain/online-payment.dto";
 export { StoreVisits } from "./domain/store-visits";
+export { TrackedLinks } from "./domain/tracked-links";
+export { StoreLinksDto, StoreLinksQueryDto } from "./domain/tracked-links.dto";
 export { CountVisitDto, SalesDto, SalesQueryDto } from "./domain/sales.dto";
 export { VISIT_PAGES, type VisitPage } from "./domain/sales-rules";
 export {
@@ -117,11 +121,11 @@ export {
 
 /**
  * A store's catalog (docs/features/commerce/catalog.md): products, their options and variants,
- * stock and categories; its shipping, carts and orders (commerce/checkout.md, orders.md); its sales and visits (sales.md); its shoppers' accounts (shopper-accounts.md); and its online payments (online-payment.md). No controllers: the dashboard's routes are in `modules/customer/catalog`.
+ * stock and categories; its shipping, carts and orders (commerce/checkout.md, orders.md); its sales and visits (sales.md) and where they come from (tracked-links.md); its shoppers' accounts (shopper-accounts.md); and its online payments (online-payment.md). No controllers: the dashboard's routes are in `modules/customer/catalog`.
  */
 @Module({
-  imports: [BullModule.registerQueue({ name: DRAFT_PRODUCT_QUEUE }), BriefModule, FilesModule, AiModule, SitesModule, NotificationsModule, OutboxModule, FlagsModule],
-  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, StoreVisits, Sales, Discounts, ShopperSessionStore, ShopperAccounts, GatewayAccounts, OnlinePayments],
-  exports: [GatewayAccounts, OnlinePayments, Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, MerchantOrders, OrderFlow, OrderEdits, StoreVisits, Sales, Discounts, ShopperAccounts],
+  imports: [BullModule.registerQueue({ name: DRAFT_PRODUCT_QUEUE }), BriefModule, FilesModule, AiModule, SitesModule, NotificationsModule, OutboxModule, FlagsModule, SocialModule],
+  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, Sales, Discounts, ShopperSessionStore, ShopperAccounts, GatewayAccounts, OnlinePayments],
+  exports: [GatewayAccounts, OnlinePayments, Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, Sales, Discounts, ShopperAccounts],
 })
 export class CommerceModule {}

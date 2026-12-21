@@ -34,7 +34,8 @@ export function usePostMark(): (post: Post) => { border: string; word: string | 
 /**
  * A post's way out, in its window (social-publishing.md, States): published with its link; going
  * out; not sent, with why and a way to send it again; or what stands in its way before its time.
- * Nothing for a scheduled post with nothing in its way. UI only.
+ * A scheduled post with nothing in its way says only whether the store's link goes out with it
+ * (commerce/tracked-links.md). UI only.
  */
 export function PostStatus({ workspaceId, post, sending, sendError, onSendAgain }: { workspaceId: string; post: Post; sending: boolean; sendError: string | null; onSendAgain: () => void }) {
   const { t, locale } = useT();
@@ -72,7 +73,7 @@ export function PostStatus({ workspaceId, post, sending, sendError, onSendAgain 
     );
   }
   if (state === "scheduled") {
-    if (!reason) return null;
+    if (!reason) return post.publish.storeLink ? <p className="text-[13px] text-muted-foreground">{t("calendar.publish.storeLink")}</p> : null;
     return (
       <Alert variant="warning">
         <AlertDescription className="flex flex-wrap items-center justify-between gap-3">

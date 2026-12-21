@@ -45,3 +45,10 @@ export async function tiktokAudiences(workspaceId: string, signal?: AbortSignal)
 export async function setTiktokChoices(workspaceId: string, body: TiktokChoices): Promise<SocialAccount> {
   return unwrap(await api.PUT(`${base}/tiktok/choices`, { params: { path: { workspaceId } }, body }));
 }
+
+export type StoreLinks = components["schemas"]["StoreLinksDto"];
+
+/** The store's links to copy, one per channel (commerce/tracked-links.md), for a campaign or for none. */
+export async function storeLinks(workspaceId: string, campaignId: string | null, signal?: AbortSignal): Promise<StoreLinks> {
+  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/store-links", { params: { path: { workspaceId }, query: { campaignId: campaignId ?? undefined } }, signal }));
+}

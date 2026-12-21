@@ -8,6 +8,7 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { ProviderErrorCode, ProviderRejected } from "@/infra/providers/provider-error";
 import { SOCIAL_CHANNELS, SOCIAL_PROVIDER, type SocialChannel, SocialErrorCode, type SocialPicture, type SocialPost, type SocialProvider, type SocialSlot, type SocialWebhookEvent } from "@/infra/providers/social/social.port";
+import { LINK_CODE_LENGTH } from "@orvistra/templates";
 import { asJpeg, Files } from "@/modules/core/files/files.module";
 import {
   type AccountFacts,
@@ -24,7 +25,9 @@ import {
   reasonForFailure,
   RETRY_AFTER_MINUTES,
   SEND_ATTEMPTS,
+  takesStoreLink,
 } from "./channel-rules";
+import { PostLinks } from "./post-links";
 import { SocialAccounts } from "./social-accounts";
 import { assertWorkspaceInUse, IN_USE_WORKSPACE } from "@/modules/core/accounts/accounts.module";
 import type { PostPublishDto, SocialNumbersDto } from "./social.dto";
@@ -46,8 +49,11 @@ const accountSelect = { channel: true, provider: true, accountRef: true, state: 
 type AccountRow = Prisma.SocialAccountGetPayload<{ select: typeof accountSelect }>;
 
 const fileFacts = { select: { width: true, height: true, status: true } } as const;
-const sendSelect = { id: true, workspaceId: true, channel: true, caption: true, callToAction: true, hashtags: true, fileId: true, publishRound: true, publishAttempts: true, file: fileFacts } as const;
+const sendSelect = { id: true, workspaceId: true, campaignId: true, channel: true, caption: true, callToAction: true, hashtags: true, fileId: true, publishRound: true, publishAttempts: true, file: fileFacts } as const;
 type SendRow = Prisma.PostGetPayload<{ select: typeof sendSelect }>;
+
+/** Stands for a link's code where only the text's length matters: every code is as long. */
+const ANY_CODE = "a".repeat(LINK_CODE_LENGTH);
 
 /** What the calendar gives of a post to know what stands in its way. */
 export interface StandingPost {
@@ -79,6 +85,7 @@ export class PostPublisher {
     @Inject(SOCIAL_PROVIDER) private readonly provider: SocialSlot,
     private readonly accounts: SocialAccounts,
     private readonly files: Files,
+    private readonly links: PostLinks,
     private readonly audit: AuditLog,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
@@ -155,15 +162,18 @@ export class PostPublisher {
     const scheduled = posts.filter((post) => post.publishState === "scheduled");
     const open = scheduled.length > 0 && (await this.accounts.isOpen());
     const fileIds = open ? [...new Set(scheduled.flatMap((post) => (post.fileId ? [post.fileId] : [])))] : [];
-    const [accounts, files] = await Promise.all([
+    const [accounts, files, address] = await Promise.all([
       open ? this.prisma.socialAccount.findMany({ where: { workspaceId }, select: accountSelect }) : [],
       fileIds.length > 0 ? this.prisma.workspaceFile.findMany({ where: { id: { in: fileIds }, workspaceId, status: "ready" }, select: { id: true, width: true, height: true } }) : [],
+      open && scheduled.some((post) => takesStoreLink(post.channel)) ? this.links.address(workspaceId) : null,
     ]);
     const picture = new Map(files.map((file) => [file.id, { width: file.width, height: file.height }]));
     return new Map(
       posts.map((post) => {
-        const blocker = open && post.publishState === "scheduled" ? blockerFor({ channel: post.channel, text: postText(post), picture: (post.fileId && picture.get(post.fileId)) || null }, this.factsOf(accounts.find((account) => account.channel === post.channel))) : null;
-        return [post.id, { state: post.publishState, reason: post.publishState === "scheduled" ? blocker : asReason(post.publishReason), publishedAt: post.publishedAt, url: post.publishUrl }];
+        const storeLink = address !== null && post.publishState === "scheduled" && takesStoreLink(post.channel);
+        const text = postText(post, storeLink ? { address, code: ANY_CODE } : null);
+        const blocker = open && post.publishState === "scheduled" ? blockerFor({ channel: post.channel, text, picture: (post.fileId && picture.get(post.fileId)) || null }, this.factsOf(accounts.find((account) => account.channel === post.channel))) : null;
+        return [post.id, { state: post.publishState, reason: post.publishState === "scheduled" ? blocker : asReason(post.publishReason), publishedAt: post.publishedAt, url: post.publishUrl, storeLink }];
       }),
     );
   }
@@ -238,7 +248,8 @@ export class PostPublisher {
     if (taken.count === 0) return false;
     const post = await this.prisma.post.findUniqueOrThrow({ where: { id: postId }, select: sendSelect });
     const account = post.channel ? await this.prisma.socialAccount.findUnique({ where: { workspaceId_channel: { workspaceId: post.workspaceId, channel: post.channel } }, select: accountSelect }) : null;
-    const text = postText(post);
+    const link = post.channel && takesStoreLink(post.channel) ? await this.links.forPost({ id: post.id, workspaceId: post.workspaceId, campaignId: post.campaignId, channel: post.channel }) : null;
+    const text = postText(post, link);
     const facts = post.file?.status === "ready" ? { width: post.file.width, height: post.file.height } : null;
     const blocker = blockerFor({ channel: post.channel, text, picture: facts }, this.factsOf(account ?? undefined));
     if (blocker || !post.channel || !account) {

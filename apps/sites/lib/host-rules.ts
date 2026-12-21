@@ -2,6 +2,7 @@
  * From a request's host to its store's slug, and the address the store's pages live at inside the
  * app. Pure: no settings, no lookups (docs/features/sites/request-path.md).
  */
+import { LINK_PARAM } from "@orvistra/templates";
 
 /**
  * The shape of a slug: a DNS label. A filter before any lookup, so a made-up host costs nothing;
@@ -40,10 +41,12 @@ export function movedLocation(protocol: "http" | "https", host: string, toSlug: 
 /** Parameters that only say where a visitor came from. Removed before the page is looked up, so every such link shares one cached page. */
 const TRACKING_PARAMS = new Set(["fbclid", "gclid", "gbraid", "wbraid", "msclkid", "ttclid", "twclid", "igshid", "mc_cid", "mc_eid"]);
 const TRACKING_PREFIX = "utm_";
+/** A tracked link's code, read by the proxy before it goes (docs/features/commerce/tracked-links.md). */
+const OWN_PARAM = LINK_PARAM;
 
 export function removeTracking(search: URLSearchParams): void {
   for (const key of [...search.keys()]) {
     const name = key.toLowerCase();
-    if (name.startsWith(TRACKING_PREFIX) || TRACKING_PARAMS.has(name)) search.delete(key);
+    if (name.startsWith(TRACKING_PREFIX) || TRACKING_PARAMS.has(name) || name === OWN_PARAM) search.delete(key);
   }
 }

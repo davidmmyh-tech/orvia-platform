@@ -6,6 +6,7 @@ import { AnalyticsRequests } from "./domain/analytics-requests";
 import { AnalyticsWatch } from "./domain/analytics-watch";
 import { ChannelAudienceReader } from "./domain/channel-audience";
 import { ChannelNumbers } from "./domain/channel-numbers";
+import { PostLinks } from "./domain/post-links";
 import { PostPublisher } from "./domain/post-publisher";
 import { SocialAnalytics } from "./domain/social-analytics";
 import { SocialAccounts } from "./domain/social-accounts";
@@ -33,6 +34,8 @@ export {
   TiktokChoicesDto,
   TiktokOptionsDto,
 } from "./domain/social.dto";
+export { type LinkedPost, PostLinks, type PostLinkSource } from "./domain/post-links";
+export type { StoreLink } from "./domain/post-link-rules";
 export { SocialEvent } from "./domain/social.events";
 export { PUBLISH_POSTS_QUEUE } from "./domain/publish-queue";
 export { SocialAnalytics } from "./domain/social-analytics";
@@ -54,7 +57,7 @@ export { socialRules } from "./retention";
  */
 @Module({
   imports: [FlagsModule, FilesModule, EntitlementsModule],
-  providers: [SocialAccounts, PostPublisher, ChannelNumbers, ChannelAudienceReader, SocialAnalytics, AnalyticsRequests, AnalyticsWatch],
-  exports: [SocialAccounts, PostPublisher, SocialAnalytics, AnalyticsRequests, AnalyticsWatch],
+  providers: [SocialAccounts, PostLinks, PostPublisher, ChannelNumbers, ChannelAudienceReader, SocialAnalytics, AnalyticsRequests, AnalyticsWatch],
+  exports: [SocialAccounts, PostLinks, PostPublisher, SocialAnalytics, AnalyticsRequests, AnalyticsWatch],
 })
 export class SocialModule {}

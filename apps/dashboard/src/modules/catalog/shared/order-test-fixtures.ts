@@ -33,6 +33,7 @@ export const order: MerchantOrder = {
   subtotal: 24100,
   discount: null,
   shipping: 2000,
+  source: null,
   courier: null,
   trackingNumber: null,
   restocked: null,

@@ -61,22 +61,24 @@ export function commerceFixtures(t: () => TestApp, fx: ReturnType<typeof account
     const call = t().http()[method](`/v1/storefront${path}`).set("x-orvistra-internal-key", STOREFRONT_KEY).set("x-orvistra-store-id", storeId);
     return ip ? call.set("x-orvistra-shopper-ip", ip) : call;
   };
+  /** With the visitor's source, as the sites app forwards it from their cookie. */
+  const cameBy = <T extends { set(name: string, value: string): T }>(call: T, touch?: string): T => (touch ? call.set("x-orvistra-touch", touch) : call);
   const shop = (storeId: string, ip = "203.0.113.7") => ({
     cart: (token?: string, query = "") => {
       const call = storefront("get", `/cart${query}`, storeId, ip);
       return token ? call.set("x-orvistra-cart", token) : call;
     },
-    add: (token: string | undefined, body: object) => {
-      const call = storefront("post", "/cart/lines", storeId, ip).send(body);
+    add: (token: string | undefined, body: object, touch?: string) => {
+      const call = cameBy(storefront("post", "/cart/lines", storeId, ip), touch).send(body);
       return token ? call.set("x-orvistra-cart", token) : call;
     },
     change: (token: string, lineId: string, quantity: number) => storefront("patch", `/cart/lines/${lineId}`, storeId, ip).set("x-orvistra-cart", token).send({ quantity }),
-    place: (token: string | undefined, body: object) => {
-      const call = storefront("post", "/orders", storeId, ip).send(body);
+    place: (token: string | undefined, body: object, touch?: string) => {
+      const call = cameBy(storefront("post", "/orders", storeId, ip), touch).send(body);
       return token ? call.set("x-orvistra-cart", token) : call;
     },
     order: (reference: string, token: string) => storefront("get", `/orders/${reference}`, storeId, null).query({ token }),
-    visit: (body: object) => storefront("post", "/visits", storeId, ip).send(body),
+    visit: (body: object, touch?: string) => cameBy(storefront("post", "/visits", storeId, ip), touch).send(body),
     code: (token: string, code: string) => storefront("put", "/cart/code", storeId, ip).set("x-orvistra-cart", token).send({ code }),
     uncode: (token: string) => storefront("delete", "/cart/code", storeId, ip).set("x-orvistra-cart", token),
   });

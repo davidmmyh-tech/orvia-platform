@@ -105,7 +105,8 @@ export class MerchantOrders {
       where: { id: orderId, storeId: store.id },
       select: {
         ...ROW,
-        shopperEmail: true, note: true, merchantNote: true, language: true, address: true, subtotal: true, discount: true, discountCopy: true, shipping: true, courier: true, trackingNumber: true, restocked: true,
+        shopperEmail: true, note: true, merchantNote: true, language: true, address: true, subtotal: true, discount: true, discountCopy: true, shipping: true, courier: true, trackingNumber: true, restocked: true, sourceKind: true,
+        link: { select: { channel: true, campaignId: true, campaignTitle: true, postId: true, campaign: { select: { title: true } } } },
         lines: { orderBy: { position: "asc" }, select: { id: true, productId: true, variantId: true, title: true, options: true, answers: true, sku: true, quantity: true, unitPrice: true, lineTotal: true, unitCost: true } },
         events: { orderBy: { at: "asc" }, select: { kind: true, from: true, to: true, at: true, by: { select: { name: true } } } },
       },
@@ -141,6 +142,7 @@ export class MerchantOrders {
       next: nextOf(order.status),
       paymentNext: PAYMENT_STATUSES.filter((to) => canPay(order, to)),
       editable: editable(order),
+      source: order.sourceKind && { kind: order.sourceKind, channel: order.link?.channel ?? null, campaignId: order.link?.campaignId ?? null, campaignTitle: order.link?.campaign?.title ?? order.link?.campaignTitle ?? null, postId: order.link?.postId ?? null },
       events: order.events.map((event) => ({ kind: event.kind, from: event.from, to: event.to, byName: event.by?.name ?? null, at: event.at.toISOString() })),
     };
   }

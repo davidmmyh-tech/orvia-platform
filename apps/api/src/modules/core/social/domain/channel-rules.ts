@@ -5,6 +5,8 @@
  */
 import type { PostPublishState as StoredPublishState } from "@/generated/prisma/client";
 import type { SocialChannel, SocialFailure } from "@/infra/providers/social/social.port";
+import { trackedUrl } from "@orvistra/templates";
+import { type StoreLink, trackAddresses } from "./post-link-rules";
 
 /**
  * Where a post stands on its way out. The database keeps the same list as an enum, and these
@@ -78,9 +80,21 @@ export const LOST_SEND_MINUTES = 10;
 /** Staff see a post publishing longer than this as stuck. */
 export const PUBLISHING_STUCK_MINUTES = 15;
 
-/** The text as it goes out: the caption, then the call to action, then the hashtags with their #. */
-export function postText(post: { caption: string; callToAction: string | null; hashtags: readonly string[] }): string {
-  return [post.caption.trim(), post.callToAction?.trim() ?? "", post.hashtags.map((tag) => `#${tag}`).join(" ")].filter((part) => part !== "").join("\n\n");
+/** The channels where a link in a post's text can be opened. On the others it goes in the account's bio. */
+const TEXT_LINK_CHANNELS: readonly SocialChannel[] = ["facebook", "linkedin"];
+export const takesStoreLink = (channel: SocialChannel | null): boolean => channel !== null && TEXT_LINK_CHANNELS.includes(channel);
+
+const paragraphs = (...parts: string[]): string => parts.filter((part) => part !== "").join("\n\n");
+
+/**
+ * The text as it goes out: the caption, then the call to action, then the hashtags with their #.
+ * With the workspace's store (docs/features/commerce/tracked-links.md): the store's addresses the
+ * text already has are made tracked ones; with none, its link is added before the hashtags.
+ */
+export function postText(post: { caption: string; callToAction: string | null; hashtags: readonly string[] }, store: StoreLink | null = null): string {
+  const words = paragraphs(post.caption.trim(), post.callToAction?.trim() ?? "");
+  const body = store ? (trackAddresses(words, store) ?? paragraphs(words, trackedUrl(store.address, store.code))) : words;
+  return paragraphs(body, post.hashtags.map((tag) => `#${tag}`).join(" "));
 }
 
 /** What is known of a post's picture without reading it. */

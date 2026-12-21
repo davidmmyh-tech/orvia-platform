@@ -6,6 +6,7 @@ import { LocalTextDto } from "./catalog.dto";
 import { AddressInputDto, CartAnswerDto, CartOptionDto, CartWayDto, ShopperInputDto } from "./checkout.dto";
 import { OrderDiscountDto } from "./discounts.dto";
 import { ORDER_STATUSES, PAYMENT_STATUSES } from "./order-rules";
+import { OrderSourceDto } from "./tracked-links.dto";
 
 /** A shopper who called or wrote may give no email: the order is then not emailed to them. */
 export class TypedShopperDto extends OmitType(ShopperInputDto, ["email"] as const) {
@@ -237,6 +238,9 @@ export class MerchantOrderDto extends OrderRowDto {
 
   @ApiProperty({ description: "Its lines and address can still change: until it ships." })
   editable!: boolean;
+
+  @ApiProperty({ type: OrderSourceDto, nullable: true, description: "Where the shopper came from. Null for an order typed in, or from before it was kept." })
+  source!: OrderSourceDto | null;
 
   @ApiProperty({ type: [OrderEventDto], description: "What happened to it, the oldest first." })
   events!: OrderEventDto[];

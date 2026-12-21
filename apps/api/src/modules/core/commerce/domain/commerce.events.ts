@@ -65,5 +65,6 @@ export const CommerceEvent = {
   orderNoteSaved: "order.note_saved",
   orderCourierSet: "order.courier_set",
   orderEmailQueued: "order.email_queued",
+  visitCountFailed: "store_visits.count_failed",
   visitsRolledUp: "store.visits_rolled_up",
 } as const;

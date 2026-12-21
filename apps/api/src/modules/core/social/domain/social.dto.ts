@@ -118,6 +118,9 @@ export class PostPublishDto {
 
   @ApiProperty({ type: String, nullable: true, description: "Its address on the channel, when the channel gave one." })
   url: string | null;
+
+  @ApiProperty({ description: "Still to go out, on a channel whose posts take links, from a workspace whose store is public: the store's tracked link goes out in its text (added, or in place of the store's address where the text has it)." })
+  storeLink: boolean;
 }
 
 // ---- Staff ----

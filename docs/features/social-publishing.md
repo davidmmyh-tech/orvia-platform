@@ -35,7 +35,7 @@ flowchart TD
 - **The connection being made is remembered by us**, by workspace and channel, for an hour (Redis): its id never travels through the browser, so nobody can finish a connection that another workspace started.
 - **A post goes out with no further step** (decided 2026-12-15: no confirm step): the person approved it with its campaign, and moves or removes what they disagree with (posts-and-calendar.md). A post with no channel, or whose channel has no account, does not go out and says so on the calendar beforehand.
 - **What stands in a post's way is shown before its time**, from one set of rules the publisher also uses (the table below).
-- **The text sent** is the caption, then the call to action, then the hashtags with their #.
+- **The text sent** is the caption, then the call to action, then the hashtags with their #. On Facebook and LinkedIn, while the workspace's store is public, it carries the store's tracked link ([tracked links](commerce/tracked-links.md)).
 - **Late posts:** the worker sends a post up to one hour late. Later than that it is `missed` and waits for the person. So when the flag is first turned on, every post whose time passed more than an hour before becomes `missed`.
 - **The answer** comes by the vendor's signed webhook; a post still `publishing` after 3 minutes is asked about by the worker, every minute, until it has one.
 - **Sending again** (`failed` or `missed`) sends at once, from the API, and answers the post as it stands after. It is a new send with a new key. Moving such a post to a time still to come schedules it again instead.
@@ -170,6 +170,7 @@ files:
   !apps/api/src/modules/core/social/domain/analytics*
   !apps/api/src/modules/customer/social/features/analytics/**
   !apps/api/src/modules/core/social/domain/channel-numbers.ts
+  !apps/api/src/modules/core/social/domain/post-link*
   !apps/api/src/modules/core/social/domain/channel-audience.ts
   !apps/api/src/modules/core/social/domain/social-analytics.ts
   !apps/api/src/modules/core/social/jobs/social-analytics.processor.ts
@@ -177,6 +178,7 @@ files:
   apps/api/src/modules/admin/social/**
   !apps/api/src/modules/admin/social/features/social-analytics/**
   apps/dashboard/src/modules/channels/**
+  !apps/dashboard/src/modules/channels/features/channels/*store-links*
   apps/admin/src/modules/ai/features/social-publishing/**
   apps/admin/src/modules/ai/shared/social.service.ts
 uses:

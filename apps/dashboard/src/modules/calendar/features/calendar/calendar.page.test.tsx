@@ -8,7 +8,7 @@ const base = "/v1/workspaces/w1/posts";
 const now = new Date();
 /** A day of the month on screen, at 09:30 of the person's clock. */
 const on = (day: number) => new Date(now.getFullYear(), now.getMonth(), day, 9, 30).toISOString();
-const post = (id: string, text: string, day: number, extra: object = {}) => ({ id, campaignId: "c1", campaignTitle: "Winter launch", channel: "instagram", caption: text, callToAction: null, hashtags: [], fileId: null, scheduledAt: on(day), createdAt: "2026-01-10T09:00:00.000Z", publish: { state: "scheduled", reason: null, publishedAt: null, url: null }, ...extra });
+const post = (id: string, text: string, day: number, extra: object = {}) => ({ id, campaignId: "c1", campaignTitle: "Winter launch", channel: "instagram", caption: text, callToAction: null, hashtags: [], fileId: null, scheduledAt: on(day), createdAt: "2026-01-10T09:00:00.000Z", publish: { state: "scheduled", reason: null, publishedAt: null, url: null, storeLink: false }, ...extra });
 const page = () => renderWithRouter(<CalendarPage workspaceId="w1" />, "/w/w1/calendar");
 
 describe("CalendarPage", () => {
@@ -90,8 +90,8 @@ describe("CalendarPage", () => {
       [`GET ${base}`]: () =>
         ok({
           posts: [
-            post("p1", "Out already", 15, { publish: { state: "published", reason: null, publishedAt: on(15), url: "https://social.example.test/instagram/1" } }),
-            post("p2", "Needs an account", 16, { publish: { state: "scheduled", reason: "no_account", publishedAt: null, url: null } }),
+            post("p1", "Out already", 15, { publish: { state: "published", reason: null, publishedAt: on(15), url: "https://social.example.test/instagram/1", storeLink: false } }),
+            post("p2", "Needs an account", 16, { publish: { state: "scheduled", reason: "no_account", publishedAt: null, url: null, storeLink: false } }),
           ],
         }),
       // Its numbers, from analytics: read once its channel has been.

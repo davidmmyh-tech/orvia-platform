@@ -5560,6 +5560,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/store-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's links to copy, one per channel
+         * @description Orders placed within 7 days of opening one are credited to its channel and campaign. A link is made the first time it is asked for and never changes after. No links while the store is not public.
+         */
+        get: operations["sales_storeLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/discounts": {
         parameters: {
             query?: never;
@@ -5949,7 +5969,7 @@ export interface paths {
         put?: never;
         /**
          * Count a page a visitor saw
-         * @description The sites app only, after it drew a public store's page for a person (not a robot, not a preview). Nothing about the visitor is sent or kept: only the kind of page, and whether they came from outside the store.
+         * @description The sites app only, after it drew a public store's page for a person (not a robot, not a preview). Nothing about the visitor is sent or kept: only the kind of page, whether they came from outside the store, and the source they came by.
          */
         post: operations["storefront_countVisit"];
         delete?: never;
@@ -9888,6 +9908,8 @@ export interface components {
             ordersLast7Days: number;
             /** @description Of those, placed through chat. */
             chatOrdersLast7Days: number;
+            /** @description Of those, by shoppers who came by a tracked link. */
+            linkOrdersLast7Days: number;
         };
         OnlinePaymentNumbersDto: {
             /** @description Stores with a gateway connected. */
@@ -11784,6 +11806,8 @@ export interface components {
             publishedAt: string | null;
             /** @description Its address on the channel, when the channel gave one. */
             url: string | null;
+            /** @description Still to go out, on a channel whose posts take links, from a workspace whose store is public: the store's tracked link goes out in its text (added, or in place of the store's address where the text has it). */
+            storeLink: boolean;
         };
         PostDto: {
             /** Format: uuid */
@@ -14126,6 +14150,29 @@ export interface components {
             /** @description What it took off, minor units. */
             amount: number;
         };
+        /**
+         * @description `link`: a tracked link. `search`: a search engine. `direct`: neither was known.
+         * @enum {string}
+         */
+        OrderSourceKind: "direct" | "search" | "link";
+        OrderSourceDto: {
+            /** @description `link`: a tracked link. `search`: a search engine. `direct`: neither was known. */
+            kind: components["schemas"]["OrderSourceKind"];
+            /** @description For a link: the channel it was made for. */
+            channel: components["schemas"]["PostChannel"] | null;
+            /**
+             * Format: uuid
+             * @description Null for a link with no campaign, and once the campaign is deleted.
+             */
+            campaignId: string | null;
+            /** @description The campaign's name, kept when the campaign is deleted. */
+            campaignTitle: string | null;
+            /**
+             * Format: uuid
+             * @description The post that carried the link. Null when it is not known.
+             */
+            postId: string | null;
+        };
         /** @enum {string} */
         OrderEventKind: "placed" | "status" | "payment" | "edited" | "courier";
         OrderEventDto: {
@@ -14189,6 +14236,8 @@ export interface components {
             paymentNext: components["schemas"]["OrderPaymentStatus"][];
             /** @description Its lines and address can still change: until it ships. */
             editable: boolean;
+            /** @description Where the shopper came from. Null for an order typed in, or from before it was kept. */
+            source: components["schemas"]["OrderSourceDto"] | null;
             /** @description What happened to it, the oldest first. */
             events: components["schemas"]["OrderEventDto"][];
         };
@@ -14483,6 +14532,17 @@ export interface components {
              */
             currency: string;
             minorUnits: number;
+        };
+        StoreLinkDto: {
+            channel: components["schemas"]["PostChannel"];
+            /** @example https://test-store-1.example.test/?via=abcdefgh23 */
+            url: string;
+        };
+        StoreLinksDto: {
+            /** @description Whether visitors can open the store now. False: there is nothing to link to, and no links. */
+            public: boolean;
+            /** @description One per channel, always the same for the same campaign. */
+            links: components["schemas"]["StoreLinkDto"][];
         };
         /** @enum {string} */
         DiscountValueKind: "percent" | "fixed";
@@ -34489,6 +34549,68 @@ export interface operations {
             };
         };
     };
+    sales_storeLinks: {
+        parameters: {
+            query?: {
+                /** @description The campaign the links are for. Left out: the channel alone, for a link that stays (a bio). */
+                campaignId?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreLinksDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: the campaign is not this workspace's.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     discounts_list: {
         parameters: {
             query?: never;
@@ -35500,6 +35622,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Where the visitor came from, from the store host's cookie: a tracked link's code or a search engine, and when. Never who. */
+                "x-orvistra-touch"?: string;
                 /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
                 "x-orvistra-store-id": string;
             };
@@ -35586,6 +35710,8 @@ export interface operations {
                 "x-orvistra-cart"?: string;
                 /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
                 "x-orvistra-store-id": string;
+                /** @description Where the shopper came from, from the store host's cookie. Kept with the cart, for its order. */
+                "x-orvistra-touch"?: string;
             };
             path?: never;
             cookie?: never;
@@ -35843,6 +35969,8 @@ export interface operations {
             header: {
                 /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
                 "x-orvistra-store-id": string;
+                /** @description Where the shopper came from, from the store host's cookie. The order is credited to it, else to what the cart was filled from, within 7 days. */
+                "x-orvistra-touch"?: string;
                 /** @description The token in the shopper's cart cookie. Not read while a shopper is signed in: their account's cart is placed. */
                 "x-orvistra-cart"?: string;
             };

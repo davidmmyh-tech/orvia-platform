@@ -53,6 +53,8 @@ stateDiagram-v2
 
 **Who** (owner, 2026-12-20). Everyone in the workspace runs orders: moves them, edits them, types them in, notes them. A line's cost is shown to the owner and admins only. The shoppers list is theirs alone.
 
+**Where it came from.** An order's page says the channel, campaign and post its shopper came by, a search engine, or that it is not known ([tracked links](tracked-links.md)). An order typed in says nothing.
+
 **Finding orders.** By reference, by phone (four digits or more, any way written), or by part of a name; by status. The newest first, thirty a page.
 
 **What waits** is counted beside the list and in the menu: received and not approved (with since when the oldest has waited), approved and not shipped, shipped and not delivered. No reminder is sent (decided 2026-12-20).
@@ -109,6 +111,7 @@ files:
   apps/api/test/integration/orders.int-spec.ts
   apps/dashboard/src/modules/catalog/features/orders/**
   apps/dashboard/src/modules/catalog/features/order/**
+  !apps/dashboard/src/modules/catalog/features/order/order-source*
   apps/dashboard/src/modules/catalog/features/shoppers/**
   apps/dashboard/src/modules/catalog/orders-messages.ts
   apps/dashboard/src/modules/catalog/shared/order*

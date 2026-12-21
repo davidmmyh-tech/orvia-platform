@@ -24,7 +24,7 @@ describe("ChannelsPage", () => {
     mockApi({ [`GET ${base}`]: () => accounts([account("instagram")]), [`POST ${base}/facebook/connect`]: () => ok({ signInUrl: "https://signin.example.test/facebook" }) });
     await page();
     expect(await screen.findByRole("heading", { level: 1, name: "Channels" })).toBeInTheDocument();
-    expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Instagram", "Facebook", "TikTok", "LinkedIn"]);
+    expect(within(screen.getAllByRole("list")[0]!).getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Instagram", "Facebook", "TikTok", "LinkedIn"]);
     expect(within(row("Instagram")).getByText("Connected")).toBeInTheDocument();
     expect(within(row("Instagram")).getByText("Tote House")).toBeInTheDocument();
     expect(within(row("Instagram")).getByText("@totehouse")).toBeInTheDocument();

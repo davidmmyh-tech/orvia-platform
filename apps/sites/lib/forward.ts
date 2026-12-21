@@ -12,10 +12,10 @@ const json = (status: number, errorCode: string, headers?: Record<string, string
  * talks to its own host, and this is the other half of that. The store comes from the route's
  * `[store]` segment, which only the proxy writes; the shopper's address from the proxy in front.
  * A changing call from any other origin is refused before the API is asked. `cartToken`: the
- * shopper's cart, from its cookie, for a call about it; `shopperSession`: their account's session, from its cookie. The answer is the
+ * shopper's cart, from its cookie, for a call about it; `shopperSession`: their account's session, from its cookie; `touch`: where they came from, for an order. The answer is the
  * API's, keys and all, and is never cached.
  */
-export async function forward(request: Request, slug: string, path: string, cartToken: string | null = null, shopperSession: string | null = null): Promise<Response> {
+export async function forward(request: Request, slug: string, path: string, cartToken: string | null = null, shopperSession: string | null = null, touch: string | null = null): Promise<Response> {
   if (!fromOwnOrigin(request.method, request.headers.get("origin"), request.headers.get("host"))) return json(403, "forbidden");
   const found = await resolveStore(slug);
   if (found.kind === "unknown") return json(404, "store_not_found");
@@ -32,6 +32,7 @@ export async function forward(request: Request, slug: string, path: string, cart
       shopperIp: shopperIp(request.headers.get("x-forwarded-for"), settings().trustedProxies),
       cartToken,
       shopperSession,
+      touch,
       body: hasBody ? await request.arrayBuffer() : null,
       contentType: hasBody ? request.headers.get("content-type") : null,
     });

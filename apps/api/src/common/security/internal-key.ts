@@ -13,6 +13,8 @@ export const SHOPPER_IP_HEADER = "x-orvistra-shopper-ip";
 export const CART_TOKEN_HEADER = "x-orvistra-cart";
 /** The token in a shopper's account cookie, forwarded by the sites app (docs/features/commerce/shopper-accounts.md). */
 export const SHOPPER_SESSION_HEADER = "x-orvistra-shopper";
+/** Where a store's visitor came from, from the sites app's cookie on the store's host (docs/features/commerce/tracked-links.md). */
+export const TOUCH_HEADER = "x-orvistra-touch";
 /** The key's security scheme in the OpenAPI document. */
 export const INTERNAL_KEY_SCHEME = "storefront_internal_key";
 

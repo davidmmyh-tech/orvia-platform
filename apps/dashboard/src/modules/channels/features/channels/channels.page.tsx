@@ -5,10 +5,12 @@ import { Button } from "@orvistra/ui/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
 import { Link2, RefreshCw, Unplug } from "lucide-react";
 import { useState } from "react";
+import { useFlag } from "@/lib/flags";
 import { useT } from "@/lib/i18n";
 import { type Channel, CHANNELS, type SocialAccount } from "../../shared/channels.service";
 import { ChooseOptionDialog } from "./choose-option.dialog";
 import { isKnownAudience } from "./tiktok-choices.schema";
+import { StoreLinksCard } from "./store-links.card";
 import { TiktokChoicesDialog } from "./tiktok-choices.dialog";
 import { useChannels, useConnection } from "./use-channels";
 
@@ -24,6 +26,7 @@ export function ChannelsPage({ workspaceId, canManage, returning, onSettled }: {
   const { connection, choose, chooseError } = useConnection(workspaceId, canManage ? returning : null);
   const [removing, setRemoving] = useState<Channel | null>(null);
   const [tiktokOpen, setTiktokOpen] = useState(false);
+  const sitesOpen = useFlag("sites");
 
   const header = (
     <header className="space-y-1">
@@ -178,6 +181,7 @@ export function ChannelsPage({ workspaceId, canManage, returning, onSettled }: {
           );
         })}
       </ul>
+      {sitesOpen && <StoreLinksCard workspaceId={workspaceId} />}
       <p className="max-w-xl text-[13px] text-muted-foreground">{t("channels.note")}</p>
 
       {returning && canManage && connection.data?.state === "awaiting_choice" && (

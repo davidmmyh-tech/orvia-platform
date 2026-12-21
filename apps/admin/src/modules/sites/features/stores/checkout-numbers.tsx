@@ -32,7 +32,7 @@ export function CheckoutNumbers() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Stores taking orders" value={value(data?.storesTakingOrders)} hint="With at least one way to ship" />
         <StatCard label="Carts in use" value={value(data?.carts)} />
-        <StatCard label="Orders, last 7 days" value={value(data?.ordersLast7Days)} hint={data ? `${String(data.chatOrdersLast7Days)} through chat` : undefined} />
+        <StatCard label="Orders, last 7 days" value={value(data?.ordersLast7Days)} hint={data ? `${String(data.chatOrdersLast7Days)} through chat, ${String(data.linkOrdersLast7Days)} from tracked links` : undefined} />
       </div>
     </section>
   );

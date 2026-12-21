@@ -133,6 +133,8 @@ files:
   !apps/sites/lib/report-rules*
   !apps/sites/lib/storefront-text.ts
   !apps/sites/lib/visit*
+  !apps/sites/lib/touch-rules*
+  !apps/sites/e2e/tracked-links.spec.ts
   !apps/sites/e2e/abuse.spec.ts
   !apps/sites/app/[store]/[lang]/account/**
   !apps/sites/app/[store]/api/account/**

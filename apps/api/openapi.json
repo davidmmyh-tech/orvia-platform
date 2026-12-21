@@ -27744,6 +27744,92 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/store-links": {
+      "get": {
+        "description": "Orders placed within 7 days of opening one are credited to its channel and campaign. A link is made the first time it is asked for and never changes after. No links while the store is not public.",
+        "operationId": "sales_storeLinks",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": false,
+            "in": "query",
+            "description": "The campaign the links are for. Left out: the channel alone, for a link that stays (a bio).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StoreLinksDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the campaign is not this workspace's.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The store's links to copy, one per channel",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/discounts": {
       "get": {
         "description": "Each with its state worked out now (`scheduled`, `active`, `ended`, `used_up`) and its uses.",
@@ -29314,9 +29400,18 @@
     },
     "/v1/storefront/visits": {
       "post": {
-        "description": "The sites app only, after it drew a public store's page for a person (not a robot, not a preview). Nothing about the visitor is sent or kept: only the kind of page, and whether they came from outside the store.",
+        "description": "The sites app only, after it drew a public store's page for a person (not a robot, not a preview). Nothing about the visitor is sent or kept: only the kind of page, whether they came from outside the store, and the source they came by.",
         "operationId": "storefront_countVisit",
         "parameters": [
+          {
+            "name": "x-orvistra-touch",
+            "in": "header",
+            "description": "Where the visitor came from, from the store host's cookie: a tracked link's code or a search engine, and when. Never who.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "x-orvistra-store-id",
             "in": "header",
@@ -29476,6 +29571,15 @@
             "in": "header",
             "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-touch",
+            "in": "header",
+            "description": "Where the shopper came from, from the store host's cookie. Kept with the cart, for its order.",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -29920,6 +30024,15 @@
             "in": "header",
             "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-touch",
+            "in": "header",
+            "description": "Where the shopper came from, from the store host's cookie. The order is credited to it, else to what the cart was filled from, within 7 days.",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -39469,13 +39582,18 @@
           "chatOrdersLast7Days": {
             "type": "number",
             "description": "Of those, placed through chat."
+          },
+          "linkOrdersLast7Days": {
+            "type": "number",
+            "description": "Of those, by shoppers who came by a tracked link."
           }
         },
         "required": [
           "storesTakingOrders",
           "carts",
           "ordersLast7Days",
-          "chatOrdersLast7Days"
+          "chatOrdersLast7Days",
+          "linkOrdersLast7Days"
         ]
       },
       "OnlinePaymentNumbersDto": {
@@ -43997,13 +44115,18 @@
             "type": "string",
             "nullable": true,
             "description": "Its address on the channel, when the channel gave one."
+          },
+          "storeLink": {
+            "type": "boolean",
+            "description": "Still to go out, on a channel whose posts take links, from a workspace whose store is public: the store's tracked link goes out in its text (added, or in place of the store's address where the text has it)."
           }
         },
         "required": [
           "state",
           "reason",
           "publishedAt",
-          "url"
+          "url",
+          "storeLink"
         ]
       },
       "PostDto": {
@@ -49881,6 +50004,61 @@
           "amount"
         ]
       },
+      "OrderSourceKind": {
+        "type": "string",
+        "enum": [
+          "direct",
+          "search",
+          "link"
+        ],
+        "description": "`link`: a tracked link. `search`: a search engine. `direct`: neither was known."
+      },
+      "OrderSourceDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "`link`: a tracked link. `search`: a search engine. `direct`: neither was known.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderSourceKind"
+              }
+            ]
+          },
+          "channel": {
+            "nullable": true,
+            "description": "For a link: the channel it was made for.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostChannel"
+              }
+            ]
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null for a link with no campaign, and once the campaign is deleted."
+          },
+          "campaignTitle": {
+            "type": "string",
+            "nullable": true,
+            "description": "The campaign's name, kept when the campaign is deleted."
+          },
+          "postId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The post that carried the link. Null when it is not known."
+          }
+        },
+        "required": [
+          "kind",
+          "channel",
+          "campaignId",
+          "campaignTitle",
+          "postId"
+        ]
+      },
       "OrderEventKind": {
         "type": "string",
         "enum": [
@@ -50092,6 +50270,16 @@
             "type": "boolean",
             "description": "Its lines and address can still change: until it ships."
           },
+          "source": {
+            "nullable": true,
+            "description": "Where the shopper came from. Null for an order typed in, or from before it was kept.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderSourceDto"
+              }
+            ]
+          },
           "events": {
             "description": "What happened to it, the oldest first.",
             "type": "array",
@@ -50131,6 +50319,7 @@
           "next",
           "paymentNext",
           "editable",
+          "source",
           "events"
         ]
       },
@@ -51129,6 +51318,46 @@
           "nextCursor",
           "currency",
           "minorUnits"
+        ]
+      },
+      "StoreLinkDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostChannel"
+              }
+            ]
+          },
+          "url": {
+            "type": "string",
+            "example": "https://test-store-1.example.test/?via=abcdefgh23"
+          }
+        },
+        "required": [
+          "channel",
+          "url"
+        ]
+      },
+      "StoreLinksDto": {
+        "type": "object",
+        "properties": {
+          "public": {
+            "type": "boolean",
+            "description": "Whether visitors can open the store now. False: there is nothing to link to, and no links."
+          },
+          "links": {
+            "description": "One per channel, always the same for the same campaign.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreLinkDto"
+            }
+          }
+        },
+        "required": [
+          "public",
+          "links"
         ]
       },
       "DiscountValueKind": {

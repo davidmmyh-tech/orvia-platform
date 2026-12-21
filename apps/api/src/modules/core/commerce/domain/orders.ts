@@ -25,6 +25,7 @@ import { OrderLimits } from "./order-limits";
 import { moveStock, piecesByVariant } from "./order-stock";
 import { hashSecret, isSecret, newSecret } from "./secrets";
 import { toWay } from "./shipping";
+import { TrackedLinks } from "./tracked-links";
 
 const HOUR_MS = 60 * 60 * 1000;
 const notOpen = () => new AppException(ErrorCode.store_not_open, HttpStatus.CONFLICT, "The store takes no orders now");
@@ -59,13 +60,14 @@ export class Orders {
     private readonly discounts: Discounts,
     private readonly gateways: GatewayAccounts,
     private readonly payments: OnlinePayments,
+    private readonly links: TrackedLinks,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(Orders.name);
   }
 
-  async place(scope: StoreScope, cartToken: CartKey, input: PlaceOrderDto): Promise<PlacedOrderDto> {
+  async place(scope: StoreScope, cartToken: CartKey, input: PlaceOrderDto, touch?: string): Promise<PlacedOrderDto> {
     const repeat = await this.repeated(scope, input.key);
     if (repeat) return repeat;
     // A key from before its day is free again: the row the retention run has not removed yet is cleared first.
@@ -105,7 +107,7 @@ export class Orders {
     try {
       placed = await this.prisma.$transaction(async (tx) => {
         const where = typeof cartToken === "object" && cartToken !== null ? { shopperId: cartToken.shopperId } : isSecret(cartToken) ? { tokenHash: hashSecret(cartToken) } : null;
-        const cart = where ? await tx.cart.findFirst({ where: { ...where, storeId: scope.storeId }, select: { id: true, discountCode: true } }) : null;
+        const cart = where ? await tx.cart.findFirst({ where: { ...where, storeId: scope.storeId }, select: { id: true, discountCode: true, touch: true } }) : null;
         if (!cart) throw blocked("empty");
         await tx.$queryRaw`SELECT id FROM carts WHERE id = ${cart.id}::uuid FOR UPDATE`;
         const lines = (await tx.cartLine.findMany({ where: { cartId: cart.id }, orderBy: { createdAt: "asc" }, select: LINE_SELECT })).map((row) => ({ row, line: priceLine(row) }));
@@ -126,6 +128,8 @@ export class Orders {
           this.logger.info({ event: CommerceEvent.orderTotalChanged, storeId: scope.storeId }, "The total changed before the order was placed");
           throw new AppException(ErrorCode.order_total_changed, HttpStatus.CONFLICT, "The total is not the one the shopper saw", [{ field: "expectedTotal", rule: "changed" }]);
         }
+        // The last source known: the browser's, else the one the cart was filled from.
+        const source = await this.links.source(scope.storeId, touch, cart.touch);
         const shown = toWay(way);
         const wayCopy: WayCopy = { id: way.id, kind: way.kind, name: shown.name, cost: chosen.cost, freeOver: way.freeOver, deliveryTime: shown.deliveryTime, pickupAddress: shown.pickupAddress, price: way.price };
         const order = await tx.order.create({
@@ -135,6 +139,8 @@ export class Orders {
             channel: input.channel,
             language: input.language,
             ...(online ? { status: "awaiting_payment" as const, paymentMethod: "online" as const, heldAtPlacing: true } : {}),
+            sourceKind: source.kind,
+            linkId: source.linkId,
             currency: STORE_CURRENCY,
             subtotal,
             discount,
@@ -236,13 +242,14 @@ export class Orders {
   /** For staff: counts only. */
   async numbers(): Promise<CheckoutNumbersDto> {
     const since = new Date(this.clock.now().getTime() - 7 * 24 * HOUR_MS);
-    const [storesTakingOrders, carts, ordersLast7Days, chatOrdersLast7Days] = await Promise.all([
+    const [storesTakingOrders, carts, ordersLast7Days, chatOrdersLast7Days, linkOrdersLast7Days] = await Promise.all([
       this.prisma.store.count({ where: { shippingWays: { some: {} } } }),
       this.prisma.cart.count({ where: { lines: { some: {} } } }),
       this.prisma.order.count({ where: { placedAt: { gte: since } } }),
       this.prisma.order.count({ where: { placedAt: { gte: since }, channel: "chat" } }),
+      this.prisma.order.count({ where: { placedAt: { gte: since }, sourceKind: "link" } }),
     ]);
-    return { storesTakingOrders, carts, ordersLast7Days, chatOrdersLast7Days };
+    return { storesTakingOrders, carts, ordersLast7Days, chatOrdersLast7Days, linkOrdersLast7Days };
   }
 
   /** The order a key already placed in this store within its day, answered as the first time. */

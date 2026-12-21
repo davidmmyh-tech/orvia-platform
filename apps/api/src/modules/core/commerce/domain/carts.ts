@@ -6,7 +6,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { type StoreScope, StoreSites, Stores } from "@/modules/core/sites/sites.module";
-import { CHECKOUT_BOUNDS } from "@orvistra/templates";
+import { CHECKOUT_BOUNDS, readTouch } from "@orvistra/templates";
 import { STORE_CURRENCY, STORE_MINOR_UNITS, textOf } from "./catalog-rules";
 import type { AddToCartDto, CartDto, CartLineDto, CartQueryDto, CheckoutBlock } from "./checkout.dto";
 import { canAdd, lineNow, readAnswers, sameAnswers, waysFor } from "./checkout-rules";
@@ -18,6 +18,7 @@ import { GatewayAccounts } from "./gateway-accounts";
 import { hashSecret, isSecret, newSecret } from "./secrets";
 import { productKey } from "./store-catalog-rules";
 import { toWay } from "./shipping";
+import { StoreVisits } from "./store-visits";
 
 type Db = PrismaService | Prisma.TransactionClient;
 
@@ -97,6 +98,7 @@ export class Carts {
     private readonly sites: StoreSites,
     private readonly discounts: Discounts,
     private readonly gateways: GatewayAccounts,
+    private readonly visits: StoreVisits,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -125,6 +127,7 @@ export class Carts {
       const guest = await this.find(scope, guestToken, tx);
       if (!guest) return false;
       await tx.$queryRaw`SELECT id FROM carts WHERE id = ${guest.id}::uuid FOR UPDATE`;
+      const { touch } = await tx.cart.findUniqueOrThrow({ where: { id: guest.id }, select: { touch: true } });
       const own = await this.find(scope, { shopperId }, tx);
       if (!own) {
         await tx.cart.update({ where: { id: guest.id }, data: { shopperId, touchedAt: now } });
@@ -146,7 +149,7 @@ export class Carts {
           count += 1;
         }
       }
-      await tx.cart.update({ where: { id: own.id }, data: { touchedAt: now, ...(own.discountCode === null && guest.discountCode !== null ? { discountCode: guest.discountCode } : {}) } });
+      await tx.cart.update({ where: { id: own.id }, data: { touchedAt: now, ...(own.discountCode === null && guest.discountCode !== null ? { discountCode: guest.discountCode } : {}), ...(touch ? { touch } : {}) } });
       await tx.cart.delete({ where: { id: guest.id } });
       return true;
     });
@@ -196,7 +199,7 @@ export class Carts {
   }
 
   /** Adds a variant, made on the first add. The same variant with the same answers adds to its line. Answers the cart, with its token when this made it. */
-  async add(scope: StoreScope, token: CartKey, input: AddToCartDto): Promise<CartDto> {
+  async add(scope: StoreScope, token: CartKey, input: AddToCartDto, touch?: string): Promise<CartDto> {
     if (!(await this.stores.isPublic(scope))) throw notOpen();
     const variant = await this.prisma.productVariant.findFirst({
       where: { id: input.variantId, storeId: scope.storeId },
@@ -230,9 +233,11 @@ export class Carts {
         if (lines.length >= CHECKOUT_BOUNDS.lines) throw refused([{ field: "lines", rule: "too_many" }]);
         await tx.cartLine.create({ data: { cartId: cart.id, variantId: variant.id, quantity, answers: read.answers, createdAt: now } });
       }
-      await tx.cart.update({ where: { id: cart.id }, data: { touchedAt: now } });
+      // Where the shopper came from goes with the cart: an app's browser may lose its cookie before the order.
+      await tx.cart.update({ where: { id: cart.id }, data: { touchedAt: now, ...(readTouch(touch, now) ? { touch } : {}) } });
       return fresh;
     });
+    await this.visits.countCartAdd(scope.storeId, touch);
     if (made) this.logger.info({ event: CommerceEvent.cartCreated, storeId: scope.storeId }, "Cart made");
     return this.view(scope, token, {}, made);
   }

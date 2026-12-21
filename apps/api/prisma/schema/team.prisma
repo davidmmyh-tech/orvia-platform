@@ -256,6 +256,8 @@ model Post {
   file        WorkspaceFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
   /// How it stands on its channel, once it went out (docs/features/social-analytics.md).
   channelPost ChannelPost?
+  /// The link to the workspace's store it went out with.
+  storeLinks  TrackedLink[]
 
   @@unique([taskId, position])
   @@index([workspaceId, scheduledAt])

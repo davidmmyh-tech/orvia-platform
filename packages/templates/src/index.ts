@@ -16,6 +16,7 @@ export { missingPolicies, readSiteContent, SEO_PAGES, type SeoPage, SITE_BOUNDS,
 export { catalogPath, type CatalogPage, CATALOG_PAGES, type CatalogRoute, catalogRouteOf, formatMoney, isCatalogPage, LIST_PARAMS, LIST_SORTS, type ListSort, PRODUCTS_PATH, SEARCH_PATH, VARIANT_PARAM } from "./kit/catalog.ts";
 export { type AddressInput, type AddressProblem, CHECKOUT_BOUNDS, OTHER_AREA, ORDER_PAGE_PATH, orderPageAddress, phoneOf, type PlacedAddress, placesOf, readAddress, type Shopper, type ShopperInput, shopperSchema } from "./kit/checkout.ts";
 export { VISIT_PAGES, type VisitPage } from "./kit/visits.ts";
+export { isLinkCode, LINK_CODE_LENGTH, LINK_PARAM, readTouch, type Touch, TOUCH_DAYS, TOUCH_SECONDS, trackedUrl, writeTouch } from "./kit/touch.ts";
 export { storeTimeZone } from "./kit/time-zone.ts";
 export { EGYPT_GOVERNORATES, type Governorate, type Place } from "./kit/places-eg.ts";
 export { isPolicy, type Link, LINK_URL_MAX, linkSchema, PAGE_KEYS, type PageKey, pageOfPath, pagePath, POLICY_KEYS, type PolicyKey, toPage } from "./kit/pages.ts";

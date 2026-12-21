@@ -171,6 +171,8 @@ files:
   !apps/api/src/modules/core/commerce/domain/store-visits.ts
   !apps/api/src/modules/customer/catalog/features/orders/**
   !apps/api/src/modules/customer/catalog/features/sales/**
+  !apps/api/src/modules/core/commerce/domain/tracked-link*
+  !apps/api/src/modules/customer/catalog/features/links/**
   !apps/api/src/modules/core/commerce/domain/discount*
   !apps/api/src/modules/core/commerce/domain/shopper-*
   !apps/api/src/modules/core/commerce/domain/online-payment*

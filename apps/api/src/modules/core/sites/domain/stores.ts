@@ -104,6 +104,13 @@ export class Stores {
     return store?.publishedAt != null && store.slug !== null && (await this.publicState(store)) === "published";
   }
 
+  /** A workspace's store and its address while visitors can open it, or null. */
+  async publicOf(workspaceId: string): Promise<{ id: string; url: string } | null> {
+    const store = await this.prisma.store.findFirst({ where: { workspaceId, publishedAt: { not: null } }, select: { id: true, workspaceId: true, suspendedAt: true, slug: true } });
+    const url = store && storeUrl(store.slug, this.config.get("STORES_DOMAIN"), this.config.get("STORES_PREVIEW_URL"));
+    return store && url && (await this.publicState(store)) === "published" ? { id: store.id, url } : null;
+  }
+
   /** The scope of a store that exists, or null: the only way a request gets one. */
   async scope(storeId: string | undefined): Promise<StoreScope | null> {
     if (!storeId || !isUUID(storeId)) return null;

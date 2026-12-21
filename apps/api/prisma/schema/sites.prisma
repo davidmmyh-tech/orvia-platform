@@ -47,6 +47,8 @@ model Store {
   shippingWays     ShippingWay[]
   carts            Cart[]
   orders           Order[]
+  trackedLinks     TrackedLink[]
+  sourceDays       StoreSourceDay[]
   discounts        Discount[]
   shopperAccounts  ShopperAccount[]
   gateway          StoreGatewayAccount?

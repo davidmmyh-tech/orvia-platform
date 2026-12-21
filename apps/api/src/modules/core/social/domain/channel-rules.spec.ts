@@ -1,4 +1,4 @@
-import { type AccountFacts, blockerFor, CHANNEL_RULES, type PostFacts, postText, reasonForFailure } from "./channel-rules";
+import { type AccountFacts, blockerFor, CHANNEL_RULES, type PostFacts, postText, reasonForFailure, takesStoreLink } from "./channel-rules";
 
 const connected: AccountFacts = { state: "connected", tiktokAudience: null };
 const square = { width: 1024, height: 1024 };
@@ -12,6 +12,16 @@ describe("postText", () => {
   it("leaves out the parts a post does not have", () => {
     expect(postText({ caption: "Gift sets are back", callToAction: null, hashtags: [] })).toBe("Gift sets are back");
     expect(postText({ caption: "Gift sets are back", callToAction: " ", hashtags: ["gifts"] })).toBe("Gift sets are back\n\n#gifts");
+  });
+
+  it("carries the store's tracked link before the hashtags, or in place of the store's address the text has", () => {
+    const store = { address: "https://test-store-1.stores.test", code: "abcdefgh23" };
+    expect(postText({ caption: "Gift sets are back", callToAction: "Shop now", hashtags: ["gifts"] }, store)).toBe("Gift sets are back\n\nShop now\n\nhttps://test-store-1.stores.test/?via=abcdefgh23\n\n#gifts");
+    expect(postText({ caption: "Gift sets are back", callToAction: "Shop at test-store-1.stores.test", hashtags: ["gifts"] }, store)).toBe("Gift sets are back\n\nShop at https://test-store-1.stores.test/?via=abcdefgh23\n\n#gifts");
+  });
+
+  it("goes only where a link in a post can be opened", () => {
+    expect(["facebook", "linkedin", "instagram", "tiktok", null].map((channel) => takesStoreLink(channel as never))).toEqual([true, true, false, false, false]);
   });
 });
 

@@ -60,6 +60,8 @@ sequenceDiagram
 - Limits: 10 orders an hour per shopper's address and store, and 5 a day per phone and per email in a store.
 - The shopper's note to the store is kept with the order (up to 500 characters).
 
+**The source.** The cart keeps where its shopper came from and the order is credited to it ([tracked links](tracked-links.md)).
+
 **Ordering through chat** (decided 2026-12-20). A store may give a number for orders (`orderChatPhone`, not the social links). The checkout then offers "Order on WhatsApp": the order is placed like any other, marked `chat`, and the order page opens WhatsApp with a message in the page's language naming the reference, each line and the total. The order exists whether or not the message is sent.
 
 **The order page** opens with the order's secret in its address, and only with it: the reference alone opens nothing. It shows the lines, the totals, the way and the state, never the shopper's phone or email. The secret is kept on the order beside its hash, so the order's emails can carry the link (decided 2026-12-20, [orders.md](orders.md)).

@@ -544,4 +544,7 @@ export class CheckoutNumbersDto {
 
   @ApiProperty({ description: "Of those, placed through chat." })
   chatOrdersLast7Days!: number;
+
+  @ApiProperty({ description: "Of those, by shoppers who came by a tracked link." })
+  linkOrdersLast7Days!: number;
 }

@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { type Channel, listAccounts, readConnection, tiktokAudiences } from "./channels.service";
+import { type Channel, listAccounts, readConnection, storeLinks, tiktokAudiences } from "./channels.service";
 
 /** The cache key everything about a workspace's channels sits under. */
 export const channelsKey = (workspaceId: string) => ["workspaces", workspaceId, "channels"] as const;
@@ -27,5 +27,13 @@ export const tiktokAudiencesQuery = (workspaceId: string) =>
   queryOptions({
     queryKey: [...channelsKey(workspaceId), "tiktok-audiences"],
     queryFn: ({ signal }) => tiktokAudiences(workspaceId, signal),
+    staleTime: 0,
+  });
+
+/** The store's links to copy. Read again on every visit: the store may have been published or taken down since. */
+export const storeLinksQuery = (workspaceId: string, campaignId: string | null) =>
+  queryOptions({
+    queryKey: [...channelsKey(workspaceId), "store-links", campaignId],
+    queryFn: ({ signal }) => storeLinks(workspaceId, campaignId, signal),
     staleTime: 0,
   });

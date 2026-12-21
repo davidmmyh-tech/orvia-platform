@@ -4,10 +4,10 @@ import { ApiBadRequestResponse, ApiConflictResponse, ApiHeader, ApiNotFoundRespo
 import { Throttle } from "@nestjs/throttler";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
-import { CART_TOKEN_HEADER, INTERNAL_KEY_SCHEME, STORE_ID_HEADER } from "@/common/security/internal-key";
+import { CART_TOKEN_HEADER, INTERNAL_KEY_SCHEME, STORE_ID_HEADER, TOUCH_HEADER } from "@/common/security/internal-key";
 import { type CartKey, OnlinePayments, Orders, ORDERS_PER_IP_HOUR, OrderSummaryDto, OrderTokenQueryDto, PlacedOrderDto, PlaceOrderDto } from "@/modules/core/commerce/commerce.module";
 import type { StoreScope } from "@/modules/core/sites/sites.module";
-import { CartKeyOf, CurrentStore } from "@/modules/storefront/access/access.module";
+import { CartKeyOf, CurrentStore, TouchOf } from "@/modules/storefront/access/access.module";
 
 @ApiTags("storefront")
 @ApiSecurity(INTERNAL_KEY_SCHEME)
@@ -24,6 +24,7 @@ export class OrdersController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: ORDERS_PER_IP_HOUR, ttl: 60 * 60 * 1000 } })
   @ApiHeader({ name: CART_TOKEN_HEADER, required: false, description: "The token in the shopper's cart cookie. Not read while a shopper is signed in: their account's cart is placed." })
+  @ApiHeader({ name: TOUCH_HEADER, required: false, description: "Where the shopper came from, from the store host's cookie. The order is credited to it, else to what the cart was filled from, within 7 days." })
   @ApiOperation({
     operationId: "storefront_placeOrder",
     summary: "Place the shopper's cart as an order",
@@ -41,8 +42,8 @@ export class OrdersController {
   })
   @ApiTooManyRequestsResponse({ type: ErrorResponse, description: "`rate_limited`" })
   @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`store_payment_unavailable`: the gateway could not start the payment; the order ended and the cart is still there to pay another way." })
-  place(@CurrentStore() scope: StoreScope, @CartKeyOf() token: CartKey, @Body() body: PlaceOrderDto): Promise<PlacedOrderDto> {
-    return this.orders.place(scope, token, body);
+  place(@CurrentStore() scope: StoreScope, @CartKeyOf() token: CartKey, @TouchOf() touch: string | undefined, @Body() body: PlaceOrderDto): Promise<PlacedOrderDto> {
+    return this.orders.place(scope, token, body, touch);
   }
 
   @Post(":reference/payment-check")

@@ -4,10 +4,10 @@ import { ApiBadRequestResponse, ApiConflictResponse, ApiHeader, ApiNotFoundRespo
 import { Throttle } from "@nestjs/throttler";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
-import { CART_TOKEN_HEADER, INTERNAL_KEY_SCHEME, STORE_ID_HEADER } from "@/common/security/internal-key";
+import { CART_TOKEN_HEADER, INTERNAL_KEY_SCHEME, STORE_ID_HEADER, TOUCH_HEADER } from "@/common/security/internal-key";
 import { AddToCartDto, ApplyCodeDto, CART_CHANGES_PER_MINUTE, CartDto, type CartKey, CartQueryDto, Carts, ChangeCartLineDto } from "@/modules/core/commerce/commerce.module";
 import type { StoreScope } from "@/modules/core/sites/sites.module";
-import { CartKeyOf, CurrentStore } from "@/modules/storefront/access/access.module";
+import { CartKeyOf, CurrentStore, TouchOf } from "@/modules/storefront/access/access.module";
 
 const notOpen = "`store_not_open`: the store is not public now (a draft, unavailable, suspended, or publishing closed).";
 
@@ -32,6 +32,7 @@ export class CartController {
   }
 
   @Post("lines")
+  @ApiHeader({ name: TOUCH_HEADER, required: false, description: "Where the shopper came from, from the store host's cookie. Kept with the cart, for its order." })
   @Throttle({ default: { limit: CART_CHANGES_PER_MINUTE, ttl: 60_000 } })
   @ApiOperation({
     operationId: "storefront_addToCart",
@@ -42,8 +43,8 @@ export class CartController {
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: details name `answers.{fieldId}` (`required`, `too_long`), `quantity` (`too_many`) or `lines` (`too_many`)." })
   @ApiConflictResponse({ type: ErrorResponse, description: `\`product_unavailable\` (not on the store, or none can be bought), \`not_enough_stock\`, ${notOpen}` })
   @ApiTooManyRequestsResponse({ type: ErrorResponse, description: "`rate_limited`" })
-  add(@CurrentStore() scope: StoreScope, @CartKeyOf() token: CartKey, @Body() body: AddToCartDto): Promise<CartDto> {
-    return this.carts.add(scope, token, body);
+  add(@CurrentStore() scope: StoreScope, @CartKeyOf() token: CartKey, @TouchOf() touch: string | undefined, @Body() body: AddToCartDto): Promise<CartDto> {
+    return this.carts.add(scope, token, body, touch);
   }
 
   @Patch("lines/:lineId")

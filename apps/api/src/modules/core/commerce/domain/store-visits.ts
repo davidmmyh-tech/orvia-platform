@@ -7,6 +7,7 @@ import { REDIS } from "@/infra/redis/redis.module";
 import { CommerceEvent } from "./commerce.events";
 import { dayOf, type Span, storeTimeZone, VISIT_PAGES, type VisitPage } from "./sales-rules";
 import { STORE_COUNTRY } from "./catalog-rules";
+import { type Source, sourceName, TrackedLinks } from "./tracked-links";
 
 const PREFIX = "visits:";
 const ROLLING = "visits-rolling:";
@@ -16,6 +17,13 @@ const KEEP_SECONDS = 3 * 24 * 3600;
 /** The UTC hour a time falls in, as the counters name it: `2027-03-01T09`. */
 const hourOf = (at: Date): string => at.toISOString().slice(0, 13);
 const hourStart = (hour: string): Date => new Date(`${hour}:00:00.000Z`);
+
+/** What is counted per source, as the counters and `StoreSourceDay` name it. */
+const SOURCE_COUNTS = ["visits", "productViews", "cartAdds", "checkouts"] as const;
+type SourceCount = (typeof SOURCE_COUNTS)[number];
+type SourceCounts = Record<SourceCount, number>;
+const SOURCE_FIELD = new RegExp(`^src:([a-z0-9-]+):(${SOURCE_COUNTS.join("|")})$`);
+const sourceField = (source: Source, count: SourceCount): string => `src:${sourceName(source)}:${count}`;
 
 export interface Visits {
   visits: number;
@@ -30,28 +38,43 @@ const add = (into: Record<string, number>, from: Record<string, number>) => {
 };
 
 /**
- * A store's visits (docs/features/commerce/sales.md), with nothing about a person: no cookie, no
+ * A store's visits (docs/features/commerce/sales.md), with nothing about a person: no
  * address, no id. The sites app says, for each page it draws, which kind of page it was and whether
  * the visitor came from outside the store (a visit). The counts go into hashes per store and UTC
  * hour in the Redis that never evicts, with bounded fields; the worker rolls each finished hour into
- * the store's day in Postgres. What is not rolled up yet is read from Redis.
+ * the store's day in Postgres. What is not rolled up yet is read from Redis. Beside them, the same
+ * way: what visitors from each source did (docs/features/commerce/tracked-links.md).
  */
 @Injectable()
 export class StoreVisits {
   constructor(
     @Inject(REDIS) private readonly redis: Redis,
     private readonly prisma: PrismaService,
+    private readonly links: TrackedLinks,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(StoreVisits.name);
   }
 
-  async count(storeId: string, page: VisitPage, entry: boolean): Promise<void> {
-    const key = `${PREFIX}${storeId}:${hourOf(this.clock.now())}`;
+  async count(storeId: string, page: VisitPage, entry: boolean, touch?: string): Promise<void> {
+    const key = this.keyNow(storeId);
+    const source = await this.links.source(storeId, touch);
     const multi = this.redis.multi().hincrby(key, "views", 1);
-    if (entry) multi.hincrby(key, "visits", 1).hincrby(key, `land:${page}`, 1);
+    if (entry) multi.hincrby(key, "visits", 1).hincrby(key, `land:${page}`, 1).hincrby(key, sourceField(source, "visits"), 1);
+    if (page === "product") multi.hincrby(key, sourceField(source, "productViews"), 1);
+    if (page === "checkout") multi.hincrby(key, sourceField(source, "checkouts"), 1);
     await multi.expire(key, KEEP_SECONDS).exec();
+  }
+
+  /** Something was put in a cart. Never throws: a lost count is not worth a shopper's cart. */
+  async countCartAdd(storeId: string, touch?: string): Promise<void> {
+    try {
+      const key = this.keyNow(storeId);
+      await this.redis.multi().hincrby(key, sourceField(await this.links.source(storeId, touch), "cartAdds"), 1).expire(key, KEEP_SECONDS).exec();
+    } catch (error) {
+      this.logger.warn({ event: CommerceEvent.visitCountFailed, storeId, err: error }, "A cart add was not counted");
+    }
   }
 
   /** The worker's round: every finished hour goes into its store's day. Returns how many hours it rolled up. */
@@ -119,20 +142,36 @@ export class StoreVisits {
       const landings = { ...(row[0]?.landings ?? {}) };
       add(landings, counts.landings);
       await tx.storeVisitDay.update({ where: { id: row[0]!.id }, data: { visits: { increment: counts.visits }, views: { increment: counts.views }, landings } });
+      for (const [source, more] of counts.sources)
+        await tx.$executeRaw`INSERT INTO store_source_days AS kept (id, store_id, day, source, visits, product_views, cart_adds, checkouts)
+          VALUES (gen_random_uuid(), ${storeId}::uuid, ${day}::date, ${source}, ${more.visits}, ${more.productViews}, ${more.cartAdds}, ${more.checkouts})
+          ON CONFLICT (store_id, day, source) DO UPDATE SET visits = kept.visits + EXCLUDED.visits, product_views = kept.product_views + EXCLUDED.product_views, cart_adds = kept.cart_adds + EXCLUDED.cart_adds, checkouts = kept.checkouts + EXCLUDED.checkouts`;
     });
     await this.redis.del(key);
     return 1;
   }
 
   /** A counter hash, read: only the fields it may have, as numbers. */
-  private countsOf(hash: Record<string, string>): { visits: number; views: number; landings: Record<string, number> } {
+  private countsOf(hash: Record<string, string>): { visits: number; views: number; landings: Record<string, number>; sources: Map<string, SourceCounts> } {
     const number = (value: string | undefined) => Math.max(0, Number.parseInt(value ?? "0", 10) || 0);
     const landings: Record<string, number> = {};
     for (const page of VISIT_PAGES) {
       const value = number(hash[`land:${page}`]);
       if (value > 0) landings[page] = value;
     }
-    return { visits: number(hash.visits), views: number(hash.views), landings };
+    const sources = new Map<string, SourceCounts>();
+    for (const [field, value] of Object.entries(hash)) {
+      const [, source, count] = SOURCE_FIELD.exec(field) ?? [];
+      if (!source || !count) continue;
+      const counts = sources.get(source) ?? { visits: 0, productViews: 0, cartAdds: 0, checkouts: 0 };
+      counts[count as SourceCount] = number(value);
+      sources.set(source, counts);
+    }
+    return { visits: number(hash.visits), views: number(hash.views), landings, sources };
+  }
+
+  private keyNow(storeId: string): string {
+    return `${PREFIX}${storeId}:${hourOf(this.clock.now())}`;
   }
 
   private async keys(pattern: string): Promise<string[]> {

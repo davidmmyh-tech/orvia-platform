@@ -1,3 +1,4 @@
+import { LINK_PARAM } from "@orvistra/templates";
 import { type NextFetchEvent, type NextRequest, NextResponse } from "next/server";
 import { movedLocation, removeTracking } from "./lib/host-rules";
 import { noticeLocale, noticePage } from "./lib/notice-page";
@@ -8,6 +9,7 @@ import { settings } from "./lib/settings";
 import { shopperIp } from "./lib/shopper-request";
 import { INTERNAL_HEADERS, PLACED_HEADER, STORE_ID_HEADER } from "./lib/storefront-api";
 import { resolveStore } from "./lib/stores";
+import { TOUCH_COOKIE, touchCookie, touchNow } from "./lib/touch-rules";
 import { visitOf } from "./lib/visit-rules";
 import { countVisit } from "./lib/visits";
 
@@ -65,8 +67,14 @@ export async function proxy(request: NextRequest, event: NextFetchEvent): Promis
   if (decision.kind === "rewrite") {
     // A public store's page a person asked for is a visit counted, after the answer (docs/features/commerce/sales.md).
     const visit = decision.missing ? null : visitOf({ method: request.method, pathname: request.nextUrl.pathname, host, headers: request.headers });
-    if (visit) event.waitUntil(countVisit(decision.storeId, visit, shopperIp(request.headers.get("x-forwarded-for"), trustedProxies)));
-    return NextResponse.rewrite(url, { request: { headers }, ...status });
+    const response = NextResponse.rewrite(url, { request: { headers }, ...status });
+    if (visit) {
+      // Where they came from, remembered on this host for the order they may place (docs/features/commerce/tracked-links.md).
+      const { touch, changed } = touchNow({ link: request.nextUrl.searchParams.get(LINK_PARAM), entry: visit.entry, referer: request.headers.get("referer"), cookie: request.cookies.get(TOUCH_COOKIE)?.value, now: new Date() });
+      if (touch && changed) response.headers.append("set-cookie", touchCookie(touch, protocol === "https"));
+      event.waitUntil(countVisit(decision.storeId, visit, touch, shopperIp(request.headers.get("x-forwarded-for"), trustedProxies)));
+    }
+    return response;
   }
 
   // A preview: the store this proxy found goes to the page in a header only it can write.

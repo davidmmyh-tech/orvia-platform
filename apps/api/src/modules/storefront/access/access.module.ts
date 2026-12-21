@@ -4,7 +4,7 @@ import { SitesModule } from "@/modules/core/sites/sites.module";
 import { StorefrontGuard } from "./domain/storefront.guard";
 
 /** Public surface for the storefront's other modules (they import only this file). */
-export { CartKeyOf, CurrentShopper, CurrentStore, WithoutStore } from "./domain/decorators";
+export { CartKeyOf, CurrentShopper, CurrentStore, TouchOf, WithoutStore } from "./domain/decorators";
 
 /** Who may call /v1/storefront/*: the sites app with the internal key (docs/features/sites/request-path.md). */
 @Module({

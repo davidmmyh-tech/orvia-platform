@@ -49,6 +49,9 @@ model Cart {
   discountCode String?  @map("discount_code")
   /// A signed-in shopper's cart: found by their account, not a cookie. A guest cart joins it when they sign in.
   shopperId    String?  @unique @map("shopper_id") @db.Uuid
+  /// Where the shopper came from when they last added to it, as their cookie said it
+  /// (commerce/tracked-links.md): an app's browser may lose the cookie before the order.
+  touch        String?
   createdAt    DateTime @map("created_at")
   /// Moved by every change to it; an untouched cart goes after `CART_KEEP_DAYS`.
   touchedAt    DateTime @map("touched_at")
@@ -181,6 +184,10 @@ model Order {
   createdById       String?            @map("created_by_id") @db.Uuid
   /// Its lines were taken from stock when it was placed (an online payment's hold), so approving takes nothing more.
   heldAtPlacing     Boolean            @default(false) @map("held_at_placing")
+  /// Where its shopper came from (commerce/tracked-links.md). Null: typed in by the merchant, or from before it was kept.
+  sourceKind        OrderSourceKind?   @map("source_kind")
+  /// The tracked link they came by, when `source_kind` is `link`.
+  linkId            String?            @map("link_id") @db.Uuid
 
   store       Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
   createdBy   User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
@@ -188,6 +195,7 @@ model Order {
   events      OrderEvent[]
   discountUse DiscountUse?
   payment     OrderPayment?
+  link        TrackedLink?  @relation(fields: [linkId], references: [id], onDelete: SetNull)
 
   @@unique([storeId, reference])
   @@index([storeId, placedAt])
@@ -295,6 +303,62 @@ model StoreVisitDay {
   @@unique([storeId, day])
   @@index([day])
   @@map("store_visit_days")
+}
+
+/// Where an order's shopper came from.
+enum OrderSourceKind {
+  /// Neither a tracked link nor a search engine was known.
+  direct
+  search
+  link
+
+  @@map("order_source_kind")
+}
+
+/// A link to a store that says where its visitors came from (docs/features/commerce/tracked-links.md):
+/// for a channel, and a campaign and a post where there is one. Made once and the same ever after.
+model TrackedLink {
+  id            String      @id @default(uuid()) @db.Uuid
+  storeId       String      @map("store_id") @db.Uuid
+  /// What the address carries: random, so it tells a visitor nothing.
+  code          String      @unique
+  /// Channel, campaign and post as one text: what makes it one of a kind in its store.
+  key           String
+  channel       PostChannel
+  campaignId    String?     @map("campaign_id") @db.Uuid
+  /// The campaign's name when the link was made: orders still say it once the campaign is deleted.
+  campaignTitle String?     @map("campaign_title")
+  postId        String?     @map("post_id") @db.Uuid
+  createdAt     DateTime    @map("created_at")
+
+  store    Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  post     Post?     @relation(fields: [postId], references: [id], onDelete: SetNull)
+  orders   Order[]
+
+  @@unique([storeId, key])
+  @@index([campaignId])
+  @@index([postId])
+  @@map("tracked_links")
+}
+
+/// What a store's visitors from one source did in one of its days: how many, never who.
+model StoreSourceDay {
+  id           String   @id @default(uuid()) @db.Uuid
+  storeId      String   @map("store_id") @db.Uuid
+  day          DateTime @db.Date
+  /// `direct`, `search`, or a tracked link's id.
+  source       String
+  visits       Int
+  productViews Int      @map("product_views")
+  cartAdds     Int      @map("cart_adds")
+  checkouts    Int
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, day, source])
+  @@index([day])
+  @@map("store_source_days")
 }
 
 enum DiscountKind {

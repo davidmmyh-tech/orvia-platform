@@ -7,6 +7,7 @@ import { fromOwnOrigin, shopperIp } from "@/lib/shopper-request";
 import { callApi } from "@/lib/storefront-api";
 import { CART_PATH } from "@/lib/store-routes";
 import { resolveStore } from "@/lib/stores";
+import { TOUCH_COOKIE, touchOf } from "@/lib/touch-rules";
 
 type Params = { params: Promise<{ store: string }> };
 
@@ -38,6 +39,7 @@ export async function POST(request: Request, { params }: Params): Promise<Respon
     shopperIp: shopperIp(request.headers.get("x-forwarded-for"), settings().trustedProxies),
     cartToken: cartToken(jar.get(CART_COOKIE)?.value),
     shopperSession: shopperToken(jar.get(SHOPPER_COOKIE)?.value),
+    touch: touchOf(jar.get(TOUCH_COOKIE)?.value, new Date()),
     contentType: "application/json",
   };
   let res: Response;

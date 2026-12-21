@@ -14,11 +14,13 @@ const SHOPPER_IP_HEADER = "x-orvistra-shopper-ip";
 const CART_TOKEN_HEADER = "x-orvistra-cart";
 /** The shopper's session, from its account cookie on the store's host (docs/features/commerce/shopper-accounts.md). */
 const SHOPPER_SESSION_HEADER = "x-orvistra-shopper";
+/** Where the visitor came from, from the touch cookie on the store's host (docs/features/commerce/tracked-links.md). */
+const TOUCH_HEADER = "x-orvistra-touch";
 /** Where the proxy placed the request inside the app: read by a "not found" page, which is told nothing else about the store it is for. */
 export const PLACED_HEADER = "x-orvistra-placed";
 
 /** Headers a visitor must never be able to send on to a page or the API. The proxy removes them from every request. */
-export const INTERNAL_HEADERS = [INTERNAL_KEY_HEADER, STORE_ID_HEADER, SHOPPER_IP_HEADER, PLACED_HEADER, CART_TOKEN_HEADER, SHOPPER_SESSION_HEADER];
+export const INTERNAL_HEADERS = [INTERNAL_KEY_HEADER, STORE_ID_HEADER, SHOPPER_IP_HEADER, PLACED_HEADER, CART_TOKEN_HEADER, SHOPPER_SESSION_HEADER, TOUCH_HEADER];
 
 /** How long one call may take before the visitor is told to come back. */
 const API_TIMEOUT_MS = 5000;
@@ -33,19 +35,22 @@ export interface ApiCall {
   cartToken?: string | null;
   /** The token in the shopper's account cookie: a signed-in shopper's cart is their account's. */
   shopperSession?: string | null;
+  /** The source the visitor came by, for a visit, a cart or an order. */
+  touch?: string | null;
   body?: BodyInit | null;
   contentType?: string | null;
   /** For a page's data: how long it is kept and the tags that clear it. Left out: never kept. */
   page?: { tags: string[]; seconds: number };
 }
 
-export function callApi(path: string, { method = "GET", storeId, shopperIp, cartToken, shopperSession, body, contentType, page }: ApiCall = {}): Promise<Response> {
+export function callApi(path: string, { method = "GET", storeId, shopperIp, cartToken, shopperSession, touch, body, contentType, page }: ApiCall = {}): Promise<Response> {
   const { apiUrl, internalKey } = settings();
   const headers = new Headers({ [INTERNAL_KEY_HEADER]: internalKey, accept: "application/json" });
   if (storeId) headers.set(STORE_ID_HEADER, storeId);
   if (shopperIp) headers.set(SHOPPER_IP_HEADER, shopperIp);
   if (cartToken) headers.set(CART_TOKEN_HEADER, cartToken);
   if (shopperSession) headers.set(SHOPPER_SESSION_HEADER, shopperSession);
+  if (touch) headers.set(TOUCH_HEADER, touch);
   if (contentType) headers.set("content-type", contentType);
   return fetch(`${apiUrl}/v1/storefront${path}`, {
     method,
