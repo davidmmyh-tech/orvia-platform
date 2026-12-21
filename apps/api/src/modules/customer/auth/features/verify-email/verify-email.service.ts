@@ -9,6 +9,7 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { CustomerAuthEvent, hashToken, looksLikeToken, SignupCompleter, tokenInvalid, UserSessionStore } from "@/modules/core/auth/auth.module";
 import { Trials } from "@/modules/core/entitlements/entitlements.module";
+import type { SignupPlanDto } from "../../domain/signup-plan.dto";
 
 @Injectable()
 export class VerifyEmailService {
@@ -25,13 +26,15 @@ export class VerifyEmailService {
   }
 
   /** Opening the link creates the user, account and workspace, and is the first sign-in. */
-  async verify(token: string): Promise<{ sessionToken: string; workspaceId: string }> {
+  async verify(token: string): Promise<{ sessionToken: string; workspaceId: string; accountId: string; plan: SignupPlanDto | null }> {
     if (!looksLikeToken(token)) throw tokenInvalid();
     const now = this.clock.now();
     const created = await this.prisma.$transaction(async (tx) => {
       const pending = await tx.pendingSignup.findUnique({ where: { tokenHash: hashToken(token) } });
       if (!pending || pending.expiresAt <= now) return null;
-      return this.completer.complete(tx, pending, { activate: true });
+      const done = await this.completer.complete(tx, pending, { activate: true });
+      const plan = pending.planPackageKey && pending.planPeriod ? { packageKey: pending.planPackageKey, period: pending.planPeriod } : null;
+      return done && { ...done, plan };
     });
     if (!created) throw tokenInvalid();
 
@@ -39,6 +42,6 @@ export class VerifyEmailService {
     this.logger.info({ event: CustomerAuthEvent.emailVerified, userId: created.userId, accountId: created.accountId }, "Email verified, account created");
     await this.counters.add("signups_verified");
     if (created.trialStarted) await this.trials.announce(created.accountId);
-    return { sessionToken, workspaceId: created.workspaceId };
+    return { sessionToken, workspaceId: created.workspaceId, accountId: created.accountId, plan: created.plan };
   }
 }

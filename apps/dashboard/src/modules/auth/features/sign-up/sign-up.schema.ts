@@ -11,6 +11,7 @@ import {
   personName,
   requiredText,
 } from "@/lib/form/fields";
+import type { ChosenPlan } from "@/lib/chosen-plan";
 import type { Locale, RegisterBody } from "../../shared/auth.service";
 
 export const signUpSchema = z
@@ -34,12 +35,17 @@ export const signUpDefaults: SignUpValues = {
 };
 
 /** The API body: the page's language goes with it, for the emails. */
-export function toRegisterBody(values: SignUpValues, locale: Locale): RegisterBody {
+export function toRegisterBody(
+  values: SignUpValues,
+  locale: Locale,
+  chosen?: ChosenPlan,
+): RegisterBody {
   return {
     name: values.name,
     email: values.email,
     password: values.password,
     businessName: values.businessName,
     locale,
+    ...(chosen ? { plan: chosen } : {}),
   };
 }

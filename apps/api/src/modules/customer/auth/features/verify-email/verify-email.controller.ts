@@ -33,8 +33,8 @@ export class VerifyEmailController {
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`signup_closed` or `csrf_invalid`" })
   async verify(@Body() body: TokenDto, @Res({ passthrough: true }) res: Response): Promise<VerifiedDto> {
     await this.gate.assertOpen();
-    const { sessionToken, workspaceId } = await this.service.verify(body.token);
+    const { sessionToken, workspaceId, accountId, plan } = await this.service.verify(body.token);
     setCustomerSessionCookie(res, sessionToken, this.config);
-    return { workspaceId };
+    return { workspaceId, accountId, plan };
   }
 }

@@ -82,6 +82,25 @@ describe("Customer sign-up and sign-in (integration)", () => {
       expect(await t.prisma.pendingSignup.count()).toBe(0);
     });
 
+    it("keeps a plan chosen on the landing with the sign-up, and the link answers it with the new account", async () => {
+      const browser = await newBrowser(t);
+      await browser.post("/v1/auth/register", { ...signup(), plan: { packageKey: "starter", period: "month_3" } }).expect(204);
+      expect(await t.prisma.pendingSignup.findFirst()).toMatchObject({ planPackageKey: "starter", planPeriod: "month_3" });
+      const verify = (await t.emails()).find((email) => email.template === "verify_email")!;
+      const res = await browser.post("/v1/auth/email-verification", { token: tokenOf((verify.params as { link: string }).link) }).expect(200);
+      const account = await t.prisma.account.findFirstOrThrow();
+      expect(res.body.data).toEqual({ workspaceId: expect.any(String), accountId: account.id, plan: { packageKey: "starter", period: "month_3" } });
+
+      // Without one, the answer says so; a plan that is not a key and a period is refused.
+      const other = await newBrowser(t);
+      await other.post("/v1/auth/register", signup({ email: "owner-2@example.test" })).expect(204);
+      const second = (await t.emails()).filter((email) => email.template === "verify_email").at(-1)!;
+      expect((await other.post("/v1/auth/email-verification", { token: tokenOf((second.params as { link: string }).link) }).expect(200)).body.data.plan).toBeNull();
+      for (const plan of [{ packageKey: "Not A Key", period: "month_1" }, { packageKey: "starter", period: "month_2" }, { packageKey: "starter" }]) {
+        expect((await other.post("/v1/auth/register", { ...signup({ email: "owner-3@example.test" }), plan }).expect(400)).body.errorCode).toBe("validation_failed");
+      }
+    });
+
     it("refuses a used, expired or unknown link the same way", async () => {
       const token = await register();
       const browser = await newBrowser(t);

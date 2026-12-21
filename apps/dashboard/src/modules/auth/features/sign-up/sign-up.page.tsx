@@ -1,5 +1,6 @@
 import { FormError, PasswordField, TextField } from "@orvistra/ui/app/form-field";
 import { Button } from "@orvistra/ui/ui/button";
+import type { ChosenPlan } from "@/lib/chosen-plan";
 import { FlagClosed } from "@/lib/flag-gate";
 import { useT } from "@/lib/i18n";
 import { AuthPage } from "../../shared/auth-page";
@@ -9,9 +10,9 @@ import { ResendVerification } from "../../shared/resend-verification";
 import { useSignUp } from "./use-sign-up";
 
 /** One screen: you and your first business. Then "check your email". UI only; see useSignUp. */
-export function SignUpPage() {
+export function SignUpPage({ chosen }: { chosen?: ChosenPlan } = {}) {
   const { t } = useT();
-  const { form, submit, pending, sentTo } = useSignUp();
+  const { form, submit, pending, sentTo } = useSignUp(chosen);
   const { errors } = form.formState;
 
   if (sentTo) {

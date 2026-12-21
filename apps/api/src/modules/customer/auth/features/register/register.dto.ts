@@ -1,8 +1,10 @@
 /** What sign-up takes, and the body of the routes that take only an email (sign-up-and-sign-in.md). */
-import { ApiProperty } from "@nestjs/swagger";
-import { IsEmail, IsIn, IsString, MaxLength, MinLength } from "class-validator";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { Type } from "class-transformer";
+import { IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from "class-validator";
 import { Locale } from "@/generated/prisma/enums";
 import { NewPasswordField } from "@/modules/core/auth/auth.module";
+import { SignupPlanDto } from "../../domain/signup-plan.dto";
 
 export class RegisterDto {
   @ApiProperty({ description: "Your name.", example: "Test Owner", minLength: 1, maxLength: 80 })
@@ -28,6 +30,12 @@ export class RegisterDto {
   @ApiProperty({ description: "The language the page is in; emails use it.", enum: Locale, enumName: "Locale", example: "en" })
   @IsIn(Object.values(Locale))
   locale: Locale;
+
+  @ApiPropertyOptional({ type: SignupPlanDto, description: "The package and period chosen on the landing: once the link is opened, the dashboard opens paying for them. Not checked against what is on sale; the plans page is." })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SignupPlanDto)
+  plan?: SignupPlanDto;
 }
 
 export class EmailOnlyDto {

@@ -15,8 +15,11 @@ export async function resendVerification(email: string): Promise<void> {
 }
 
 /** Opens the verification link: signs in and returns the new workspace's id. */
-export async function verifyEmail(token: string): Promise<string> {
-  return unwrap(await api.POST("/v1/auth/email-verification", { body: { token } })).workspaceId;
+export type Verified = components["schemas"]["VerifiedDto"];
+
+/** Opens the link: the new workspace and account, and the plan chosen on the landing, if any. */
+export async function verifyEmail(token: string): Promise<Verified> {
+  return unwrap(await api.POST("/v1/auth/email-verification", { body: { token } }));
 }
 
 export async function signIn(body: { email: string; password: string }): Promise<void> {

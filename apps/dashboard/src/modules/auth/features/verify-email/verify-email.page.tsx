@@ -3,13 +3,14 @@ import { ApiError } from "@orvistra/api-client";
 import { Loader } from "@orvistra/ui/app/loader";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { useT } from "@/lib/i18n";
+import type { Verified } from "../../shared/auth.service";
 import { AuthPage } from "../../shared/auth-page";
 import { AuthFooterLink } from "../../shared/auth-links";
 import { ResendVerification } from "../../shared/resend-verification";
 import { useVerifyEmail } from "./use-verify-email";
 
 /** Opens the verification link. Refused: a form to send a new one. UI only; see useVerifyEmail. */
-export function VerifyEmailPage({ onVerified }: { onVerified: (workspaceId: string) => void }) {
+export function VerifyEmailPage({ onVerified }: { onVerified: (verified: Verified) => void }) {
   const { t } = useT();
   const { missingToken, pending, done, error } = useVerifyEmail(onVerified);
 

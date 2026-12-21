@@ -15,6 +15,7 @@ import {
   type Price,
 } from "@orvistra/content/billing";
 import type { Locale } from "@orvistra/content";
+import { withChosenPlan } from "@/lib/chosen-plan";
 
 export type PricingCard = {
   key: string;
@@ -130,7 +131,7 @@ export function PricingCards({ locale, cards, trial, labels }: Props) {
                     variant={card.highlighted ? "default" : "outline"}
                     className={`h-11 w-full rounded-[10px] font-semibold ${card.highlighted ? "bg-brand text-white hover:bg-brand/90" : ""}`}
                   >
-                    <Link href={card.href}>{card.cta}</Link>
+                    <Link href={price ? withChosenPlan(card.href, card.key, price.period) : card.href}>{card.cta}</Link>
                   </Button>
                 </CardFooter>
               )}

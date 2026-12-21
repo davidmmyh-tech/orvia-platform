@@ -18,9 +18,9 @@ sequenceDiagram
     participant Worker as worker
     participant Email as email port
 
-    Owner->>Dash: /sign-up: name, email, password, business, country
+    Owner->>Dash: /sign-up: name, email, password, business (and a package chosen on the landing)
     Dash->>API: register
-    API->>DB: pending_signups row (password hash, token hash)
+    API->>DB: pending_signups row (password hash, token hash, the chosen package and period)
     API->>Worker: queue verify_email
     API-->>Dash: 204 (same answer if the email is taken)
     Dash->>Owner: "Check your email"
@@ -29,7 +29,7 @@ sequenceDiagram
     Dash->>API: verify email (token)
     API->>DB: create user + account + workspace + owner membership, delete pending rows for that email
     API-->>Dash: 200 + orvistra_customer_session cookie
-    Dash->>Owner: first workspace
+    Dash->>Owner: first workspace, or paying for the chosen package
 ```
 
 - **Why `pending_signups`:** if sign-up created the user at once, a stranger could register someone else's email with a password the stranger knows, wait for the owner to sign up and click the link, and then share that user. Each attempt keeps its own password; only the attempt whose link is opened becomes the user, so the owner's own password always wins.
@@ -38,13 +38,22 @@ sequenceDiagram
 - **Tokens travel in the URL fragment** (`#token=…`), never the query string, so they stay out of server logs and `Referer` headers. The page sends the token in the request body, then removes it from the address bar.
 - **Expired** pending sign-ups and tokens are removed by the daily retention run (data-retention.md).
 
+### A plan chosen first
+
+Decided 2026-12-20. A package card's button on the landing opens `/sign-up?plan=<package key>&period=<period>` at the period on show; the trial's card opens `/sign-up` alone.
+
+- **Kept with the sign-up.** The key and period are saved on the pending sign-up (`plan_package_key`, `plan_period`), so the choice survives the email and another device. Malformed (not a key, not a sold period, one without the other) is `validation_failed`. Nothing checks it against what is on sale here: it is only a wish.
+- **After the link, straight to payment.** The verification answers the new account and the choice; the dashboard opens `/accounts/{accountId}/billing/plans?plan=&period=` with that period shown and the package's pay dialog open. The plans page alone says whether it is on sale: a package withdrawn, a period not sold, or a plan already live opens nothing and the page shows what is. Closing the dialog leaves the owner on the trial.
+- **Already signed in:** `/sign-up` with a choice opens the owner's own plans page with it; without one, `/`.
+- **Safe to tamper with.** The address carries no price and no other address: only a key and a period, each checked against a fixed form, and the price and total are the API's when the dialog opens. Sign-in stays in the dashboard; the landing has none.
+
 ## Routes
 
 **Pages** (dashboard; the language switches in place, there is no `/ar` path)
 
 | Path | Who can open it | Otherwise |
 | --- | --- | --- |
-| `/sign-up` | signed out | signed in: `/` |
+| `/sign-up?plan=&period=` | signed out | signed in: the owner's plans page with the choice, else `/` |
 | `/sign-in?redirect=<path>` | signed out | signed in: the `redirect` path (same site only), else `/` |
 | `/verify-email#token=…` | anyone | token refused: a form to send a new link |
 | `/forgot-password` | signed out | signed in: `/settings/profile` |
@@ -55,7 +64,7 @@ sequenceDiagram
 | `/` | signed in | the last workspace opened (`/w/{workspaceId}`), else the first; signed out: `/sign-in` |
 | every other dashboard page | signed in | signed out: `/sign-in?redirect=<path>` |
 
-Any dashboard page takes `?lang=en|ar`: it opens in that language and remembers it. The landing's header links to `/sign-in?lang=<locale>` (Sign in) and `/sign-up?lang=<locale>` (its main button), at the landing's `DASHBOARD_URL`.
+Any dashboard page takes `?lang=en|ar`: it opens in that language and remembers it. The landing's header links to `/sign-in?lang=<locale>` (Sign in) and `/sign-up?lang=<locale>` (its main button), at the landing's `DASHBOARD_URL`; the pricing cards' buttons add the chosen package (A plan chosen first).
 
 **API**
 
@@ -88,7 +97,9 @@ flowchart LR
     landing -- Sign in --> signin
     signup["/sign-up"] -- Create account --> sent[check your email]
     sent -- Send again --> sent
+    landing -- a package's button --> signup
     mail[email link] --> verify["/verify-email"] --> home["/w/{workspaceId}"]
+    verify -- package chosen --> plans["/accounts/{accountId}/billing/plans: pay dialog open"]
     signin["/sign-in"] -- Sign in --> home
     signin -- not verified --> sent
     signin -- Forgot password --> forgot["/forgot-password"] --> mail2[email link] --> reset["/reset-password"] --> signin
@@ -129,7 +140,7 @@ Every write first gets a CSRF cookie (`GET /v1/csrf`) and can fail with `csrf_in
 - **Password and email change** need the current password. A password change ends every other session. An email change sends a link to the new address (1 hour); when it is opened, the old address is told. If the new address already belongs to a user, that address gets a notice instead of a link and the request answers the same.
 - **Sessions:** the staff rules (12 hours idle, 7 days at most, Redis, only a hash stored), in their own keys and cookie.
 - **Links** use the dashboard origin from config (`DASHBOARD_URL`).
-- **From the landing:** the header's Sign in and main button open the dashboard at the landing's own `DASHBOARD_URL`, in the visitor's language (`?lang=`, which wins over the saved choice and is then saved). Without that setting in production, the header shows no Sign in and its button scrolls to the page's end (`#start`). The other "Get started" buttons on the page lead to its end (`#start`).
+- **From the landing:** the header's Sign in and main button open the dashboard at the landing's own `DASHBOARD_URL`, in the visitor's language (`?lang=`, which wins over the saved choice and is then saved). Without that setting in production, the header shows no Sign in and its button scrolls to the page's end (`#start`). The pricing cards' buttons open the dashboard's sign-up with the package and period on show, the trial's without (A plan chosen first); without that setting they lead to `#start` too. The other "Get started" buttons on the page lead to its end (`#start`).
 - **Layout:** from 1024px wide, sign-in and sign-up sit beside a brand panel (`AuthBrandPanel`: the promise, the six agents, a draft waiting for approval; decorative and inert, the brand blue in both themes). The page is exactly the window: the panel never scrolls and leaves out the draft, then its body text, on short windows; only the form side scrolls. Below 1024px the form stands alone. The other auth pages and the admin keep the centered card.
 - **The logo leads to the website** on every dashboard auth page (and the panel's logo too): the landing's home in the page's language (`/` or `/ar`), at `VITE_WEBSITE_URL`, set when the dashboard is built.
 - **Kill switch:** with `customer_signup` off, `auth_register` and `auth_verifyEmail` answer `signup_closed`; sign-in, reset and profile keep working.
@@ -178,6 +189,7 @@ files:
 uses:
   core/entitlements: a new account's trial, and each account's plan and usage in `me`
   core/flags: `customer_signup` opens or closes sign-up
+  core/packages: the form of a package key, for the plan chosen on the landing
 -->
 _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Change the comment, then run `pnpm docs:code-map`._
 
@@ -315,6 +327,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | File | What it is for | Writes |
 | --- | --- | --- |
 | `profile.service.ts` | The signed-in person's own profile: their name and language, their password, and confirming it. | `User` |
+| `signup-plan.dto.ts` | A package and period chosen on the landing before signing up: taken by sign-up, answered by the link (sign-up-and-sign-in.md, A plan chosen first). |  |
 
 **`apps/api/src/modules/customer/auth/features/`**
 
@@ -369,8 +382,8 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `sign-in/use-sign-in.ts` | Sign-in logic: the form, the call and what follows. No markup. |
 | `sign-up/sign-up.page.tsx` | One screen: you and your first business. Then "check your email". |
 | `sign-up/sign-up.schema.ts` | The sign-up form's rules. Mirrors the API's register body; the page's language is sent with it, for the emails. |
-| `sign-up/use-sign-up.ts` | Sign-up logic: the form and the call. On success the page shows "check your email" for the address. |
-| `verify-email/use-verify-email.ts` | Opening the link signs in; the new workspace opens next. No markup. |
+| `sign-up/use-sign-up.ts` | Sign-up logic: the form and the call, with the plan chosen on the landing if any. On success the page shows "check your email" for the address. |
+| `verify-email/use-verify-email.ts` | Opening the link signs in; the new workspace, or paying for the plan chosen first, opens next. No markup. |
 | `verify-email/verify-email.page.tsx` | Opens the verification link. Refused: a form to send a new one. |
 
 **`apps/dashboard/src/modules/auth/shared/`**
@@ -420,6 +433,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | --- | --- | --- |
 | `core/entitlements` | a new account's trial, and each account's plan and usage in `me` | `Entitlements`, `PLAN_SOURCES`, `PlanSource`, `Trials`, `UsageDto`, `planSource` |
 | `core/flags` | `customer_signup` opens or closes sign-up | `FeatureFlags` |
+| `core/packages` | the form of a package key, for the plan chosen on the landing | `PACKAGE_KEY_PATTERN` |
 
 **Tests**
 
