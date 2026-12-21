@@ -5,11 +5,13 @@
  */
 import { type AddressInput, CHECKOUT_BOUNDS, OTHER_AREA, phoneOf, type PlacedAddress, readAddress } from "@orvistra/templates";
 import { z } from "zod";
-import type { TypeBody } from "./orders.service";
+import type { PostChannel, TypeBody } from "./orders.service";
 
 /** ORDER_BOUNDS.quantity and ORDER_BOUNDS.lines. */
 export const ORDER_QUANTITY_MAX = 999;
 export const ORDER_LINES_MAX = 50;
+/** The channels an order can be said to have come from (LINK_CHANNELS). */
+export const POST_CHANNELS = ["facebook", "instagram", "tiktok", "linkedin"] as const satisfies readonly PostChannel[];
 
 export const addressSchema = z.object({ governorate: z.string(), area: z.string(), areaText: z.string(), city: z.string(), line: z.string() });
 export type AddressValues = z.infer<typeof addressSchema>;
@@ -43,6 +45,9 @@ export const typeOrderSchema = (country: string) =>
       way: z.string().min(1, { error: "validation.pickOne" }),
       delivery: z.boolean(),
       address: addressSchema,
+      /** Where it came from, by the merchant's word; "" is not said. */
+      cameFrom: z.union([z.literal(""), z.enum(POST_CHANNELS)]),
+      campaignId: z.string(),
       lines: z
         .array(z.object({ variantId: z.string(), label: z.string(), quantity: z.number().int().min(1).max(ORDER_QUANTITY_MAX) }))
         .min(1, { error: "orders.type.noItems" })
@@ -53,13 +58,15 @@ export const typeOrderSchema = (country: string) =>
     });
 export type TypeOrderValues = z.infer<ReturnType<typeof typeOrderSchema>>;
 
-export const typeOrderDefaults = (language: "en" | "ar"): TypeOrderValues => ({ name: "", phone: "", email: "", language, way: "", delivery: false, address: EMPTY_ADDRESS, lines: [] });
+export const typeOrderDefaults = (language: "en" | "ar"): TypeOrderValues => ({ name: "", phone: "", email: "", language, way: "", delivery: false, address: EMPTY_ADDRESS, cameFrom: "", campaignId: "", lines: [] });
 
 export const toTypeBody = (values: TypeOrderValues): TypeBody => ({
   shopper: { name: values.name.trim(), phone: values.phone, ...(values.email.trim() ? { email: values.email.trim() } : {}) } as TypeBody["shopper"],
   way: values.way,
   language: values.language,
   lines: values.lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
+  ...(values.cameFrom ? { cameFrom: values.cameFrom } : {}),
+  ...(values.campaignId ? { campaignId: values.campaignId } : {}),
   ...(values.delivery ? { address: toAddressInput(values.address) } : {}),
 });
 

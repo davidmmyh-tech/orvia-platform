@@ -1,5 +1,5 @@
 /** Test data for the orders, shoppers and sales pages, typed from the API client. Fake values only. */
-import type { MerchantOrder, OrderCounts, OrderRow, Sales, ShoppersPage } from "./orders.service";
+import type { MerchantOrder, OrderCounts, OrderRow, Sales, ShoppersPage, Revenue, RevenueNumbers } from "./orders.service";
 import { text } from "./test-fixtures";
 
 export const counts: OrderCounts = { received: 2, oldestReceivedAt: "2027-03-01T08:00:00.000Z", approved: 1, shipped: 0 };
@@ -78,7 +78,7 @@ export const sales: Sales = {
   stock: { outOfStock: 1, low: 2, pieces: 40, value: 400000, lasting: [] },
   shoppers: { new: 3, returning: 1, orderedAgain: 0.25, best: [{ name: "Test Shopper 1", orders: 3, total: 50000 }], byPlace: [] },
   waiting: { received: { count: 2, oldestSince: "2027-03-01T08:00:00.000Z" }, approved: waiting, shipped: waiting },
-  visits: { visits: { now: 120, before: 100 }, views: { now: 300, before: 260 }, ordered: { now: 0.04, before: 0.03 }, landings: [{ page: "home", visits: 80 }] },
+  visits: { visits: { now: 120, before: 100 }, views: { now: 300, before: 260 }, ordered: { now: 0.04, before: 0.03 }, landings: [{ page: "home", visits: 80 }], steps: { productViews: 60, cartAdds: 12, checkouts: 8 }, cartsLeft: 3 },
 };
 
 /** What a member sees: the same numbers without money. */
@@ -89,4 +89,41 @@ export const memberSales: Sales = {
   products: { ...sales.products, byMoney: [] },
   stock: { ...sales.stock, value: null },
   shoppers: { ...sales.shoppers, best: null },
+};
+
+const numbers = (more: Partial<RevenueNumbers> = {}): RevenueNumbers => ({ orders: 0, received: 0, delivered: 0, paid: 0, averageOrder: null, visits: 0, conversion: null, refused: 0, refusedShare: null, ...more });
+/** The revenue report: one campaign with a cost, two channels and a typed sale; one bio link; direct. */
+export const revenue: Revenue = {
+  period: sales.period,
+  currency: "EGP",
+  minorUnits: 2,
+  totals: { received: { now: 100000, before: 50000 }, delivered: { now: 40000, before: 40000 }, paid: { now: 40000, before: 0 } },
+  sources: [
+    { source: "website", numbers: numbers({ orders: 4, received: 80000, visits: null }) },
+    { source: "chat", numbers: numbers({ visits: null }) },
+    { source: "typed", numbers: numbers({ orders: 1, received: 20000, visits: null }) },
+  ],
+  campaigns: [
+    {
+      campaignId: "c1",
+      title: "Winter launch",
+      measured: numbers({ orders: 3, received: 60000, visits: 30 }),
+      cost: 25000,
+      receivedSinceStart: 62500,
+      returned: 2.5,
+      lines: [
+        {
+          origin: "link",
+          channel: "facebook",
+          numbers: numbers({ orders: 2, received: 50000, delivered: 40000, paid: 40000, averageOrder: 25000, visits: 20, conversion: 0.1, refused: 1, refusedShare: 0.25 }),
+          posts: [
+            { postId: "p1", caption: "Warm sets for cold days", url: "https://social.example.test/p/1", numbers: numbers({ orders: 1, received: 30000 }) },
+            { postId: null, caption: null, url: null, numbers: numbers({ orders: 1, received: 20000 }) },
+          ],
+        },
+        { origin: "typed", channel: "instagram", numbers: numbers({ orders: 1, received: 20000, averageOrder: 20000, visits: null }), posts: [] },
+      ],
+    },
+  ],
+  others: [{ origin: "direct", channel: null, numbers: numbers({ orders: 1, received: 20000, visits: 10, conversion: 0.1 }), posts: [] }],
 };

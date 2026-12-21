@@ -27744,6 +27744,229 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/revenue": {
+      "get": {
+        "description": "In the store's time zone. Every order is in one line, so the campaigns' lines and `others` add up to `totals`. Visits are estimates.",
+        "operationId": "sales_revenue",
+        "parameters": [
+          {
+            "name": "period",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/SalesPeriod"
+            }
+          },
+          {
+            "name": "first",
+            "required": false,
+            "in": "query",
+            "description": "For `range`: the first of the store's days.",
+            "schema": {
+              "example": "2027-03-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "last",
+            "required": false,
+            "in": "query",
+            "description": "For `range`: the last, included. After today: today.",
+            "schema": {
+              "example": "2027-03-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RevenueDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: details name `last` (`invalid_range`: a range that ends before it starts, or longer than 366 days).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: only the owner and admins), `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The store's money per campaign and channel, for a period",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/revenue/campaigns/{campaignId}/cost": {
+      "put": {
+        "description": "For the whole campaign: the report gives its return since it started. Audited.",
+        "operationId": "sales_setCampaignCost",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCampaignCostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: only the owner and admins), `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the campaign is not this workspace's.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Say what a campaign cost, or take it away",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/store-links": {
       "get": {
         "description": "Orders placed within 7 days of opening one are credited to its channel and campaign. A link is made the first time it is asked for and never changes after. No links while the store is not public.",
@@ -39586,6 +39809,10 @@
           "linkOrdersLast7Days": {
             "type": "number",
             "description": "Of those, by shoppers who came by a tracked link."
+          },
+          "campaignsWithCost": {
+            "type": "number",
+            "description": "Campaigns whose cost was typed: how much the revenue report is used."
           }
         },
         "required": [
@@ -39593,7 +39820,8 @@
           "carts",
           "ordersLast7Days",
           "chatOrdersLast7Days",
-          "linkOrdersLast7Days"
+          "linkOrdersLast7Days",
+          "campaignsWithCost"
         ]
       },
       "OnlinePaymentNumbersDto": {
@@ -49757,6 +49985,19 @@
               "ar"
             ],
             "description": "The language the shopper's emails are in."
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The campaign it came from, by the merchant's word (revenue.md): the report shows it as typed."
+          },
+          "cameFrom": {
+            "description": "The channel it came from, the same way.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostChannel"
+              }
+            ]
           }
         },
         "required": [
@@ -50009,15 +50250,16 @@
         "enum": [
           "direct",
           "search",
-          "link"
+          "link",
+          "typed"
         ],
-        "description": "`link`: a tracked link. `search`: a search engine. `direct`: neither was known."
+        "description": "`link`: a tracked link. `search`: a search engine. `direct`: neither was known. `typed`: what the merchant said when they typed the order in."
       },
       "OrderSourceDto": {
         "type": "object",
         "properties": {
           "kind": {
-            "description": "`link`: a tracked link. `search`: a search engine. `direct`: neither was known.",
+            "description": "`link`: a tracked link. `search`: a search engine. `direct`: neither was known. `typed`: what the merchant said when they typed the order in.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/OrderSourceKind"
@@ -50026,7 +50268,7 @@
           },
           "channel": {
             "nullable": true,
-            "description": "For a link: the channel it was made for.",
+            "description": "For a link: the channel it was made for. For `typed`: the one the merchant named.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/PostChannel"
@@ -50272,7 +50514,7 @@
           },
           "source": {
             "nullable": true,
-            "description": "Where the shopper came from. Null for an order typed in, or from before it was kept.",
+            "description": "Where the shopper came from. Null for an order typed in with nothing said, or from before it was kept.",
             "type": "object",
             "allOf": [
               {
@@ -50675,7 +50917,7 @@
           },
           "cash": {
             "type": "number",
-            "description": "Paid in cash. Online payment comes with the merchant's own gateway."
+            "description": "Of the period's orders, those to be paid in cash; the others are paid online."
           }
         },
         "required": [
@@ -51131,6 +51373,28 @@
           "visits"
         ]
       },
+      "SalesStepsDto": {
+        "type": "object",
+        "properties": {
+          "productViews": {
+            "type": "number",
+            "description": "Product pages seen."
+          },
+          "cartAdds": {
+            "type": "number",
+            "description": "Times something was put in a cart."
+          },
+          "checkouts": {
+            "type": "number",
+            "description": "Checkout pages opened."
+          }
+        },
+        "required": [
+          "productViews",
+          "cartAdds",
+          "checkouts"
+        ]
+      },
       "SalesVisitsDto": {
         "type": "object",
         "properties": {
@@ -51164,13 +51428,27 @@
             "items": {
               "$ref": "#/components/schemas/SalesLandingDto"
             }
+          },
+          "steps": {
+            "description": "The way to an order, in the period. How many times, not how many people.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesStepsDto"
+              }
+            ]
+          },
+          "cartsLeft": {
+            "type": "number",
+            "description": "Carts with something in them that nobody touched for a day. Now, not in the period: a cart is kept 30 days."
           }
         },
         "required": [
           "visits",
           "views",
           "ordered",
-          "landings"
+          "landings",
+          "steps",
+          "cartsLeft"
         ]
       },
       "SalesDto": {
@@ -51318,6 +51596,297 @@
           "nextCursor",
           "currency",
           "minorUnits"
+        ]
+      },
+      "RevenueTotalsDto": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "$ref": "#/components/schemas/CompareDto"
+          },
+          "delivered": {
+            "$ref": "#/components/schemas/CompareDto"
+          },
+          "paid": {
+            "$ref": "#/components/schemas/CompareDto"
+          }
+        },
+        "required": [
+          "received",
+          "delivered",
+          "paid"
+        ]
+      },
+      "RevenueNumbersDto": {
+        "type": "object",
+        "properties": {
+          "orders": {
+            "type": "number",
+            "description": "Every order placed in the period, however it ended."
+          },
+          "received": {
+            "type": "number",
+            "description": "Money of the orders placed in the period that did not end badly."
+          },
+          "delivered": {
+            "type": "number",
+            "description": "Money of the orders delivered in the period."
+          },
+          "paid": {
+            "type": "number",
+            "description": "Money of the orders paid in the period."
+          },
+          "averageOrder": {
+            "type": "number",
+            "nullable": true,
+            "description": "Received over the orders that make it up. Null: no order."
+          },
+          "visits": {
+            "type": "number",
+            "nullable": true,
+            "description": "An estimate. Null for typed sales: nobody visited."
+          },
+          "conversion": {
+            "type": "number",
+            "nullable": true,
+            "description": "Orders over visits. Null: no visit counted. Can pass 1: an order is credited to a visit up to 7 days before it."
+          },
+          "refused": {
+            "type": "number",
+            "description": "Orders placed in the period and refused at delivery."
+          },
+          "refusedShare": {
+            "type": "number",
+            "nullable": true,
+            "description": "Of the orders that reached the shopper, the share they refused, 0 to 1. Null: none reached one yet."
+          }
+        },
+        "required": [
+          "orders",
+          "received",
+          "delivered",
+          "paid",
+          "averageOrder",
+          "visits",
+          "conversion",
+          "refused",
+          "refusedShare"
+        ]
+      },
+      "RevenueSourceDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderSource"
+              }
+            ]
+          },
+          "numbers": {
+            "$ref": "#/components/schemas/RevenueNumbersDto"
+          }
+        },
+        "required": [
+          "source",
+          "numbers"
+        ]
+      },
+      "RevenueOrigin": {
+        "type": "string",
+        "enum": [
+          "link",
+          "search",
+          "direct",
+          "typed"
+        ],
+        "description": "`link`: a tracked link. `search`: a search engine. `direct`: neither was known. `typed`: orders the merchant typed in, by their word."
+      },
+      "RevenuePostDto": {
+        "type": "object",
+        "properties": {
+          "postId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null: which post is not known (a bio link, or a post deleted since)."
+          },
+          "caption": {
+            "type": "string",
+            "nullable": true,
+            "description": "The start of its caption."
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Its address on the channel."
+          },
+          "numbers": {
+            "$ref": "#/components/schemas/RevenueNumbersDto"
+          }
+        },
+        "required": [
+          "postId",
+          "caption",
+          "url",
+          "numbers"
+        ]
+      },
+      "RevenueLineDto": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "description": "`link`: a tracked link. `search`: a search engine. `direct`: neither was known. `typed`: orders the merchant typed in, by their word.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevenueOrigin"
+              }
+            ]
+          },
+          "channel": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostChannel"
+              }
+            ]
+          },
+          "numbers": {
+            "$ref": "#/components/schemas/RevenueNumbersDto"
+          },
+          "posts": {
+            "description": "For `link`: the same numbers by post. Empty for the others.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenuePostDto"
+            }
+          }
+        },
+        "required": [
+          "origin",
+          "channel",
+          "numbers",
+          "posts"
+        ]
+      },
+      "RevenueCampaignDto": {
+        "type": "object",
+        "properties": {
+          "campaignId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null: the campaign was deleted, only its name is left."
+          },
+          "title": {
+            "type": "string"
+          },
+          "measured": {
+            "description": "What its links brought. Typed sales are not in it: they are a line of their own.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevenueNumbersDto"
+              }
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueLineDto"
+            }
+          },
+          "cost": {
+            "type": "number",
+            "nullable": true,
+            "description": "What the campaign cost, as the owner or an admin typed it. Minor units."
+          },
+          "receivedSinceStart": {
+            "type": "number",
+            "nullable": true,
+            "description": "With a cost: what its links brought since the campaign started, whatever the period."
+          },
+          "returned": {
+            "type": "number",
+            "nullable": true,
+            "description": "`receivedSinceStart` for each unit of `cost`. Null: no cost was typed."
+          }
+        },
+        "required": [
+          "campaignId",
+          "title",
+          "measured",
+          "lines",
+          "cost",
+          "receivedSinceStart",
+          "returned"
+        ]
+      },
+      "RevenueDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/SalesPeriodDto"
+          },
+          "currency": {
+            "type": "string",
+            "example": "EGP"
+          },
+          "minorUnits": {
+            "type": "number"
+          },
+          "totals": {
+            "description": "The whole store's, beside the period before: the same as the sales page's.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RevenueTotalsDto"
+              }
+            ]
+          },
+          "sources": {
+            "description": "How the orders were made: on the website, through chat, or typed in. All three, always; their visits are null.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueSourceDto"
+            }
+          },
+          "campaigns": {
+            "description": "Campaigns with a visit or an order in the period, and those with a cost. The most money first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueCampaignDto"
+            }
+          },
+          "others": {
+            "description": "What belongs to no campaign. With the campaigns' lines it adds up to `totals`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueLineDto"
+            }
+          }
+        },
+        "required": [
+          "period",
+          "currency",
+          "minorUnits",
+          "totals",
+          "sources",
+          "campaigns",
+          "others"
+        ]
+      },
+      "SetCampaignCostDto": {
+        "type": "object",
+        "properties": {
+          "cost": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "Whole minor units. Null takes it away."
+          }
+        },
+        "required": [
+          "cost"
         ]
       },
       "StoreLinkDto": {

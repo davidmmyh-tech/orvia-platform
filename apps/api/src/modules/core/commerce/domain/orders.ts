@@ -242,14 +242,15 @@ export class Orders {
   /** For staff: counts only. */
   async numbers(): Promise<CheckoutNumbersDto> {
     const since = new Date(this.clock.now().getTime() - 7 * 24 * HOUR_MS);
-    const [storesTakingOrders, carts, ordersLast7Days, chatOrdersLast7Days, linkOrdersLast7Days] = await Promise.all([
+    const [storesTakingOrders, carts, ordersLast7Days, chatOrdersLast7Days, linkOrdersLast7Days, campaignsWithCost] = await Promise.all([
       this.prisma.store.count({ where: { shippingWays: { some: {} } } }),
       this.prisma.cart.count({ where: { lines: { some: {} } } }),
       this.prisma.order.count({ where: { placedAt: { gte: since } } }),
       this.prisma.order.count({ where: { placedAt: { gte: since }, channel: "chat" } }),
       this.prisma.order.count({ where: { placedAt: { gte: since }, sourceKind: "link" } }),
+      this.prisma.campaignCost.count(),
     ]);
-    return { storesTakingOrders, carts, ordersLast7Days, chatOrdersLast7Days, linkOrdersLast7Days };
+    return { storesTakingOrders, carts, ordersLast7Days, chatOrdersLast7Days, linkOrdersLast7Days, campaignsWithCost };
   }
 
   /** The order a key already placed in this store within its day, answered as the first time. */

@@ -78,6 +78,8 @@ export const AuditAction = {
   orderPaymentSet: "order.payment_set",
   orderEdited: "order.edited",
   orderTyped: "order.typed",
+  /** What a campaign cost was typed, changed or taken away (commerce/revenue.md). */
+  campaignCostSet: "campaign.cost_set",
   orderCourierSet: "order.courier_set",
   discountCreated: "discount.created",
   discountSaved: "discount.saved",
@@ -161,6 +163,7 @@ export const AuditTarget = {
   retentionRule: "retention_rule",
   staffAlert: "staff_alert",
   outputFeedback: "output_feedback",
+  campaign: "campaign",
   campaignTask: "campaign_task",
   socialAccount: "social_account",
   post: "post",

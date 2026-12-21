@@ -4,6 +4,8 @@ import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { queryClient } from "@/lib/api";
+import { useFlag } from "@/lib/flags";
+import { campaignsQuery } from "@/modules/campaigns";
 import { catalogQuery, productQuery, productsQuery, shippingQuery } from "../../shared/catalog-queries";
 import { addLine, toTypeBody, typeOrderDefaults, typeOrderSchema, type TypeOrderValues } from "../../shared/order-form.schema";
 import { ordersKey } from "../../shared/orders-queries";
@@ -39,6 +41,13 @@ export function useTypeOrderForm(workspaceId: string, country: string, language:
     setQuantity: (at: number, quantity: number) => form.setValue(`lines.${at}.quantity`, quantity),
     remove: (at: number) => form.setValue("lines", form.getValues("lines").filter((_, index) => index !== at)),
   };
+}
+
+/** The campaigns an order can be said to have come from. Not asked while the team is closed: there is none to pick. */
+export function useOrderCampaigns(workspaceId: string) {
+  const open = useFlag("agents");
+  const campaigns = useQuery({ ...campaignsQuery(workspaceId), enabled: open });
+  return { failed: open && campaigns.isError, retry: () => void campaigns.refetch(), items: campaigns.data?.campaigns ?? [] };
 }
 
 /** Finding a published product, then its variant. */

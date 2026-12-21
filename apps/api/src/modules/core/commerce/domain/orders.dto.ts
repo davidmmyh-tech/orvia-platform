@@ -2,11 +2,12 @@
 import { ApiProperty, ApiPropertyOptional, OmitType } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { ArrayMaxSize, ArrayMinSize, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateNested } from "class-validator";
+import type { PostChannel } from "@/generated/prisma/enums";
 import { LocalTextDto } from "./catalog.dto";
 import { AddressInputDto, CartAnswerDto, CartOptionDto, CartWayDto, ShopperInputDto } from "./checkout.dto";
 import { OrderDiscountDto } from "./discounts.dto";
 import { ORDER_STATUSES, PAYMENT_STATUSES } from "./order-rules";
-import { OrderSourceDto } from "./tracked-links.dto";
+import { LINK_CHANNELS, OrderSourceDto } from "./tracked-links.dto";
 
 /** A shopper who called or wrote may give no email: the order is then not emailed to them. */
 export class TypedShopperDto extends OmitType(ShopperInputDto, ["email"] as const) {
@@ -239,7 +240,7 @@ export class MerchantOrderDto extends OrderRowDto {
   @ApiProperty({ description: "Its lines and address can still change: until it ships." })
   editable!: boolean;
 
-  @ApiProperty({ type: OrderSourceDto, nullable: true, description: "Where the shopper came from. Null for an order typed in, or from before it was kept." })
+  @ApiProperty({ type: OrderSourceDto, nullable: true, description: "Where the shopper came from. Null for an order typed in with nothing said, or from before it was kept." })
   source!: OrderSourceDto | null;
 
   @ApiProperty({ type: [OrderEventDto], description: "What happened to it, the oldest first." })
@@ -359,6 +360,16 @@ export class TypeOrderDto {
   @ApiProperty({ enum: ["en", "ar"], description: "The language the shopper's emails are in." })
   @IsIn(["en", "ar"])
   language!: "en" | "ar";
+
+  @ApiPropertyOptional({ format: "uuid", description: "The campaign it came from, by the merchant's word (revenue.md): the report shows it as typed." })
+  @IsOptional()
+  @IsUUID()
+  campaignId?: string;
+
+  @ApiPropertyOptional({ enum: LINK_CHANNELS, enumName: "PostChannel", description: "The channel it came from, the same way." })
+  @IsOptional()
+  @IsIn(LINK_CHANNELS)
+  cameFrom?: PostChannel;
 }
 
 export class TypedOrderDto {

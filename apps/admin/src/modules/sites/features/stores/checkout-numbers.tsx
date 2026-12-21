@@ -33,6 +33,7 @@ export function CheckoutNumbers() {
         <StatCard label="Stores taking orders" value={value(data?.storesTakingOrders)} hint="With at least one way to ship" />
         <StatCard label="Carts in use" value={value(data?.carts)} />
         <StatCard label="Orders, last 7 days" value={value(data?.ordersLast7Days)} hint={data ? `${String(data.chatOrdersLast7Days)} through chat, ${String(data.linkOrdersLast7Days)} from tracked links` : undefined} />
+        <StatCard label="Campaigns with a cost" value={value(data?.campaignsWithCost)} hint="Typed by store owners for their revenue report" />
       </div>
     </section>
   );

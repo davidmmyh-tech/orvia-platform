@@ -1,5 +1,5 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
-import { getOrder, getOrderCounts, getSales, listOrders, listShoppers, type OrderStatus, type SalesPeriod } from "./orders.service";
+import { getOrder, getOrderCounts, getRevenue, getSales, listOrders, listShoppers, type OrderStatus, type SalesPeriod } from "./orders.service";
 
 /** The query keys and reads of a store's orders, shoppers and sales. */
 export const ordersKey = (workspaceId: string) => ["workspaces", workspaceId, "orders"] as const;
@@ -30,3 +30,7 @@ export const shoppersQuery = (workspaceId: string, q: string) =>
 
 export const salesQuery = (workspaceId: string, query: { period: SalesPeriod; first?: string; last?: string }) =>
   queryOptions({ queryKey: ["workspaces", workspaceId, "sales", query] as const, queryFn: ({ signal }) => getSales(workspaceId, query, signal), placeholderData: (previous) => previous });
+
+export const revenueKey = (workspaceId: string) => ["workspaces", workspaceId, "revenue"] as const;
+export const revenueQuery = (workspaceId: string, query: { period: SalesPeriod; first?: string; last?: string }) =>
+  queryOptions({ queryKey: [...revenueKey(workspaceId), query] as const, queryFn: ({ signal }) => getRevenue(workspaceId, query, signal), placeholderData: (previous) => previous });

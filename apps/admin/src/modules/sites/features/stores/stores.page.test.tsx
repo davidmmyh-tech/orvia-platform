@@ -12,7 +12,7 @@ const DRAFTS = "/v1/admin/catalog/drafts/numbers";
 const CHECKOUT = "/v1/admin/catalog/checkout/numbers";
 const PAYMENTS = "/v1/admin/catalog/payments/numbers";
 const paymentNumbers = { storesConnected: 4, storesStopped: 1, awaiting: 2, paidLast7Days: 9, endedUnpaidLast7Days: 3, mismatchesLast7Days: 0 };
-const checkoutNumbers = { storesTakingOrders: 3, carts: 11, ordersLast7Days: 14, chatOrdersLast7Days: 5, linkOrdersLast7Days: 4 };
+const checkoutNumbers = { storesTakingOrders: 3, carts: 11, ordersLast7Days: 14, chatOrdersLast7Days: 5, linkOrdersLast7Days: 4, campaignsWithCost: 2 };
 const draftNumbers = { made: 31, failed: 4, running: 2, waiting: 9 };
 const catalogNumbers = { storesWithProducts: 7, products: 40, published: 22, archived: 3, variants: 95, outOfStock: 8, addedLast7Days: 6 };
 

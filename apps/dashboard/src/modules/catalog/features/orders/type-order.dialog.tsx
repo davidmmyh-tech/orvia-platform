@@ -7,14 +7,17 @@ import { Input } from "@orvistra/ui/ui/input";
 import { Label } from "@orvistra/ui/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
 import { X } from "lucide-react";
-import { Controller } from "react-hook-form";
+import { type Control, Controller } from "react-hook-form";
 import { useT } from "@/lib/i18n";
 import { AddressFields } from "../../shared/address-fields";
 import { localText, variantName } from "../../shared/catalog-rules";
 import type { CheckoutSettings } from "../../shared/catalog.service";
 import { LoadFailed } from "../../shared/load-failed";
-import { ORDER_QUANTITY_MAX, type TypeOrderValues } from "../../shared/order-form.schema";
-import { useProductPicker, useTypeOrderData, useTypeOrderForm } from "./use-type-order";
+import { ORDER_QUANTITY_MAX, POST_CHANNELS, type TypeOrderValues } from "../../shared/order-form.schema";
+import { useOrderCampaigns, useProductPicker, useTypeOrderData, useTypeOrderForm } from "./use-type-order";
+
+/** A select's value cannot be empty: this one stands for "not said". */
+const NOT_SAID = "none";
 
 /** An order typed in for a shopper who called or wrote (commerce/orders.md). UI only; see useTypeOrderForm. */
 export function TypeOrderDialog({ workspaceId, open, onOpenChange, onTyped }: { workspaceId: string; open: boolean; onOpenChange: (open: boolean) => void; onTyped: (orderId: string) => void }) {
@@ -142,7 +145,9 @@ function TypeOrderForm({ workspaceId, settings, language, languages, onCancel, o
         <FormError error={errors.lines?.root ?? errors.lines} />
       </fieldset>
 
-      <FormError error={errors.root} />
+      <CameFrom workspaceId={workspaceId} control={form.control} />
+
+      <FormError error={errors.campaignId ?? errors.root} />
       <DialogFooter>
         <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
           {t("common.cancel")}
@@ -152,6 +157,49 @@ function TypeOrderForm({ workspaceId, settings, language, languages, onCancel, o
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+/** Where the shopper came from, as the merchant knows it: optional, and shown in the revenue report as typed. */
+function CameFrom({ workspaceId, control }: { workspaceId: string; control: Control<TypeOrderValues> }) {
+  const { t } = useT();
+  const campaigns = useOrderCampaigns(workspaceId);
+  const pick = (name: "cameFrom" | "campaignId", id: string, label: string, none: string, options: Array<{ value: string; label: string }>, hint?: string) => (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <Field id={id} label={label} hint={hint}>
+          <Select value={field.value || NOT_SAID} onValueChange={(value) => field.onChange(value === NOT_SAID ? "" : value)}>
+            <SelectTrigger {...fieldAria(id, { hint })}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NOT_SAID}>{none}</SelectItem>
+              {options.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  <bdi>{option.label}</bdi>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      )}
+    />
+  );
+  return (
+    <>
+      {pick("cameFrom", "type-from", t("orders.type.from"), t("orders.type.from.unknown"), POST_CHANNELS.map((channel) => ({ value: channel, label: t(`brief.channel.${channel}`) })), t("orders.type.from.hint"))}
+      {campaigns.items.length > 0 && pick("campaignId", "type-campaign", t("orders.type.campaign"), t("orders.type.campaign.none"), campaigns.items.map((campaign) => ({ value: campaign.id, label: campaign.title })))}
+      {campaigns.failed && (
+        <p className="text-sm text-muted-foreground">
+          {t("orders.type.campaign.loadFailed")}{" "}
+          <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={campaigns.retry}>
+            {t("common.retry")}
+          </Button>
+        </p>
+      )}
+    </>
   );
 }
 

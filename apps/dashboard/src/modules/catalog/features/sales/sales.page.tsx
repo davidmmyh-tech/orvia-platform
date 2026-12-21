@@ -1,21 +1,16 @@
-import { DatePicker } from "@orvistra/ui/app/date-picker";
 import { PageLoader } from "@orvistra/ui/app/loader";
 import { SeriesChart } from "@orvistra/ui/app/series-chart";
 import { StatCard } from "@orvistra/ui/app/stat-card";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
-import { Badge } from "@orvistra/ui/ui/badge";
-import { Label } from "@orvistra/ui/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import { formatMoney, localText } from "../../shared/catalog-rules";
 import { LoadFailed } from "../../shared/load-failed";
+import { Compared, Grid, NumbersHeader, PeriodLine, Section } from "../../shared/numbers";
 import { formatCount, formatDay, formatShare } from "../../shared/order-rules";
-import type { OrderStatus, Sales, SalesPeriod } from "../../shared/orders.service";
-import { changeOf } from "./sales-view";
+import type { OrderStatus, Sales } from "../../shared/orders.service";
 import { useSales } from "./use-sales";
 
-const PERIODS = ["today", "7d", "30d", "month", "range"] as const satisfies readonly SalesPeriod[];
 /** 3 January 2027 is a Sunday: the weekday names are read from the days after it. */
 const A_SUNDAY = Date.UTC(2027, 0, 3);
 const TOP = 5;
@@ -26,55 +21,12 @@ const TOP = 5;
  */
 export function SalesPage({ workspaceId, websiteLink }: { workspaceId: string; websiteLink?: (label: string) => ReactNode }) {
   const { t } = useT();
-  const view = useSales(workspaceId);
-  const { sales } = view;
-  const ranged = view.period === "range";
-  const waitingForRange = ranged && !sales.data && (view.badRange || !view.first || !view.last);
+  const { state, sales } = useSales(workspaceId);
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-2">
-          <h1 className="font-display text-2xl font-semibold">{t("orders.sales.title")}</h1>
-          <p className="max-w-prose text-muted-foreground">{t("orders.sales.intro")}</p>
-        </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="sales-period">{t("orders.sales.period")}</Label>
-            <Select value={view.period} onValueChange={(value) => view.setPeriod(value as SalesPeriod)}>
-              <SelectTrigger id="sales-period" className="w-44">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {PERIODS.map((period) => (
-                  <SelectItem key={period} value={period}>
-                    {t(`orders.sales.period.${period}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {ranged && (
-            <>
-              <div className="space-y-1.5">
-                <Label htmlFor="sales-from">{t("orders.sales.from")}</Label>
-                <DatePicker id="sales-from" value={view.first} onChange={view.setFirst} max={view.last || undefined} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="sales-to">{t("orders.sales.to")}</Label>
-                <DatePicker id="sales-to" value={view.last} onChange={view.setLast} min={view.first || undefined} />
-              </div>
-            </>
-          )}
-        </div>
-      </header>
-
-      {view.badRange && (
-        <Alert role="alert">
-          <AlertDescription>{t("orders.sales.badRange")}</AlertDescription>
-        </Alert>
-      )}
-      {waitingForRange ? null : sales.isPending ? (
+      <NumbersHeader title={t("orders.sales.title")} intro={t("orders.sales.intro")} state={state} />
+      {!state.ready && !sales.data ? null : sales.isPending ? (
         <PageLoader label={t("orders.sales.loading")} />
       ) : sales.isError ? (
         <LoadFailed error={sales.error} what={t("orders.sales.loadFailed")} retry={() => void sales.refetch()} websiteLink={websiteLink} />
@@ -89,7 +41,6 @@ function SalesBody({ sales }: { sales: Sales }) {
   const { t, locale } = useT();
   const money = (amount: number) => formatMoney(amount, sales.currency, sales.minorUnits, locale);
   const count = (value: number) => formatCount(value, locale);
-  const { period } = sales;
   const nothing = sales.orders.count.now === 0 && sales.orders.count.before === 0 && sales.visits.visits.now === 0 && sales.visits.visits.before === 0;
   const weekday = (day: number) => new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(new Date(A_SUNDAY + day * 86_400_000));
   const hourOf = (hour: number) => new Intl.DateTimeFormat(locale, { hour: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(2027, 0, 3, hour)));
@@ -98,9 +49,7 @@ function SalesBody({ sales }: { sales: Sales }) {
 
   return (
     <div className="space-y-10">
-      <p className="text-sm text-muted-foreground">
-        {t("orders.sales.compare", { first: formatDay(period.first, locale), last: formatDay(period.last, locale), previousFirst: formatDay(period.previousFirst, locale), previousLast: formatDay(period.previousLast, locale) })}
-      </p>
+      <PeriodLine period={sales.period} />
       {nothing && (
         <Alert>
           <AlertDescription>{t("orders.sales.empty")}</AlertDescription>
@@ -164,7 +113,19 @@ function SalesBody({ sales }: { sales: Sales }) {
           <Compared label={t("orders.sales.ordered")} now={sales.visits.ordered.now} before={sales.visits.ordered.before} format={(share) => formatShare(share, locale)} />
         </Grid>
         <SeriesChart title={t("orders.sales.chart.visits")} kind="line" points={sales.orders.byDay.map((day) => ({ x: day.day, visits: day.visits }))} series={[{ key: "visits", label: t("orders.sales.visitCount") }]} formatY={count} {...chart} />
-        <List title={t("orders.sales.landings")} rows={sales.visits.landings.map((row) => ({ key: row.page, name: t(`orders.page.${row.page}`), value: count(row.visits) }))} />
+        <div className="grid gap-6 md:grid-cols-2">
+          <List
+            title={t("orders.sales.steps")}
+            rows={[
+              { key: "views", name: t("orders.sales.steps.productViews"), value: count(sales.visits.steps.productViews) },
+              { key: "adds", name: t("orders.sales.steps.cartAdds"), value: count(sales.visits.steps.cartAdds) },
+              { key: "checkouts", name: t("orders.sales.steps.checkouts"), value: count(sales.visits.steps.checkouts) },
+              { key: "orders", name: t("orders.sales.steps.orders"), value: count(sales.orders.count.now) },
+              { key: "left", name: t("orders.sales.cartsLeft"), value: count(sales.visits.cartsLeft) },
+            ]}
+          />
+          <List title={t("orders.sales.landings")} rows={sales.visits.landings.map((row) => ({ key: row.page, name: t(`orders.page.${row.page}`), value: count(row.visits) }))} />
+        </div>
       </Section>
 
       <Section title={t("orders.sales.products")}>
@@ -210,48 +171,6 @@ function SalesBody({ sales }: { sales: Sales }) {
 }
 
 const itemName = (item: Sales["products"]["byPieces"][number], locale: "en" | "ar") => [localText(item.title, locale), item.options.map((option) => localText(option.value, locale)).join(" / ")].filter(Boolean).join(" · ");
-
-function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  return (
-    <section className="space-y-4">
-      <div className="space-y-1">
-        <h2 className="font-display text-lg font-semibold">{title}</h2>
-        {note && <p className="text-sm text-muted-foreground">{note}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-const Grid = ({ children }: { children: ReactNode }) => <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{children}</div>;
-
-/** A number beside the period before, with how it moved. Rising is good unless `lowerIsBetter` (hours a step takes). */
-function Compared({ label, now, before, format, note, lowerIsBetter }: { label: string; now: number | null; before: number | null; format: (value: number) => string; note?: string; lowerIsBetter?: boolean }) {
-  const { t, locale } = useT();
-  const change = changeOf(now, before);
-  const good = change && change.kind !== "same" && change.kind !== "new" ? (change.kind === "up") !== Boolean(lowerIsBetter) : null;
-  const badge =
-    change === null ? null : change.kind === "same" ? (
-      <Badge variant="off">{t("orders.sales.same")}</Badge>
-    ) : change.kind === "new" ? (
-      <Badge variant="info">{t("orders.sales.new")}</Badge>
-    ) : (
-      <Badge variant={good ? "ok" : "warn"}>{t(change.kind === "up" ? "orders.sales.up" : "orders.sales.down", { change: formatShare(change.share, locale) })}</Badge>
-    );
-  return (
-    <StatCard
-      label={label}
-      value={now === null ? "—" : format(now)}
-      badge={badge}
-      hint={
-        <>
-          <span className="block">{t("orders.sales.before", { value: before === null ? "—" : format(before) })}</span>
-          {note && <span className="block">{note}</span>}
-        </>
-      }
-    />
-  );
-}
 
 function Waiting({ label, waiting }: { label: string; waiting: Sales["waiting"]["received"] }) {
   const { t, locale } = useT();

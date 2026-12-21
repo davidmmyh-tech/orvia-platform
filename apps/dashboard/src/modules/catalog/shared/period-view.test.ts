@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeOf, rangeOk } from "./sales-view";
+import { changeOf, rangeOk } from "./period-view";
 
 describe("a number beside the period before", () => {
   it("says up or down by how much, new from nothing, the same, or nothing to compare", () => {

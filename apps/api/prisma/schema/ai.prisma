@@ -169,6 +169,8 @@ model Campaign {
   roleChats    RoleChat[]
   posts        Post[]
   storeLinks   TrackedLink[]
+  typedOrders  Order[]
+  cost         CampaignCost?
 
   @@index([workspaceId, updatedAt])
   @@map("campaigns")

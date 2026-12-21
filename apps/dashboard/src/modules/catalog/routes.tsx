@@ -7,6 +7,7 @@ import { signedInRoute, useMe } from "@/root-route";
 import { DraftsCard } from "./features/drafts/drafts.card";
 import { OrderPage } from "./features/order/order.page";
 import { OrdersPage } from "./features/orders/orders.page";
+import { RevenuePage } from "./features/revenue/revenue.page";
 import { SalesPage } from "./features/sales/sales.page";
 import { DiscountsPage } from "./features/discounts/discounts.page";
 import { ShoppersPage } from "./features/shoppers/shoppers.page";
@@ -228,6 +229,21 @@ const salesRoute = createRoute({
   },
 });
 
+/** What each campaign and channel sold (commerce/revenue.md): the owner and admins. */
+const revenueRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/revenue",
+  beforeLoad: ({ context, params }) => opens(context.me.workspaces, params.workspaceId),
+  component: function RevenueRoute() {
+    const { workspaceId } = revenueRoute.useParams();
+    return (
+      <FlagClosed flag="sites">
+        <RevenuePage key={workspaceId} workspaceId={workspaceId} websiteLink={websiteLink(workspaceId)} />
+      </FlagClosed>
+    );
+  },
+});
+
 /** The store's discounts (commerce/discounts.md). */
 const discountsRoute = createRoute({
   getParentRoute: () => signedInRoute,
@@ -258,4 +274,4 @@ const paymentsRoute = createRoute({
   },
 });
 
-export const catalogRoutes = [productsRoute, settingsRoute, shippingRoute, paymentsRoute, productRoute, ordersRoute, orderRoute, shoppersRoute, salesRoute, discountsRoute] as const;
+export const catalogRoutes = [productsRoute, settingsRoute, shippingRoute, paymentsRoute, productRoute, ordersRoute, orderRoute, shoppersRoute, salesRoute, revenueRoute, discountsRoute] as const;

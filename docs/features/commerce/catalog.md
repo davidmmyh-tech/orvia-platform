@@ -173,6 +173,8 @@ files:
   !apps/api/src/modules/customer/catalog/features/sales/**
   !apps/api/src/modules/core/commerce/domain/tracked-link*
   !apps/api/src/modules/customer/catalog/features/links/**
+  !apps/api/src/modules/core/commerce/domain/revenue*
+  !apps/api/src/modules/customer/catalog/features/revenue/**
   !apps/api/src/modules/core/commerce/domain/discount*
   !apps/api/src/modules/core/commerce/domain/shopper-*
   !apps/api/src/modules/core/commerce/domain/online-payment*
@@ -190,6 +192,11 @@ files:
   !apps/dashboard/src/modules/catalog/features/order/**
   !apps/dashboard/src/modules/catalog/features/shoppers/**
   !apps/dashboard/src/modules/catalog/features/sales/**
+  !apps/dashboard/src/modules/catalog/features/revenue/**
+  !apps/dashboard/src/modules/catalog/revenue-messages.ts
+  !apps/dashboard/src/modules/catalog/shared/numbers.tsx
+  !apps/dashboard/src/modules/catalog/shared/period-view*
+  !apps/dashboard/src/modules/catalog/shared/use-period.ts
   !apps/dashboard/src/modules/catalog/features/discounts/**
   !apps/dashboard/src/modules/catalog/features/payments/**
   !apps/dashboard/src/modules/catalog/discounts-messages.ts

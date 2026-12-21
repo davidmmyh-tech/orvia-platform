@@ -38,6 +38,8 @@ describe("SalesPage", () => {
     expect(await screen.findByRole("heading", { name: "Money" })).toBeInTheDocument();
     expect(screen.getByText("Up 50%")).toBeInTheDocument();
     expect(screen.getByText("1 items had no cost and are left out.")).toBeInTheDocument();
+    expect(screen.getByText("Added to a cart").closest("li")).toHaveTextContent("12");
+    expect(screen.getByText("Carts left now, untouched for a day").closest("li")).toHaveTextContent("3");
     expect(new URL(requests[0]!.url).searchParams.get("period")).toBe("30d");
   });
 

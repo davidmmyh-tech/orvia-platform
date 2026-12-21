@@ -61,6 +61,8 @@ test.describe("a store's orders and sales (docs/features/commerce/orders.md, sal
     await typed.getByRole("button", { name: "Test product 82", exact: true }).click();
     await typed.getByRole("button", { name: "Add Test product 82" }).click();
     await typed.getByRole("spinbutton", { name: "Quantity of Test product 82" }).fill("2");
+    await typed.getByRole("combobox", { name: "Where it came from" }).click();
+    await page.getByRole("option", { name: "Instagram" }).click();
     await typed.getByRole("button", { name: "Add order" }).click();
     await expect(typed.getByText("Enter a phone number your store's country uses.")).toBeVisible();
     await typed.getByLabel("Phone").fill("010 1234 5682");
@@ -69,6 +71,7 @@ test.describe("a store's orders and sales (docs/features/commerce/orders.md, sal
     // The new order opens, waiting for approval; the nav counts it.
     await expect(page.getByLabel("1 orders to approve")).toBeVisible();
     await expect(page.getByText("Typed in")).toBeVisible();
+    await expect(page.getByText("As you typed it in.")).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Cost" })).toBeVisible();
     await expect(page.getByRole("row", { name: /Total/ }).last()).toContainText(/200\.00/);
 
@@ -99,6 +102,11 @@ test.describe("a store's orders and sales (docs/features/commerce/orders.md, sal
     await expect(page.getByRole("heading", { level: 1, name: "Sales" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Money" })).toBeVisible();
     await expect(page.getByText("Before: 0").first()).toBeVisible();
+
+    // The revenue report has it under the channel the merchant said, and says it was typed.
+    await page.getByRole("link", { name: "Revenue" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Revenue" })).toBeVisible();
+    await expect(page.getByRole("table", { name: "Not from a campaign" }).getByRole("row", { name: /Instagram/ })).toContainText(/Typed by you.*200\.00/);
 
     // The shoppers list has the one who ordered.
     await page.getByRole("link", { name: "Shoppers" }).click();

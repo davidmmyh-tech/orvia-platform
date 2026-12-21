@@ -90,7 +90,7 @@ Who: **L** = lawyer, **A** = accountant. When: the latest point by which the ans
 
 | # | Question | What it changes | Who | When |
 | --- | --- | --- | --- | --- |
-| 8.1 | A store records visits and which post a shopper came from, with a first-party identifier. Does that need a consent notice for shoppers in Egypt? For shoppers in the EU or the Gulf? | A consent banner, and whether tracking waits for it | L | Before the revenue report goes live |
+| 8.1 | A store records visits and which post a shopper came from, with a first-party identifier. Does that need a consent notice for shoppers in Egypt? For shoppers in the EU or the Gulf? | A consent banner, and whether tracking waits for it | L | Set aside for now, to be checked later (owner, 2026-12-20) |
 | 8.2 | Emails are sent in the store's name through Orvistra. Are there rules on such messages, and may an order email carry marketing? | Email wording; abandoned-cart reminders (later) | L | Before shopper emails are sent |
 | 8.3 | The WhatsApp button opens a chat with a message already written. Is anything owed to the shopper before that? | The button's wording | L | Before orders through WhatsApp |
 | 8.4 | Orvistra posts to social channels for a customer and reads their numbers. Do the channels' own terms, or the law, ask anything of Orvistra beyond what the provider covers? | The terms, social publishing | L | Before social publishing is turned on for real |

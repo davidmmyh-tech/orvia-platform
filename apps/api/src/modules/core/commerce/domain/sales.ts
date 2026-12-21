@@ -5,13 +5,15 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { Catalogs } from "./catalogs";
 import { STORE_COUNTRY, STORE_CURRENCY, STORE_MINOR_UNITS, textOf } from "./catalog-rules";
 import { refused } from "./errors";
-import { NOT_SOLD, ORDER_STATUSES } from "./order-rules";
-import type { CompareDto, MaybeCompareDto, SalesDto, SalesProductDto, SalesQueryDto } from "./sales.dto";
+import { ORDER_STATUSES } from "./order-rules";
+import type { CompareDto, MaybeCompareDto, OrderSourceName, SalesDto, SalesProductDto, SalesQueryDto } from "./sales.dto";
 import { daysOf, periodOf, shareOf, type Span, storeTimeZone, VISIT_PAGES } from "./sales-rules";
+import { inAnySpan, inSpan, isSold, moneyIn, placedIn } from "./sales-sql";
 import { StoreVisits } from "./store-visits";
 
-const BAD = [...NOT_SOLD] as string[];
 const TOP = 10;
+/** A cart nobody touched for this long was left. */
+const CART_LEFT_HOURS = 24;
 
 type Row = Record<string, unknown>;
 const int = (value: unknown): number => (value === null || value === undefined ? 0 : Number(value));
@@ -42,14 +44,14 @@ export class Sales {
     const id = store.id;
     const m = <T>(value: T): T | null => (seesMoney ? value : null);
 
-    const [totals, totalsBefore, kept, keptBefore, byDay, byHour, bySource, ends, times, timesBefore, products, stock, shoppers, waiting, visits, visitsBefore] = await Promise.all([
+    const [totals, totalsBefore, kept, keptBefore, byDay, byHour, bySource, ends, times, timesBefore, products, stock, shoppers, waiting, visits, visitsBefore, sources, cartsLeft] = await Promise.all([
       this.totals(id, current),
       this.totals(id, previous),
       this.kept(id, current),
       this.kept(id, previous),
       this.byDay(id, current, zone),
       this.prisma.$queryRaw<Row[]>`SELECT extract(dow FROM ${local(zone)})::int AS weekday, extract(hour FROM ${local(zone)})::int AS hour, count(*)::int AS orders FROM orders o WHERE ${placedIn(id, current)} GROUP BY 1, 2 ORDER BY 1, 2`,
-      this.prisma.$queryRaw<Row[]>`SELECT o.channel::text AS source, count(*)::int AS orders, coalesce(sum(o.total) FILTER (WHERE ${good}), 0)::bigint AS sales FROM orders o WHERE ${placedIn(id, current)} GROUP BY 1 ORDER BY 2 DESC`,
+      this.prisma.$queryRaw<Row[]>`SELECT o.channel::text AS source, count(*)::int AS orders, coalesce(sum(o.total) FILTER (WHERE ${isSold}), 0)::bigint AS sales FROM orders o WHERE ${placedIn(id, current)} GROUP BY 1 ORDER BY 2 DESC`,
       this.prisma.$queryRaw<Row[]>`SELECT o.status::text AS status, count(*)::int AS orders, coalesce(sum(o.total), 0)::bigint AS total FROM orders o WHERE ${placedIn(id, current)} GROUP BY 1`,
       this.times(id, current),
       this.times(id, previous),
@@ -59,11 +61,14 @@ export class Sales {
       this.prisma.$queryRaw<Row[]>`SELECT o.status::text AS status, count(*)::int AS count, min(CASE o.status WHEN 'received' THEN o.placed_at WHEN 'approved' THEN o.approved_at ELSE o.shipped_at END) AS since FROM orders o WHERE o.store_id = ${id}::uuid AND o.status IN ('received', 'approved', 'shipped') GROUP BY 1`,
       this.visits.read(id, current, zone),
       this.visits.read(id, previous, zone),
+      this.visits.bySource(id, current),
+      this.prisma.cart.count({ where: { storeId: id, touchedAt: { lt: new Date(this.clock.now().getTime() - CART_LEFT_HOURS * 3_600_000) }, lines: { some: {} } } }),
     ]);
 
     const orders = int(totals.orders);
     const ordersBefore = int(totalsBefore.orders);
-    const average = (row: Row): number | null => (int(row.good) > 0 ? Math.round(int(row.received) / int(row.good)) : null);
+    const average = (row: Row): number | null => (int(row.sold) > 0 ? Math.round(int(row.received) / int(row.sold)) : null);
+    const step = (count: "productViews" | "cartAdds" | "checkouts") => [...sources.values()].reduce((sum, each) => sum + each[count], 0);
     const byDayMap = new Map(byDay.map((row) => [String(row.day), row]));
     const waitingOf = (status: string) => {
       const row = waiting.find((item) => item.status === status);
@@ -92,8 +97,8 @@ export class Sales {
         count: compare(orders, ordersBefore),
         byDay: daysOf(current).map((day) => ({ day, orders: int(byDayMap.get(day)?.orders), sales: m(int(byDayMap.get(day)?.sales)), visits: visits.byDay.get(day) ?? 0 })),
         byHour: byHour.map((row) => ({ weekday: int(row.weekday), hour: int(row.hour), orders: int(row.orders) })),
-        bySource: bySource.map((row) => ({ source: row.source as "website" | "chat" | "typed", orders: int(row.orders), sales: m(int(row.sales)) })),
-        cash: orders,
+        bySource: bySource.map((row) => ({ source: row.source as OrderSourceName, orders: int(row.orders), sales: m(int(row.sales)) })),
+        cash: int(totals.cash),
       },
       ends: ORDER_STATUSES.filter((status) => status !== "awaiting_payment").map((status) => {
         const row = ends.find((item) => item.status === status);
@@ -124,6 +129,8 @@ export class Sales {
         landings: VISIT_PAGES.map((page) => ({ page, visits: visits.landings[page] ?? 0 }))
           .filter((item) => item.visits > 0)
           .sort((a, b) => b.visits - a.visits),
+        steps: { productViews: step("productViews"), cartAdds: step("cartAdds"), checkouts: step("checkouts") },
+        cartsLeft,
       },
     };
   }
@@ -131,14 +138,11 @@ export class Sales {
   private async totals(storeId: string, span: Span): Promise<Row> {
     const [row] = await this.prisma.$queryRaw<Row[]>`
       SELECT
-        count(*) FILTER (WHERE ${inSpan("placed_at", span)})::int AS orders,
-        count(*) FILTER (WHERE ${inSpan("placed_at", span)} AND ${good})::int AS good,
-        coalesce(sum(o.total) FILTER (WHERE ${inSpan("placed_at", span)} AND ${good}), 0)::bigint AS received,
-        coalesce(sum(o.shipping) FILTER (WHERE ${inSpan("placed_at", span)} AND ${good}), 0)::bigint AS shipping,
-        coalesce(sum(o.total) FILTER (WHERE ${inSpan("delivered_at", span)} AND o.status = 'delivered'), 0)::bigint AS delivered,
-        coalesce(sum(o.total) FILTER (WHERE ${inSpan("paid_at", span)} AND o.payment_status = 'paid' AND ${good}), 0)::bigint AS paid
+        ${moneyIn(span)},
+        count(*) FILTER (WHERE ${inSpan("placed_at", span)} AND o.payment_method = 'cash')::int AS cash,
+        coalesce(sum(o.shipping) FILTER (WHERE ${inSpan("placed_at", span)} AND ${isSold}), 0)::bigint AS shipping
       FROM orders o
-      WHERE o.store_id = ${storeId}::uuid AND (${inSpan("placed_at", span)} OR ${inSpan("delivered_at", span)} OR ${inSpan("paid_at", span)})`;
+      WHERE ${inAnySpan(storeId, span)}`;
     return row ?? {};
   }
 
@@ -148,15 +152,15 @@ export class Sales {
       this.prisma.$queryRaw<Row[]>`
       SELECT coalesce(sum(l.line_total - l.unit_cost * l.quantity) FILTER (WHERE l.unit_cost IS NOT NULL), 0)::bigint AS kept, count(*) FILTER (WHERE l.unit_cost IS NULL)::int AS without
       FROM order_lines l JOIN orders o ON o.id = l.order_id
-      WHERE ${placedIn(storeId, span)} AND ${good}`,
-      this.prisma.$queryRaw<Row[]>`SELECT coalesce(sum(o.discount), 0)::bigint AS given FROM orders o WHERE ${placedIn(storeId, span)} AND ${good}`,
+      WHERE ${placedIn(storeId, span)} AND ${isSold}`,
+      this.prisma.$queryRaw<Row[]>`SELECT coalesce(sum(o.discount), 0)::bigint AS given FROM orders o WHERE ${placedIn(storeId, span)} AND ${isSold}`,
     ]);
     return { ...row, kept: int(row?.kept) - int(discounts?.given) };
   }
 
   private byDay(storeId: string, span: Span, zone: string): Promise<Row[]> {
     return this.prisma.$queryRaw<Row[]>`
-      SELECT to_char(${local(zone)}, 'YYYY-MM-DD') AS day, count(*)::int AS orders, coalesce(sum(o.total) FILTER (WHERE ${good}), 0)::bigint AS sales
+      SELECT to_char(${local(zone)}, 'YYYY-MM-DD') AS day, count(*)::int AS orders, coalesce(sum(o.total) FILTER (WHERE ${isSold}), 0)::bigint AS sales
       FROM orders o WHERE ${placedIn(storeId, span)} GROUP BY 1`;
   }
 
@@ -177,7 +181,7 @@ export class Sales {
       SELECT l.product_id, l.variant_id, (array_agg(l.title ORDER BY o.placed_at DESC))[1] AS title, (array_agg(l.options ORDER BY o.placed_at DESC))[1] AS options,
         sum(l.quantity)::int AS pieces, sum(l.line_total)::bigint AS sales, count(DISTINCT o.id)::int AS orders
       FROM order_lines l JOIN orders o ON o.id = l.order_id
-      WHERE ${placedIn(storeId, span)} AND ${good}
+      WHERE ${placedIn(storeId, span)} AND ${isSold}
       GROUP BY l.product_id, l.variant_id ORDER BY ${order} LIMIT ${TOP}`;
     const [byMoney, byPieces, byCategory, nothing, nothingSome, endedBadly] = await Promise.all([
       variants(Prisma.sql`sales DESC, pieces DESC`),
@@ -185,14 +189,14 @@ export class Sales {
       this.prisma.$queryRaw<Row[]>`
         SELECT c.id, c.name, sum(l.quantity)::int AS pieces, sum(l.line_total)::bigint AS sales
         FROM order_lines l JOIN orders o ON o.id = l.order_id JOIN product_categories pc ON pc.product_id = l.product_id JOIN categories c ON c.id = pc.category_id
-        WHERE ${placedIn(storeId, span)} AND ${good}
+        WHERE ${placedIn(storeId, span)} AND ${isSold}
         GROUP BY c.id, c.name ORDER BY sales DESC`,
       this.prisma.$queryRaw<Row[]>`SELECT count(*)::int AS count FROM products p WHERE ${unsold(storeId, span)}`,
       this.prisma.$queryRaw<Row[]>`SELECT p.id AS product_id, p.title FROM products p WHERE ${unsold(storeId, span)} ORDER BY p.created_at DESC LIMIT ${TOP}`,
       this.prisma.$queryRaw<Row[]>`
         SELECT l.product_id, (array_agg(l.title ORDER BY o.placed_at DESC))[1] AS title, sum(l.quantity)::int AS pieces, count(DISTINCT o.id)::int AS orders
         FROM order_lines l JOIN orders o ON o.id = l.order_id
-        WHERE ${placedIn(storeId, span)} AND NOT ${good}
+        WHERE ${placedIn(storeId, span)} AND NOT ${isSold}
         GROUP BY l.product_id ORDER BY orders DESC LIMIT 5`,
     ]);
     const product = (row: Row): SalesProductDto => ({
@@ -232,16 +236,16 @@ export class Sales {
   private async shoppers(storeId: string, span: Span) {
     const [counts, best, places] = await Promise.all([
       this.prisma.$queryRaw<Row[]>`
-        WITH period AS (SELECT DISTINCT o.shopper_phone FROM orders o WHERE ${placedIn(storeId, span)} AND ${good}),
+        WITH period AS (SELECT DISTINCT o.shopper_phone FROM orders o WHERE ${placedIn(storeId, span)} AND ${isSold}),
         history AS (
-          SELECT o.shopper_phone, min(o.placed_at) AS first_at, count(*) FILTER (WHERE ${good}) AS orders
+          SELECT o.shopper_phone, min(o.placed_at) AS first_at, count(*) FILTER (WHERE ${isSold}) AS orders
           FROM orders o WHERE o.store_id = ${storeId}::uuid AND o.shopper_phone IN (SELECT shopper_phone FROM period) GROUP BY o.shopper_phone)
         SELECT count(*) FILTER (WHERE first_at >= ${span.from})::int AS new, count(*) FILTER (WHERE first_at < ${span.from})::int AS returning,
           count(*) FILTER (WHERE orders >= 2)::int AS again, count(*)::int AS all
         FROM history`,
       this.prisma.$queryRaw<Row[]>`
         SELECT (array_agg(o.shopper_name ORDER BY o.placed_at DESC))[1] AS name, count(*)::int AS orders, sum(o.total)::bigint AS total
-        FROM orders o WHERE ${placedIn(storeId, span)} AND ${good}
+        FROM orders o WHERE ${placedIn(storeId, span)} AND ${isSold}
         GROUP BY o.shopper_phone ORDER BY total DESC LIMIT 5`,
       this.prisma.$queryRaw<Row[]>`
         SELECT coalesce(o.address->'governorate'->>'key', o.address->>'city') AS key,
@@ -261,13 +265,9 @@ export class Sales {
   }
 }
 
-/** An order that did not end badly: a sale. */
-const good = Prisma.sql`o.status::text <> ALL(${BAD}::text[])`;
 /** The order's time of placing, on the store's clock. */
 const local = (zone: string) => Prisma.sql`(o.placed_at AT TIME ZONE 'UTC' AT TIME ZONE ${zone})`;
-const inSpan = (column: "placed_at" | "approved_at" | "shipped_at" | "delivered_at" | "paid_at", span: Span) => Prisma.sql`(o.${Prisma.raw(column)} >= ${span.from} AND o.${Prisma.raw(column)} < ${span.to})`;
-const placedIn = (storeId: string, span: Span) => Prisma.sql`o.store_id = ${storeId}::uuid AND ${inSpan("placed_at", span)}`;
 /** A product on the store that no sale of the period has. */
 const unsold = (storeId: string, span: Span) => Prisma.sql`p.store_id = ${storeId}::uuid AND p.published_at IS NOT NULL AND p.archived_at IS NULL AND NOT EXISTS (
-  SELECT 1 FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE l.product_id = p.id AND ${placedIn(storeId, span)} AND ${good})`;
+  SELECT 1 FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE l.product_id = p.id AND ${placedIn(storeId, span)} AND ${isSold})`;
 const pair = (now: number | null, before: number | null): MaybeCompareDto => ({ now, before });

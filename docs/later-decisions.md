@@ -150,3 +150,4 @@ Rows that wait for a lawyer or an accountant have their question in [legal-quest
 | Changing the key that seals stores' gateway keys | One key (`STORE_SECRETS_KEY`); its version is kept with each sealed value (owner, plan 10, stage 19) | Before a key must change: a job that opens each with the old one and seals it with the new | 2026-12-20 |
 | Emailing the merchant when money arrives after an order ended | It is marked paid on the ended order, which the merchant sees with the refund to make (plan 10, stage 19) | If merchants miss them | 2026-12-20 |
 | Turning paying online on for real stores | Built on the simulator, behind the `store_payments` flag ([legal question 5.7](legal-questions.md)) | When the lawyer answers 5.7 and a real adapter is built | 2026-12-20 |
+| Products that sell out or do not sell, in the revenue report | The sales page shows what is out of stock and what sold nothing (plan 10, stage 21) | When merchants ask | 2026-12-20 |

@@ -547,4 +547,7 @@ export class CheckoutNumbersDto {
 
   @ApiProperty({ description: "Of those, by shoppers who came by a tracked link." })
   linkOrdersLast7Days!: number;
+
+  @ApiProperty({ description: "Campaigns whose cost was typed: how much the revenue report is used." })
+  campaignsWithCost!: number;
 }

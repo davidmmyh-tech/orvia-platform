@@ -1,4 +1,4 @@
-/** How a number moved against the period before, for the sales page. Pure. */
+/** How a number moved against the period before, for the sales and revenue pages. Pure. */
 export type Change = { kind: "up" | "down"; share: number } | { kind: "same" } | { kind: "new" } | null;
 
 /** Null when there is nothing to compare: no number now or before. */

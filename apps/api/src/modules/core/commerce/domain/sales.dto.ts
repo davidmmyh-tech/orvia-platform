@@ -7,7 +7,9 @@ import { ORDER_STATUSES } from "./order-rules";
 import { SALES_PERIODS, type SalesPeriod, VISIT_PAGES, type VisitPage } from "./sales-rules";
 
 const money = { description: "In the store's currency, whole minor units. Null for a member." } as const;
-const SOURCES = ["website", "chat", "typed"] as const;
+/** How an order was made: on the website, sent through chat, or typed in by the merchant. */
+export const ORDER_SOURCES = ["website", "chat", "typed"] as const;
+export type OrderSourceName = (typeof ORDER_SOURCES)[number];
 
 export class SalesQueryDto {
   @ApiProperty({ enum: SALES_PERIODS, enumName: "SalesPeriod" })
@@ -109,8 +111,8 @@ export class SalesHourDto {
 }
 
 export class SalesSourceDto {
-  @ApiProperty({ enum: SOURCES, enumName: "OrderSource" })
-  source!: (typeof SOURCES)[number];
+  @ApiProperty({ enum: ORDER_SOURCES, enumName: "OrderSource" })
+  source!: OrderSourceName;
 
   @ApiProperty()
   orders!: number;
@@ -132,7 +134,7 @@ export class SalesOrdersDto {
   @ApiProperty({ type: [SalesSourceDto] })
   bySource!: SalesSourceDto[];
 
-  @ApiProperty({ description: "Paid in cash. Online payment comes with the merchant's own gateway." })
+  @ApiProperty({ description: "Of the period's orders, those to be paid in cash; the others are paid online." })
   cash!: number;
 }
 
@@ -309,6 +311,17 @@ export class SalesLandingDto {
   visits!: number;
 }
 
+export class SalesStepsDto {
+  @ApiProperty({ description: "Product pages seen." })
+  productViews!: number;
+
+  @ApiProperty({ description: "Times something was put in a cart." })
+  cartAdds!: number;
+
+  @ApiProperty({ description: "Checkout pages opened." })
+  checkouts!: number;
+}
+
 export class SalesVisitsDto {
   @ApiProperty({ type: CompareDto, description: "Pages reached from outside the store. An estimate: nothing tells one person from another." })
   visits!: CompareDto;
@@ -321,6 +334,12 @@ export class SalesVisitsDto {
 
   @ApiProperty({ type: [SalesLandingDto], description: "The kinds of page visits started on, the most first." })
   landings!: SalesLandingDto[];
+
+  @ApiProperty({ type: SalesStepsDto, description: "The way to an order, in the period. How many times, not how many people." })
+  steps!: SalesStepsDto;
+
+  @ApiProperty({ description: "Carts with something in them that nobody touched for a day. Now, not in the period: a cart is kept 30 days." })
+  cartsLeft!: number;
 }
 
 export class SalesDto {

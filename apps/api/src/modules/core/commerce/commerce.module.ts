@@ -23,6 +23,7 @@ import { OrderEdits } from "./domain/order-edits";
 import { OrderEmails } from "./domain/order-emails";
 import { OrderFlow } from "./domain/order-flow";
 import { Orders } from "./domain/orders";
+import { Revenue } from "./domain/revenue";
 import { Sales } from "./domain/sales";
 import { Discounts } from "./domain/discounts";
 import { ShopperAccounts } from "./domain/shopper-accounts";
@@ -79,6 +80,8 @@ export { Discounts } from "./domain/discounts";
 export { ApplyCodeDto, DiscountDto, DiscountInputDto, DiscountsDto } from "./domain/discounts.dto";
 export { type Shopper, ShopperAccounts } from "./domain/shopper-accounts";
 export { AskCodeDto, FindShopperDto, SaveAddressDto, ShopperAccountDto, ShopperExportDto, SignedInDto, ShopperSignInDto, StaffShopperDto } from "./domain/shopper-accounts.dto";
+export { Revenue } from "./domain/revenue";
+export { RevenueDto, SetCampaignCostDto } from "./domain/revenue.dto";
 export { Sales } from "./domain/sales";
 export { GatewayAccounts } from "./domain/gateway-accounts";
 export { type MessageOutcome, OnlinePayments } from "./domain/online-payments";
@@ -125,7 +128,7 @@ export {
  */
 @Module({
   imports: [BullModule.registerQueue({ name: DRAFT_PRODUCT_QUEUE }), BriefModule, FilesModule, AiModule, SitesModule, NotificationsModule, OutboxModule, FlagsModule, SocialModule],
-  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, Sales, Discounts, ShopperSessionStore, ShopperAccounts, GatewayAccounts, OnlinePayments],
-  exports: [GatewayAccounts, OnlinePayments, Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, Sales, Discounts, ShopperAccounts],
+  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, Sales, Revenue, Discounts, ShopperSessionStore, ShopperAccounts, GatewayAccounts, OnlinePayments],
+  exports: [GatewayAccounts, OnlinePayments, Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, Sales, Revenue, Discounts, ShopperAccounts],
 })
 export class CommerceModule {}

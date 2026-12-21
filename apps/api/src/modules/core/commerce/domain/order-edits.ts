@@ -122,6 +122,8 @@ export class OrderEdits {
       else if (priced.state === "fewer_left") problems.push({ field: `lines.${String(index)}.quantity`, rule: "not_enough_stock" });
       return [{ variant, priced }];
     });
+    const campaign = input.campaignId ? await this.prisma.campaign.findFirst({ where: { id: input.campaignId, workspaceId }, select: { id: true, title: true } }) : null;
+    if (input.campaignId && !campaign) problems.push({ field: "campaignId", rule: "unknown" });
     if (problems.length > 0 || !shopper.success || !way) throw refused(problems);
 
     const subtotal = lines.reduce((sum, { priced }) => sum + priced.unitPrice! * priced.quantity, 0);
@@ -154,6 +156,9 @@ export class OrderEdits {
           placedAt: now,
           updatedAt: now,
           createdById: actorId,
+          typedCampaignId: campaign?.id ?? null,
+          typedCampaignTitle: campaign?.title ?? null,
+          typedChannel: input.cameFrom ?? null,
           lines: {
             create: lines.map(({ variant, priced }, position) => ({
               variantId: variant.id,

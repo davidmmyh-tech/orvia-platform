@@ -270,7 +270,7 @@ describe("Cart and checkout (integration)", () => {
     const token = (await store.add(undefined, { variantId: bag.variantId, quantity: 1 }).expect(201)).body.data.token as string;
     await store.add(undefined, { variantId: bag.variantId, quantity: 1 }).expect(201);
     await store.place(token, placing(courier!.id, 15000)).expect(200);
-    expect((await admin.get("/v1/admin/catalog/checkout/numbers").expect(200)).body.data).toEqual({ storesTakingOrders: 1, carts: 1, ordersLast7Days: 1, chatOrdersLast7Days: 0, linkOrdersLast7Days: 0 });
+    expect((await admin.get("/v1/admin/catalog/checkout/numbers").expect(200)).body.data).toEqual({ storesTakingOrders: 1, carts: 1, ordersLast7Days: 1, chatOrdersLast7Days: 0, linkOrdersLast7Days: 0, campaignsWithCost: 0 });
     await t.createStaff({ username: "test-editor-1", role: "editor" });
     const editor = await newBrowser(t);
     await editor.signIn("test-editor-1");

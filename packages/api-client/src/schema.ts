@@ -5560,6 +5560,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/revenue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's money per campaign and channel, for a period
+         * @description In the store's time zone. Every order is in one line, so the campaigns' lines and `others` add up to `totals`. Visits are estimates.
+         */
+        get: operations["sales_revenue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/revenue/campaigns/{campaignId}/cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say what a campaign cost, or take it away
+         * @description For the whole campaign: the report gives its return since it started. Audited.
+         */
+        put: operations["sales_setCampaignCost"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/store-links": {
         parameters: {
             query?: never;
@@ -9910,6 +9950,8 @@ export interface components {
             chatOrdersLast7Days: number;
             /** @description Of those, by shoppers who came by a tracked link. */
             linkOrdersLast7Days: number;
+            /** @description Campaigns whose cost was typed: how much the revenue report is used. */
+            campaignsWithCost: number;
         };
         OnlinePaymentNumbersDto: {
             /** @description Stores with a gateway connected. */
@@ -14088,6 +14130,13 @@ export interface components {
              * @enum {string}
              */
             language: "en" | "ar";
+            /**
+             * Format: uuid
+             * @description The campaign it came from, by the merchant's word (revenue.md): the report shows it as typed.
+             */
+            campaignId?: string;
+            /** @description The channel it came from, the same way. */
+            cameFrom?: components["schemas"]["PostChannel"];
         };
         PlaceDto: {
             key: string;
@@ -14151,14 +14200,14 @@ export interface components {
             amount: number;
         };
         /**
-         * @description `link`: a tracked link. `search`: a search engine. `direct`: neither was known.
+         * @description `link`: a tracked link. `search`: a search engine. `direct`: neither was known. `typed`: what the merchant said when they typed the order in.
          * @enum {string}
          */
-        OrderSourceKind: "direct" | "search" | "link";
+        OrderSourceKind: "direct" | "search" | "link" | "typed";
         OrderSourceDto: {
-            /** @description `link`: a tracked link. `search`: a search engine. `direct`: neither was known. */
+            /** @description `link`: a tracked link. `search`: a search engine. `direct`: neither was known. `typed`: what the merchant said when they typed the order in. */
             kind: components["schemas"]["OrderSourceKind"];
-            /** @description For a link: the channel it was made for. */
+            /** @description For a link: the channel it was made for. For `typed`: the one the merchant named. */
             channel: components["schemas"]["PostChannel"] | null;
             /**
              * Format: uuid
@@ -14236,7 +14285,7 @@ export interface components {
             paymentNext: components["schemas"]["OrderPaymentStatus"][];
             /** @description Its lines and address can still change: until it ships. */
             editable: boolean;
-            /** @description Where the shopper came from. Null for an order typed in, or from before it was kept. */
+            /** @description Where the shopper came from. Null for an order typed in with nothing said, or from before it was kept. */
             source: components["schemas"]["OrderSourceDto"] | null;
             /** @description What happened to it, the oldest first. */
             events: components["schemas"]["OrderEventDto"][];
@@ -14342,7 +14391,7 @@ export interface components {
             /** @description Only the hours that had an order. */
             byHour: components["schemas"]["SalesHourDto"][];
             bySource: components["schemas"]["SalesSourceDto"][];
-            /** @description Paid in cash. Online payment comes with the merchant's own gateway. */
+            /** @description Of the period's orders, those to be paid in cash; the others are paid online. */
             cash: number;
         };
         SalesEndDto: {
@@ -14477,6 +14526,14 @@ export interface components {
             page: components["schemas"]["VisitPage"];
             visits: number;
         };
+        SalesStepsDto: {
+            /** @description Product pages seen. */
+            productViews: number;
+            /** @description Times something was put in a cart. */
+            cartAdds: number;
+            /** @description Checkout pages opened. */
+            checkouts: number;
+        };
         SalesVisitsDto: {
             /** @description Pages reached from outside the store. An estimate: nothing tells one person from another. */
             visits: components["schemas"]["CompareDto"];
@@ -14486,6 +14543,10 @@ export interface components {
             ordered: components["schemas"]["MaybeCompareDto"];
             /** @description The kinds of page visits started on, the most first. */
             landings: components["schemas"]["SalesLandingDto"][];
+            /** @description The way to an order, in the period. How many times, not how many people. */
+            steps: components["schemas"]["SalesStepsDto"];
+            /** @description Carts with something in them that nobody touched for a day. Now, not in the period: a cart is kept 30 days. */
+            cartsLeft: number;
         };
         SalesDto: {
             period: components["schemas"]["SalesPeriodDto"];
@@ -14532,6 +14593,95 @@ export interface components {
              */
             currency: string;
             minorUnits: number;
+        };
+        RevenueTotalsDto: {
+            received: components["schemas"]["CompareDto"];
+            delivered: components["schemas"]["CompareDto"];
+            paid: components["schemas"]["CompareDto"];
+        };
+        RevenueNumbersDto: {
+            /** @description Every order placed in the period, however it ended. */
+            orders: number;
+            /** @description Money of the orders placed in the period that did not end badly. */
+            received: number;
+            /** @description Money of the orders delivered in the period. */
+            delivered: number;
+            /** @description Money of the orders paid in the period. */
+            paid: number;
+            /** @description Received over the orders that make it up. Null: no order. */
+            averageOrder: number | null;
+            /** @description An estimate. Null for typed sales: nobody visited. */
+            visits: number | null;
+            /** @description Orders over visits. Null: no visit counted. Can pass 1: an order is credited to a visit up to 7 days before it. */
+            conversion: number | null;
+            /** @description Orders placed in the period and refused at delivery. */
+            refused: number;
+            /** @description Of the orders that reached the shopper, the share they refused, 0 to 1. Null: none reached one yet. */
+            refusedShare: number | null;
+        };
+        RevenueSourceDto: {
+            source: components["schemas"]["OrderSource"];
+            numbers: components["schemas"]["RevenueNumbersDto"];
+        };
+        /**
+         * @description `link`: a tracked link. `search`: a search engine. `direct`: neither was known. `typed`: orders the merchant typed in, by their word.
+         * @enum {string}
+         */
+        RevenueOrigin: "link" | "search" | "direct" | "typed";
+        RevenuePostDto: {
+            /**
+             * Format: uuid
+             * @description Null: which post is not known (a bio link, or a post deleted since).
+             */
+            postId: string | null;
+            /** @description The start of its caption. */
+            caption: string | null;
+            /** @description Its address on the channel. */
+            url: string | null;
+            numbers: components["schemas"]["RevenueNumbersDto"];
+        };
+        RevenueLineDto: {
+            /** @description `link`: a tracked link. `search`: a search engine. `direct`: neither was known. `typed`: orders the merchant typed in, by their word. */
+            origin: components["schemas"]["RevenueOrigin"];
+            channel: components["schemas"]["PostChannel"] | null;
+            numbers: components["schemas"]["RevenueNumbersDto"];
+            /** @description For `link`: the same numbers by post. Empty for the others. */
+            posts: components["schemas"]["RevenuePostDto"][];
+        };
+        RevenueCampaignDto: {
+            /**
+             * Format: uuid
+             * @description Null: the campaign was deleted, only its name is left.
+             */
+            campaignId: string | null;
+            title: string;
+            /** @description What its links brought. Typed sales are not in it: they are a line of their own. */
+            measured: components["schemas"]["RevenueNumbersDto"];
+            lines: components["schemas"]["RevenueLineDto"][];
+            /** @description What the campaign cost, as the owner or an admin typed it. Minor units. */
+            cost: number | null;
+            /** @description With a cost: what its links brought since the campaign started, whatever the period. */
+            receivedSinceStart: number | null;
+            /** @description `receivedSinceStart` for each unit of `cost`. Null: no cost was typed. */
+            returned: number | null;
+        };
+        RevenueDto: {
+            period: components["schemas"]["SalesPeriodDto"];
+            /** @example EGP */
+            currency: string;
+            minorUnits: number;
+            /** @description The whole store's, beside the period before: the same as the sales page's. */
+            totals: components["schemas"]["RevenueTotalsDto"];
+            /** @description How the orders were made: on the website, through chat, or typed in. All three, always; their visits are null. */
+            sources: components["schemas"]["RevenueSourceDto"][];
+            /** @description Campaigns with a visit or an order in the period, and those with a cost. The most money first. */
+            campaigns: components["schemas"]["RevenueCampaignDto"][];
+            /** @description What belongs to no campaign. With the campaigns' lines it adds up to `totals`. */
+            others: components["schemas"]["RevenueLineDto"][];
+        };
+        SetCampaignCostDto: {
+            /** @description Whole minor units. Null takes it away. */
+            cost: number | null;
         };
         StoreLinkDto: {
             channel: components["schemas"]["PostChannel"];
@@ -34530,6 +34680,163 @@ export interface operations {
                 };
             };
             /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sales_revenue: {
+        parameters: {
+            query: {
+                period: components["schemas"]["SalesPeriod"];
+                /** @description For `range`: the first of the store's days. */
+                first?: string;
+                /** @description For `range`: the last, included. After today: today. */
+                last?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RevenueDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `last` (`invalid_range`: a range that ends before it starts, or longer than 366 days). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the owner and admins), `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sales_setCampaignCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCampaignCostDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the owner and admins), `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: the campaign is not this workspace's.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
             404: {
                 headers: {
                     [name: string]: unknown;

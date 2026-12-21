@@ -131,76 +131,84 @@ enum PaymentMethod {
 /// An order placed in a store. It keeps its own copy of every price, name and address it was
 /// placed with, so nothing changed later in the catalog or the shipping rewrites it.
 model Order {
-  id                String             @id @default(uuid()) @db.Uuid
-  storeId           String             @map("store_id") @db.Uuid
+  id                 String             @id @default(uuid()) @db.Uuid
+  storeId            String             @map("store_id") @db.Uuid
   /// What the shopper and the merchant call it: per store, not guessable from another.
-  reference         String
-  status            OrderStatus        @default(received)
-  paymentStatus     OrderPaymentStatus @default(unpaid) @map("payment_status")
-  paymentMethod     PaymentMethod      @default(cash) @map("payment_method")
-  channel           OrderChannel
+  reference          String
+  status             OrderStatus        @default(received)
+  paymentStatus      OrderPaymentStatus @default(unpaid) @map("payment_status")
+  paymentMethod      PaymentMethod      @default(cash) @map("payment_method")
+  channel            OrderChannel
   /// The language the shopper placed it in: their emails and pages follow it.
-  language          String
+  language           String
   /// The store's currency when it was placed (ISO 4217).
-  currency          String             @db.Char(3)
+  currency           String             @db.Char(3)
   /// Minor units: the lines, the shipping, and the total the shopper agreed to.
-  subtotal          Int
+  subtotal           Int
   /// What the discount took off (commerce/discounts.md); the total is subtotal - discount + shipping.
-  discount          Int                @default(0)
-  shipping          Int
-  total             Int
+  discount           Int                @default(0)
+  shipping           Int
+  total              Int
   /// The discount it used, copied: `DiscountCopy` in `discount-rules.ts`. Null: none.
-  discountCopy      Json?              @map("discount_copy")
-  shopperName       String             @map("shopper_name")
+  discountCopy       Json?              @map("discount_copy")
+  shopperName        String             @map("shopper_name")
   /// `+` and digits.
-  shopperPhone      String             @map("shopper_phone")
-  shopperEmail      String             @map("shopper_email")
-  note              String             @default("")
+  shopperPhone       String             @map("shopper_phone")
+  shopperEmail       String             @map("shopper_email")
+  note               String             @default("")
   /// The way it was sent with, copied: `{ id, kind, name, deliveryTime, pickupAddress }`.
-  shippingWay       Json               @map("shipping_way")
+  shippingWay        Json               @map("shipping_way")
   /// `PlacedAddress` of `@orvistra/templates`. Null for a pick-up.
-  address           Json?
+  address            Json?
   /// SHA-256 of the token in the link to its page; the token is in the shopper's links only.
-  trackingTokenHash String             @unique @map("tracking_token_hash")
+  trackingTokenHash  String             @unique @map("tracking_token_hash")
   /// The link's secret itself: every email to the shopper carries the link. Null for orders from before it was kept.
-  trackingToken     String?            @map("tracking_token")
-  placedAt          DateTime           @map("placed_at")
-  updatedAt         DateTime           @map("updated_at")
+  trackingToken      String?            @map("tracking_token")
+  placedAt           DateTime           @map("placed_at")
+  updatedAt          DateTime           @map("updated_at")
   /// When it reached each step; the sales page measures how long each takes.
-  approvedAt        DateTime?          @map("approved_at")
-  shippedAt         DateTime?          @map("shipped_at")
-  deliveredAt       DateTime?          @map("delivered_at")
+  approvedAt         DateTime?          @map("approved_at")
+  shippedAt          DateTime?          @map("shipped_at")
+  deliveredAt        DateTime?          @map("delivered_at")
   /// When it ended as cancelled, declined, refused at delivery or returned.
-  endedAt           DateTime?          @map("ended_at")
-  paidAt            DateTime?          @map("paid_at")
+  endedAt            DateTime?          @map("ended_at")
+  paidAt             DateTime?          @map("paid_at")
   /// Who carries it and its number with them, typed when it ships; shown on the tracking page.
-  courier           String?
-  trackingNumber    String?            @map("tracking_number")
+  courier            String?
+  trackingNumber     String?            @map("tracking_number")
   /// The merchant's own words about it; never shown to the shopper.
-  merchantNote      String             @default("") @map("merchant_note")
+  merchantNote       String             @default("") @map("merchant_note")
   /// Whether the items went back into stock when it was returned or refused at delivery.
-  restocked         Boolean?
+  restocked          Boolean?
   /// Who typed it in, for an order the merchant entered. Null once the person is deleted.
-  createdById       String?            @map("created_by_id") @db.Uuid
+  createdById        String?            @map("created_by_id") @db.Uuid
   /// Its lines were taken from stock when it was placed (an online payment's hold), so approving takes nothing more.
-  heldAtPlacing     Boolean            @default(false) @map("held_at_placing")
+  heldAtPlacing      Boolean            @default(false) @map("held_at_placing")
   /// Where its shopper came from (commerce/tracked-links.md). Null: typed in by the merchant, or from before it was kept.
-  sourceKind        OrderSourceKind?   @map("source_kind")
+  sourceKind         OrderSourceKind?   @map("source_kind")
   /// The tracked link they came by, when `source_kind` is `link`.
-  linkId            String?            @map("link_id") @db.Uuid
+  linkId             String?            @map("link_id") @db.Uuid
+  /// For an order typed in: the campaign and channel it came from, by the merchant's word (commerce/revenue.md).
+  typedCampaignId    String?            @map("typed_campaign_id") @db.Uuid
+  /// Its name then: still said once the campaign is deleted.
+  typedCampaignTitle String?            @map("typed_campaign_title")
+  typedChannel       PostChannel?       @map("typed_channel")
 
-  store       Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  createdBy   User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  lines       OrderLine[]
-  events      OrderEvent[]
-  discountUse DiscountUse?
-  payment     OrderPayment?
-  link        TrackedLink?  @relation(fields: [linkId], references: [id], onDelete: SetNull)
+  store         Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  createdBy     User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  lines         OrderLine[]
+  events        OrderEvent[]
+  discountUse   DiscountUse?
+  payment       OrderPayment?
+  link          TrackedLink?  @relation(fields: [linkId], references: [id], onDelete: SetNull)
+  typedCampaign Campaign?     @relation(fields: [typedCampaignId], references: [id], onDelete: SetNull)
 
   @@unique([storeId, reference])
   @@index([storeId, placedAt])
   @@index([storeId, shopperPhone, placedAt])
   @@index([storeId, status, placedAt])
+  @@index([linkId])
+  @@index([typedCampaignId])
   @@map("orders")
 }
 
@@ -458,6 +466,19 @@ model DiscountUse {
 
   @@unique([discountId, shopperKey])
   @@map("discount_uses")
+}
+
+/// What a campaign cost, typed by the account's owner or an admin (docs/features/commerce/revenue.md).
+/// For the whole campaign, in the store's currency. No row: nobody said.
+model CampaignCost {
+  campaignId String   @id @map("campaign_id") @db.Uuid
+  /// Whole minor units, more than 0.
+  amount     Int
+  updatedAt  DateTime @map("updated_at")
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@map("campaign_costs")
 }
 
 /// A shopper's account in one store (docs/features/commerce/shopper-accounts.md). Per store: one

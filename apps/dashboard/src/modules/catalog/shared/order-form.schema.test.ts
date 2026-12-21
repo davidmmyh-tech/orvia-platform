@@ -22,6 +22,7 @@ describe("an order typed in", () => {
 
   it("sends the email only when typed, and the address only for a delivery", () => {
     expect(toTypeBody(filled)).toEqual({ shopper: { name: "Test Shopper 1", phone: "01000000001" }, way: "way-1", language: "en", lines: [{ variantId: "v1", quantity: 1 }] });
+    expect(toTypeBody({ ...filled, cameFrom: "instagram", campaignId: "c1" })).toMatchObject({ cameFrom: "instagram", campaignId: "c1" });
     const body = toTypeBody({ ...filled, email: " shopper-1@example.test ", delivery: true, address: { governorate: "cairo", area: "", areaText: "", city: "", line: "1 Test Street" } });
     expect(body.shopper).toEqual({ name: "Test Shopper 1", phone: "01000000001", email: "shopper-1@example.test" });
     expect(body.address).toEqual({ governorate: "cairo", line: "1 Test Street" });

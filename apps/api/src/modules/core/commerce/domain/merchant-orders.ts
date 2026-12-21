@@ -2,7 +2,7 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import type { PlacedAddress } from "@orvistra/templates";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
-import { Prisma } from "@/generated/prisma/client";
+import { type Order, Prisma, type TrackedLink } from "@/generated/prisma/client";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { decodeCursor, encodeCursor } from "@/modules/core/sites/sites.module";
 import { Catalogs } from "./catalogs";
@@ -11,6 +11,7 @@ import type { CartWayDto } from "./checkout.dto";
 import { orderDiscountOf } from "./discount-rules";
 import { canPay, editable, NOT_SOLD, nextOf, PAYMENT_STATUSES } from "./order-rules";
 import type { ListOrdersDto, ListShoppersDto, MerchantOrderDto, OrderCountsDto, OrderRowDto, OrdersPageDto, ShoppersPageDto } from "./orders.dto";
+import type { OrderSourceDto } from "./tracked-links.dto";
 
 const PAGE = 30;
 export const orderNotFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "Order not found");
@@ -60,6 +61,15 @@ function searchOf(q: string | undefined): Prisma.OrderWhereInput | null {
  * counts of what waits on the merchant, one order with what it can do next, and the shoppers the
  * orders name. A cost is shown only to the owner and admins.
  */
+/** What the store kept of where the shopper came from, or what the merchant said when they typed the order in. */
+const sourceOf = (order: SourceRow): OrderSourceDto | null => {
+  if (order.typedChannel || order.typedCampaignTitle !== null) return { kind: "typed", channel: order.typedChannel, campaignId: order.typedCampaignId, campaignTitle: order.typedCampaign?.title ?? order.typedCampaignTitle, postId: null };
+  const { link } = order;
+  return order.sourceKind && { kind: order.sourceKind, channel: link?.channel ?? null, campaignId: link?.campaignId ?? null, campaignTitle: link?.campaign?.title ?? link?.campaignTitle ?? null, postId: link?.postId ?? null };
+};
+type LinkRow = Pick<TrackedLink, "channel" | "campaignId" | "campaignTitle" | "postId"> & { campaign: { title: string } | null };
+type SourceRow = Pick<Order, "sourceKind" | "typedChannel" | "typedCampaignId" | "typedCampaignTitle"> & { typedCampaign: { title: string } | null; link: LinkRow | null };
+
 @Injectable()
 export class MerchantOrders {
   constructor(
@@ -106,6 +116,7 @@ export class MerchantOrders {
       select: {
         ...ROW,
         shopperEmail: true, note: true, merchantNote: true, language: true, address: true, subtotal: true, discount: true, discountCopy: true, shipping: true, courier: true, trackingNumber: true, restocked: true, sourceKind: true,
+        typedChannel: true, typedCampaignId: true, typedCampaignTitle: true, typedCampaign: { select: { title: true } },
         link: { select: { channel: true, campaignId: true, campaignTitle: true, postId: true, campaign: { select: { title: true } } } },
         lines: { orderBy: { position: "asc" }, select: { id: true, productId: true, variantId: true, title: true, options: true, answers: true, sku: true, quantity: true, unitPrice: true, lineTotal: true, unitCost: true } },
         events: { orderBy: { at: "asc" }, select: { kind: true, from: true, to: true, at: true, by: { select: { name: true } } } },
@@ -142,7 +153,7 @@ export class MerchantOrders {
       next: nextOf(order.status),
       paymentNext: PAYMENT_STATUSES.filter((to) => canPay(order, to)),
       editable: editable(order),
-      source: order.sourceKind && { kind: order.sourceKind, channel: order.link?.channel ?? null, campaignId: order.link?.campaignId ?? null, campaignTitle: order.link?.campaign?.title ?? order.link?.campaignTitle ?? null, postId: order.link?.postId ?? null },
+      source: sourceOf(order),
       events: order.events.map((event) => ({ kind: event.kind, from: event.from, to: event.to, byName: event.by?.name ?? null, at: event.at.toISOString() })),
     };
   }

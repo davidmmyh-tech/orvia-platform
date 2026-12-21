@@ -21,7 +21,7 @@ const hourStart = (hour: string): Date => new Date(`${hour}:00:00.000Z`);
 /** What is counted per source, as the counters and `StoreSourceDay` name it. */
 const SOURCE_COUNTS = ["visits", "productViews", "cartAdds", "checkouts"] as const;
 type SourceCount = (typeof SOURCE_COUNTS)[number];
-type SourceCounts = Record<SourceCount, number>;
+export type SourceCounts = Record<SourceCount, number>;
 const SOURCE_FIELD = new RegExp(`^src:([a-z0-9-]+):(${SOURCE_COUNTS.join("|")})$`);
 const sourceField = (source: Source, count: SourceCount): string => `src:${sourceName(source)}:${count}`;
 
@@ -107,10 +107,8 @@ export class StoreVisits {
       const name = day.day.toISOString().slice(0, 10);
       result.byDay.set(name, (result.byDay.get(name) ?? 0) + day.visits);
     }
-    for (const key of [...(await this.keys(`${PREFIX}${storeId}:*`)), ...(await this.keys(`${ROLLING}${storeId}:*`))]) {
-      const start = hourStart(key.slice(key.lastIndexOf(":") + 1));
-      if (start < span.from || start >= span.to) continue;
-      const counts = this.countsOf(await this.redis.hgetall(key));
+    for (const { start, counts: kept } of await this.hoursIn(storeId, span)) {
+      const counts = this.countsOf(kept);
       result.visits += counts.visits;
       result.views += counts.views;
       add(result.landings, counts.landings);
@@ -118,6 +116,29 @@ export class StoreVisits {
       result.byDay.set(name, (result.byDay.get(name) ?? 0) + counts.visits);
     }
     return result;
+  }
+
+  /** What each source's visitors did in a span of the store's days, read the same way. By `direct`, `search` or a link's id. */
+  async bySource(storeId: string, span: Span): Promise<Map<string, SourceCounts>> {
+    const result = new Map<string, SourceCounts>();
+    const more = (source: string, counts: SourceCounts) => {
+      const kept = result.get(source);
+      result.set(source, kept ? { visits: kept.visits + counts.visits, productViews: kept.productViews + counts.productViews, cartAdds: kept.cartAdds + counts.cartAdds, checkouts: kept.checkouts + counts.checkouts } : counts);
+    };
+    const days = await this.prisma.storeSourceDay.groupBy({ by: ["source"], where: { storeId, day: { gte: new Date(`${span.first}T00:00:00Z`), lte: new Date(`${span.last}T00:00:00Z`) } }, _sum: { visits: true, productViews: true, cartAdds: true, checkouts: true } });
+    for (const { source, _sum } of days) more(source, { visits: _sum.visits ?? 0, productViews: _sum.productViews ?? 0, cartAdds: _sum.cartAdds ?? 0, checkouts: _sum.checkouts ?? 0 });
+    for (const { counts } of await this.hoursIn(storeId, span)) for (const [source, each] of this.countsOf(counts).sources) more(source, each);
+    return result;
+  }
+
+  /** The hours of a span not rolled up yet. */
+  private async hoursIn(storeId: string, span: Span): Promise<Array<{ start: Date; counts: Record<string, string> }>> {
+    const hours: Array<{ start: Date; counts: Record<string, string> }> = [];
+    for (const key of [...(await this.keys(`${PREFIX}${storeId}:*`)), ...(await this.keys(`${ROLLING}${storeId}:*`))]) {
+      const start = hourStart(key.slice(key.lastIndexOf(":") + 1));
+      if (start >= span.from && start < span.to) hours.push({ start, counts: await this.redis.hgetall(key) });
+    }
+    return hours;
   }
 
   private async rollKey(key: string, zones: Map<string, string>): Promise<number> {

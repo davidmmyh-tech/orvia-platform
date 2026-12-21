@@ -24,6 +24,13 @@ describe("OrderSourceCard", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
+  it("says a typed order's source is the merchant's word", async () => {
+    await show({ ...link, kind: "typed", channel: null, postId: null });
+    expect(screen.getByText("As you typed it in.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Winter launch" })).toBeInTheDocument();
+    expect(screen.queryByText("Which post is not known.")).not.toBeInTheDocument();
+  });
+
   it.each([["search", "A search engine"], ["direct", /^Direct:/]] as const)("says %s", async (kind, words) => {
     await show({ kind, channel: null, campaignId: null, campaignTitle: null, postId: null });
     expect(screen.getByText(words)).toBeInTheDocument();

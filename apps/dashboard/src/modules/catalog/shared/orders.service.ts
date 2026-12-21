@@ -1,7 +1,7 @@
 import type { components } from "@orvistra/api-client";
 import { api, unwrap } from "@/lib/api";
 
-/** A store's orders, its shoppers and its sales (commerce/orders.md, sales.md): the API calls. */
+/** A store's orders, its shoppers, its sales and its revenue (commerce/orders.md, sales.md, revenue.md): the API calls. */
 type Schemas = components["schemas"];
 export type OrderStatus = Schemas["OrderStatus"];
 export type PaymentStatus = Schemas["MerchantOrderDto"]["paymentStatus"];
@@ -18,6 +18,11 @@ export type ShoppersPage = Schemas["ShoppersPageDto"];
 export type Sales = Schemas["SalesDto"];
 export type SalesPeriod = Schemas["SalesPeriod"];
 export type VisitPage = Schemas["VisitPage"];
+export type Revenue = Schemas["RevenueDto"];
+export type RevenueCampaign = Schemas["RevenueCampaignDto"];
+export type RevenueLine = Schemas["RevenueLineDto"];
+export type RevenueNumbers = Schemas["RevenueNumbersDto"];
+export type PostChannel = Schemas["PostChannel"];
 
 const at = (workspaceId: string) => ({ params: { path: { workspaceId } } });
 const atOrder = (workspaceId: string, orderId: string) => ({ params: { path: { workspaceId, orderId } } });
@@ -64,4 +69,13 @@ export async function listShoppers(workspaceId: string, q: string, cursor: strin
 
 export async function getSales(workspaceId: string, query: { period: SalesPeriod; first?: string; last?: string }, signal?: AbortSignal): Promise<Sales> {
   return unwrap(await api.GET("/v1/workspaces/{workspaceId}/sales", { params: { path: { workspaceId }, query }, signal }));
+}
+
+export async function getRevenue(workspaceId: string, query: { period: SalesPeriod; first?: string; last?: string }, signal?: AbortSignal): Promise<Revenue> {
+  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/revenue", { params: { path: { workspaceId }, query }, signal }));
+}
+
+/** Null takes the cost away. */
+export async function setCampaignCost(workspaceId: string, campaignId: string, cost: number | null): Promise<void> {
+  unwrap(await api.PUT("/v1/workspaces/{workspaceId}/revenue/campaigns/{campaignId}/cost", { params: { path: { workspaceId, campaignId } }, body: { cost } }));
 }
