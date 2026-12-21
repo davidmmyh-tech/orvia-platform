@@ -51,6 +51,11 @@ const apiEnv = {
   // Emptied, so a real key in a local .env is never used here.
   AI_PROVIDER_API_KEY: "",
   EMAIL_PROVIDER_API_KEY: "",
+  // Pinned as well: a local .env may name the real payments provider, and a test must never open its checkout.
+  PAYMENTS_PROVIDER: "simulated",
+  PAYMENTS_PROVIDER_API_KEY: "",
+  PAYMENTS_PROVIDER_WEBHOOK_SECRET: "",
+  SOCIAL_PROVIDER_WEBHOOK_SECRET: "",
   AI_SIMULATOR_DELAY_MS: "20",
   EMAIL_OUTBOX_DIR: OUTBOX_DIR,
   SWAGGER_ENABLED: "false",

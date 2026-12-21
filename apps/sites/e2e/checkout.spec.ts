@@ -149,7 +149,7 @@ test.describe("cart and checkout", () => {
     await page.getByRole("link", { name: "إتمام الطلب" }).click();
     await expect(page.getByRole("heading", { name: "إتمام الطلب" })).toBeVisible();
     // The cheapest way is chosen first: the pick-up, which needs no address.
-    await expect(page.getByLabel(/استلام/)).toBeChecked();
+    await expect(page.getByRole("radio", { name: /^استلام/ })).toBeChecked();
     // A delivery asks for the address, from the list of governorates in Arabic.
     await page.getByLabel(/مندوب/).check();
     await expect(page.getByLabel("المحافظة")).toContainText("القاهرة");

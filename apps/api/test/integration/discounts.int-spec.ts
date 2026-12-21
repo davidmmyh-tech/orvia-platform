@@ -88,13 +88,15 @@ describe("A store's discounts (integration)", () => {
     expect(await t.prisma.discount.findFirstOrThrow({ where: { code: "LAST" } })).toMatchObject({ used: 1 });
     // A code with no uses left is refused when it is typed.
     await shop(s.storeId, "203.0.113.13").cart().expect(200);
-    await store2.code(token2, "LAST").expect(409).expect((res) => expect(res.body.errorCode).toBe("discount_used_up"));
+    // Either may win: the cart that lost is the one still there.
+    const [left, leftToken] = a.status === 409 ? [first.store, first.token] : [store2, token2];
+    await left.code(leftToken, "LAST").expect(409).expect((res) => expect(res.body.errorCode).toBe("discount_used_up"));
 
     const won = await t.prisma.order.findFirstOrThrow({ where: { discount: 1000 } });
     await s.browser.post(`/v1/workspaces/${s.workspaceId}/orders/${won.id}/move`, { to: "declined" }).expect(204);
     expect(await t.prisma.discount.findFirstOrThrow({ where: { code: "LAST" } })).toMatchObject({ used: 0 });
     expect(await t.prisma.discountUse.count()).toBe(0);
-    await store2.code(token2, "LAST").expect(200);
+    await left.code(leftToken, "LAST").expect(200);
   });
 
   it("takes a code once per phone when it says so", async () => {

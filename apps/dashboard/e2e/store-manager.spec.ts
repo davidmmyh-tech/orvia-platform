@@ -20,7 +20,7 @@ async function storeWithAddress(page: import("@playwright/test").Page, slug: str
 test.describe("the Store manager (docs/features/commerce/store-manager.md)", () => {
   test("an owner says what a product is, reviews the draft with the price they wrote, and approves it as a draft product", async ({ page }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 83");
-    await storeWithAddress(page, "test-store-83");
+    await storeWithAddress(page, "test-store-89");
 
     // The Store manager writes from the brief: with none it says so, and nothing is started.
     const early = page.getByRole("region", { name: "Your Store manager" });

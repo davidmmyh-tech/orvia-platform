@@ -21,6 +21,7 @@ test.describe("a store's orders and sales (docs/features/commerce/orders.md, sal
     await ways.getByRole("button", { name: "Add a pick-up" }).click();
     const pickup = page.getByRole("dialog", { name: "New pick-up" });
     await pickup.getByLabel("Name in English").fill("Test pick-up");
+    await pickup.getByLabel("Price").fill("0");
     await pickup.getByLabel("Pick-up address in English").fill("1 Test Street");
     const shippingSaved = page.waitForResponse((response) => response.request().method() === "PUT" && response.url().endsWith("/catalog/shipping"));
     await pickup.getByRole("button", { name: "Done" }).click();

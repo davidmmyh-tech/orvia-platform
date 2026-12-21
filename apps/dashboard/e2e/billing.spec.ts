@@ -30,7 +30,7 @@ test.describe("subscriptions and payments (docs/features/billing/subscriptions-a
 
     await expect(page.getByRole("heading", { level: 2, name: "Test Starter" })).toBeVisible();
     await expect(page.getByText("Active", { exact: true })).toBeVisible();
-    await expect(page.getByText(/^Renews on /)).toBeVisible();
+    await expect(page.getByText(/^Paid until /)).toBeVisible();
     expect((await emailTo(owner, "subscription_started")).subject).toContain("Test Starter");
 
     await page.getByRole("link", { name: "Payments and receipts" }).click();

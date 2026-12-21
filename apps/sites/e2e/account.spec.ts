@@ -67,7 +67,7 @@ test.describe("a shopper's account", () => {
     const code = await waitForCode(email);
     await page.getByLabel("Code").fill(code === "000000" ? "000001" : "000000");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("alert")).toHaveText("That code is wrong or no longer works. Try again, or ask for a new one.");
+    await expect(page.locator("main").getByRole("alert")).toHaveText("That code is wrong or no longer works. Try again, or ask for a new one.");
     await page.getByLabel("Code").fill(code);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();

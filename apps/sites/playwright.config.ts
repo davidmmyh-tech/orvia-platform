@@ -52,6 +52,9 @@ export default defineConfig({
         STOREFRONT_INTERNAL_KEY: INTERNAL_KEY,
         STOREFRONT_INTERNAL_KEY_PREVIOUS: "",
         // Nothing here reaches a provider; every one is still pinned to its simulator, with no key.
+        // A store's own address is made from these: the gateway sends the shopper back to it.
+        STORES_DOMAIN,
+        STORES_PREVIEW_URL: `http://preview.${STORES_DOMAIN}:${String(SITES_PORT)}`,
         SIGNUP_DEV_COUNTRY: "EG",
         SIMULATIONS_ENABLED: "true",
         EMAIL_PROVIDER_SIMULATION_ENABLED: "true",

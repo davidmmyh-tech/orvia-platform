@@ -17,6 +17,7 @@ function posts(workspaceId: string): void {
     stores,
     `BEGIN;
 INSERT INTO campaigns (id, workspace_id, goal, title, created_at, updated_at) VALUES ('${campaignId}', '${workspaceId}', 'Sell the gift sets', 'Sell the gift sets', now(), now());
+INSERT INTO chat_conversations (id, workspace_id, campaign_id, title, created_at, updated_at) VALUES ('${randomUUID()}', '${workspaceId}', '${campaignId}', 'Sell the gift sets', now(), now());
 INSERT INTO posts (id, workspace_id, campaign_id, position, channel, caption, hashtags, scheduled_at, publish_state, published_at, created_at, updated_at) VALUES
   ('${randomUUID()}', '${workspaceId}', '${campaignId}', 0, 'facebook', 'Waiting post', '{}', ${at}, 'scheduled', NULL, now(), now()),
   ('${randomUUID()}', '${workspaceId}', '${campaignId}', 1, 'instagram', 'Sent post', '{}', ${at}, 'published', timezone('utc', now()), now(), now());

@@ -71,6 +71,11 @@ export default defineConfig({
         STORAGE_LOCAL_DIR: ".storage-e2e-admin",
         AI_PROVIDER_API_KEY: "",
         EMAIL_PROVIDER_API_KEY: "",
+        // Pinned as well: a local .env may name the real payments provider, and a test must never open its checkout.
+        PAYMENTS_PROVIDER: "simulated",
+        PAYMENTS_PROVIDER_API_KEY: "",
+        PAYMENTS_PROVIDER_WEBHOOK_SECRET: "",
+        SOCIAL_PROVIDER_WEBHOOK_SECRET: "",
       },
     },
     {
