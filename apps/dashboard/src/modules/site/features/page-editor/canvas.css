@@ -6,6 +6,10 @@
   --gjs-main-color: transparent;
   --gjs-placeholder-background-color: var(--primary);
 }
+/* The library's own name for what is pointed at: ours is in the panel. */
+.page-canvas .gjs-badge {
+  display: none !important;
+}
 .page-canvas .gjs-cv-canvas-bg {
   background-color: transparent;
 }

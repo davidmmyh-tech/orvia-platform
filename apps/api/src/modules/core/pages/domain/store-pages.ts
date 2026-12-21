@@ -1,11 +1,12 @@
 import { Injectable } from "@nestjs/common";
-import type { Language } from "@orvistra/templates";
+import { type Language, picturesInPage } from "@orvistra/templates";
 import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "@/generated/prisma/client";
 import { AuditAction, AuditLog, AuditTarget, systemActor, userActor } from "@/infra/audit/audit.module";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { Catalogs, freeSlug, isCatalogSlug, slugFrom, textOf, tidyText } from "@/modules/core/commerce/commerce.module";
+import { Files } from "@/modules/core/files/files.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { StoreChanges } from "@/modules/core/sites/sites.module";
 import { pageChanged, pageNotFound, pageNotReady, pagesClosed, refused } from "./errors";
@@ -46,6 +47,7 @@ export class StorePages {
     private readonly catalogs: Catalogs,
     private readonly flags: FeatureFlags,
     private readonly changes: StoreChanges,
+    private readonly files: Files,
     private readonly audit: AuditLog,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
@@ -133,6 +135,7 @@ export class StorePages {
       this.logger.warn({ event: PagesEvent.refused, workspaceId, storeId: store.id, pageId, reason: cleaned.rule, actorId }, "A custom page's draft was refused");
       throw refused("html", cleaned.rule);
     }
+    await this.files.keepAmong(workspaceId, picturesInPage(cleaned.body.tree), actorId);
     // Visitors see nothing of a draft, so the store's pages are not told.
     const row = await this.changing(store.id, false, async (tx) => {
       const before = await this.find(tx, store.id, pageId);

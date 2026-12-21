@@ -48885,18 +48885,19 @@
         ],
         "description": "Why the Web designer wrote nothing, as a key; null otherwise. On a run that is `done`: only pictures were made."
       },
-      "SiteFillPictureError": {
+      "StorePictureError": {
         "type": "string",
         "enum": [
           "credits_exhausted",
           "plan_required",
           "ai_unavailable",
+          "ai_media_closed",
+          "storage_full",
           "brief_incomplete",
           "workspace_locked",
           "site_out_of_date",
           "nothing_usable",
-          "failed",
-          "ai_media_closed"
+          "failed"
         ],
         "description": "Why fewer pictures were made than asked for, as a key; null otherwise."
       },
@@ -48955,7 +48956,7 @@
             "description": "Why fewer pictures were made than asked for, as a key; null otherwise.",
             "allOf": [
               {
-                "$ref": "#/components/schemas/SiteFillPictureError"
+                "$ref": "#/components/schemas/StorePictureError"
               }
             ]
           },
@@ -49570,9 +49571,26 @@
               }
             ]
           },
+          "picturesAsked": {
+            "type": "number",
+            "description": "How many pictures the Web designer asked of the Designer for the page."
+          },
+          "pictures": {
+            "type": "number",
+            "description": "How many of them were made and are on the page."
+          },
+          "pictureError": {
+            "nullable": true,
+            "description": "Why fewer pictures were made than asked for, or none could be asked for (`picturesAsked` is then 0), as a key; null otherwise. The page itself is written either way.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StorePictureError"
+              }
+            ]
+          },
           "credits": {
             "type": "number",
-            "description": "The credits it took: known once it has ended."
+            "description": "The credits it took, its pictures included: known once it has ended."
           },
           "canUndo": {
             "type": "boolean",
@@ -49592,6 +49610,9 @@
           "id",
           "status",
           "error",
+          "picturesAsked",
+          "pictures",
+          "pictureError",
           "credits",
           "canUndo",
           "createdAt",
@@ -49623,6 +49644,11 @@
             "type": "string",
             "maxLength": 1000,
             "description": "What the person asks for in their own words. Never logged."
+          },
+          "pictures": {
+            "type": "boolean",
+            "description": "Also have the Designer make pictures for the page, up to 4: the Web designer says what each should show and places it. Pictures already on the page stay. Each uses credits of its own.",
+            "default": false
           }
         }
       },

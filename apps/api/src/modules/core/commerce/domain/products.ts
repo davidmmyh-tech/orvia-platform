@@ -117,6 +117,7 @@ export class Products {
       const ready = await this.files.picturesAmong(workspaceId, ids);
       const bad = ids.flatMap((id, at) => (ready.has(id) ? [] : [{ field: `pictures.${String(at)}`, rule: "not_a_picture" }]));
       if (bad.length > 0) throw refused(bad);
+      await this.files.keepAmong(workspaceId, ids, actorId);
     }
     const now = this.clock.now();
     try {

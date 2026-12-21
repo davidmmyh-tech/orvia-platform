@@ -1,6 +1,6 @@
 import { templates } from "@orvistra/templates";
 import { ROLES } from "@/modules/core/team/team.module";
-import { isRunLost, PAGE_RUN_STUCK_MINUTES, type PageChoices, pageRequest, pageRunErrorOf, pageSystemTurn, readPages } from "./page-run-rules";
+import { isRunLost, PAGE_PICTURES_MAX, PAGE_RUN_STUCK_MINUTES, type PageChoices, pageRequest, pageRunErrorOf, pageSystemTurn, readPages } from "./page-run-rules";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const CATEGORY = "22222222-2222-4222-8222-222222222222";
@@ -20,38 +20,68 @@ describe("asking the Web designer for a page", () => {
   });
 
   it("asks with the person's words first, and names what the page may place, never its id", () => {
-    const { content } = pageRequest({ title: "Winter", note: "Warm and short", languages: ["en", "ar"], campaign: null, choices, now: null });
+    const { content } = pageRequest({ title: "Winter", note: "Warm and short", languages: ["en", "ar"], campaign: null, choices, pictures: false, now: null });
     expect(content.startsWith("[What the person asked for]\nWarm and short\n\n[The page]\nA page of the store. Its title: Winter")).toBe(true);
     expect(content).toContain("English: ===PAGE en===\nArabic: ===PAGE ar===");
     expect(content).toContain("[Products]\np1: Classic tote\n\n[Categories]\nc1: Bags / حقائب");
     expect(content).not.toContain(ID);
-    expect(content).not.toMatch(/\[Discounts\]|\[WhatsApp\]|as it is now|\[Campaign goal\]/);
+    expect(content).not.toMatch(/\[Discounts\]|\[Pictures\]|\[WhatsApp\]|as it is now|\[Campaign goal\]/);
   });
 
   it("for a campaign, gives its goal; asked again, the page as it is", () => {
-    const { content } = pageRequest({ title: "Winter", note: null, languages: ["en"], campaign: { goal: "Sell gift sets", summary: "" }, choices: { ...choices, chat: true }, now: { html: "<h1>Old</h1>", css: "" } });
+    const { content } = pageRequest({ title: "Winter", note: null, languages: ["en"], campaign: { goal: "Sell gift sets", summary: "" }, choices: { ...choices, chat: true }, pictures: true, now: { html: "<h1>Old</h1>", css: "" } });
     expect(content).toContain("The landing page of a campaign");
     expect(content).toContain("[Campaign goal]\nSell gift sets");
     expect(content).toContain("The store has a WhatsApp button.");
+    expect(content).toContain(`up to ${String(PAGE_PICTURES_MAX)} pictures for this page, beside those already on it`);
     expect(content.endsWith("keep what the person did not ask to change]\n<h1>Old</h1>")).toBe(true);
   });
 });
 
+const given = { choices, pictures: false, kept: [] as string[] };
 describe("reading its answer", () => {
   it("takes a part for each language, one style for all, and turns short names into the store's ids", () => {
     const answer = `Here:\n===PAGE en===\n\`\`\`html\n<section><div data-block="product" data-product="p1"></div></section>\n\`\`\`\n===PAGE ar===\n<div data-block='products' data-category='C1' data-count="4"></div>\n===STYLE===\n.a{gap:1rem}\n===END===\n===PAGE en===\nnot this`;
-    expect(readPages(answer, ["en", "ar"], choices)).toEqual({
+    expect(readPages(answer, ["en", "ar"], given)!.pages).toEqual({
       en: { html: `<section><div data-block="product" data-product="${ID}"></div></section>`, css: ".a{gap:1rem}" },
       ar: { html: `<div data-block='products' data-category='${CATEGORY}' data-count="4"></div>`, css: ".a{gap:1rem}" },
     });
   });
 
   it("a name that was not given names nothing, and a language not asked for is left", () => {
-    expect(readPages('===PAGE en===<div data-block="product" data-product="p9"></div>===PAGE ar===<p>x</p>', ["en"], choices)).toEqual({ en: { html: '<div data-block="product" data-product=""></div>', css: "" } });
+    expect(readPages('===PAGE en===<div data-block="product" data-product="p9"></div>===PAGE ar===<p>x</p>', ["en"], given)!.pages).toEqual({ en: { html: '<div data-block="product" data-product=""></div>', css: "" } });
   });
 
   it("answers null when there is no page in it", () => {
-    for (const answer of ["", "I cannot do that.", "===STYLE===\n.a{}", "===END===\n===PAGE en===\n<p>x</p>"]) expect(readPages(answer, ["en", "ar"], choices)).toBeNull();
+    for (const answer of ["", "I cannot do that.", "===STYLE===\n.a{}", "===END===\n===PAGE en===\n<p>x</p>"]) expect(readPages(answer, ["en", "ar"], given)).toBeNull();
+  });
+});
+
+describe("the pictures it asks its Designer for", () => {
+  const picture = (number: string) => `<img data-picture="${number}" alt="x">`;
+  const read = (html: string, list: string, more: Partial<typeof given> = {}) => readPages(`===PAGE en===${html}===PICTURES===\n${list}\n===STYLE===\n===END===`, ["en"], { ...given, pictures: true, ...more })!;
+
+  it("takes each with its shape and what it shows, and stands an id in its place", () => {
+    const { pages, pictures } = read(picture("1") + picture("2"), "1 | wide | A lit table | evening\n- 2 | TALL | Hands at work\nnot a line");
+    expect(pictures).toMatchObject([{ ratio: [16, 9], note: "A lit table | evening" }, { ratio: [3, 4], note: "Hands at work" }]);
+    expect(pages.en!.html).toBe(pictures.map(({ stand }) => `<img data-file="${stand}" alt="x">`).join(""));
+  });
+
+  it("reads them from one line too", () => {
+    expect(read(picture("1"), "1 | wide | A lit table 2 | square | Hands").pictures).toMatchObject([{ note: "A lit table" }, { ratio: [1, 1], note: "Hands" }]);
+  });
+
+  it("leaves out one that was not described, one over the most, and all when none were offered", () => {
+    expect(read(picture("3"), "1 | wide | A table").pages.en!.html).toBe('<img data-file="" alt="x">');
+    const lines = Array.from({ length: PAGE_PICTURES_MAX + 2 }, (_, at) => `${String(at + 1)} | wide | Scene`).join("\n");
+    expect(read(picture("1"), lines).pictures).toHaveLength(PAGE_PICTURES_MAX);
+    const none = read(picture("1"), "1 | wide | A table", { pictures: false });
+    expect(none).toMatchObject({ pictures: [], pages: { en: { html: '<img data-file="" alt="x">' } } });
+  });
+
+  it("keeps a picture the page had, and no other file it names", () => {
+    const html = (file: string) => `<img data-file="${file}" alt="x">`;
+    expect(read(html(ID) + html(CATEGORY), "", { kept: [ID] }).pages.en!.html).toBe(html(ID) + html(""));
   });
 });
 

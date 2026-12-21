@@ -274,6 +274,12 @@ model StorePageRun {
   status        String
   /// Why it failed: a key. Null otherwise.
   error         String?
+  /// The Designer was to make pictures for the page.
+  withPictures  Boolean   @default(false) @map("with_pictures")
+  picturesAsked Int       @default(0) @map("pictures_asked")
+  pictures      Int       @default(0)
+  /// Why fewer were made than asked for: a key. Null otherwise.
+  pictureError  String?   @map("picture_error")
   credits       Int       @default(0)
   /// The draft it replaced, to put back. Null once it was put back.
   before        Json?

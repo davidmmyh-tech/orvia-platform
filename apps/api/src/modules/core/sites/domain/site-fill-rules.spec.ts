@@ -1,6 +1,6 @@
-import { essential, fillTargets, pictureSlots } from "@orvistra/templates";
-import { pictureForPost, ROLES, splitPictures } from "@/modules/core/team/team.module";
-import { FILL_MAX_TOKENS, FILL_MIN_TOKENS, FILL_STUCK_MINUTES, fillErrorOf, fillMaxTokens, fillRequest, fillSystemTurn, isLost, pictureErrorOf, pictureSize, picturesRequest, picturesSystemTurn } from "./site-fill-rules";
+import { essential, fillTargets } from "@orvistra/templates";
+import { ROLES } from "@/modules/core/team/team.module";
+import { FILL_MAX_TOKENS, FILL_MIN_TOKENS, FILL_STUCK_MINUTES, fillErrorOf, fillMaxTokens, fillRequest, fillSystemTurn, isLost } from "./site-fill-rules";
 
 const all = fillTargets(essential);
 const hero = fillTargets(essential, "hero");
@@ -54,27 +54,6 @@ describe("the fill action's rules", () => {
     expect(content).not.toContain("theme.corners");
   });
 
-  it("asks the Designer for one picture a place, numbered, in the shape every set of pictures is read in", () => {
-    const slots = pictureSlots(essential);
-    expect(picturesSystemTurn("[Brief]\nHandmade leather bags").content).toBe(`${ROLES.designer.instructions}\n\n[Brief]\nHandmade leather bags`);
-    const { content } = picturesRequest({ slots, note: "Warm light" });
-    expect(content.startsWith("[What the person asked for]\nWarm light")).toBe(true);
-    expect(content).toContain("No words on any picture");
-    // The places are listed as the answer is written: a picture for each, found by its place's number.
-    const read = splitPictures(content);
-    expect(read).toHaveLength(slots.length);
-    expect(pictureForPost(read, 2)!.prompt).toContain(essential.notes["home.story.picture"]!.purpose);
-    expect(pictureForPost(read, slots.length + 1)).toBeNull();
-  });
-
-  it("makes a picture in its place's shape, the longest side fixed", () => {
-    expect(pictureSize([4, 3])).toEqual({ width: 1024, height: 768 });
-    expect(pictureSize([3, 4])).toEqual({ width: 768, height: 1024 });
-    expect(pictureSize([1, 1])).toEqual({ width: 1024, height: 1024 });
-    expect(pictureSize([16, 9])).toEqual({ width: 1024, height: 576 });
-    expect(pictureSize([100, 1])).toEqual({ width: 1024, height: 64 });
-  });
-
   it("lets the model write what the texts can hold, within a floor and a ceiling", () => {
     const one = fillMaxTokens(hero, ["en"]);
     const two = fillMaxTokens(hero, ["en", "ar"]);
@@ -90,9 +69,7 @@ describe("the fill action's rules", () => {
     expect(fillErrorOf("some_new_refusal")).toBe("failed");
     expect(fillErrorOf(null)).toBe("failed");
     // The switch for pictures is a reason of the pictures only.
-    expect(pictureErrorOf("ai_media_closed")).toBe("ai_media_closed");
     expect(fillErrorOf("ai_media_closed")).toBe("failed");
-    expect(pictureErrorOf("credits_exhausted")).toBe("credits_exhausted");
   });
 
   it("counts a run nobody ended as lost after its time", () => {

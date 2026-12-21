@@ -13545,7 +13545,7 @@ export interface components {
          * @description Why fewer pictures were made than asked for, as a key; null otherwise.
          * @enum {string}
          */
-        SiteFillPictureError: "credits_exhausted" | "plan_required" | "ai_unavailable" | "brief_incomplete" | "workspace_locked" | "site_out_of_date" | "nothing_usable" | "failed" | "ai_media_closed";
+        StorePictureError: "credits_exhausted" | "plan_required" | "ai_unavailable" | "ai_media_closed" | "storage_full" | "brief_incomplete" | "workspace_locked" | "site_out_of_date" | "nothing_usable" | "failed";
         /**
          * @description Null: the run wrote the site itself (the store was a draft). Otherwise the store was public and nothing was written: `open` waits for `store_approveProposal` or `store_discardProposal`; `applied` and `discarded` say which it was.
          * @enum {string}
@@ -13567,7 +13567,7 @@ export interface components {
             /** @description How many pictures were made and put in their place. */
             pictures: number;
             /** @description Why fewer pictures were made than asked for, as a key; null otherwise. */
-            pictureError: components["schemas"]["SiteFillPictureError"] | null;
+            pictureError: components["schemas"]["StorePictureError"] | null;
             /** @description The credits it took: known once it has ended. */
             credits: number;
             /** @description Null: the run wrote the site itself (the store was a draft). Otherwise the store was public and nothing was written: `open` waits for `store_approveProposal` or `store_discardProposal`; `applied` and `discarded` say which it was. */
@@ -13771,7 +13771,13 @@ export interface components {
             status: components["schemas"]["PageRunStatus"];
             /** @description Why it wrote nothing, as a key; null otherwise. */
             error: components["schemas"]["PageRunError"] | null;
-            /** @description The credits it took: known once it has ended. */
+            /** @description How many pictures the Web designer asked of the Designer for the page. */
+            picturesAsked: number;
+            /** @description How many of them were made and are on the page. */
+            pictures: number;
+            /** @description Why fewer pictures were made than asked for, or none could be asked for (`picturesAsked` is then 0), as a key; null otherwise. The page itself is written either way. */
+            pictureError: components["schemas"]["StorePictureError"] | null;
+            /** @description The credits it took, its pictures included: known once it has ended. */
             credits: number;
             /** @description Whether the draft it replaced can be put back: until the page is saved again. */
             canUndo: boolean;
@@ -13787,6 +13793,11 @@ export interface components {
         StartPageRunDto: {
             /** @description What the person asks for in their own words. Never logged. */
             note?: string;
+            /**
+             * @description Also have the Designer make pictures for the page, up to 4: the Web designer says what each should show and places it. Pictures already on the page stay. Each uses credits of its own.
+             * @default false
+             */
+            pictures: boolean;
         };
         CatalogDto: {
             /**

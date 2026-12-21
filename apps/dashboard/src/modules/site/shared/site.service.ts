@@ -17,7 +17,7 @@ export type SiteChanges = Schemas["SaveStoreSiteDto"];
 /** A run of the fill action: the store's texts written from its brief (sites/fill.md). */
 export type SiteFill = Schemas["SiteFillDto"];
 export type SiteFillError = Schemas["SiteFillError"];
-export type SiteFillPictureError = Schemas["SiteFillPictureError"];
+export type StorePictureError = Schemas["StorePictureError"];
 export type SiteFillAsk = Schemas["StartSiteFillDto"];
 
 const at = (workspaceId: string) => ({ params: { path: { workspaceId } } });

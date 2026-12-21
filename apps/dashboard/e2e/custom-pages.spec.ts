@@ -154,10 +154,15 @@ test("the Web designer writes the page as a draft, and the old one can be put ba
   const dialog = page.getByRole("dialog", { name: "Have your Web designer write this page again?" });
   await shot(page, info, "ask");
   // The simulated model says back what it is asked, the note first: a note that is a page is the page it writes.
-  await dialog.getByLabel("What should change?").fill("===PAGE en=== <section><h1>Warm gifts</h1></section> ===STYLE=== ===END===");
+  await dialog.getByLabel("What should change?").fill("===PAGE en=== <section><h1>Warm gifts</h1><img data-picture=\"1\" alt=\"A lit table\"></section> ===PICTURES===\n1 | wide | A lit table on a winter evening\n===STYLE=== ===END===");
   await dialog.getByRole("button", { name: "Write it" }).click();
-  await expect(page.getByText(/Your Web designer wrote this page\. .*Credits used: \d+\./)).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByText(/Your Web designer wrote this page\. .*Pictures made by your Designer: 1 of 1\. .*Credits used: \d+\./)).toBeVisible({ timeout: 40_000 });
   await expect(canvas.getByRole("heading", { name: "Warm gifts" })).toBeVisible({ timeout: 20_000 });
+  // The Designer's picture is on the page, and it loads.
+  await expect.poll(() => canvas.getByRole("img", { name: "A lit table" }).evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  // Pointing at it shows our outline and none of the library's own labels.
+  await canvas.getByRole("img", { name: "A lit table" }).hover();
+  await expect(page.locator(".gjs-badge").filter({ visible: true })).toHaveCount(0);
   await shot(page, info, "written");
   await page.getByRole("button", { name: "Put the old page back" }).click();
   await expect(canvas.getByRole("heading", { name: "Say what this page offers" })).toBeVisible({ timeout: 20_000 });

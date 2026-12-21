@@ -1,21 +1,19 @@
 /**
- * The rules of the fill action (docs/features/sites/fill.md): what the Web designer and the
- * Designer are asked, how much may be written, and how a run ends. Pure: no database, no clock.
+ * The rules of the fill action (docs/features/sites/fill.md): what the Web designer is asked,
+ * how much may be written, and how a run ends. Pure: no database, no clock. What the Designer is
+ * asked for the site's pictures is in drawn-picture-rules.ts.
  * Which settings may be written, where a picture may be made and how an answer becomes changes
  * is the templates' own (`fillTargets`, `pictureSlots`, `readFill`); who the two roles are is
  * the team's (`ROLES`).
  */
-import type { FillTarget, FillText, Language, PictureSlot } from "@orvistra/templates";
+import type { FillTarget, FillText, Language } from "@orvistra/templates";
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
-import { type RoleId, ROLES, taskSystemTurn } from "@/modules/core/team/team.module";
+import { type RoleId, ROLES } from "@/modules/core/team/team.module";
 
-/** The roles of the team that do the action: one drafts the site, the other makes its pictures. */
+/** The role of the team that drafts the site; the Designer makes its pictures (drawn-pictures.ts). */
 export const SITE_WRITER: RoleId = "web";
-export const SITE_ARTIST: RoleId = "designer";
-/** The actions' names in the ledger and the AI call records: the Web designer's draft, the Designer writing what each picture shows, and each picture drawn. */
+/** The draft's name in the ledger and the AI call records. */
 export const SITE_FILL_ACTION = "site.fill";
-export const SITE_PICTURES_ACTION = "site.pictures";
-export const SITE_PICTURE_ACTION = "site.picture";
 export const FILL_SITE_QUEUE = "sites.fill-site";
 export interface FillSiteJob {
   fillId: string;
@@ -40,11 +38,6 @@ export const FILL_RUNNING: readonly FillStatus[] = ["queued", "working"];
 export const FILL_ERRORS = ["credits_exhausted", "plan_required", "ai_unavailable", "brief_incomplete", "workspace_locked", "site_out_of_date", "nothing_usable", "failed"] as const;
 export type FillError = (typeof FILL_ERRORS)[number];
 export const fillErrorOf = (code: string | null | undefined): FillError => ((FILL_ERRORS as readonly string[]).includes(code ?? "") ? (code as FillError) : "failed");
-/** Why fewer pictures were made than asked for: the same keys, and the switch for pictures (`ai_media`). */
-export const PICTURE_ERRORS = [...FILL_ERRORS, "ai_media_closed"] as const;
-export type PictureError = (typeof PICTURE_ERRORS)[number];
-export const pictureErrorOf = (code: string | null | undefined): PictureError => ((PICTURE_ERRORS as readonly string[]).includes(code ?? "") ? (code as PictureError) : "failed");
-
 /** What became of a run's work on a public store: it waits (`open`) until the person approves or discards it. */
 export const PROPOSAL_STATES = ["open", "applied", "discarded"] as const;
 export type ProposalState = (typeof PROPOSAL_STATES)[number];
@@ -64,7 +57,7 @@ const SITE_SHAPE = [
 export const fillSystemTurn = (brief: string): TextTurn => ({ role: "system", content: `${ROLES[SITE_WRITER].instructions}\n\n${SITE_SHAPE}\n\n${brief}` });
 
 const lengthOf = (text: Pick<FillText, "max">): string => (text.max === null ? "" : ` of at most ${String(text.max)} characters`);
-const noteOf = ({ note }: Pick<FillText, "note">): string => [note.purpose, note.style].filter(Boolean).join(" ");
+export const noteOf = ({ note }: Pick<FillText, "note">): string => [note.purpose, note.style].filter(Boolean).join(" ");
 
 /** One target as the model reads it: its name, its shape and bound, and the template's note for it. */
 function describe(target: FillTarget): string {
@@ -99,35 +92,6 @@ export function fillRequest(input: {
 }
 
 const PICTURE_STATES = { there: "has a picture.", coming: "the Designer is making one now.", none: "has no picture." } as const;
-
-/** The longest side of a picture made for a site, in pixels, and the step a side is rounded to. */
-const PICTURE_SIDE = 1024;
-const PICTURE_STEP = 64;
-/** The size a place's picture is made in: its template's shape, the longest side fixed. */
-export function pictureSize([width, height]: readonly [number, number]): { width: number; height: number } {
-  const short = (ratio: number) => Math.max(PICTURE_STEP, Math.round((PICTURE_SIDE * ratio) / PICTURE_STEP) * PICTURE_STEP);
-  return width >= height ? { width: PICTURE_SIDE, height: short(height / width) } : { width: short(width / height), height: PICTURE_SIDE };
-}
-/** The size tried again when the image model refuses a shape. */
-export const PICTURE_SQUARE = { width: PICTURE_SIDE, height: PICTURE_SIDE } as const;
-
-/** The system turn of the Designer's part: the Designer as every task has it, and the brief. */
-export const picturesSystemTurn = (brief: string): TextTurn => taskSystemTurn(SITE_ARTIST, brief);
-
-/**
- * What the Designer is asked: one picture for each place, numbered. The places are listed in the
- * shape the Designer answers in (its one brief for pictures, PICTURE_NOTE), a place's number where
- * a post's goes, so its answer is read by the rule that reads every set of pictures.
- */
-export function picturesRequest(input: { slots: readonly PictureSlot[]; note: string | null }): TextTurn {
-  const parts: string[] = [];
-  if (input.note) parts.push(`[What the person asked for]\n${input.note}`);
-  parts.push(
-    "[Task]\nPictures for the pages of the business's online store. Each numbered place below needs one picture: write one picture for each, with the place's number where a post's number goes, and the format given. No words on any picture: the page writes its own text beside it.",
-  );
-  parts.push(`[Places]\n${input.slots.map((slot, index) => `### Picture: posts ${String(index + 1)} | wide\n${noteOf(slot)}`).join("\n\n")}`);
-  return { role: "user", content: parts.join("\n\n") };
-}
 
 export const FILL_MIN_TOKENS = 400;
 export const FILL_MAX_TOKENS = 8000;

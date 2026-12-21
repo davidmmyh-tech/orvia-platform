@@ -17,6 +17,7 @@ export const SitesEvent = {
   fillDone: "store.site_fill_done",
   fillFailed: "store.site_fill_failed",
   fillLost: "store.site_fill_lost",
+  pictureFailed: "store.picture_failed",
   picturesSynced: "store.pictures_synced",
   picturesSyncNotQueued: "store.pictures_sync_not_queued",
   pictureUnreadable: "store.picture_unreadable",

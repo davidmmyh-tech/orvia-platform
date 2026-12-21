@@ -102,6 +102,7 @@ export class ProductDetails {
     const ready = await this.files.picturesAmong(workspaceId, [...new Set(named.flat())]);
     const notPictures = named.flatMap((ids, at) => (ids.every((id) => ready.has(id)) ? [] : [{ field: `sections.${String(at)}.content`, rule: "not_a_picture" }]));
     if (notPictures.length > 0) throw refused(notPictures);
+    await this.files.keepAmong(workspaceId, [...ready], actorId);
 
     await this.prisma.$transaction(async (tx) => {
       const product = await this.products.locked(tx, store, productId);

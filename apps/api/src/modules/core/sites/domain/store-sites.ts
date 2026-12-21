@@ -135,6 +135,7 @@ export class StoreSites {
     const ready = await this.files.picturesAmong(workspaceId, [...new Set(named.flatMap((change) => change.ids))]);
     const notPictures = named.filter((change) => change.ids.some((id) => !ready.has(id)));
     if (notPictures.length > 0) throw settingsRefused(notPictures.map(({ path }) => ({ path, rule: "not_a_picture" })));
+    await this.files.keepAmong(workspaceId, [...ready], actorId);
 
     const now = this.clock.now();
     const owed = await this.prisma.$transaction(async (tx) => {

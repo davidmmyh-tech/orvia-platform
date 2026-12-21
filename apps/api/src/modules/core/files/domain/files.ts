@@ -300,7 +300,7 @@ export class Files {
    * then stays until its day. Saving a file that is already kept changes nothing. A working file
    * is not one to save (`not_found`).
    */
-  async keep(workspaceId: string, accountId: string, fileId: string, userId: string): Promise<WorkspaceFileDto> {
+  async keep(workspaceId: string, accountId: string, fileId: string, userId: string | null): Promise<WorkspaceFileDto> {
     const saved = await this.prisma.$transaction(async (tx) => {
       // checkStorage locks the account; the workspace row is locked so its total and its files change together.
       const file = await tx.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", working: false, kind: { notIn: [...HIDDEN_KINDS] } }, select: { expiresAt: true, sizeBytes: true, variants: { where: { status: "ready" }, select: { sizeBytes: true } } } });
@@ -318,6 +318,21 @@ export class Files {
     });
     if (saved !== null) this.logger.info({ event: FilesEvent.kept, workspaceId, fileId, userId, sizeBytes: saved }, "Made file saved");
     return toDto(await this.prisma.workspaceFile.findUniqueOrThrow({ where: { id: fileId }, select: fileSelect }));
+  }
+
+  /**
+   * Keeps the files a store shows: one the team made that is still temporary would be deleted
+   * within days and leave an empty place on a public page. The same saving as a person's, with the
+   * same refusals (`storage_full`); an id that is kept already, or is no file of the workspace,
+   * is left alone. `userId`: null when the team placed it itself.
+   */
+  async keepAmong(workspaceId: string, fileIds: readonly string[], userId: string | null): Promise<void> {
+    if (fileIds.length === 0) return;
+    const temporary = await this.prisma.workspaceFile.findMany({
+      where: { id: { in: [...fileIds] }, workspaceId, status: "ready", working: false, kind: { notIn: [...HIDDEN_KINDS] }, expiresAt: { not: null } },
+      select: { id: true, workspace: { select: { accountId: true } } },
+    });
+    for (const file of temporary) await this.keep(workspaceId, file.workspace.accountId, file.id, userId);
   }
 
   /** Which of these ids are ready pictures of this workspace: what can be sent with a message. */

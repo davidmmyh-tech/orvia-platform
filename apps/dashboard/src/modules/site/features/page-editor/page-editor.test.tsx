@@ -181,14 +181,14 @@ describe("the page editor", () => {
   });
 
   it("asks the Web designer with a note, waits, then shows the page it wrote; and the old one can be put back", async () => {
-    const run = { id: "r1", status: "queued", error: null, credits: 0, canUndo: false, createdAt: "2026-12-20T10:00:00.000Z", finishedAt: null };
+    const run = { id: "r1", status: "queued", error: null, picturesAsked: 0, pictures: 0, pictureError: null, credits: 0, canUndo: false, createdAt: "2026-12-20T10:00:00.000Z", finishedAt: null };
     let latest: object | null = null;
     let content = HTML;
     const requests = mock({
       [`GET ${PAGE}`]: () => ok(page({ draft: { en: { html: content, css: "" }, ar: null } })),
       [`GET ${PAGE}/run`]: () => ok({ latest }),
       [`POST ${PAGE}/run`]: () => {
-        latest = { ...run, status: "done", credits: 42, canUndo: true };
+        latest = { ...run, status: "done", picturesAsked: 3, pictures: 2, pictureError: "storage_full", credits: 42, canUndo: true };
         content = "<h1>Written</h1>";
         return { status: 201, body: { data: run } };
       },
@@ -204,22 +204,37 @@ describe("the page editor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ask your Web designer" }));
     const dialog = await screen.findByRole("dialog", { name: "Have your Web designer write this page again?" });
     fireEvent.change(within(dialog).getByLabelText("What should change?"), { target: { value: "Shorter" } });
+    // The page has no picture yet, so the Designer is asked for some unless the person says no.
+    expect(within(dialog).getByRole("switch", { name: "Ask your Designer for pictures" })).toBeChecked();
     fireEvent.click(within(dialog).getByRole("button", { name: "Write it" }));
-    expect(await screen.findByText("Your Web designer is writing this page. This takes a minute or two.")).toBeInTheDocument();
+    expect(await screen.findByText("Your Web designer is writing this page. This takes a few minutes, more with pictures.")).toBeInTheDocument();
     // Nothing is edited meanwhile, and what was typed before it was saved first.
     expect(screen.queryByRole("button", { name: "Publish" })).not.toBeInTheDocument();
     expect(requests.filter(({ method }) => method !== "GET").map(({ method, url }) => `${method} ${new URL(url).pathname}`)).toEqual([`PUT ${PAGE}/draft`, `POST ${PAGE}/run`]);
-    expect(await sent(requests, "POST")).toEqual([{ note: "Shorter" }]);
+    expect(await sent(requests, "POST")).toEqual([{ note: "Shorter", pictures: true }]);
 
-    expect(await screen.findByText(/Your Web designer wrote this page\..* Credits used: 42\./, undefined, { timeout: 5_000 })).toBeInTheDocument();
+    expect(await screen.findByText(/Your Web designer wrote this page\..* Pictures made by your Designer: 2 of 3\. Your account's storage is full\..* Credits used: 42\./, undefined, { timeout: 5_000 })).toBeInTheDocument();
     await waitFor(() => expect(drawn().html).toBe("<h1>Written</h1>"));
     fireEvent.click(await screen.findByRole("button", { name: "Put the old page back" }));
     await waitFor(() => expect(drawn().html).toBe(HTML));
     expect(screen.queryByText(/wrote this page/)).not.toBeInTheDocument();
   });
 
+  it("leaves the pictures on a page alone unless new ones are asked for, and says when none could be made", async () => {
+    const run = { id: "r1", status: "done", error: null, picturesAsked: 0, pictures: 0, pictureError: "ai_unavailable", credits: 9, canUndo: true, createdAt: "2026-12-20T10:00:00.000Z", finishedAt: "2026-12-20T10:01:00.000Z" };
+    const requests = mock({ [`GET ${PAGE}`]: () => ok(page({ draft: { en: { html: '<img alt="x" data-file="f1">', css: "" }, ar: null } })), [`GET ${PAGE}/run`]: () => ok({ latest: run }), [`POST ${PAGE}/run`]: () => apiError(409, "page_run_going") });
+    open();
+    expect(await screen.findByText(/wrote this page\..* No pictures were made\. .+ Credits used: 9\./)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Ask your Web designer" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("switch", { name: "Ask your Designer for pictures" })).not.toBeChecked();
+    expect(within(dialog).getByText(/The pictures on the page stay\./)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Write it" }));
+    await waitFor(async () => expect(await sent(requests, "POST")).toEqual([{ pictures: false }]));
+  });
+
   it("says why the Web designer wrote nothing, and keeps a refusal in the dialog", async () => {
-    const run = { id: "r1", status: "working", error: null as string | null, credits: 0, canUndo: false, createdAt: "2026-12-20T10:00:00.000Z", finishedAt: null };
+    const run = { id: "r1", status: "working", error: null as string | null, picturesAsked: 0, pictures: 0, pictureError: null, credits: 0, canUndo: false, createdAt: "2026-12-20T10:00:00.000Z", finishedAt: null };
     let latest = run;
     mock({ [`GET ${PAGE}/run`]: () => ok({ latest }), [`POST ${PAGE}/run`]: () => apiError(409, "brief_incomplete") });
     open();

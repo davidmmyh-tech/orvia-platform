@@ -136,6 +136,7 @@ files:
   !apps/api/src/modules/core/sites/domain/site.dto.ts
   !apps/api/src/modules/core/sites/domain/site-editor.dto.ts
   !apps/api/src/modules/core/sites/domain/site-fill*
+  !apps/api/src/modules/core/sites/domain/drawn-picture*
   !apps/api/src/modules/core/sites/domain/store-picture*
   !apps/api/src/modules/core/sites/domain/public-picture-rules*
   !apps/api/src/modules/core/sites/jobs/sync-pictures.processor.ts

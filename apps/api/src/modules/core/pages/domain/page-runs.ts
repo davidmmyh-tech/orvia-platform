@@ -12,23 +12,27 @@ import { DailyCounters } from "@/infra/metrics/daily-counters";
 import { AiRunner, Campaigns } from "@/modules/core/ai/ai.module";
 import { briefIncomplete, Briefs } from "@/modules/core/brief/brief.module";
 import { Catalogs, textOf } from "@/modules/core/commerce/commerce.module";
-import { templateOf } from "@/modules/core/sites/sites.module";
+import { Files } from "@/modules/core/files/files.module";
+import { DrawnPictures, type PictureError, pictureErrorOf, templateOf } from "@/modules/core/sites/sites.module";
 import { type LandingPageAsk, type LandingPageMade, type LandingPageMaker, LandingPages, ROLES } from "@/modules/core/team/team.module";
 import { pageNotFound, pageRunGoing } from "./errors";
 import { cleanPage, pageHtml } from "./page-cleaner";
-import { bodiesOf, PAGE_LIMITS, type PageBodies, showsAnything } from "./page-rules";
+import { bodiesOf, filesIn, PAGE_LIMITS, type PageBodies, showsAnything, withPictures } from "./page-rules";
 import type { PageNumbersDto, PageRunDto, StartPageRunDto } from "./page-run.dto";
-import { isRunLost, PAGE_ACTION, PAGE_CHOICES, PAGE_RUN_GOING, PAGE_RUN_STUCK_MINUTES, PAGE_WRITER, type PageChoices, pageRequest, type PageRunError, pageRunErrorOf, type PageRunStatus, pageSystemTurn, readPages, WRITE_PAGE_QUEUE, type WritePageJob } from "./page-run-rules";
+import { type AskedPicture, isRunLost, PAGE_ACTION, PAGE_CHOICES, PAGE_RUN_GOING, PAGE_RUN_STUCK_MINUTES, PAGE_WRITER, type PageChoices, pageRequest, type PageRunError, pageRunErrorOf, type PageRunStatus, pageSystemTurn, readPages, WRITE_PAGE_QUEUE, type WritePageJob } from "./page-run-rules";
 import { PagesEvent } from "./pages.events";
 import { StorePages } from "./store-pages";
 
-const runSelect = { id: true, status: true, error: true, credits: true, revision: true, createdAt: true, finishedAt: true, page: { select: { revision: true } } } as const satisfies Prisma.StorePageRunSelect;
+const runSelect = { id: true, status: true, error: true, picturesAsked: true, pictures: true, pictureError: true, credits: true, revision: true, createdAt: true, finishedAt: true, page: { select: { revision: true } } } as const satisfies Prisma.StorePageRunSelect;
 type RunRow = Prisma.StorePageRunGetPayload<{ select: typeof runSelect }>;
 
 const toDto = (row: RunRow): PageRunDto => ({
   id: row.id,
   status: row.status as PageRunStatus,
   error: row.error === null ? null : pageRunErrorOf(row.error),
+  picturesAsked: row.picturesAsked,
+  pictures: row.pictures,
+  pictureError: row.pictureError === null ? null : pictureErrorOf(row.pictureError),
   credits: row.credits,
   canUndo: row.revision !== null && row.revision === row.page.revision,
   createdAt: row.createdAt.toISOString(),
@@ -50,13 +54,30 @@ interface Asked {
   accountId: string;
   workspaceId: string;
   pageId: string;
+  userId: string | null;
   note: string | null;
+  /** The Designer makes pictures for it. */
+  withPictures: boolean;
+}
+/** What became of the pictures a run asked for. */
+interface PicturesMade {
+  picturesAsked: number;
+  pictures: number;
+  pictureError: PictureError | null;
+}
+interface Wrote extends PicturesMade {
+  before: unknown;
+  revision: number;
+  languages: string[];
+  text: string;
 }
 
 /**
  * The Web designer's pages (docs/features/sites/custom-pages.md): a person asks for a page, or
- * asks again with a note, and the worker writes it in every language of the store. What comes
- * back is cleaned like anything else and becomes the draft; a visitor sees it only when a person
+ * asks again with a note, and the worker writes it in every language of the store. The Web
+ * designer says where pictures go and what they show, the Designer makes them, and they are on
+ * the page when it is saved; one that was not made leaves no gap. What comes back is cleaned
+ * like anything else and becomes the draft; a visitor sees it only when a person
  * publishes it. The draft it replaced can be put back until the page is saved again. A
  * campaign's plan may ask for a landing page the same way (`LandingPages`). The note and what is
  * written are never logged.
@@ -71,6 +92,8 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
     private readonly briefs: Briefs,
     private readonly campaigns: Campaigns,
     private readonly runner: AiRunner,
+    private readonly drawnPictures: DrawnPictures,
+    private readonly files: Files,
     private readonly counters: DailyCounters,
     private readonly landingPages: LandingPages,
     @InjectQueue(WRITE_PAGE_QUEUE) private readonly queue: Queue<WritePageJob>,
@@ -99,7 +122,7 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
     const note = input.note?.trim() || null;
     let row: RunRow;
     try {
-      row = await this.prisma.storePageRun.create({ data: { pageId, note, status: "queued", requestedById: userId, createdAt: this.clock.now() }, select: runSelect });
+      row = await this.prisma.storePageRun.create({ data: { pageId, note, withPictures: input.pictures ?? false, status: "queued", requestedById: userId, createdAt: this.clock.now() }, select: runSelect });
     } catch (error) {
       // The index that allows one running run per page.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw pageRunGoing();
@@ -111,7 +134,7 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
       await this.end(row.id, "failed", { error: "failed" });
       throw error;
     }
-    this.logger.info({ event: PagesEvent.asked, workspaceId, pageId, runId: row.id, actorId: userId, hasNote: note !== null }, "Page asked of the Web designer");
+    this.logger.info({ event: PagesEvent.asked, workspaceId, pageId, runId: row.id, actorId: userId, hasNote: note !== null, withPictures: input.pictures ?? false }, "Page asked of the Web designer");
     return toDto(row);
   }
 
@@ -119,19 +142,20 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
   async run(runId: string): Promise<void> {
     const claimed = await this.prisma.storePageRun.updateMany({ where: { id: runId, status: "queued" }, data: { status: "working", startedAt: this.clock.now() } });
     if (claimed.count === 0) return;
-    const run = await this.prisma.storePageRun.findUniqueOrThrow({ where: { id: runId }, select: { note: true, pageId: true, page: { select: { campaignId: true, store: { select: { workspaceId: true, workspace: { select: { accountId: true } } } } } } } });
+    const run = await this.prisma.storePageRun.findUniqueOrThrow({ where: { id: runId }, select: { note: true, withPictures: true, requestedById: true, pageId: true, page: { select: { campaignId: true, store: { select: { workspaceId: true, workspace: { select: { accountId: true } } } } } } } });
     const { workspaceId, workspace } = run.page.store;
     const base = { workspaceId, pageId: run.pageId, runId };
     const spent = { credits: 0 };
     try {
-      const wrote = await this.write({ accountId: workspace.accountId, workspaceId, pageId: run.pageId, note: run.note }, async (credits) => {
+      const wrote = await this.write({ accountId: workspace.accountId, workspaceId, pageId: run.pageId, userId: run.requestedById, note: run.note, withPictures: run.withPictures }, async (credits) => {
         spent.credits += credits;
         if (run.page.campaignId) await this.campaigns.charged(run.page.campaignId, credits);
       });
       if (wrote === null) return await this.failed(base, "nothing_usable", spent.credits);
-      await this.end(runId, "done", { credits: spent.credits, before: wrote.before as Prisma.InputJsonObject, revision: wrote.revision });
+      const { picturesAsked, pictures, pictureError } = wrote;
+      await this.end(runId, "done", { credits: spent.credits, picturesAsked, pictures, pictureError, before: wrote.before as Prisma.InputJsonObject, revision: wrote.revision });
       await this.counters.add("page_runs_done");
-      this.logger.info({ event: PagesEvent.written, ...base, credits: spent.credits, languages: wrote.languages }, "Page written by the Web designer");
+      this.logger.info({ event: PagesEvent.written, ...base, credits: spent.credits, languages: wrote.languages, picturesAsked, pictures, pictureError }, "Page written by the Web designer");
     } catch (error) {
       await this.failed(base, pageRunErrorOf(error instanceof AppException ? error.errorCode : null), spent.credits, error instanceof AppException ? undefined : error);
     }
@@ -161,7 +185,7 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
     const note = [ask.what, ask.startFrom ? `Start from these approved words:\n${ask.startFrom}` : "", ask.note ? `Changes asked for on the page as it is now:\n${ask.note}` : ""].filter(Boolean).join("\n\n");
     let wrote: { text: string } | null = null;
     try {
-      wrote = await this.write({ accountId: ask.accountId, workspaceId: ask.workspaceId, pageId, note }, charge);
+      wrote = await this.write({ accountId: ask.accountId, workspaceId: ask.workspaceId, pageId, userId: ask.userId, note, withPictures: true }, charge);
       return wrote ? { pageId, text: wrote.text } : null;
     } finally {
       // Nothing was written: no empty page is left in the store.
@@ -181,19 +205,26 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
     return { pages, published, written: total(counts.series.page_runs_done), failed: total(counts.series.page_runs_failed), running };
   }
 
-  /** One call to the Web designer, its answer cleaned and saved as the draft. Null when the answer held no usable page in the store's main language. */
-  private async write(asked: Asked, charge: (credits: number) => Promise<void>): Promise<{ before: unknown; revision: number; languages: string[]; text: string } | null> {
+  /**
+   * One call to the Web designer, its answer cleaned, the pictures it asks for made by the
+   * Designer and put in their places, and the whole saved as the draft. A picture that cannot be
+   * made never costs the page. Null when the answer held no usable page in the store's
+   * main language: no picture is made for that.
+   */
+  private async write(asked: Asked, charge: (credits: number) => Promise<void>): Promise<Wrote | null> {
     const { accountId, workspaceId, pageId } = asked;
-    const [store, brief, page, look] = await Promise.all([
+    const [store, brief, page, look, canDraw] = await Promise.all([
       this.catalogs.storeOf(workspaceId),
       this.briefs.compiled(workspaceId),
       this.prisma.storePage.findFirst({ where: { id: pageId, store: { workspaceId } }, select: { title: true, draft: true, campaignId: true } }),
       this.prisma.store.findUniqueOrThrow({ where: { workspaceId }, select: { templateKey: true, orderChatPhone: true } }),
+      asked.withPictures ? this.drawnPictures.available() : false,
     ]);
     if (!page) throw pageNotFound();
     const [choices, campaign] = await Promise.all([this.choices(store.id, look.orderChatPhone !== null), page.campaignId ? this.campaigns.forPlanning(workspaceId, page.campaignId, 0) : null]);
     const title = textOf(page.title);
-    const now = bodiesOf(page.draft)[store.defaultLanguage];
+    const before = bodiesOf(page.draft);
+    const now = before[store.defaultLanguage];
     const started = await this.runner.start({
       accountId,
       workspaceId,
@@ -201,7 +232,7 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
       role: PAGE_WRITER,
       turns: [
         pageSystemTurn(templateOf(look.templateKey).customPage.instructions, brief),
-        pageRequest({ title: title[store.defaultLanguage] || title.en || title.ar, note: asked.note, languages: store.languages, campaign, choices, now: now && showsAnything(now) ? { html: pageHtml(now.tree), css: now.css } : null }),
+        pageRequest({ title: title[store.defaultLanguage] || title.en || title.ar, note: asked.note, languages: store.languages, campaign, choices, pictures: canDraw, now: now && showsAnything(now) ? { html: pageHtml(now.tree), css: now.css } : null }),
       ],
       maxOutputTokens: ROLES[PAGE_WRITER].maxOutputTokens,
       cache: "5m",
@@ -209,16 +240,44 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
     const outcome = await started.run(new AbortController().signal, () => undefined);
     await charge(outcome.credits);
     // An answer cut short is a page cut short.
-    const answer = outcome.status === "complete" ? readPages(outcome.text, store.languages, choices) : null;
-    const written: PageBodies = {};
+    const answer = outcome.status === "complete" ? readPages(outcome.text, store.languages, { choices, pictures: canDraw, kept: filesIn(before) }) : null;
+    let written: PageBodies = {};
     for (const language of store.languages) {
-      const source = answer?.[language];
+      const source = answer?.pages[language];
       const cleaned = source ? cleanPage(source.html, source.css) : null;
       if (cleaned && "body" in cleaned && showsAnything(cleaned.body)) written[language] = cleaned.body;
     }
     if (!written[store.defaultLanguage]) return null;
-    const saved = await this.pages.putDraft(workspaceId, pageId, (before) => ({ ...before, ...written }));
-    return { ...saved, languages: Object.keys(written), text: wordsOf(written[store.defaultLanguage]!.tree) };
+
+    // Only what a place on the page waits for is made.
+    const waited = new Set(filesIn(written));
+    const places = answer!.pictures.filter((picture) => waited.has(picture.stand));
+    const drew = places.length > 0 ? await this.draw(asked, brief, places) : { files: new Map<string, string | null>(), credits: 0, error: null };
+    if (drew.credits > 0) await charge(drew.credits);
+    written = Object.fromEntries(Object.entries(written).map(([language, body]) => [language, { ...body, tree: withPictures(body.tree, drew.files) }]));
+    // A page that was only pictures, and none was made.
+    if (!showsAnything(written[store.defaultLanguage])) return null;
+    const pictures = [...drew.files.values()].filter(Boolean).length;
+    const made: PicturesMade = { picturesAsked: places.length, pictures, pictureError: asked.withPictures && !canDraw ? "ai_unavailable" : pictures < places.length ? (drew.error ?? "failed") : null };
+    const saved = await this.pages.putDraft(workspaceId, pageId, (old) => ({ ...old, ...written }));
+    return { ...saved, ...made, languages: Object.keys(written), text: wordsOf(written[store.defaultLanguage]!.tree) };
+  }
+
+  /** The Designer's part: each picture made and kept in the workspace's files, as the page will show it. Null for one that was not made, or that the account has no room for. */
+  private async draw(asked: Asked, brief: string, places: readonly AskedPicture[]): Promise<{ files: Map<string, string | null>; credits: number; error: PictureError | null }> {
+    const { files, credits, error } = await this.drawnPictures.draw({ ...asked, brief, places: places.map(({ stand, ratio, note }) => ({ key: stand, ratio, note })), about: { pageId: asked.pageId } });
+    const kept = new Map<string, string | null>(places.map(({ stand }) => [stand, null]));
+    let refused: PictureError | null = null;
+    for (const [stand, file] of Object.entries(files)) {
+      try {
+        await this.files.keepAmong(asked.workspaceId, [file], asked.userId);
+        kept.set(stand, file);
+      } catch (failure) {
+        if (!(failure instanceof AppException)) throw failure;
+        refused = pictureErrorOf(failure.errorCode);
+      }
+    }
+    return { files: kept, credits, error: error ?? refused };
   }
 
   /** What the page may place, by name: the newest products on the store, its categories and the discounts running now. */

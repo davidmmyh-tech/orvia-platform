@@ -5,7 +5,7 @@
 import { errorMessageKey } from "@orvistra/i18n";
 import { z } from "zod";
 import type { Language } from "@orvistra/templates";
-import type { SiteFillError, SiteFillPictureError } from "../../shared/site.service";
+import type { SiteFillError, StorePictureError } from "../../shared/site.service";
 import type { Template } from "../../shared/template";
 
 /** Mirrors the API's `FILL_NOTE_MAX` (core/sites/domain/site-fill-rules.ts), which still checks. */
@@ -46,9 +46,9 @@ const OWN_ERRORS = {
   failed: "site.fill.error.failed",
 } as const satisfies Partial<Record<SiteFillError, string>>;
 type Own = keyof typeof OWN_ERRORS;
-type Shared = Exclude<SiteFillError | SiteFillPictureError, Own>;
-const SHARED_ERRORS: readonly Shared[] = ["credits_exhausted", "plan_required", "ai_unavailable", "brief_incomplete", "workspace_locked", "site_out_of_date", "ai_media_closed"];
+type Shared = Exclude<SiteFillError | StorePictureError, Own>;
+const SHARED_ERRORS: readonly Shared[] = ["credits_exhausted", "plan_required", "ai_unavailable", "brief_incomplete", "workspace_locked", "site_out_of_date", "ai_media_closed", "storage_full"];
 
 /** The text for why the Web designer wrote nothing, or why a picture was not made. */
-export const fillErrorKey = (error: SiteFillError | SiteFillPictureError | null) =>
+export const fillErrorKey = (error: SiteFillError | StorePictureError | null) =>
   error !== null && (SHARED_ERRORS as readonly string[]).includes(error) ? errorMessageKey(error) : Object.hasOwn(OWN_ERRORS, error ?? "") ? OWN_ERRORS[error as Own] : OWN_ERRORS.failed;

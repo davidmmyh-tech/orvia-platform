@@ -1,7 +1,8 @@
 /** A run of the fill action on a store's site (docs/features/sites/fill.md). */
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsBoolean, IsInt, IsOptional, IsString, MaxLength, Min } from "class-validator";
-import { FILL_ERRORS, FILL_NOTE_MAX, FILL_STATUSES, type FillError, type FillStatus, PICTURE_ERRORS, type PictureError, PROPOSAL_STATES, type ProposalState } from "./site-fill-rules";
+import { FILL_ERRORS, FILL_NOTE_MAX, FILL_STATUSES, type FillError, type FillStatus, PROPOSAL_STATES, type ProposalState } from "./site-fill-rules";
+import { PICTURE_ERRORS, type PictureError } from "./drawn-picture-rules";
 
 export class SiteFillDto {
   @ApiProperty({ format: "uuid" })
@@ -25,7 +26,7 @@ export class SiteFillDto {
   @ApiProperty({ description: "How many pictures were made and put in their place." })
   pictures!: number;
 
-  @ApiProperty({ enum: PICTURE_ERRORS, enumName: "SiteFillPictureError", nullable: true, description: "Why fewer pictures were made than asked for, as a key; null otherwise." })
+  @ApiProperty({ enum: PICTURE_ERRORS, enumName: "StorePictureError", nullable: true, description: "Why fewer pictures were made than asked for, as a key; null otherwise." })
   pictureError!: PictureError | null;
 
   @ApiProperty({ description: "The credits it took: known once it has ended." })

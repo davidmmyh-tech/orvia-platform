@@ -9,10 +9,12 @@ import { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
-import { AiRunner, type MediaOutcome, MediaRunner } from "@/modules/core/ai/ai.module";
-import { pictureForPost, ROLES, splitPictures } from "@/modules/core/team/team.module";
+import { AiRunner } from "@/modules/core/ai/ai.module";
+import { ROLES } from "@/modules/core/team/team.module";
 import { briefIncomplete, Briefs, firstJsonObject } from "@/modules/core/brief/brief.module";
 import { ErrorCode } from "@/common/errors/error-codes";
+import { type PictureError, pictureErrorOf } from "./drawn-picture-rules";
+import { DrawnPictures } from "./drawn-pictures";
 import { fillRunning, noSuchProposal, nothingToFill, proposalOpen, siteOutOfDate, storeNotSetUp } from "./errors";
 import type { StoreSiteEditorDto } from "./site-editor.dto";
 import type { SiteFillDto, StartSiteFillDto } from "./site-fill.dto";
@@ -28,17 +30,9 @@ import {
   type FillStatus,
   fillSystemTurn,
   isLost,
-  PICTURE_SQUARE,
-  type PictureError,
-  pictureErrorOf,
-  pictureSize,
+  noteOf,
   proposalStateOf,
-  picturesRequest,
-  picturesSystemTurn,
-  SITE_ARTIST,
   SITE_FILL_ACTION,
-  SITE_PICTURE_ACTION,
-  SITE_PICTURES_ACTION,
   SITE_WRITER,
 } from "./site-fill-rules";
 import { templateOf } from "./site-rules";
@@ -100,7 +94,7 @@ export class SiteFills {
     private readonly sites: StoreSites,
     private readonly briefs: Briefs,
     private readonly runner: AiRunner,
-    private readonly media: MediaRunner,
+    private readonly pictures: DrawnPictures,
     private readonly counters: DailyCounters,
     @InjectQueue(FILL_SITE_QUEUE) private readonly queue: Queue<FillSiteJob>,
     private readonly logger: PinoLogger,
@@ -245,61 +239,15 @@ export class SiteFills {
     }
   }
 
-  /**
-   * The Designer's part: it writes what each place's picture shows (one call), each picture is
-   * drawn (at the same time) and kept in the workspace's files, and the ones made are put in
-   * their places. A picture that was not made leaves its place as it was. Never throws.
-   */
+  /** The Designer's part: a picture for each place, the ones made put in their places. A picture that was not made leaves its place as it was. Never throws. */
   private async draw(job: FillWork, slots: PictureSlot[]): Promise<{ changes: Changes; credits: number; error: PictureError | null }> {
-    let credits = 0;
+    const { files: changes, credits, error } = await this.pictures.draw({ ...job, about: { fillId: job.fillId }, places: slots.map((slot) => ({ key: slot.path, ratio: slot.ratio, note: noteOf(slot) })) });
     try {
-      const started = await this.runner.start({
-        accountId: job.accountId,
-        workspaceId: job.workspaceId,
-        action: SITE_PICTURES_ACTION,
-        role: SITE_ARTIST,
-        turns: [picturesSystemTurn(job.brief), picturesRequest({ slots, note: job.note })],
-        maxOutputTokens: ROLES[SITE_ARTIST].maxOutputTokens,
-        cache: "5m",
-      });
-      const outcome = await started.run(new AbortController().signal, () => undefined);
-      credits = outcome.credits;
-      if (outcome.status !== "complete" || outcome.text.trim() === "") return { changes: {}, credits, error: "failed" };
-      const described = splitPictures(outcome.text);
-
-      const drawn = await Promise.all(
-        slots.map(async (slot, index): Promise<{ path: string; fileId: string | null; credits: number; error: PictureError | null }> => {
-          const picture = pictureForPost(described, index + 1);
-          if (!picture) return { path: slot.path, fileId: null, credits: 0, error: "nothing_usable" };
-          try {
-            const made = await this.picture(job, picture.prompt, pictureSize(slot.ratio));
-            return { path: slot.path, fileId: made.file?.id ?? null, credits: made.credits, error: made.file ? null : pictureErrorOf(made.errorCode) };
-          } catch (error) {
-            if (!(error instanceof AppException)) this.logger.warn({ event: SitesEvent.fillFailed, fillId: job.fillId, part: "picture", err: error }, "Site fill: a picture failed");
-            return { path: slot.path, fileId: null, credits: 0, error: pictureErrorOf(error instanceof AppException ? error.errorCode : null) };
-          }
-        }),
-      );
-      credits += drawn.reduce((sum, picture) => sum + picture.credits, 0);
-      const error = drawn.find((picture) => picture.error !== null)?.error ?? null;
-      const changes: Changes = Object.fromEntries(drawn.flatMap((picture) => (picture.fileId ? [[picture.path, picture.fileId]] : [])));
       if (!job.proposes && Object.keys(changes).length > 0) await this.sites.save(job.workspaceId, { template: job.template.key, version: job.template.version, changes }, job.userId);
       return { changes, credits, error };
-    } catch (error) {
-      if (!(error instanceof AppException)) this.logger.warn({ event: SitesEvent.fillFailed, fillId: job.fillId, part: "pictures", err: error }, "Site fill: the pictures failed");
-      return { changes: {}, credits, error: pictureErrorOf(error instanceof AppException ? error.errorCode : null) };
-    }
-  }
-
-  /** One picture in its place's shape; an image model that does not take that shape draws it square. */
-  private async picture(job: FillWork, prompt: string, size: { width: number; height: number }): Promise<MediaOutcome> {
-    const ask = (shape: { width: number; height: number }) =>
-      this.media.start({ kind: "image", accountId: job.accountId, workspaceId: job.workspaceId, userId: job.userId, action: SITE_PICTURE_ACTION, role: SITE_ARTIST, prompt, ...shape, format: "png" });
-    try {
-      return await (await ask(size)).run();
-    } catch (error) {
-      if (size.width === size.height || !(error instanceof AppException) || error.errorCode !== "validation_failed") throw error;
-      return (await ask(PICTURE_SQUARE)).run();
+    } catch (failure) {
+      if (!(failure instanceof AppException)) this.logger.warn({ event: SitesEvent.fillFailed, fillId: job.fillId, part: "pictures", err: failure }, "Site fill: the pictures were not saved");
+      return { changes: {}, credits, error: pictureErrorOf(failure instanceof AppException ? failure.errorCode : null) };
     }
   }
 

@@ -160,6 +160,8 @@ describe("Stores: the fill action (integration)", () => {
     expect(media().requests.map((request) => [request.width, request.height])).toEqual([[1024, 768], [1024, 768]]);
     const files = await t.prisma.workspaceFile.findMany({ where: { id: { in: made } } });
     expect(files.map((file) => file.workspaceId)).toEqual([s.workspaceId, s.workspaceId]);
+    // On the store they are kept, not deleted with what nobody saved.
+    expect(await t.prisma.workspaceFile.count({ where: { id: { in: made }, expiresAt: null } })).toBe(made.length);
     expect((await s.browser.get(`${s.base}/store/site`).expect(200)).body.data.pictures).toMatchObject({ [made[0]!]: { width: 1024, height: 768 } });
     // Three roles' calls on record: the Web designer's draft, the Designer's descriptions, and its two pictures.
     expect((await t.prisma.aiCall.findMany({ orderBy: { action: "asc" } })).map((call) => [call.action, call.role])).toEqual([["site.fill", "web"], ["site.picture", "designer"], ["site.picture", "designer"], ["site.pictures", "designer"]]);

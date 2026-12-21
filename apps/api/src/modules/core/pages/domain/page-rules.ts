@@ -30,6 +30,26 @@ export function bodiesOf(stored: unknown): PageBodies {
 const treesOf = (bodies: PageBodies): PageNode[][] => Object.values(bodies).map((body) => body.tree);
 export const filesIn = (bodies: PageBodies): string[] => [...new Set(treesOf(bodies).flatMap((tree) => picturesInPage(tree)))];
 
+/**
+ * Pictures made for a page put where they were waited for: `made` gives the file for each id that
+ * stood in its place. Null is one that was not made: it goes, with whatever held nothing else, so
+ * no empty column is left. A picture that stood for nothing is left as it is.
+ */
+export function withPictures(tree: readonly PageNode[], made: ReadonlyMap<string, string | null>): PageNode[] {
+  return tree.flatMap((node): PageNode[] => {
+    if (typeof node === "string" || isPageBlock(node)) return [node];
+    const stand = node.tag === "img" ? node.attrs?.file : undefined;
+    if (stand !== undefined && made.has(stand)) {
+      const file = made.get(stand);
+      return file ? [{ ...node, attrs: { ...node.attrs, file } }] : [];
+    }
+    if (!node.children) return [node];
+    const children = withPictures(node.children, made);
+    const emptied = children.length < node.children.length && children.every((child) => typeof child === "string" && child.trim() === "");
+    return emptied ? [] : [{ ...node, children }];
+  });
+}
+
 /** Every live block of a page, in both languages. */
 export function blocksIn(bodies: PageBodies): PageBlock[] {
   const found: PageBlock[] = [];

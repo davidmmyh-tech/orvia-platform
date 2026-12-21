@@ -3,6 +3,7 @@ import { Module } from "@nestjs/common";
 import { AiModule } from "@/modules/core/ai/ai.module";
 import { BriefModule } from "@/modules/core/brief/brief.module";
 import { CommerceModule } from "@/modules/core/commerce/commerce.module";
+import { FilesModule } from "@/modules/core/files/files.module";
 import { FlagsModule } from "@/modules/core/flags/flags.module";
 import { SitesModule } from "@/modules/core/sites/sites.module";
 import { TeamModule } from "@/modules/core/team/team.module";
@@ -26,7 +27,7 @@ export { pagesRules } from "./retention";
  * catalog, which itself builds on `sites`. No controllers.
  */
 @Module({
-  imports: [BullModule.registerQueue({ name: WRITE_PAGE_QUEUE }), SitesModule, CommerceModule, FlagsModule, AiModule, BriefModule, TeamModule],
+  imports: [BullModule.registerQueue({ name: WRITE_PAGE_QUEUE }), SitesModule, CommerceModule, FilesModule, FlagsModule, AiModule, BriefModule, TeamModule],
   providers: [StorePages, PublicPages, PageRuns],
   exports: [StorePages, PublicPages, PageRuns],
 })

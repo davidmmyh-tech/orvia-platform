@@ -12,7 +12,7 @@ import { useT } from "@/lib/i18n";
 import { PAGE_STATE_TONE } from "../../shared/page-state";
 import type { StorePage } from "../../shared/pages.service";
 import type { StoreSite } from "../../shared/site.service";
-import { runErrorKey } from "./ask-designer.schema";
+import { pictureErrorKey, runErrorKey } from "./ask-designer.schema";
 import { AskDesignerDialog } from "./ask-designer.dialog";
 import { CanvasArea } from "./canvas-area";
 import { PageSettingsDialog } from "./page-settings.dialog";
@@ -156,7 +156,7 @@ function Editor({ workspaceId, leftBytes, back, page, site, template, previewUrl
         <>
           <Notices editor={editor} run={run} onReload={onReload} />
           <Workspace key={editor.language} workspaceId={workspaceId} leftBytes={leftBytes} site={site} template={template} editor={editor} onAskDesigner={() => setAskOpen(true)} />
-          {askOpen && <AskDesignerDialog again={Object.values(editor.sources).some((source) => Boolean(source?.html))} run={run} flush={editor.flush} onClose={() => setAskOpen(false)} />}
+          {askOpen && <AskDesignerDialog again={Object.values(editor.sources).some((source) => Boolean(source?.html))} hasPictures={Object.values(editor.sources).some((source) => source?.html.includes("data-file=") ?? false)} run={run} flush={editor.flush} onClose={() => setAskOpen(false)} />}
           {settingsOpen && <PageSettingsDialog workspaceId={workspaceId} page={status} site={site} onSaved={editor.setStatus} onClose={() => setSettingsOpen(false)} />}
         </>
       ) : (
@@ -233,6 +233,8 @@ function RunEnded({ run, ended, touched }: { run: PageRunState; ended: NonNullab
       <AlertDescription className="flex flex-wrap items-center gap-3">
         <span role="status">
           {done ? t("pages.designer.done") : `${t("pages.designer.failed")} ${t(runErrorKey(ended.error))}`}
+          {ended.picturesAsked > 0 && ` ${t("pages.designer.pictures.made", { made: String(ended.pictures), asked: String(ended.picturesAsked) })}`}
+          {ended.pictureError && ` ${ended.picturesAsked === 0 ? `${t("pages.designer.pictures.none")} ` : ""}${t(pictureErrorKey(ended.pictureError))}`}
           {ended.credits > 0 && ` ${t("pages.designer.credits", { credits: String(ended.credits) })}`}
           {run.undo.isError && ` ${t("pages.designer.undoFailed")} ${t(errorKeyOf(run.undo.error))}`}
         </span>

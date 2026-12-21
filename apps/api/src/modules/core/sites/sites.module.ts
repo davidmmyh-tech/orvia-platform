@@ -21,6 +21,7 @@ import { OutboxModule } from "@/modules/core/outbox/outbox.module";
 import { StorePictureSources } from "./domain/store-picture-sources";
 import { StorePictures } from "./domain/store-pictures";
 import { SiteFills } from "./domain/site-fills";
+import { DrawnPictures } from "./domain/drawn-pictures";
 
 /** Public surface for other modules (they import only this file). */
 export { type StoreRef, Stores } from "./domain/stores";
@@ -37,6 +38,8 @@ export { StoreChanges } from "./domain/store-changes";
 export { SitesCache } from "./domain/sites-cache";
 export { SaveStoreSiteDto, StoreSiteEditorDto } from "./domain/site-editor.dto";
 export { SiteFills } from "./domain/site-fills";
+export { type Drawn, DrawnPictures } from "./domain/drawn-pictures";
+export { PICTURE_ERRORS, type PictureError, pictureErrorOf } from "./domain/drawn-picture-rules";
 export { StorePictures } from "./domain/store-pictures";
 export { PUBLIC_PREFIX, PUBLIC_WIDTHS, SYNC_PICTURES_QUEUE } from "./domain/public-picture-rules";
 export { SiteFillDto, SiteFillStateDto, StartSiteFillDto } from "./domain/site-fill.dto";
@@ -67,7 +70,7 @@ export { sitesRules } from "./retention";
  */
 @Module({
   imports: [BullModule.registerQueue({ name: FILL_SITE_QUEUE }, { name: SYNC_PICTURES_QUEUE }), EntitlementsModule, FlagsModule, NotificationsModule, BriefModule, BrandModule, FilesModule, AiModule, OutboxModule],
-  providers: [Stores, StoreChanges, SitesCache, StoreBriefLink, StorePictureRequests, StorePictureSources, StorePictures, StoreModeration, StoreReports, StoreSites, SiteFills],
-  exports: [Stores, StoreChanges, StoreModeration, StoreReports, StoreSites, SiteFills, StorePictures, StorePictureSources, StorePictureRequests, SitesCache],
+  providers: [Stores, StoreChanges, SitesCache, StoreBriefLink, StorePictureRequests, StorePictureSources, StorePictures, StoreModeration, StoreReports, StoreSites, DrawnPictures, SiteFills],
+  exports: [Stores, StoreChanges, StoreModeration, StoreReports, StoreSites, DrawnPictures, SiteFills, StorePictures, StorePictureSources, StorePictureRequests, SitesCache],
 })
 export class SitesModule {}

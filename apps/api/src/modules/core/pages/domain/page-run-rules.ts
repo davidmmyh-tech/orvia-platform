@@ -20,6 +20,10 @@ export interface WritePageJob {
 export const PAGE_NOTE_MAX = 1000;
 /** A run waiting or working longer than this is lost (its worker died): it counts as failed, and another may start. */
 export const PAGE_RUN_STUCK_MINUTES = 10;
+/** The most pictures the Designer makes for one page: each is a charge of its own. */
+export const PAGE_PICTURES_MAX = 4;
+/** The shapes the Web designer picks from for a picture, by the name it uses. */
+export const PAGE_PICTURE_SHAPES = { wide: [16, 9], landscape: [4, 3], square: [1, 1], tall: [3, 4] } as const satisfies Record<string, readonly [number, number]>;
 /** How much of the store the Web designer is told it may place: the newest products, every category, the running discounts. */
 export const PAGE_CHOICES = { products: 30, categories: 40, discounts: 10 } as const;
 
@@ -38,14 +42,17 @@ export const isRunLost = (status: string, createdAt: Date, now: Date): boolean =
 
 const LANGUAGE_NAMES: Record<Language, string> = { en: "English", ar: "Arabic" };
 const pageMark = (language: Language) => `===PAGE ${language}===`;
+const PICTURES_MARK = "===PICTURES===";
 const STYLE_MARK = "===STYLE===";
 const END_MARK = "===END===";
 
 /** How a page is answered and what it may hold: said after who the Web designer is, before the template's own instructions and the brief. */
 const PAGE_SHAPE = [
   "You are asked for one page of the business's online store. Answer in this shape and nothing else, with no Markdown and no explanation:",
-  `${pageMark("en")}\n(the page's HTML; one such part for each language you are asked for)\n${STYLE_MARK}\n(the CSS the page needs beyond the classes below, once for every language; usually empty)\n${END_MARK}`,
-  "The HTML is the inside of the page only: the store draws its own header and footer around it. No html, head or body, no script, no style attribute, no form, no iframe, no img: the person adds pictures after you.",
+  `${pageMark("en")}\n(the page's HTML; one such part for each language you are asked for)\n${PICTURES_MARK}\n(only when the Designer makes pictures for this page: one line for each)\n${STYLE_MARK}\n(the CSS the page needs beyond the classes below, once for every language; usually empty)\n${END_MARK}`,
+  "The HTML is the inside of the page only: the store draws its own header and footer around it. No html, head or body, no script, no style attribute, no form, no iframe.",
+  `Pictures are your Designer's: when you are told it makes pictures for this page, choose where they go and what each is there to say. Place each as <img data-picture="1" alt="what it shows, for someone who cannot see it">, with the same numbers in every language, and describe each on its own line under ${PICTURES_MARK} as: number | ${Object.keys(PAGE_PICTURE_SHAPES).join(", ")} (one of these) | the scene it should show and why it is there. No words on a picture, and never a particular product: a product's own photo comes with its live block. When you are not told so, place none.`,
+  "An img already on the page (it has a data-file) is the store's own: keep it exactly as it is unless you are asked to take it away.",
   "Every language has the same sections in the same order, each written for its own reader rather than translated word for word.",
   "Links go only to /products, /about, /contact, /policies/returns or /policies/shipping.",
   "Use only what the brief, the campaign and the person say. Never invent a price, an offer, a guarantee, a delivery time, a number, a customer, a review or any other fact. Never leave a placeholder: leave the sentence out instead. Never say that a text was written by a machine.",
@@ -73,12 +80,14 @@ export interface PageAsk {
   /** The campaign a landing page belongs to. */
   campaign: { goal: string; summary: string } | null;
   choices: PageChoices;
+  /** The Designer makes pictures for the page. */
+  pictures: boolean;
   /** The page as it is, when it is asked for again. */
   now: { html: string; css: string } | null;
 }
 
 /** What is asked: the person's own words first, then what the page is, the languages, what it may place, and the page as it is. */
-export function pageRequest({ title, note, languages, campaign, choices, now }: PageAsk): TextTurn {
+export function pageRequest({ title, note, languages, campaign, choices, pictures, now }: PageAsk): TextTurn {
   const parts: string[] = [];
   if (note) parts.push(`[What the person asked for]\n${note}`);
   parts.push(`[The page]\n${campaign ? "The landing page of a campaign: the people its posts and ads bring arrive here, and it should lead them to one thing to do." : "A page of the store."} Its title: ${title}`);
@@ -91,32 +100,66 @@ export function pageRequest({ title, note, languages, campaign, choices, now }: 
   list("Categories", "c", choices.categories);
   list("Discounts", "d", choices.discounts);
   if (choices.chat) parts.push("[WhatsApp]\nThe store has a WhatsApp button.");
+  if (pictures) parts.push(`[Pictures]\nYour Designer makes up to ${String(PAGE_PICTURES_MAX)} pictures for this page${now ? ", beside those already on it" : ""}. Ask only for those the page needs.`);
   if (now) parts.push(`[The page as it is now: keep what the person did not ask to change]\n${now.html}${now.css ? `\n\n[Its style]\n${now.css}` : ""}`);
   return { role: "user", content: parts.join("\n\n") };
 }
 
-const MARK = /===\s*(?:PAGE\s+(en|ar)|(STYLE)|(END))\s*===/gi;
+const MARK = /===\s*(?:PAGE\s+(en|ar)|(STYLE)|(END)|(PICTURES))\s*===/gi;
 /** A model that wraps a part in a code fence means the part. */
 const unfenced = (text: string): string => text.trim().replace(/^```[a-z]*\s*\n?/i, "").replace(/\n?```$/, "").trim();
 
+/** A picture the Web designer asked of the Designer. `stand` is the id in its place on the page until it is made. */
+export interface AskedPicture {
+  stand: string;
+  ratio: readonly [number, number];
+  note: string;
+}
+/** An id that is no file's: every file's id is random. */
+const standOf = (number: number): string => `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
+/** One picture's line; a model that puts them all on one line means the same. */
+const PICTURE_LINE = /(\d{1,2})\s*\|\s*([a-z]+)\s*\|\s*([^\n]+?)(?=\s+\W*\d{1,2}\s*\|\s*[a-z]+\s*\||\s*\n|\s*$)/gi;
+function readPictures(part: string): Map<number, AskedPicture> {
+  const asked = new Map<number, AskedPicture>();
+  for (const [, number, shape, note] of part.matchAll(PICTURE_LINE)) {
+    if (!number || !shape || !note || asked.has(Number(number)) || asked.size === PAGE_PICTURES_MAX) continue;
+    const name = shape.toLowerCase();
+    asked.set(Number(number), { stand: standOf(Number(number)), ratio: Object.hasOwn(PAGE_PICTURE_SHAPES, name) ? PAGE_PICTURE_SHAPES[name as keyof typeof PAGE_PICTURE_SHAPES] : PAGE_PICTURE_SHAPES.landscape, note: note.trim() });
+  }
+  return asked;
+}
+
+export interface ReadPages {
+  pages: Partial<Record<Language, { html: string; css: string }>>;
+  /** What the Designer is asked to make, in the order it was listed. */
+  pictures: AskedPicture[];
+}
 /**
  * The pages in a model's answer, per language asked for, with the short names turned into the
  * store's own ids. A name that was not given names nothing, so its block is left out by the
- * cleaner. Null when the answer holds no page.
+ * cleaner; so is a picture that is neither one the page had (`kept`) nor one described for the
+ * Designer. Null when the answer holds no page.
  */
-export function readPages(answer: string, languages: readonly Language[], choices: PageChoices): Partial<Record<Language, { html: string; css: string }>> | null {
+export function readPages(answer: string, languages: readonly Language[], given: { choices: PageChoices; pictures: boolean; kept: readonly string[] }): ReadPages | null {
   const marks = [...answer.matchAll(MARK)];
   const html: Partial<Record<Language, string>> = {};
   let css: string | null = null;
+  let pictures = new Map<number, AskedPicture>();
   for (const [index, mark] of marks.entries()) {
     if (mark[3]) break;
     const part = unfenced(answer.slice(mark.index + mark[0].length, marks[index + 1]?.index ?? answer.length));
     const language = mark[1]?.toLowerCase() as Language | undefined;
     if (language) html[language] ??= part;
+    else if (mark[4]) pictures = given.pictures && pictures.size === 0 ? readPictures(part) : pictures;
     else css ??= part;
   }
-  const ids: Record<string, ReadonlyArray<{ id: string }>> = { p: choices.products, c: choices.categories, d: choices.discounts };
-  const named = (text: string) => text.replace(/(data-(?:product|category|discount)\s*=\s*)(["'])\s*([pcd])(\d{1,3})\s*\2/gi, (_, name: string, quote: string, letter: string, at: string) => `${name}${quote}${ids[letter.toLowerCase()]?.[Number(at) - 1]?.id ?? ""}${quote}`);
+  const ids: Record<string, ReadonlyArray<{ id: string }>> = { p: given.choices.products, c: given.choices.categories, d: given.choices.discounts };
+  const kept = new Set(given.kept);
+  const pictured = (text: string) =>
+    text
+      .replace(/(\sdata-file\s*=\s*)(["'])\s*([^"']*?)\s*\2/gi, (_, name: string, quote: string, file: string) => `${name}${quote}${kept.has(file.toLowerCase()) ? file : ""}${quote}`)
+      .replace(/(\s)data-picture\s*=\s*(["']?)\s*(\d{1,2})\s*\2/gi, (_, space: string, _quote: string, number: string) => `${space}data-file="${pictures.get(Number(number))?.stand ?? ""}"`);
+  const named = (text: string) => pictured(text).replace(/(data-(?:product|category|discount)\s*=\s*)(["'])\s*([pcd])(\d{1,3})\s*\2/gi, (_, name: string, quote: string, letter: string, at: string) => `${name}${quote}${ids[letter.toLowerCase()]?.[Number(at) - 1]?.id ?? ""}${quote}`);
   const pages = Object.fromEntries(languages.flatMap((language) => (html[language] ? [[language, { html: named(html[language]), css: css ?? "" }]] : [])));
-  return Object.keys(pages).length > 0 ? pages : null;
+  return Object.keys(pages).length > 0 ? { pages, pictures: [...pictures.values()] } : null;
 }

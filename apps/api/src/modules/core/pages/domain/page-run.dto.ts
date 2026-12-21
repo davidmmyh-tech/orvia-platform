@@ -1,7 +1,8 @@
 /** A run of the Web designer on a custom page (docs/features/sites/custom-pages.md). */
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsOptional, IsString, MaxLength } from "class-validator";
-import { PAGE_NOTE_MAX, PAGE_RUN_ERRORS, PAGE_RUN_STATUSES, type PageRunError, type PageRunStatus } from "./page-run-rules";
+import { IsBoolean, IsOptional, IsString, MaxLength } from "class-validator";
+import { PICTURE_ERRORS, type PictureError } from "@/modules/core/sites/sites.module";
+import { PAGE_NOTE_MAX, PAGE_PICTURES_MAX, PAGE_RUN_ERRORS, PAGE_RUN_STATUSES, type PageRunError, type PageRunStatus } from "./page-run-rules";
 
 export class PageRunDto {
   @ApiProperty({ format: "uuid" })
@@ -13,7 +14,16 @@ export class PageRunDto {
   @ApiProperty({ enum: PAGE_RUN_ERRORS, enumName: "PageRunError", nullable: true, description: "Why it wrote nothing, as a key; null otherwise." })
   error!: PageRunError | null;
 
-  @ApiProperty({ description: "The credits it took: known once it has ended." })
+  @ApiProperty({ description: "How many pictures the Web designer asked of the Designer for the page." })
+  picturesAsked!: number;
+
+  @ApiProperty({ description: "How many of them were made and are on the page." })
+  pictures!: number;
+
+  @ApiProperty({ enum: PICTURE_ERRORS, enumName: "StorePictureError", nullable: true, description: "Why fewer pictures were made than asked for, or none could be asked for (`picturesAsked` is then 0), as a key; null otherwise. The page itself is written either way." })
+  pictureError!: PictureError | null;
+
+  @ApiProperty({ description: "The credits it took, its pictures included: known once it has ended." })
   credits!: number;
 
   @ApiProperty({ description: "Whether the draft it replaced can be put back: until the page is saved again." })
@@ -37,6 +47,11 @@ export class StartPageRunDto {
   @IsString()
   @MaxLength(PAGE_NOTE_MAX)
   note?: string;
+
+  @ApiPropertyOptional({ description: `Also have the Designer make pictures for the page, up to ${String(PAGE_PICTURES_MAX)}: the Web designer says what each should show and places it. Pictures already on the page stay. Each uses credits of its own.`, default: false })
+  @IsOptional()
+  @IsBoolean()
+  pictures?: boolean;
 }
 
 export class PageNumbersDto {
