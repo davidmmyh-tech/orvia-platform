@@ -5,13 +5,15 @@
  */
 import { CHAT_ACTIONS } from "@/modules/core/ai/ai.module";
 import { PLAN_ACTION } from "./plan-rules";
-import { TALK_ACTION } from "./role-chat-rules";
 
 /** In the order they are shown. */
 export const WORK_KINDS = ["chat", "plan", "talk", "task", "site", "catalog"] as const;
 export type WorkKind = (typeof WORK_KINDS)[number];
 
 /** The actions that are not a task's, by their kind. */
+/** A talk with one role alone (removed 2026-12-21, plan 15): its calls are still counted. */
+export const TALK_ACTION = "team.talk";
+
 const NAMED = new Map<string, WorkKind>([...CHAT_ACTIONS.map((action): [string, WorkKind] => [action, "chat"]), [PLAN_ACTION, "plan"], [TALK_ACTION, "talk"]]);
 
 /** Null: not the team's work (for example preparing the brief). */

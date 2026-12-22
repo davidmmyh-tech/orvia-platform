@@ -3,40 +3,32 @@ import { PageLoader } from "@orvistra/ui/app/loader";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ListChecks } from "lucide-react";
+import { ArrowLeft, ListChecks, MessagesSquare } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
-import type { Me } from "@/lib/session";
-import { type ChatAccess, ChatPage } from "@/modules/chat";
 import { CampaignStateBadge } from "../../shared/campaign-state-badge";
 import { DeleteCampaignDialog } from "./delete-campaign.dialog";
 import { SummaryDialog } from "./summary.dialog";
 import { useCampaign } from "./use-campaign";
 
-type Account = Me["accounts"][number];
-type ReplyActions = Parameters<typeof ChatPage>[0]["replyActions"];
 
 /**
  * A campaign's page (ai-and-chat.md, Campaigns), edge to edge in the shell (`flush`): its name,
- * what it used, its working summary and its chat. UI only; see useCampaign.
+ * what it used and its working summary, with the way to its plan and to its chat with the Team
+ * lead, where it is talked about (plan 15). UI only; see useCampaign.
  */
 export function CampaignPage({
   workspaceId,
   campaignId,
-  account,
-  replyActions,
   planOpen = false,
 }: {
   workspaceId: string;
   campaignId: string;
-  account: Account;
-  /** What a person can do with a saved reply (rating it), handed on to the chat. */
-  replyActions?: ReplyActions;
   /** The campaign's plan can be opened (the team is on). */
   planOpen?: boolean;
 }) {
   const { t, locale } = useT();
-  const { campaign, notFound, access, refresh, remove } = useCampaign(workspaceId, campaignId);
+  const { campaign, notFound, remove } = useCampaign(workspaceId, campaignId);
 
   const back = (
     <Button asChild variant="ghost" size="icon-sm" aria-label={t("campaigns.back")}>
@@ -106,14 +98,28 @@ export function CampaignPage({
           )}
         </div>
       </header>
-      <ChatPage
-        workspaceId={workspaceId}
-        conversationId={data.conversationId}
-        account={account}
-        access={access satisfies ChatAccess}
-        onExchange={refresh}
-        replyActions={replyActions}
-      />
+      <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 lg:px-8">
+        <p className="text-lg" dir="auto">
+          {data.goal}
+        </p>
+        {data.summary && (
+          <div className="space-y-1 rounded-2xl border border-border bg-card p-4">
+            <p className="text-[13px] font-semibold text-muted-foreground">{t("campaigns.summary.heading")}</p>
+            <p className="whitespace-pre-line text-sm" dir="auto">
+              {data.summary}
+            </p>
+          </div>
+        )}
+        <div className="flex flex-wrap gap-2">
+          {/* Its chat is one of the Team lead's chats: it is talked about there. */}
+          <Button asChild>
+            <Link to="/w/$workspaceId/chat" params={{ workspaceId }} search={{ c: data.conversationId }}>
+              <MessagesSquare aria-hidden />
+              {t("campaigns.openChat")}
+            </Link>
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

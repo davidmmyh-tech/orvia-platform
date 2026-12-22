@@ -12,7 +12,6 @@ export function useCampaign(workspaceId: string, campaignId: string) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const campaign = useQuery(campaignQuery(workspaceId, campaignId));
-  const list = useQuery(campaignsQuery(workspaceId));
 
   const remove = useMutation({
     mutationFn: () => deleteCampaign(workspaceId, campaignId),
@@ -27,15 +26,6 @@ export function useCampaign(workspaceId: string, campaignId: string) {
     campaign,
     /** Gone, or never in this workspace: said differently from a failed load. */
     notFound: campaign.error instanceof ApiError && campaign.error.status === 404,
-    access: {
-      replies: list.data?.replies,
-      lead: list.data?.lead,
-      briefReady: list.data?.briefReady ?? false,
-      pictures: list.data?.pictures ?? false,
-      maxPictures: list.data?.maxPictures ?? 0,
-    },
-    /** After a message or a reply: the credits used, the summary and the list's order may have changed. */
-    refresh: () => void queryClient.invalidateQueries({ queryKey: campaignsQuery(workspaceId).queryKey }),
     remove: {
       run: () => remove.mutate(),
       pending: remove.isPending,

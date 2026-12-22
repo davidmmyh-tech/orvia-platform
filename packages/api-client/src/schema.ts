@@ -3962,30 +3962,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/workspaces/{workspaceId}/team/roles/{roleId}/chat": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The conversation with a role
-         * @description One conversation per role and subject (general, or a campaign), shared by everyone in the workspace. Empty until someone asks.
-         */
-        get: operations["roleChat_get"];
-        put?: never;
-        /**
-         * Ask a role, and stream its answer
-         * @description The role answers as a specialist in its own craft, from the workspace's brief and, when a campaign is given, its goal and summary. The answer is an AI action, charged by what it cost. Server-sent events, as the campaign chat's reply: `text` events (`{ text }`, the answer as it is written), then one `done` event with the saved question and answer (`RoleChatExchangeDto`), or one `failed` event (`{ errorCode }`) when no answer came: nothing is saved then, and the question can be asked again. Closing the connection stops the answer; nothing is saved. Refusals before the stream are JSON errors.
-         */
-        post: operations["roleChat_ask"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/workspaces/{workspaceId}/team/roles/{roleId}/outputs": {
         parameters: {
             query?: never;
@@ -12269,10 +12245,10 @@ export interface components {
             isKey: boolean;
         };
         /**
-         * @description What the role can do; the apps offer only that. `lead_chat`: it is the voice of every campaign's chat, so a talk with it about a campaign is that chat. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page. `talk`: it can be talked to alone.
+         * @description What the role can do; the apps offer only that. `lead_chat`: it is the voice of the chat with the Team lead, and writes a campaign's plan. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page.
          * @enum {string}
          */
-        RoleAbility: "lead_chat" | "plan_tasks" | "direct_work" | "talk" | "draft_site" | "draft_product";
+        RoleAbility: "lead_chat" | "plan_tasks" | "direct_work" | "draft_site" | "draft_product";
         RoleTasksDto: {
             /**
              * @description Drafts waiting for a person to approve them or ask for changes.
@@ -12305,7 +12281,7 @@ export interface components {
             id: components["schemas"]["RoleId"];
             /** @description The team the role belongs to. */
             team: components["schemas"]["RoleTeam"];
-            /** @description What the role can do; the apps offer only that. `lead_chat`: it is the voice of every campaign's chat, so a talk with it about a campaign is that chat. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page. `talk`: it can be talked to alone. */
+            /** @description What the role can do; the apps offer only that. `lead_chat`: it is the voice of the chat with the Team lead, and writes a campaign's plan. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page. */
             abilities: components["schemas"]["RoleAbility"][];
             /** @description Its tasks that have not ended, counted by where they are. */
             tasks: components["schemas"]["RoleTasksDto"];
@@ -12393,60 +12369,9 @@ export interface components {
             /** @example A landing page for the gift sets, with the winter offer first */
             what: string;
         };
-        RoleChatMessageDto: {
-            /** Format: uuid */
-            id: string;
-            /**
-             * @description `user`: a person of the workspace. `assistant`: the role.
-             * @enum {string}
-             */
-            role: "user" | "assistant";
-            content: string;
-            /**
-             * @description Answers the person can pick with one click, when the role ended by asking them to choose. Empty otherwise; `content` never holds them.
-             * @example [
-             *       "Quality first",
-             *       "The new brand"
-             *     ]
-             */
-            choices: string[];
-            /**
-             * @description The AI credits an answer used. Null on a person's message.
-             * @example 1
-             */
-            credits: number | null;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        RoleChatExchangeDto: {
-            /** @description The person's message, as saved. */
-            message: components["schemas"]["RoleChatMessageDto"];
-            /** @description The role's answer. */
-            reply: components["schemas"]["RoleChatMessageDto"];
-        };
-        RoleChatFailedEventDto: {
-            /**
-             * @description The app shows its own text for the key.
-             * @enum {string}
-             */
-            errorCode: "ai_unavailable";
-        };
         SetAutoApproveDto: {
             /** @description On: the role's drafts are approved as soon as they are ready. For the Social manager that means its posts go on the calendar and out at their time with no one looking. */
             on: boolean;
-        };
-        RoleChatDto: {
-            /** @description The latest messages, oldest first. Empty until someone asks. */
-            messages: components["schemas"]["RoleChatMessageDto"][];
-        };
-        AskRoleDto: {
-            /** @example What would you post in the week before the winter offer? */
-            content: string;
-            /**
-             * Format: uuid
-             * @description The campaign the conversation is about. Left out: the general conversation with the role.
-             */
-            campaignId?: string;
         };
         /**
          * @description Asked of the Product designer: product shots, or a 3D model. Null for a plan's task.
@@ -28990,143 +28915,6 @@ export interface operations {
             };
             /** @description `not_found`: no such workspace, or the caller cannot open it. */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    roleChat_get: {
-        parameters: {
-            query?: {
-                /** @description The campaign the conversation is about. Left out: the general conversation. */
-                campaignId?: string;
-            };
-            header?: never;
-            path: {
-                roleId: "lead" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
-                /** @description A workspace the caller can open. */
-                workspaceId: unknown;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["RoleChatDto"];
-                    };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no such workspace, or the caller cannot open it. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `talk_in_campaign_chat`: about a campaign, with the role that leads its chat. The conversation is the campaign's own chat. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    roleChat_ask: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                roleId: "lead" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
-                /** @description A workspace the caller can open. */
-                workspaceId: unknown;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AskRoleDto"];
-            };
-        };
-        responses: {
-            /** @description The stream. Each event's data is JSON. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": components["schemas"]["ChatTextEventDto"] | components["schemas"]["RoleChatExchangeDto"] | components["schemas"]["RoleChatFailedEventDto"];
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no such workspace, or the caller cannot open it. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `brief_incomplete` (the workspace is not prepared), `talk_in_campaign_chat` (about a campaign, to the role that leads its chat: the conversation is the campaign's own chat), `chat_reply_running` (one answer at a time per conversation). */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `ai_unavailable`: no AI provider is configured, or staff have not set the AI prices. */
-            503: {
                 headers: {
                     [name: string]: unknown;
                 };

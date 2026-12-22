@@ -136,3 +136,9 @@ export async function startCampaign(page: Page, goal: string, locale: "en" | "ar
   await page.getByRole("dialog").getByRole("button", { name: labels.submit }).click();
   await expect(page).toHaveURL(/\/campaigns\/[0-9a-f-]{36}$/);
 }
+
+/** From a campaign's page to its chat with the Team lead, where it is talked about (plan 15). */
+export async function openCampaignChat(page: Page, locale: "en" | "ar" = "en"): Promise<void> {
+  await page.getByRole("link", { name: locale === "en" ? "Talk about it with your Team lead" : "اتكلم عنها مع قائد الفريق" }).click();
+  await expect(page).toHaveURL(/\/chat\?c=[0-9a-f-]{36}$/);
+}

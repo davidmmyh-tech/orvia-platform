@@ -3,6 +3,8 @@ import { defineMessages } from "@orvistra/i18n";
 /** Campaigns module strings (`campaigns.*`). Arabic copy needs native review before launch. */
 export const campaignsMessages = defineMessages("campaigns", {
   en: {
+    openChat: "Talk about it with your Team lead",
+    "summary.heading": "What was agreed so far",
     title: "Campaigns",
     intro:
       "A campaign starts from a goal you write. Your team works on it with you in its chat, and you decide what to use.",
@@ -52,6 +54,8 @@ export const campaignsMessages = defineMessages("campaigns", {
     "delete.confirm": "Delete campaign",
   },
   ar: {
+    openChat: "اتكلم عنها مع قائد الفريق",
+    "summary.heading": "اللي اتفقنا عليه لحد دلوقتي",
     title: "الحملات",
     intro: "الحملة بتبدأ من هدف إنت بتكتبه. فريقك بيشتغل عليها معاك في محادثتها، وإنت بتقرر تستخدم إيه.",
     loadFailed: "ما قدرناش نحمّل ده.",

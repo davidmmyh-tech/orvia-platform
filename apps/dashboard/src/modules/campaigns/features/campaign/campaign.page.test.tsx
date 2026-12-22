@@ -1,7 +1,6 @@
 import { LOCALE_STORAGE_KEY } from "@orvistra/i18n";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { meAccount } from "@/test/me-fixtures";
 import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
 import { CampaignPage } from "./campaign.page";
 
@@ -36,7 +35,7 @@ const loaded = (extra: object = {}) => ({
 
 const page = () =>
   renderWithRouter(
-    <CampaignPage workspaceId="w1" campaignId="k1" account={meAccount()} />,
+    <CampaignPage workspaceId="w1" campaignId="k1" />,
     "/w/w1/campaigns/k1",
   );
 
@@ -46,7 +45,7 @@ describe("CampaignPage", () => {
     window.localStorage.clear();
   });
 
-  it("shows the campaign's name, what it used, and its chat ready to write in", async () => {
+  it("shows the campaign's name, what it used, and the way to its chat with the Team lead", async () => {
     mockApi(loaded());
     await page();
     expect(await screen.findByRole("heading", { name: "Winter launch" })).toBeInTheDocument();
@@ -55,7 +54,7 @@ describe("CampaignPage", () => {
       "href",
       "/w/w1/campaigns",
     );
-    await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toBeEnabled());
+    expect(screen.getByRole("link", { name: "Talk about it with your Team lead" })).toHaveAttribute("href", expect.stringMatching(/^\/w\/w1\/chat\?c=/));
   });
 
   it("the summary opens as text, and is corrected one step further", async () => {

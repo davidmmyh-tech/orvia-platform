@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./test";
-import { signUpAndVerify, startCampaign, useArabic } from "./journeys";
+import { openCampaignChat, signUpAndVerify, startCampaign, useArabic } from "./journeys";
 import { uniqueEmail } from "./outbox";
 
 /** A real picture drawn in the page, so thumbnails show something: the API reads the picture, not its name. */
@@ -36,18 +36,20 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
 
     await startCampaign(page, "Spring launch for the gift sets");
     await expect(page.getByRole("heading", { level: 1, name: "Spring launch for the gift sets" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Where should your team start?" })).toBeVisible();
     await expect(page.getByText("Credits used: 0")).toBeVisible();
+    // The campaign is talked about in its chat with the Team lead.
+    await openCampaignChat(page);
+    await expect(page.getByRole("heading", { name: "Where should your team start?" })).toBeVisible();
 
     const box = page.getByRole("textbox", { name: "Message" });
     await box.fill("Ideas for spring");
     await box.press("Enter");
     // The simulated model replies "Test reply: <your message>", a word at a time.
     await expect(page.getByText("Test reply: Ideas for spring")).toBeVisible();
-    // The reply says what it used, and so does the campaign.
-    await expect(page.getByText(/^Credits used: [1-9]\d*$/)).toHaveCount(2);
-    // In the side bar only Campaigns is current, not Home, whose path every workspace page starts with.
-    await expect(page.getByRole("link", { name: "Campaigns", exact: true })).toHaveAttribute("aria-current", "page");
+    // The reply says what it used.
+    await expect(page.getByText(/^Credits used: [1-9]\d*$/)).toHaveCount(1);
+    // In the side bar only the Team lead is current, not Home, whose path every workspace page starts with.
+    await expect(page.getByRole("link", { name: "Team lead", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("link", { name: "Home", exact: true })).not.toHaveAttribute("aria-current", "page");
 
     await box.fill("And for summer");
@@ -57,6 +59,10 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
     await page.reload();
     await expect(page.getByText("Test reply: And for summer")).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("campaign.png") });
+    // Back on the campaign's page: what it used, and its summary.
+    await page.getByRole("link", { name: "Campaigns", exact: true }).click();
+    await page.getByRole("link", { name: /Spring launch for the gift sets/ }).click();
+    await expect(page.getByText(/^Credits used: [1-9]\d*$/)).toBeVisible();
 
     // The working summary: empty while the chat is short, and the person can write or correct it.
     await page.getByRole("button", { name: "Summary" }).click();
@@ -86,6 +92,7 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
   }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 42");
     await startCampaign(page, "Spring captions");
+    await openCampaignChat(page);
     const box = page.getByRole("textbox", { name: "Message" });
     await box.fill("A caption for spring");
     await box.press("Enter");
@@ -129,6 +136,7 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
   }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 43");
     await startCampaign(page, "Product photos");
+    await openCampaignChat(page);
     await page.getByRole("button", { name: "Add pictures" }).click();
     const dialog = page.getByRole("dialog", { name: "Add pictures" });
     await expect(dialog.getByText("This workspace has no files yet.")).toBeVisible();
@@ -182,6 +190,7 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
     await expect(page.getByRole("button", { name: "Remove tote.png" })).toHaveCount(0);
     await page.getByRole("link", { name: "Campaigns", exact: true }).click();
     await page.getByRole("link", { name: /Product photos/ }).click();
+    await openCampaignChat(page);
     await expect(page.getByRole("img", { name: "Picture removed" })).toBeVisible();
   });
 
@@ -189,6 +198,7 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
     await useArabic(page);
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 44", "ar");
     await startCampaign(page, "صور المنتجات", "ar");
+    await openCampaignChat(page, "ar");
     await page.getByRole("button", { name: "ضيف صور" }).click();
     const dialog = page.getByRole("dialog", { name: "ضيف صور" });
     await dialog.locator('input[type="file"]').setInputFiles(await picture(page, "tote.png", "#2563eb"));
@@ -216,6 +226,7 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
     await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
     await page.setViewportSize({ width: 390, height: 800 });
     await page.screenshot({ path: testInfo.outputPath("campaign-ar.png") });
+    await openCampaignChat(page, "ar");
     const box = page.getByRole("textbox", { name: "رسالة" });
     await box.fill("أفكار للربيع");
     await box.press("Enter");
@@ -242,6 +253,7 @@ test.describe("the chat keeps its newest writing in view (docs/features/ai-and-c
       await page.setViewportSize(size);
       await signUpAndVerify(page, uniqueEmail(testInfo, `owner-${String(size.width)}`), "Test Business 45");
       await startCampaign(page, "Spring launch for the gift sets");
+      await openCampaignChat(page);
       const box = page.getByRole("textbox", { name: "Message" });
       // The simulated model repeats the message a word at a time: a reply several screens long.
       const lines = Array.from({ length: 60 }, (_, index) => `Point ${String(index + 1)} of the plan`);

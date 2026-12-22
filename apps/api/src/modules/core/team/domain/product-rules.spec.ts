@@ -7,7 +7,7 @@ import { ROLE_IDS, ROLES } from "./roles";
 describe("the Product designer's rules", () => {
   it("is on the team and is never given a plan's work", () => {
     expect(ROLE_IDS).toContain("product");
-    expect(ROLES.product).toMatchObject({ output: "media", abilities: ["direct_work", "talk"] });
+    expect(ROLES.product).toMatchObject({ output: "media", abilities: ["direct_work"] });
     expect(PLAN_MAKERS).not.toContain("product");
   });
 

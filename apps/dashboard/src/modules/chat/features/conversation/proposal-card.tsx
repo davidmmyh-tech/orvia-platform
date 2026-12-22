@@ -159,7 +159,15 @@ function ResultLink({ workspaceId, result }: { workspaceId: string; result: NonN
         </Link>
       </Button>
     );
-  const to = result.target === "product_drafts" ? "/w/$workspaceId/products" : result.target === "product_work" ? "/w/$workspaceId/team/product" : "/w/$workspaceId/website/editor";
+  if (result.target === "product_work")
+    return (
+      <Button {...link}>
+        <Link to="/w/$workspaceId/team/tasks" params={{ workspaceId }} search={{ role: "product" }}>
+          {label}
+        </Link>
+      </Button>
+    );
+  const to = result.target === "product_drafts" ? "/w/$workspaceId/products" : "/w/$workspaceId/website/editor";
   return (
     <Button {...link}>
       <Link to={to} params={{ workspaceId }}>

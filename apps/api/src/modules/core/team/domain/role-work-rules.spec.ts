@@ -1,8 +1,7 @@
 import { CHAT_ACTIONS } from "@/modules/core/ai/ai.module";
 import { PLAN_ACTION } from "./plan-rules";
 import { PRODUCT_CONCEPT_ACTION, PRODUCT_MODEL_ACTION, PRODUCT_PREVIEW_ACTION, PRODUCT_SHOT_ACTION } from "./product-rules";
-import { TALK_ACTION } from "./role-chat-rules";
-import { WORK_KINDS, workKindOf } from "./role-work-rules";
+import { WORK_KINDS, workKindOf, TALK_ACTION } from "./role-work-rules";
 import { DESIGN_ACTION, TASK_ACTION } from "./task-rules";
 
 describe("what kind of work an AI call was", () => {

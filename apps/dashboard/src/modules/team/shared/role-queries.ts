@@ -1,14 +1,8 @@
+/** A role's work, read for its window and its history (team-roles.md): with its cache key, read again while the team is on it. */
 import { queryOptions } from "@tanstack/react-query";
-import { getRoleChat, listRoleOutputs } from "./role.service";
+import { listRoleOutputs } from "./role.service";
 import { isMoving, WORK_REFRESH_MS } from "./task-queries";
 import type { RoleId } from "./team.service";
-
-/** The reads for one role, with their cache keys: its conversation (general, or about a campaign) and its work (what needs review, or all of it). */
-export const roleChatQuery = (workspaceId: string, roleId: RoleId, campaignId: string | null) =>
-  queryOptions({
-    queryKey: ["workspaces", workspaceId, "team", roleId, "chat", campaignId ?? "general"],
-    queryFn: ({ signal }) => getRoleChat(workspaceId, roleId, campaignId, signal),
-  });
 
 export const roleOutputsQuery = (workspaceId: string, roleId: RoleId, toReview = false) =>
   queryOptions({

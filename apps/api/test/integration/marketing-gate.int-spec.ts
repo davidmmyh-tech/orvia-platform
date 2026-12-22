@@ -109,7 +109,7 @@ describe("The marketing gate (integration)", () => {
   });
 
   describe("the AI team is open with no plan", () => {
-    it("campaigns, chat replies, a role's answer, a plan and its tasks, all from the free credits", async () => {
+    it("campaigns, chat replies, a new chat with the Team lead, a plan and its tasks, all from the free credits", async () => {
       const a = await free();
       await prepareWorkspace(t, a.browser, a.workspaceId);
       const started = await startCampaign(a.browser, a.workspaceId, "Sell the winter gift sets");
@@ -118,7 +118,9 @@ describe("The marketing gate (integration)", () => {
       await a.browser.post(`${chat}/messages`, { content: "More" }).expect(201);
       await a.browser.post(`${chat}/reply`).buffer(true).expect(200);
 
-      await a.browser.post(`/v1/workspaces/${a.workspaceId}/team/roles/social/chat`, { content: "What would you post first?" }).buffer(true).expect(200);
+      // A chat about nothing in particular, with the Team lead (plan 15: roles are no longer talked to alone).
+      const own = (await a.browser.post(`/v1/workspaces/${a.workspaceId}/chat/conversations`, { content: "What would you post first?" }).expect(201)).body.data.conversation;
+      await a.browser.post(`/v1/workspaces/${a.workspaceId}/chat/conversations/${own.id}/reply`).buffer(true).expect(200);
 
       const campaign = `/v1/workspaces/${a.workspaceId}/campaigns/${started.campaignId}`;
       // The simulated model repeats the request, so a summary that is a plan in JSON comes back as the Team lead's answer.

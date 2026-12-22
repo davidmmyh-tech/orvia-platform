@@ -88,7 +88,6 @@ export const ErrorCode = {
   ai_chat_closed: "ai_chat_closed",
   ai_media_closed: "ai_media_closed",
   chat_reply_running: "chat_reply_running",
-  talk_in_campaign_chat: "talk_in_campaign_chat",
   chat_nothing_to_answer: "chat_nothing_to_answer",
   /** A proposal in a chat was already confirmed or dismissed (plan 15). */
   proposal_decided: "proposal_decided",

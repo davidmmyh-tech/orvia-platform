@@ -1,8 +1,8 @@
 /** The chat with your Team lead, at `/w/$workspaceId/chat` (ai-and-chat.md, Chats). The open chat is in the address (`?c=`). */
 import { createRoute, redirect } from "@tanstack/react-router";
-import { RateOutput } from "@/lib/feedback/rate-output";
 import { signedInRoute, useMe } from "@/root-route";
 import { ChatsPage } from "./features/conversation/chats.page";
+import { ReplyFeedback } from "./features/reply-feedback/reply-feedback";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -31,7 +31,8 @@ const chatRoute = createRoute({
         open={c ?? null}
         // The chat just started replaces the new one in the history: Back leaves the chat, it does not empty it.
         onOpen={(id, started) => void navigate({ search: id ? { c: id } : {}, replace: started === true })}
-        replyActions={(message) => <RateOutput workspaceId={workspaceId} kind="chat_reply" outputId={message.id} given={message.feedback ?? null} className="mt-1" />}
+        // The rating writes itself into the loaded chat, so the pressed button follows.
+        replyActions={(message, conversationId) => <ReplyFeedback workspaceId={workspaceId} conversationId={conversationId} message={message} />}
       />
     );
   },

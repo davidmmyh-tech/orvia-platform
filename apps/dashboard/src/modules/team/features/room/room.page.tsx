@@ -7,22 +7,20 @@ import { Button } from "@orvistra/ui/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Box, FolderOpen, History, MessageCircle, Package, PanelsTopLeft } from "lucide-react";
+import { FolderOpen, History, Package, PanelsTopLeft } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { RoleTasks, useRoleTasksText } from "../../shared/role-tasks";
 import { teamQuery } from "../../shared/team-queries";
-import type { RoleId, TeamRole } from "../../shared/team.service";
+import type { TeamRole } from "../../shared/team.service";
 import { can } from "../../shared/use-team-role";
 import type { RoomColors } from "./room-scene";
-import { RoleTalkDialog } from "./role-talk.dialog";
 import { RoleWorkDialog } from "./role-work.dialog";
 
 /**
  * The pages this app has for a role that is asked for work directly (`direct_work`). Which roles
  * are asked that way is the API's to say; which of them has a page here is this app's.
  */
-const STUDIOS: Partial<Record<RoleId, "/w/$workspaceId/team/product">> = { product: "/w/$workspaceId/team/product" };
 
 /** Three.js is large: it is fetched only when the room is opened. */
 const RoomScene = lazy(() => import("./room-scene"));
@@ -72,7 +70,7 @@ class DrawBoundary extends Component<{ children: ReactNode; fallback: ReactNode 
   }
 }
 
-type Doing = { roleId: TeamRole["id"]; what: "choose" | "talk" | "work" };
+type Doing = { roleId: TeamRole["id"]; what: "choose" | "work" };
 
 /**
  * Your team as a room (team-roles.md, The room): the page is the room, edge to edge, with the
@@ -107,8 +105,6 @@ export function RoomPage({ workspaceId, manages }: { workspaceId: string; /** Th
 
   const { roles } = team.data;
   const chosen = doing ? (roles.find((role) => role.id === doing.roleId) ?? null) : null;
-  /** The page where the chosen role is asked for work directly, when it is asked that way and has one. */
-  const studio = chosen && can(chosen, "direct_work") ? STUDIOS[chosen.id] : undefined;
   /** A role asked from the site's editor (`draft_site`): its work is the store's site, and the tasks a plan gives it. */
   const draftsSite = can(chosen ?? undefined, "draft_site");
   /** A role asked from the products pages (`draft_product`) has no tasks: its work is the store's products. */
@@ -203,21 +199,7 @@ export function RoomPage({ workspaceId, manages }: { workspaceId: string; /** Th
                   </Link>
                 </Button>
               )}
-              {studio ? (
-                <Button asChild size="lg" className="justify-start">
-                  <Link to={studio} params={{ workspaceId }}>
-                    <Box aria-hidden />
-                    {t(chosen.tasks.inReview > 0 ? "team.product.studio.review" : "team.product.studio.open")}
-                  </Link>
-                </Button>
-              ) : null}
-              {can(chosen, "talk") && (
-                <Button size="lg" variant={studio || elsewhere ? "outline" : "default"} className="justify-start" onClick={() => setDoing({ roleId: chosen.id, what: "talk" })}>
-                  <MessageCircle aria-hidden />
-                  {t("team.room.talk", { role: t(`roles.${chosen.id}.name`) })}
-                </Button>
-              )}
-              {!studio && hasWork && (
+              {hasWork && (
                 <Button size="lg" variant="outline" className="justify-start" onClick={() => setDoing({ roleId: chosen.id, what: "work" })}>
                   <FolderOpen aria-hidden />
                   {t(chosen.tasks.inReview > 0 ? "team.room.review" : "team.room.work", { role: t(`roles.${chosen.id}.name`) })}
@@ -237,7 +219,6 @@ export function RoomPage({ workspaceId, manages }: { workspaceId: string; /** Th
         )}
       </Dialog>
 
-      {doing?.what === "talk" && <RoleTalkDialog key={doing.roleId} workspaceId={workspaceId} roleId={doing.roleId} onClose={() => setDoing(null)} />}
       {doing?.what === "work" && <RoleWorkDialog key={doing.roleId} workspaceId={workspaceId} roleId={doing.roleId} onClose={() => setDoing(null)} />}
     </section>
   );
