@@ -377,3 +377,20 @@ model ChatProposal {
   @@index([workspaceId])
   @@map("chat_proposals")
 }
+
+/// A role whose drafts are approved as soon as they are ready, in one workspace (plan 15, stage 5;
+/// docs/features/team-roles.md, Auto-approve). Switched by the owner or an admin; the approval is
+/// made in the name of who switched it on. No row: a person approves.
+model RoleAutoApproval {
+  workspaceId String   @map("workspace_id") @db.Uuid
+  role        String
+  /// Who switched it on: the approvals are theirs. Null once they are deleted (it then stops).
+  enabledById String?  @map("enabled_by_id") @db.Uuid
+  enabledAt   DateTime @map("enabled_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  enabledBy User?     @relation("AutoApprovalBy", fields: [enabledById], references: [id], onDelete: SetNull)
+
+  @@id([workspaceId, role])
+  @@map("role_auto_approvals")
+}

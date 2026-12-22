@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AutoApprovals } from "./domain/auto-approvals";
 import { ProposalKinds } from "./domain/proposal-kinds";
 import { Proposals } from "./domain/proposals";
 import { ChatCompaction } from "./domain/chat-compaction";
@@ -49,6 +50,7 @@ export { type MadeBy, madeBy } from "./domain/made-by";
 export { ChatCompaction } from "./domain/chat-compaction";
 export { type ProposalAsk, type ProposalKind, ProposalKinds, type ProposalResult } from "./domain/proposal-kinds";
 export { Proposals } from "./domain/proposals";
+export { AutoApprovals, cairoOffsetMinutes } from "./domain/auto-approvals";
 export { type Asker, asText, type WorkspaceReader, WorkspaceReaders } from "./domain/workspace-readers";
 
 /**
@@ -58,7 +60,7 @@ export { type Asker, asText, type WorkspaceReader, WorkspaceReaders } from "./do
  */
 @Module({
   imports: [FlagsModule, AccountsModule, CustomerAuthModule, EntitlementsModule, FilesModule, BriefModule],
-  providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, ChatSummaries, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, CampaignReaders, ChatCompaction, ProposalKinds, Proposals],
-  exports: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, ChatCompaction, ProposalKinds, Proposals],
+  providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, ChatSummaries, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, CampaignReaders, ChatCompaction, ProposalKinds, Proposals, AutoApprovals],
+  exports: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, ChatCompaction, ProposalKinds, Proposals, AutoApprovals],
 })
 export class AiModule {}

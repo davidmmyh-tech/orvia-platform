@@ -71,46 +71,48 @@ enum TaskMake {
 /// is approved, or asked of the Product designer by a person, outside any campaign
 /// (docs/features/team-roles.md, The Product designer). It ends as a draft the person reviews.
 model CampaignTask {
-  id            String     @id @default(uuid()) @db.Uuid
+  id                    String     @id @default(uuid()) @db.Uuid
   /// Null for a task a person asked for directly: it belongs to no plan and no campaign.
-  planId        String?    @map("plan_id") @db.Uuid
-  campaignId    String?    @map("campaign_id") @db.Uuid
-  workspaceId   String     @map("workspace_id") @db.Uuid
+  planId                String?    @map("plan_id") @db.Uuid
+  campaignId            String?    @map("campaign_id") @db.Uuid
+  workspaceId           String     @map("workspace_id") @db.Uuid
   /// Asked of the Product designer: what to make. Null for a plan's task.
-  make          TaskMake?
+  make                  TaskMake?
   /// Asked of the Product designer: the photos of the product, the main one first. Not foreign keys: a file may be deleted later. Empty for a plan's task, and for a 3D model asked for in words until its picture is drawn.
-  sourceFileIds String[]   @default([]) @map("source_file_ids") @db.Uuid
+  sourceFileIds         String[]   @default([]) @map("source_file_ids") @db.Uuid
   /// A 3D model: the product alone on a plain ground, drawn once from each photo (or from the words) and what the model is made from. Emptied when another preview is asked for with a note, so they are drawn again. Not foreign keys.
-  cleanFileIds  String[]   @default([]) @map("clean_file_ids") @db.Uuid
+  cleanFileIds          String[]   @default([]) @map("clean_file_ids") @db.Uuid
   /// A 3D model: the number its preview and its full model are both asked with, so a model that takes one makes the same shape twice.
-  seed          Int?
+  seed                  Int?
   /// A 3D model: the person approved its preview, so the full model is made (or was).
-  full          Boolean    @default(false)
+  full                  Boolean    @default(false)
   /// Who asked for it directly. Null for a plan's task, and once the person is deleted.
-  askedById     String?    @map("asked_by_id") @db.Uuid
+  askedById             String?    @map("asked_by_id") @db.Uuid
   /// A role id from the registry (modules/core/team/domain/roles.ts).
-  role          String
+  role                  String
   /// What to make, as the plan said and the person left it.
-  what          String
+  what                  String
   /// The brief products it is about. Not foreign keys: a product may be removed from the brief later.
-  productIds    String[]   @map("product_ids") @db.Uuid
+  productIds            String[]   @map("product_ids") @db.Uuid
   /// The task whose approved draft this one starts from. Null: it waits for nothing.
-  waitsForId    String?    @map("waits_for_id") @db.Uuid
+  waitsForId            String?    @map("waits_for_id") @db.Uuid
   /// Its place in the plan.
-  position      Int
-  status        TaskStatus
+  position              Int
+  status                TaskStatus
   /// Why it failed, or why it is still queued (a key such as `credits_exhausted`). Null when nothing is wrong.
-  error         String?
+  error                 String?
   /// The AI credits its drafts used.
-  credits       Int        @default(0)
+  credits               Int        @default(0)
   /// The changes a person asked for on its draft, until the next draft is made from them.
-  changeNote    String?    @map("change_note")
+  changeNote            String?    @map("change_note")
   /// The one picture of the set the note is about, from 1. Null: the whole draft.
-  changePicture Int?       @map("change_picture")
+  changePicture         Int?       @map("change_picture")
   /// When it last started working: a task working too long is stuck.
-  startedAt     DateTime?  @map("started_at")
-  createdAt     DateTime   @map("created_at")
-  updatedAt     DateTime   @map("updated_at")
+  startedAt             DateTime?  @map("started_at")
+  /// Approved by its role's auto-approve, not by a person reviewing it (plan 15).
+  approvedAutomatically Boolean    @default(false) @map("approved_automatically")
+  createdAt             DateTime   @map("created_at")
+  updatedAt             DateTime   @map("updated_at")
 
   plan      CampaignPlan?  @relation(fields: [planId], references: [id], onDelete: Cascade)
   campaign  Campaign?      @relation(fields: [campaignId], references: [id], onDelete: Cascade)

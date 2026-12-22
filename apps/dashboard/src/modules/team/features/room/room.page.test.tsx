@@ -10,12 +10,12 @@ const IDS = ["copywriter", "social", "designer", "product"] as const;
 const NONE = { inReview: 0, working: 0, queued: 0, waiting: 0, failed: 0 };
 /** What each role can do, as the API says it. */
 const CAN: Record<(typeof IDS)[number], string[]> = { copywriter: ["plan_tasks", "talk"], social: ["plan_tasks", "talk"], designer: ["plan_tasks", "talk"], product: ["direct_work", "talk"] };
-const team = (tasks: Record<string, object> = {}, can: Record<string, string[]> = CAN) => ok({ roles: IDS.map((id) => ({ id, team: "marketing", abilities: can[id], tasks: { ...NONE, ...tasks[id] } })) });
+const team = (tasks: Record<string, object> = {}, can: Record<string, string[]> = CAN) => ok({ roles: IDS.map((id) => ({ id, team: "marketing", abilities: can[id], autoApprove: id === "product" ? null : false, tasks: { ...NONE, ...tasks[id] } })) });
 const campaigns = (list: object[] = []) => ok({ replies: "open", lead: "lead", briefReady: true, pictures: false, maxPictures: 4, campaigns: list });
 const said = (id: string, role: "user" | "assistant", content: string, choices: string[] = []) => ({ id, role, content, choices, credits: role === "user" ? null : 2, createdAt: "2026-01-12T09:00:00.000Z" });
 
 // jsdom draws no 3D, so the page shows the room as its plain list: the same buttons, the same choices.
-const page = () => renderWithRouter(<RoomPage workspaceId="w1" />, "/w/w1/team");
+const page = (manages = true) => renderWithRouter(<RoomPage workspaceId="w1" manages={manages} />, "/w/w1/team");
 const open = async (label: string) => fireEvent.click(await screen.findByRole("button", { name: label }));
 
 describe("RoomPage", () => {
@@ -364,5 +364,34 @@ describe("RoomPage", () => {
     await open("افتح المصمم");
     expect(await screen.findByRole("button", { name: "اتكلم مع المصمم" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "شوف شغل المصمم" })).toBeInTheDocument();
+  });
+
+  /** team-roles.md, Auto-approve */
+  describe("auto-approve", () => {
+    it("the owner switches a role's drafts to approve by themselves; the Social manager says its posts go out unreviewed", async () => {
+      let on = false;
+      const requests = mockApi({
+        [`GET ${base}`]: async () => ({ ...team(), body: { data: { roles: ((await team().body) as { data: { roles: Array<{ id: string }> } }).data.roles.map((role) => (role.id === "social" ? { ...role, autoApprove: on } : role)) } } }),
+        [`PUT ${base}/roles/social/auto-approve`]: async (request) => {
+          on = ((await request.clone().json()) as { on: boolean }).on;
+          return ok({ id: "social", team: "marketing", abilities: CAN.social, autoApprove: on, tasks: NONE });
+        },
+      });
+      await page();
+      await open("Open the Social manager");
+      const toggle = await screen.findByRole("switch", { name: "Approve drafts by itself" });
+      expect(screen.getByText(/posts go on your calendar and out at their time, with no one looking first/)).toBeInTheDocument();
+      fireEvent.click(toggle);
+      await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "true"));
+      expect(await requests.find((r) => r.method === "PUT")!.json()).toEqual({ on: true });
+    });
+
+    it("a member reads it, and is told who switches it; the Product designer has none", async () => {
+      mockApi({ [`GET ${base}`]: () => team() });
+      await page(false);
+      await open("Open the Copywriter");
+      expect(await screen.findByRole("switch", { name: "Approve drafts by itself" })).toBeDisabled();
+      expect(screen.getByText(/The account's owner or an admin switches this./)).toBeInTheDocument();
+    });
   });
 });

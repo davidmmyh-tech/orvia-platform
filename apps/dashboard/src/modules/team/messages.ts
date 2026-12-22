@@ -3,6 +3,11 @@ import { defineMessages } from "@orvistra/i18n";
 /** Team module strings (`team.*`); the roles' names and summaries are `roles.*`. Arabic copy needs native review before launch. */
 export const teamMessages = defineMessages("team", {
   en: {
+    "auto.label": "Approve drafts by itself",
+    "auto.hint": "Each draft is approved as soon as it is ready, in your name, without waiting for a review. You can still open and change it.",
+    "auto.hint.social": "Each draft is approved as soon as it is ready: its posts go on your calendar and out at their time, with no one looking first.",
+    "auto.hint.store": "Each product it prepares is added as soon as it is ready, as a draft product. Nothing is published by itself.",
+    "auto.managers": "The account's owner or an admin switches this.",
     title: "Your team",
     intro: "Your whole team is here from the start. Credits are used only when a role does work for you, and you approve what it makes.",
     loadFailed: "Your team did not load.",
@@ -204,6 +209,11 @@ export const teamMessages = defineMessages("team", {
     "product.discard.named": "Discard: {task}",
   },
   ar: {
+    "auto.label": "يوافق على مسوداته لوحده",
+    "auto.hint": "كل مسودة بتتوافق عليها أول ما تخلص، باسمك، من غير ما تستنى مراجعة. لسه تقدر تفتحها وتغيّرها.",
+    "auto.hint.social": "كل مسودة بتتوافق عليها أول ما تخلص: منشوراتها بتنزل على التقويم وبتتنشر في ميعادها، من غير ما حد يبص عليها الأول.",
+    "auto.hint.store": "كل منتج بيجهّزه بيتضاف أول ما يخلص، كمنتج مسودة. مفيش حاجة بتتنشر لوحدها.",
+    "auto.managers": "صاحب الحساب أو مدير هو اللي يغيّر ده.",
     title: "فريقك",
     intro: "فريقك كله هنا من البداية. الرصيد بيتستخدم بس لما حد من الفريق يعمل لك شغل، وإنت بتوافق على اللي بيعمله.",
     loadFailed: "ما قدرناش نحمّل فريقك.",

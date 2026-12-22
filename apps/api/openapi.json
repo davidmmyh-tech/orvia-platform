@@ -17809,6 +17809,109 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/team/roles/{roleId}/auto-approve": {
+      "put": {
+        "description": "The owner and admins. On: each draft the role makes is approved by the same approval a person makes, in the name of who switched it on, and marked as automatic. For the Social manager its posts go on the calendar and out at their time. For the Store manager a product is made as a draft, never published. Audited. The Product designer and the Team lead cannot have it (`not_found`).",
+        "operationId": "team_setAutoApprove",
+        "parameters": [
+          {
+            "name": "roleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "lead",
+                "copywriter",
+                "social",
+                "designer",
+                "product",
+                "store",
+                "web"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAutoApproveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TeamRoleDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Approve a role's drafts as soon as they are ready",
+        "tags": [
+          "team"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/team/roles/{roleId}/chat": {
       "get": {
         "description": "One conversation per role and subject (general, or a campaign), shared by everyone in the workspace. Empty until someone asks.",
@@ -47105,13 +47208,19 @@
                 "$ref": "#/components/schemas/RoleTasksDto"
               }
             ]
+          },
+          "autoApprove": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Whether its drafts are approved as soon as they are ready, in the name of who switched it on (`team_setAutoApprove`). Null: the role cannot have it (the Product designer: its approval asks for a paid full model)."
           }
         },
         "required": [
           "id",
           "team",
           "abilities",
-          "tasks"
+          "tasks",
+          "autoApprove"
         ]
       },
       "TeamDto": {
@@ -47382,6 +47491,18 @@
         },
         "required": [
           "errorCode"
+        ]
+      },
+      "SetAutoApproveDto": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "description": "On: the role's drafts are approved as soon as they are ready. For the Social manager that means its posts go on the calendar and out at their time with no one looking."
+          }
+        },
+        "required": [
+          "on"
         ]
       },
       "RoleChatDto": {

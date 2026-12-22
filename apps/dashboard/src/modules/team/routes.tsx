@@ -19,11 +19,14 @@ const teamRoute = createRoute({
   },
   component: function TeamRoute() {
     const { workspaceId } = teamRoute.useParams();
+    const me = useMe();
+    const accountId = me.workspaces.find((w) => w.id === workspaceId)?.accountId;
+    const role = me.accounts.find((a) => a.id === accountId)?.role;
     return (
       // The shell gives an edge-to-edge page no padding: the notice brings its own.
       <div className="flex min-h-0 flex-1 flex-col [&>[role=alert]]:mx-6 [&>[role=alert]]:mt-7 lg:[&>[role=alert]]:mx-8">
         <FlagClosed flag="agents">
-          <RoomPage key={workspaceId} workspaceId={workspaceId} />
+          <RoomPage key={workspaceId} workspaceId={workspaceId} manages={role === "owner" || role === "admin"} />
         </FlagClosed>
       </div>
     );

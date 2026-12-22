@@ -73,6 +73,13 @@ export const aiRules = moduleRules("ai", [
     description: "A chat message older than 60 days is folded into its chat's summary and removed by the nightly compaction (owner, 2026-12-21). This rule is the backstop: a message whose chat could not be compacted is deleted 12 months after it was written. The summary stays.",
   }),
   withParent({
+    id: "ai.role_auto_approvals",
+    model: "RoleAutoApproval",
+    parent: "Workspace",
+    personalData: false,
+    description: "Which roles approve their drafts by themselves goes with its workspace. When the person who switched one on is deleted, it stops.",
+  }),
+  withParent({
     id: "ai.chat_proposals",
     model: "ChatProposal",
     parent: "ChatMessage",

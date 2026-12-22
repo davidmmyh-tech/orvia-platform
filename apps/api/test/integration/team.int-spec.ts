@@ -30,7 +30,7 @@ describe("Team roles (integration)", () => {
     // Each role says what it can do: the apps offer only that (team-roles.md, The registry).
     // The Team lead leads the chat and is not listed (plan 15).
     const can: Record<string, string[]> = { copywriter: ["plan_tasks", "talk"], social: ["plan_tasks", "talk"], designer: ["plan_tasks", "talk"], product: ["direct_work", "talk"], store: ["draft_product", "talk"], web: ["draft_site", "plan_tasks", "talk"] };
-    const everyone = { roles: Object.keys(can).map((id) => ({ id, team: "marketing", abilities: can[id], ...NO_TASKS })) };
+    const everyone = { roles: Object.keys(can).map((id) => ({ id, team: "marketing", abilities: can[id], autoApprove: id === "product" ? null : false, ...NO_TASKS })) };
     expect((await a.browser.get(a.team).expect(200)).body.data).toEqual(everyone);
     // Letting go and hiring back are gone.
     await a.browser.delete(`${a.team}/roles/copywriter`).expect(404);

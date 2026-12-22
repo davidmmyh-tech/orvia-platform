@@ -22,7 +22,7 @@ import { Team } from "./domain/team";
 export { roleIdOf, Team } from "./domain/team";
 export { can, CHAT_LEAD, isRoleId, type Role, ROLE_ABILITIES, ROLE_IDS, ROLE_TEAMS, type RoleAbility, type RoleId, type RoleOutput, ROLES, rolesWith, type RoleTeam } from "./domain/roles";
 export { WORK_KINDS, type WorkKind, workKindOf } from "./domain/role-work-rules";
-export { RoleTasksDto, TeamDto, TeamRoleDto } from "./domain/team.dto";
+export { RoleTasksDto, TeamDto, SetAutoApproveDto, TeamRoleDto } from "./domain/team.dto";
 export { RoleChats } from "./domain/role-chats";
 export { AskRoleDto, RoleChatDto, RoleChatExchangeDto, RoleChatFailedEventDto, RoleChatMessageDto } from "./domain/role-chat.dto";
 export { ApproveTaskDto, AskChangesDto, AskProductDto, PreviewAgainDto, ProductMakeOptionsDto, ProductOptionsDto, TaskPictureDto, RoleOutputsDto, TaskDraftDto, TaskWorkDto } from "./domain/task-work.dto";

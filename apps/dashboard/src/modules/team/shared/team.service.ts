@@ -15,3 +15,8 @@ export async function getTeam(workspaceId: string, signal?: AbortSignal): Promis
     }),
   );
 }
+
+/** Approves the role's drafts as soon as they are ready, or stops it (team-roles.md, Auto-approve). The owner and admins. */
+export async function setAutoApprove(workspaceId: string, roleId: RoleId, on: boolean): Promise<TeamRole> {
+  return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/team/roles/{roleId}/auto-approve", { params: { path: { workspaceId, roleId } }, body: { on } }));
+}

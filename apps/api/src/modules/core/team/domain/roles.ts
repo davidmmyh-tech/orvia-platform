@@ -73,6 +73,13 @@ export const ROLES: Record<RoleId, Role> = {
 
 export const can = (id: RoleId, ability: RoleAbility): boolean => ROLES[id].abilities.includes(ability);
 
+/**
+ * The roles whose drafts can be approved by themselves (plan 15, stage 5). Not the Product
+ * designer: approving its preview asks for the full 3D model, which costs more, so a person
+ * decides that. Not the Team lead: its proposals are always confirmed by a person.
+ */
+export const AUTO_APPROVE_ROLES: readonly RoleId[] = ["copywriter", "social", "designer", "web", "store"];
+
 /** The roles that can do it, in the order they are shown; of one team when it is named. */
 export const rolesWith = (ability: RoleAbility, team?: RoleTeam): RoleId[] => ROLE_IDS.filter((id) => can(id, ability) && (!team || ROLES[id].team === team));
 

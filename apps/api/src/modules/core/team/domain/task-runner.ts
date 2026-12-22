@@ -8,7 +8,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { REDIS } from "@/infra/redis/redis.module";
-import { AiRunner, Campaigns, MediaRunner, type MadeBy, madeBy } from "@/modules/core/ai/ai.module";
+import { AiRunner, AutoApprovals, cairoOffsetMinutes, Campaigns, MediaRunner, type MadeBy, madeBy } from "@/modules/core/ai/ai.module";
 import type { MediaInput } from "@/infra/providers/media/media.port";
 import { Briefs } from "@/modules/core/brief/brief.module";
 import { Files } from "@/modules/core/files/files.module";
@@ -18,7 +18,7 @@ import { LandingPages } from "./landing-pages";
 import { splitPosts } from "./post-rules";
 import { Posts } from "./posts";
 import { cleanPrompt, conceptPrompt, isProductPhotoType, PRODUCT_CONCEPT_ACTION, PRODUCT_MODEL_ACTION, PRODUCT_PREVIEW_ACTION, PRODUCT_SHOT_ACTION, PRODUCT_SHOTS_MAX } from "./product-rules";
-import { isRoleId, ROLES } from "./roles";
+import { AUTO_APPROVE_ROLES, isRoleId, type RoleId, ROLES } from "./roles";
 import { DESIGN_ACTION, isPauseCode, TASK_ACTION, TASK_PAUSE_MINUTES, type TaskError, taskRequest, taskSystemTurn } from "./task-rules";
 import { Tasks } from "./tasks";
 import { TaskEvent } from "./team.events";
@@ -67,6 +67,7 @@ export class TaskRunner {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tasks: Tasks,
+    private readonly autoApprovals: AutoApprovals,
     private readonly posts: Posts,
     private readonly campaigns: Campaigns,
     private readonly briefs: Briefs,
@@ -174,6 +175,9 @@ export class TaskRunner {
       return false;
     }
     this.logger.info({ event: TaskEvent.draftMade, ...base, version, credits: spent.credits, pictures: draft.pictures.length }, "Draft made");
+    // A role that approves by itself (plan 15): its draft is approved now, as a person would.
+    const approver = AUTO_APPROVE_ROLES.includes(task.role as RoleId) ? await this.autoApprovals.approver(task.workspaceId, task.role) : null;
+    if (approver) await this.tasks.autoApprove({ id: task.id, workspaceId: task.workspaceId, accountId: task.workspace.accountId, campaignId: task.campaignId, role: task.role }, approver, cairoOffsetMinutes(this.clock.now()));
     return true;
   }
 

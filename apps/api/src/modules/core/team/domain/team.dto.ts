@@ -1,5 +1,6 @@
 /** What the team routes answer (docs/features/team-roles.md, Routes). */
 import { ApiProperty } from "@nestjs/swagger";
+import { IsBoolean } from "class-validator";
 import { ROLE_ABILITIES, ROLE_IDS, ROLE_TEAMS, type RoleAbility, type RoleId, type RoleTeam } from "./roles";
 
 export class RoleTasksDto {
@@ -36,9 +37,18 @@ export class TeamRoleDto {
 
   @ApiProperty({ type: RoleTasksDto, description: "Its tasks that have not ended, counted by where they are." })
   tasks: RoleTasksDto;
+
+  @ApiProperty({ type: Boolean, nullable: true, description: "Whether its drafts are approved as soon as they are ready, in the name of who switched it on (`team_setAutoApprove`). Null: the role cannot have it (the Product designer: its approval asks for a paid full model)." })
+  autoApprove: boolean | null;
 }
 
 export class TeamDto {
   @ApiProperty({ type: [TeamRoleDto], description: "Every role, in the order they are shown." })
   roles: TeamRoleDto[];
+}
+
+export class SetAutoApproveDto {
+  @ApiProperty({ description: "On: the role's drafts are approved as soon as they are ready. For the Social manager that means its posts go on the calendar and out at their time with no one looking." })
+  @IsBoolean()
+  on: boolean;
 }

@@ -9,7 +9,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
-import { AiRunner, madeBy } from "@/modules/core/ai/ai.module";
+import { AiRunner, AutoApprovals, madeBy } from "@/modules/core/ai/ai.module";
 import { briefIncomplete, Briefs, firstJsonObject } from "@/modules/core/brief/brief.module";
 import { Files } from "@/modules/core/files/files.module";
 import { ROLES } from "@/modules/core/team/team.module";
@@ -106,6 +106,7 @@ export class ProductDrafts {
     private readonly files: Files,
     private readonly briefs: Briefs,
     private readonly runner: AiRunner,
+    private readonly autoApprovals: AutoApprovals,
     private readonly counters: DailyCounters,
     @InjectQueue(DRAFT_PRODUCT_QUEUE) private readonly queue: Queue<DraftProductJob>,
     private readonly logger: PinoLogger,
@@ -249,6 +250,16 @@ export class ProductDrafts {
       if (!isUsable(proposal) && !product) return await failed("nothing_usable");
       await this.end(draftId, "done", { ...madeBy(outcome), credits, proposal: proposal as unknown as Prisma.InputJsonObject, decision: "open" });
       await this.counters.add("product_drafts_made");
+      // The Store manager approves by itself (plan 15): the product is made as a draft, never published.
+      const approver = await this.autoApprovals.approver(workspaceId, DRAFT_ROLE);
+      if (approver) {
+        try {
+          await this.approve(workspaceId, approver, draftId, {});
+          await this.prisma.productDraft.update({ where: { id: draftId }, data: { approvedAutomatically: true }, select: { id: true } });
+        } catch (error) {
+          this.logger.warn({ event: CommerceEvent.draftDone, ...base, automatic: false, errorCode: error instanceof AppException ? error.errorCode : "unknown" }, "Product draft left for a person: it could not be approved automatically");
+        }
+      }
       this.logger.info({ event: CommerceEvent.draftDone, ...base, credits, pictures: images.length, hasPrice: proposal.price !== null, hasStock: proposal.stock !== null }, "Product draft made");
     } catch (error) {
       await failed(draftErrorOf(error instanceof AppException ? error.errorCode : null), error instanceof AppException ? undefined : error);

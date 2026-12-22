@@ -3922,6 +3922,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/team/roles/{roleId}/auto-approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Approve a role's drafts as soon as they are ready
+         * @description The owner and admins. On: each draft the role makes is approved by the same approval a person makes, in the name of who switched it on, and marked as automatic. For the Social manager its posts go on the calendar and out at their time. For the Store manager a product is made as a draft, never published. Audited. The Product designer and the Team lead cannot have it (`not_found`).
+         */
+        put: operations["team_setAutoApprove"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/team/roles/{roleId}/chat": {
         parameters: {
             query?: never;
@@ -12243,6 +12263,8 @@ export interface components {
             abilities: components["schemas"]["RoleAbility"][];
             /** @description Its tasks that have not ended, counted by where they are. */
             tasks: components["schemas"]["RoleTasksDto"];
+            /** @description Whether its drafts are approved as soon as they are ready, in the name of who switched it on (`team_setAutoApprove`). Null: the role cannot have it (the Product designer: its approval asks for a paid full model). */
+            autoApprove: boolean | null;
         };
         TeamDto: {
             /** @description Every role, in the order they are shown. */
@@ -12355,6 +12377,10 @@ export interface components {
              * @enum {string}
              */
             errorCode: "ai_unavailable";
+        };
+        SetAutoApproveDto: {
+            /** @description On: the role's drafts are approved as soon as they are ready. For the Social manager that means its posts go on the calendar and out at their time with no one looking. */
+            on: boolean;
         };
         RoleChatDto: {
             /** @description The latest messages, oldest first. Empty until someone asks. */
@@ -28753,6 +28779,62 @@ export interface operations {
              *
              *     `not_found`: no such workspace, or the caller cannot open it.
              */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    team_setAutoApprove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roleId: "lead" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAutoApproveDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeamRoleDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
             404: {
                 headers: {
                     [name: string]: unknown;

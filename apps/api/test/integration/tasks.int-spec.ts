@@ -455,6 +455,49 @@ describe("Running a campaign's tasks (integration)", () => {
     });
   });
 
+  /** docs/features/team-roles.md, Auto-approve (plan 15, stage 5) */
+  describe("auto-approve", () => {
+    const team = (a: { workspaceId: string }) => `/v1/workspaces/${a.workspaceId}/team`;
+
+    it("a role switched on has its drafts approved as soon as they are ready, by the same approval, marked as automatic; the others wait for a person", async () => {
+      const a = await setUp();
+      const role = (await a.browser.put(`${team(a)}/roles/copywriter/auto-approve`, { on: true }).expect(200)).body.data;
+      expect(role).toMatchObject({ id: "copywriter", autoApprove: true });
+      // What waited for it starts at once, in the same run, as after a person's approval.
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(3);
+      expect(await statuses(a)).toEqual(["approved", "in_review", "in_review"]);
+      const copy = await t.prisma.campaignTask.findUniqueOrThrow({ where: { id: a.ids[0]! } });
+      expect(copy).toMatchObject({ status: "approved", approvedAutomatically: true });
+      expect(await t.prisma.campaignTask.count({ where: { approvedAutomatically: true } })).toBe(1);
+      // Audited.
+      expect(await t.prisma.auditEvent.findFirstOrThrow({ where: { action: "team.auto_approve_changed" } })).toMatchObject({ before: { role: "copywriter", on: false }, after: expect.objectContaining({ role: "copywriter", on: true }) });
+    });
+
+    it("the Social manager's approved posts go on the calendar by themselves once the campaign is created", async () => {
+      const a = await setUp([{ role: "social", what: "Three posts announcing it", products: [], waitsFor: null }]);
+      await a.browser.put(`${team(a)}/roles/social/auto-approve`, { on: true }).expect(200);
+      await runner().runWorkspace(a.workspaceId);
+      expect(await statuses(a)).toEqual(["approved"]);
+      expect(await t.prisma.post.count({ where: { campaignId: a.campaignId } })).toBeGreaterThan(0);
+    });
+
+    it("is switched by the owner and admins, never for the Product designer or the Team lead, and switched off a person approves again", async () => {
+      const a = await setUp();
+      const member = await fx.member(a.accountId, [a.workspaceId]);
+      expect((await member.browser.put(`${team(a)}/roles/social/auto-approve`, { on: true }).expect(403)).body.errorCode).toBe("forbidden");
+      await a.browser.put(`${team(a)}/roles/product/auto-approve`, { on: true }).expect(404);
+      await a.browser.put(`${team(a)}/roles/lead/auto-approve`, { on: true }).expect(404);
+      await a.browser.put(`${team(a)}/roles/copywriter/auto-approve`, { on: "yes" }).expect(400);
+      const roles = (await member.browser.get(team(a)).expect(200)).body.data.roles as Array<{ id: string; autoApprove: boolean | null }>;
+      expect(Object.fromEntries(roles.map((role) => [role.id, role.autoApprove]))).toEqual({ copywriter: false, social: false, designer: false, product: null, store: false, web: false });
+      await a.browser.put(`${team(a)}/roles/copywriter/auto-approve`, { on: true }).expect(200);
+      await a.browser.put(`${team(a)}/roles/copywriter/auto-approve`, { on: false }).expect(200);
+      await runner().runWorkspace(a.workspaceId);
+      expect(await statuses(a)).toEqual(["in_review", "waiting", "in_review"]);
+      expect(await t.prisma.auditEvent.count({ where: { action: "team.auto_approve_changed" } })).toBe(2);
+    });
+  });
+
   describe("staff", () => {
     it("see the numbers and the tasks that need someone, never a task's text", async () => {
       const a = await setUp([

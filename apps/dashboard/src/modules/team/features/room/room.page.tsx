@@ -1,4 +1,5 @@
 import { agents } from "@orvistra/brand";
+import { AutoApproveSwitch } from "./auto-approve-switch";
 import { AgentAvatar } from "@orvistra/ui/app/agent-avatar";
 import { Loader, PageLoader } from "@orvistra/ui/app/loader";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
@@ -80,7 +81,7 @@ type Doing = { roleId: TeamRole["id"]; what: "choose" | "talk" | "work" };
  * designer's work is a page of its own, the product studio. Every person has a name tag that is
  * a real button; where 3D cannot be drawn the same buttons stand as a plain list. UI only.
  */
-export function RoomPage({ workspaceId }: { workspaceId: string }) {
+export function RoomPage({ workspaceId, manages }: { workspaceId: string; /** The owner or an admin: they switch a role's auto-approve. */ manages: boolean }) {
   const { t } = useT();
   const team = useQuery(teamQuery(workspaceId));
   const colors = useRoomColors();
@@ -222,6 +223,7 @@ export function RoomPage({ workspaceId }: { workspaceId: string }) {
                   {t(chosen.tasks.inReview > 0 ? "team.room.review" : "team.room.work", { role: t(`roles.${chosen.id}.name`) })}
                 </Button>
               )}
+              <AutoApproveSwitch workspaceId={workspaceId} role={chosen} canChange={manages} />
               {hasWork && (
                 <Button asChild size="lg" variant="outline" className="justify-start">
                   <Link to="/w/$workspaceId/team/$roleId/work" params={{ workspaceId, roleId: chosen.id }}>

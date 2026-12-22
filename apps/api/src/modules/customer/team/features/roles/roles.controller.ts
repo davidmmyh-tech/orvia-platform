@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseEnumPipe, ParseUUIDPipe, Post, Query, Res } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseEnumPipe, ParseUUIDPipe, Post, Put, Query, Res } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiExtraModels, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiServiceUnavailableResponse, ApiTags, ApiUnauthorizedResponse, getSchemaPath } from "@nestjs/swagger";
 import type { Response } from "express";
 import { ErrorCode } from "@/common/errors/error-codes";
@@ -6,7 +6,8 @@ import { ChatTextEventDto } from "@/modules/core/ai/ai.module";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
-import { AskRoleDto, ROLE_IDS, RoleChatDto, RoleChatExchangeDto, RoleChatFailedEventDto, RoleChats, roleIdOf, RoleOutputsDto, TASK_STATUSES, Tasks, type TaskStatusName, Team } from "@/modules/core/team/team.module";
+import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
+import { AskRoleDto, ROLE_IDS, RoleChatDto, RoleChatExchangeDto, RoleChatFailedEventDto, RoleChats, roleIdOf, RoleOutputsDto, SetAutoApproveDto, TASK_STATUSES, Tasks, type TaskStatusName, Team, TeamRoleDto } from "@/modules/core/team/team.module";
 
 const refusals = "`team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.";
 const notFound = "`not_found`: no such role, a campaign that is not this workspace's, or a workspace the caller cannot open.";
@@ -29,6 +30,20 @@ export class RolesController {
     private readonly chats: RoleChats,
     private readonly tasks: Tasks,
   ) {}
+
+  @Put("auto-approve")
+  @WorkspaceAccess("admin")
+  @ApiOperation({
+    operationId: "team_setAutoApprove",
+    summary: "Approve a role's drafts as soon as they are ready",
+    description:
+      "The owner and admins. On: each draft the role makes is approved by the same approval a person makes, in the name of who switched it on, and marked as automatic. For the Social manager its posts go on the calendar and out at their time. For the Store manager a product is made as a draft, never published. Audited. The Product designer and the Team lead cannot have it (`not_found`).",
+  })
+  @ApiDataResponse(TeamRoleDto)
+  async setAutoApprove(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("roleId") roleId: string, @Body() body: SetAutoApproveDto): Promise<TeamRoleDto> {
+    await this.team.assertOpen();
+    return this.team.setAutoApprove(caller.workspaceId!, caller.accountId, user.id, roleIdOf(roleId), body.on);
+  }
 
   @Get("chat")
   @WorkspaceAccess("member")

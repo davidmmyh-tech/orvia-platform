@@ -66,6 +66,8 @@ model User {
 
   decidedProposals ChatProposal[] @relation("ProposalDecidedBy")
 
+  autoApprovals RoleAutoApproval[] @relation("AutoApprovalBy")
+
   @@map("users")
 }
 
@@ -157,6 +159,8 @@ model Workspace {
   brandColors    BrandColor[]
 
   chatProposals ChatProposal[]
+
+  autoApprovals RoleAutoApproval[]
 
   @@index([accountId])
   @@map("workspaces")

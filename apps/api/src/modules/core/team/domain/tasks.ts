@@ -153,6 +153,24 @@ export class Tasks {
   }
 
   /**
+   * Approves a draft just made, when its role approves by itself in the workspace (plan 15): the
+   * same approval a person makes, in the name of who switched it on, marked as automatic. A plan's
+   * tasks only. One that cannot be approved (the approval refused) stays in review for a person.
+   */
+  async autoApprove(task: { id: string; workspaceId: string; accountId: string; campaignId: string | null; role: string }, approverId: string, utcOffsetMinutes: number): Promise<boolean> {
+    if (!task.campaignId) return false;
+    try {
+      await this.approve({ workspaceId: task.workspaceId, accountId: task.accountId, managesFiles: true }, task.id, approverId, utcOffsetMinutes);
+      await this.prisma.campaignTask.update({ where: { id: task.id }, data: { approvedAutomatically: true }, select: { id: true } });
+      this.logger.info({ event: TaskEvent.approved, workspaceId: task.workspaceId, campaignId: task.campaignId, taskId: task.id, role: task.role, automatic: true }, "Draft approved automatically");
+      return true;
+    } catch (error) {
+      this.logger.warn({ event: TaskEvent.approved, workspaceId: task.workspaceId, taskId: task.id, role: task.role, automatic: false, errorCode: error instanceof AppException ? error.errorCode : "unknown" }, "Draft left for a person: it could not be approved automatically");
+      return false;
+    }
+  }
+
+  /**
    * A person asks for another preview of a 3D model, in place of the one in review: made again
    * from the same photos with a new seed, charged like the first. `task_not_in_review` for
    * anything else.
