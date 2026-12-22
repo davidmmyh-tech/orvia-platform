@@ -41,6 +41,12 @@ function fake(log = recordingLog()) {
       kept.set(one.id, one);
       return ok(one);
     }
+    if (init?.method === "PATCH") {
+      const one = kept.get(path.slice(1));
+      if (!one) return failed(404, 1436);
+      if (pointed.has(one.hostname)) one.status = "active";
+      return ok(one);
+    }
     if (init?.method === "DELETE") return kept.delete(path.slice(1)) ? json(200, { id: path.slice(1) }) : failed(404, 1436);
     const asked = new URL(`http://x/${path}`).searchParams.get("hostname");
     return ok([...kept.values()].filter((one) => one.hostname === asked));
@@ -73,12 +79,24 @@ describeStoreDomainContract("cloudflare", (log) => {
 });
 
 describe("CloudflareStoreDomains", () => {
-  it("asks for a certificate validated over HTTP, once, by the hostname's exact name", async () => {
+  it("asks for a certificate validated over HTTP, made once, by the hostname's exact name", async () => {
     const { provider, requests } = fake();
     await provider.connect("shop.example.com");
     await provider.connect("shop.example.com");
-    expect(requests.map(({ method, path }) => `${method} ${path}`)).toEqual(["GET ?hostname=shop.example.com", "POST ", "GET ?hostname=shop.example.com"]);
+    expect(requests.map(({ method, path }) => `${method} ${path}`)).toEqual(["GET ?hostname=shop.example.com", "POST ", "GET ?hostname=shop.example.com", expect.stringMatching(/^PATCH \/[0-9a-f-]+$/)]);
     expect(requests[1]!.body).toEqual({ hostname: "shop.example.com", ssl: { method: "http", type: "dv" } });
+  });
+
+  it("asks Cloudflare to check again a hostname made before the merchant's record pointed here, and leaves a live one alone", async () => {
+    const { provider, pointed, requests, change } = fake();
+    expect(await provider.connect("www.late.example")).toBe("waiting");
+    pointed.add("www.late.example");
+    expect(await provider.connect("www.late.example")).toBe("securing");
+    expect(requests.filter((one) => one.method === "PATCH")).toEqual([{ method: "PATCH", path: expect.stringMatching(/^\/[0-9a-f-]+$/), body: { ssl: { method: "http", type: "dv" } } }]);
+    change("www.late.example", (one) => (one.ssl.status = "active"));
+    const before = requests.length;
+    expect(await provider.connect("www.late.example")).toBe("live");
+    expect(requests.slice(before).map((one) => one.method)).toEqual(["GET"]);
   });
 
   it("never touches another hostname the filter answered", async () => {

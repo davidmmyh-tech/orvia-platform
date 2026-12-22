@@ -66,7 +66,15 @@ export class CloudflareStoreDomains implements StoreDomainProvider {
     return this.run(StoreDomainOperation.connect, async (signal) => {
       // Looked for first: a repeat of a call that landed finds what it made.
       const known = await this.find(hostname, signal);
-      if (known) return stateOf(known);
+      if (known) {
+        const now = stateOf(known);
+        if (now === "live") return now;
+        // Made before the merchant's record pointed here: Cloudflare finishes its checks only when
+        // asked again (https://developers.cloudflare.com/api/resources/custom_hostnames/methods/create/,
+        // "the PATCH method must be used once it is"). Asked at each look until it is live.
+        const again = await this.call("PATCH", `/${encodeURIComponent(String(known.id))}`, signal, { ssl: { method: "http", type: "dv" } });
+        return stateOf(again as CustomHostname);
+      }
       const made = await this.call("POST", "", signal, { hostname, ssl: { method: "http", type: "dv" } });
       return stateOf(made as CustomHostname);
     });
@@ -98,7 +106,7 @@ export class CloudflareStoreDomains implements StoreDomainProvider {
     return callProvider({ provider: this.name, operation, log, sleep, policy }, attempt);
   }
 
-  private async call(method: "GET" | "POST" | "DELETE", path: string, signal: AbortSignal, body?: object): Promise<unknown> {
+  private async call(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, signal: AbortSignal, body?: object): Promise<unknown> {
     const res = await this.fetch(`${CLOUDFLARE_API_URL}/zones/${encodeURIComponent(this.options.zoneId)}/custom_hostnames${path}`, {
       method,
       headers: { authorization: `Bearer ${this.options.apiToken}`, ...(body ? { "content-type": "application/json" } : {}) },
