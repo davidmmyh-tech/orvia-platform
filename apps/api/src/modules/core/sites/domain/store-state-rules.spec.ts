@@ -8,7 +8,6 @@ describe("a store's state", () => {
   it("draft: created or unpublished, whatever the plan", () => {
     expect(storeState(draft, paid, true)).toBe("draft");
     expect(storeState({ ...draft, setUp: false }, { source: "none", locked: false, has: false }, true)).toBe("draft");
-    expect(storeState(draft, { source: "trial", locked: false, has: false }, true)).toBe("draft");
   });
 
   it("published: published, in an active workspace that has its website", () => {
@@ -43,7 +42,6 @@ describe("whether a store may be published", () => {
     expect(publishRefusal({ ...draft, suspended: true }, paid, true)).toBe("store_suspended");
     expect(publishRefusal({ ...draft, setUp: false }, paid, true)).toBe("store_not_set_up");
     expect(publishRefusal(draft, { ...paid, locked: true }, true)).toBe("workspace_locked");
-    expect(publishRefusal(draft, { source: "trial", locked: false, has: false }, true)).toBe("publish_needs_plan");
     expect(publishRefusal(draft, { source: "none", locked: false, has: false }, true)).toBe("plan_required");
     expect(publishRefusal(draft, { ...paid, has: false }, true)).toBe("website_not_paid");
   });
@@ -57,14 +55,14 @@ describe("whether a store may be published", () => {
   it("asks for the policies last: only when nothing else is in the way", () => {
     const unwritten = { ...draft, policiesWritten: false };
     expect(publishRefusal(unwritten, paid, true)).toBe("policies_missing");
-    expect(publishRefusal(unwritten, { source: "trial", locked: false, has: false }, true)).toBe("publish_needs_plan");
+    expect(publishRefusal(unwritten, { source: "none", locked: false, has: false }, true)).toBe("plan_required");
     expect(publishRefusal(unwritten, { ...paid, has: false }, true)).toBe("website_not_paid");
     expect(publishRefusal(unwritten, paid, false)).toBe("publishing_closed");
     // A store that is public stays so whatever its policies say now: the state never reads them.
     expect(storeState({ ...unwritten, published: true }, paid, true)).toBe("published");
   });
 
-  it("a trial cannot publish even with a website staff gave", () => {
-    expect(publishRefusal(draft, { source: "trial", locked: false, has: true }, true)).toBe("publish_needs_plan");
+  it("the free account cannot publish even with a website staff gave", () => {
+    expect(publishRefusal(draft, { source: "none", locked: false, has: true }, true)).toBe("plan_required");
   });
 });

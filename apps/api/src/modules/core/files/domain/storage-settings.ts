@@ -8,6 +8,7 @@ import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/au
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DEFAULT_BASE_STORAGE_MB, STORAGE_SETTING_ID } from "@/modules/core/entitlements/entitlements.module";
+import { Packages } from "@/modules/core/packages/packages.module";
 import { DEFAULT_MADE_FILE_KEEP_DAYS, MAX_MADE_FILE_KEEP_DAYS } from "./file-rules";
 import { FilesEvent } from "./files.events";
 
@@ -55,6 +56,7 @@ export class SetStorageSettingsDto {
 export class StorageSettings {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly packages: Packages,
     private readonly audit: AuditLog,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
@@ -92,6 +94,8 @@ export class StorageSettings {
       }
       return after;
     });
+    // The landing's pricing shows the base storage as the free start's (billing/free-account.md).
+    if (before.baseStorageMb !== saved.baseStorageMb) await this.packages.refreshPublic(actorId);
     this.logger.info({ event: FilesEvent.settingsSaved, actorId, revision: saved.revision, baseStorageMb: saved.baseStorageMb, madeFileKeepDays: saved.madeFileKeepDays }, "Storage settings saved");
     return this.get();
   }

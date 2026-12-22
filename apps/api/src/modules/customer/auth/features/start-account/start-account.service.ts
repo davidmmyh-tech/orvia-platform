@@ -5,13 +5,12 @@ import { ErrorCode } from "@/common/errors/error-codes";
 import { AuditAction, AuditLog, AuditTarget, userActor } from "@/infra/audit/audit.module";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { CustomerAuthEvent, SignupCompleter, SignupGate } from "@/modules/core/auth/auth.module";
-import { Trials } from "@/modules/core/entitlements/entitlements.module";
 
 const alreadyOwner = () => new AppException(ErrorCode.account_already_owned, HttpStatus.CONFLICT, "The user already owns an account");
 
 /**
  * A signed-in user who owns no account starts their own (members-and-workspaces.md). The same as
- * completing a sign-up: the account, its first workspace, the owner, and the trial.
+ * completing a sign-up: the account, its first workspace, the owner, and the free AI credits.
  */
 @Injectable()
 export class StartAccountService {
@@ -19,7 +18,6 @@ export class StartAccountService {
     private readonly prisma: PrismaService,
     private readonly gate: SignupGate,
     private readonly completer: SignupCompleter,
-    private readonly trials: Trials,
     private readonly audit: AuditLog,
     private readonly logger: PinoLogger,
   ) {
@@ -45,7 +43,6 @@ export class StartAccountService {
       if ((error as { code?: string }).code === "P2002") throw alreadyOwner();
       throw error;
     }
-    if (opened.trialStarted) await this.trials.announce(opened.accountId);
     this.logger.info({ event: CustomerAuthEvent.accountStarted, userId, accountId: opened.accountId }, "Account started by an existing user");
     return { accountId: opened.accountId, workspaceId: opened.workspaceId };
   }

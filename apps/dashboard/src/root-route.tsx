@@ -16,7 +16,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { BarChart3, CalendarDays, Coins, Contact, Files, Globe, House, Megaphone, Package, Palette, Percent, Receipt, Share2, Store, TrendingUp, Users } from "lucide-react";
+import { BarChart3, CalendarDays, Coins, Contact, Files, Globe, House, Megaphone, MessagesSquare, Package, Palette, Percent, Receipt, Share2, Store, TrendingUp, Users } from "lucide-react";
 import { useEffect } from "react";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
 import { CreditsIndicator } from "./lib/credits-indicator";
@@ -28,7 +28,7 @@ import { currentAccountId, currentWorkspaceId } from "./lib/current-account";
 import { useT } from "./lib/i18n";
 import { homeWorkspace, type Me, meQuery, signOut } from "./lib/session";
 import { LockedBanner } from "./lib/locked-banner";
-import { isMarketingPage, MarketingBanner } from "./lib/marketing-banner";
+import { isGoLivePage, MarketingBanner } from "./lib/marketing-banner";
 import { PlanBanner } from "./lib/plan-banner";
 import { UserMenu } from "./lib/user-menu";
 import { WorkspaceMenu } from "./lib/workspace-menu";
@@ -68,9 +68,9 @@ function AppShell() {
   const brandOpen = useFlag("brand_assets");
   const sitesOpen = useFlag("sites");
   // A campaign's page is a workspace of its own: its chat fills the space beside the side bar, edge to edge.
-  // So is the team room.
+  // So is the team room, and the chat with the Team lead: its list beside the open chat.
   // And a site's editors: its settings beside the store's own page, and a custom page on its canvas.
-  const flush = /^\/w\/[^/]+\/(campaigns\/[^/]+|team|website\/editor|website\/pages\/[^/]+)\/?$/.test(pathname) && !suspension;
+  const flush = /^\/w\/[^/]+\/(chat|campaigns\/[^/]+|team|website\/editor|website\/pages\/[^/]+)\/?$/.test(pathname) && !suspension;
   const leave = async () => {
     await signOut();
     await router.navigate({ to: "/sign-in", search: { redirect: undefined, notice: undefined } });
@@ -115,6 +115,12 @@ function AppShell() {
             >
               <House aria-hidden />
               {t("nav.home")}
+            </Link>
+          )}
+          {workspaceId && (
+            <Link to="/w/$workspaceId/chat" params={{ workspaceId }} className={sideNavLinkClassName}>
+              <MessagesSquare aria-hidden />
+              {t("nav.chat")}
             </Link>
           )}
           {workspaceId && (
@@ -255,8 +261,9 @@ function AppShell() {
         {accountId && !suspension && (role === "owner" || role === "admin") && (
           <GiftNotice key={accountId} accountId={accountId} />
         )}
-        {current && <PlanBanner account={current} />}
-        {current && isMarketingPage(pathname) && <MarketingBanner account={current} />}
+        {/* Where the account goes live on social, the marketing notice says what a plan unlocks there instead. */}
+        {current && !(isGoLivePage(pathname) && !current.usage.includesMarketing) && <PlanBanner account={current} />}
+        {current && isGoLivePage(pathname) && <MarketingBanner account={current} />}
         {lockedWorkspace && <LockedBanner workspace={lockedWorkspace} role={role ?? null} />}
       </div>
       {suspension && accountId ? (

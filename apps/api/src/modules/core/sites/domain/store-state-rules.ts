@@ -7,7 +7,7 @@ export const STORE_STATES = ["draft", "published", "unavailable", "suspended"] a
 export type StoreState = (typeof STORE_STATES)[number];
 
 /** Why a store cannot be published now, as a key the dashboard turns into what to do next. */
-export const PUBLISH_REFUSALS = ["store_suspended", "store_not_set_up", "publishing_closed", "workspace_locked", "publish_needs_plan", "plan_required", "website_not_paid", "policies_missing"] as const;
+export const PUBLISH_REFUSALS = ["store_suspended", "store_not_set_up", "publishing_closed", "workspace_locked", "plan_required", "website_not_paid", "policies_missing"] as const;
 export type PublishRefusal = (typeof PUBLISH_REFUSALS)[number];
 
 export interface StoreFacts {
@@ -20,7 +20,7 @@ export interface StoreFacts {
 
 /** What the plan says about the store's workspace (`Entitlements.website`). */
 export interface WebsiteFacts {
-  source: "subscription" | "trial" | "none";
+  source: "subscription" | "none";
   locked: boolean;
   /** The workspace has its website: switched on within what the plan covers or a slot pays for, or given by staff. */
   has: boolean;
@@ -45,8 +45,7 @@ export function publishRefusal(store: StoreFacts, website: WebsiteFacts, open: b
   // Staff have not opened publishing (or closed every store): nothing the merchant can do lifts it.
   if (!open) return "publishing_closed";
   if (website.locked) return "workspace_locked";
-  // A trial builds and previews; publishing is the paid switch.
-  if (website.source === "trial") return "publish_needs_plan";
+  // Every account builds and previews; publishing is the paid switch.
   if (website.source === "none") return "plan_required";
   if (!website.has) return "website_not_paid";
   // The last thing asked for, and the one only the merchant can write: a published store states its policies.

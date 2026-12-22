@@ -21,11 +21,10 @@ import {
   ClearOverrideDialog,
   FEATURE_LABELS,
   SetOverrideDialog,
-  TrialEndDialog,
 } from "./account-limits.dialogs";
 import { useAccountLimits, useCreditLedger } from "./use-account-limits";
 
-const PLAN_LABELS = { subscription: "Subscription", trial: "Trial", none: "No plan" } as const;
+const PLAN_LABELS = { subscription: "Subscription", none: "No plan (free)" } as const;
 const KIND_LABELS = {
   monthly_reset: "Monthly reset",
   pack_bought: "Pack bought",
@@ -33,16 +32,17 @@ const KIND_LABELS = {
   spent: "Spent",
   held: "Held for an AI action",
   settled: "AI action settled",
-  allowance_changed: "Trial allowance changed",
+  allowance_changed: "Allowance changed",
   gifted: "Gift from staff",
   gift_removed: "Gift taken back",
+  free_given: "Free credits at activation",
 } as const;
 const n = (value: number) => value.toLocaleString("en");
 const signed = (value: number) => (value > 0 ? `+${n(value)}` : value === 0 ? "—" : n(value));
 const limitText = (limit: LimitValue | null) =>
   limit === null ? "—" : limit.unlimited ? "Unlimited" : (limit.max ?? 0).toLocaleString("en");
 
-/** One account's trial, usage against its limits, overrides, add-ons and AI credits, on its admin page (trial-and-limits.md, add-ons-and-credits.md). UI only. */
+/** One account's plan source, usage against its limits, overrides, add-ons and AI credits, on its admin page (free-account.md, add-ons-and-credits.md). UI only. */
 export function AccountLimitsSection({ accountId }: { accountId: string }) {
   const limits = useAccountLimits(accountId);
   if (limits.isError) {
@@ -53,7 +53,6 @@ export function AccountLimitsSection({ accountId }: { accountId: string }) {
     );
   }
   const data = limits.data;
-  const trial = data?.trial;
   const overrideOf = (feature: string) => data?.overrides.find((o) => o.feature === feature);
 
   return (
@@ -66,18 +65,6 @@ export function AccountLimitsSection({ accountId }: { accountId: string }) {
           </Badge>
         )}
       </div>
-      {data && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">
-            {trial
-              ? `Trial of ${String(trial.days)} days: ${when(trial.startsAt)} to ${when(trial.endsAt)}${trial.replacedAt ? `, ended by the first payment ${when(trial.replacedAt)}` : ""}.`
-              : "Never had a trial."}
-          </p>
-          {trial && !trial.replacedAt && (
-            <TrialEndDialog accountId={accountId} endsAt={trial.endsAt} startsAt={trial.startsAt} />
-          )}
-        </div>
-      )}
       <Table aria-busy={limits.isPending || undefined}>
         <TableHeader>
           <TableRow>

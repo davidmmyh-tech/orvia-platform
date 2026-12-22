@@ -33,7 +33,7 @@ sequenceDiagram
 - **What is stored.** The image re-encoded: the camera's metadata (the location above all) is gone, the picture turned the way that metadata said. Only the first frame of an animation is kept. With it, a WebP thumbnail at most 480 pixels on its longest side. An image over about 50 megapixels, or one that cannot be decoded, is refused.
 - **Names.** A blob is named by ids only (`workspaces/<workspace>/<file>.<ext>`). The name a file was uploaded with is kept in the database, cleaned, for people to recognise it and for downloads. Who manages files can change it, and add a description of what the file shows (`files_update`, on the Files page): the new name is cleaned the same way and names the download from then on, and neither is ever part of a blob's name.
 - **A name stays as the person wrote it, in any script** (decided 2026-12-15). Uploads are read as UTF-8, so an Arabic name is stored, shown, searched and downloaded as written. It is kept in one composed form (NFC), and the 120-character cut never splits a letter. Names stored broken before this (each byte read as a Latin-1 character) are repaired by the migration `20270101120000_repair_file_names`; a name it cannot restore whole is left as it is.
-- **The limit.** A package (and the trial) sets storage in MB for the whole account, across its workspaces; staff can override it for one account. A file and its thumbnail both count. The space is taken in the same transaction that checks the limit, before a byte is written, so two uploads at once cannot pass it together. Storage is not sold as an add-on.
+- **The limit.** A package sets storage in MB for the whole account, on top of the base storage every account has (the free account has the base storage alone, [free-account.md](billing/free-account.md)), across its workspaces; staff can override it for one account. A file and its thumbnail both count. The space is taken in the same transaction that checks the limit, before a byte is written, so two uploads at once cannot pass it together. Storage is not sold as an add-on.
 - **Reading.** Bytes are only sent through the API, after the workspace access check. Responses are `private`, cached by the browser for an hour, sent `nosniff` and with a sandboxing content security policy. They may be embedded by the same site only (`Cross-Origin-Resource-Policy: same-site`): the dashboard shows them in `<img>` from another origin of the site.
 - **Deleting.** Rows go and the space is given back at once. A database trigger queues the storage key of every deleted file row, whatever deleted it: a person, the workspace, the account. The worker removes queued blobs every minute; one that cannot be removed stays queued and is tried again, up to 20 times, then stays for staff.
 - **A channel's pictures.** The picture of a post brought in from a social channel (social-analytics.md) is a file of the kind `channel_picture`: read through the same route and access check, but never listed, never counted in storage, and not a person's to save or delete. It goes when its channel is disconnected.
@@ -155,7 +155,7 @@ The screens are in brand-assets.md. What the routes answer:
 ## Admin monitoring and controls
 
 - **Flag `brand_assets`.** Off: no upload and no delete (`files_closed`); files already stored are still listed and served.
-- **Limit:** storage in MB on every package and on the trial; an override for one account on its limits screen.
+- **Limit:** storage in MB on every package, plus the base storage every account has (with no plan, all it has); an override for one account on its limits screen.
 - **Page `/storage`** (staff admins): bytes in use, files, workspaces with files and uploads being written; 30 days of uploads stored, uploads failed, uploads refused because storage was full and blob removals that failed; blobs waiting to be removed and stuck, failed uploads, exports being prepared and failed; the last check; and the workspaces that take the most, 25 a page, each with a link to its account. Counts, sizes, ids and workspace names only.
 - **Try stuck removals again** (`storage_retryDeletions`): blobs that could not be removed after 20 tries go back in line. Audit event `storage.deletions_retried`, with the count.
 - **Settings for every account** on the same page: the base storage and the days an unsaved made file is kept, changed in one dialog. Audit event `storage.settings_updated` with both values before and after. The page also counts the made files not saved yet and the bytes they take.
@@ -166,7 +166,7 @@ The screens are in brand-assets.md. What the routes answer:
 
 ## Release
 
-Ship with `brand_assets` off. Before turning it on: back up the files volume (`docs/later-decisions.md`), and give every package and the trial a storage limit (a package saved before this has none, which reads as 0 and refuses every file). To stop it, turn the flag off: nothing needs cleaning up.
+Ship with `brand_assets` off. Before turning it on: back up the files volume (`docs/later-decisions.md`), and give every package a storage limit (a package saved before this has none, which reads as 0 and refuses every file). To stop it, turn the flag off: nothing needs cleaning up.
 
 ## Code map
 
@@ -196,6 +196,7 @@ uses:
   core/notifications: the email that says the export is ready
   core/entitlements: the account's storage limit and the base storage every account gets
   core/flags: `brand_assets` turns uploads on
+  core/packages: a new base storage refreshes the landing, whose free start's card shows it
 -->
 _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Change the comment, then run `pnpm docs:code-map`._
 
@@ -367,6 +368,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `core/entitlements` | the account's storage limit and the base storage every account gets | `DEFAULT_BASE_STORAGE_MB`, `Entitlements`, `STORAGE_SETTING_ID` |
 | `core/flags` | `brand_assets` turns uploads on | `FeatureFlags` |
 | `core/notifications` | the email that says the export is ready | `Notifications` |
+| `core/packages` | a new base storage refreshes the landing, whose free start's card shows it | `Packages` |
 
 **Tests**
 

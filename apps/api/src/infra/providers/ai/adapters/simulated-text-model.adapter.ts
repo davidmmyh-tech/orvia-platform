@@ -60,7 +60,9 @@ export class SimulatedTextModel implements TextModelProvider {
     }
     this.options.log.info({ ...base, event: ProviderEvent.callSucceeded, attempt: 1, durationMs: 0 }, "Provider call succeeded");
     yield { type: "start", taskId: randomUUID() };
-    const all = `Test reply: ${last}`.split(/\s+/);
+    // `+read:<name>=<question>` answers with read lines (docs/features/ai-and-chat.md, Reading), as a model that wants to read first does.
+    const reads = last.startsWith("What you read") ? [] : [...last.matchAll(/\+read:([a-z_]+)(?:=(\S+))?/g)].map(([, name, query]) => `READ ${name}: ${(query ?? "").replace(/_/g, " ")}`);
+    const all = reads.length > 0 ? reads.join("\n").split(/(?<=\n)| /).filter(Boolean) : `Test reply: ${last}`.split(/\s+/);
     const words = all.slice(0, request.maxOutputTokens);
     for (const [index, word] of words.entries()) {
       signal?.throwIfAborted();

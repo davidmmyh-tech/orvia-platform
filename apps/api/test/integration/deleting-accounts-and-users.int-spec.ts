@@ -35,8 +35,8 @@ describe("Deleting accounts and users (integration)", () => {
     process.env.LOG_LEVEL = savedEnv.LOG_LEVEL;
   });
 
-  // Not about limits: an unlimited trial lets these accounts add people and workspaces.
-  const { user, account, member } = accountsFixtures(() => t, { trial: true });
+  // Not about limits: an unlimited plan lets these accounts add people and workspaces.
+  const { user, account, member } = accountsFixtures(() => t, { plan: true });
   const purge = () => t.app.get(AccountDeletions).purgeDue();
   const auditActions = async () => (await t.prisma.auditEvent.findMany({ orderBy: { occurredAt: "asc" } })).map((e) => e.action);
   const sent = async () => (await t.emails()).map((e) => [e.template, e.to]);
@@ -159,9 +159,10 @@ describe("Deleting accounts and users (integration)", () => {
 
       expect(await daily()).toMatchObject({ failed: 0 });
       expect(await t.prisma.account.count()).toBe(0);
-      expect(await t.prisma.payment.findMany({ select: { accountId: true, amount: true, receiptNumber: true } })).toEqual([
-        { accountId: null, amount: 5000, receiptNumber: "2026-000001" },
-      ]);
+      // The pack's payment, and the plan's from the fixture: both kept, neither with its account.
+      const payments = await t.prisma.payment.findMany({ select: { accountId: true, amount: true, receiptNumber: true } });
+      expect(payments).toContainEqual({ accountId: null, amount: 5000, receiptNumber: "2026-000001" });
+      expect(payments.map((p) => p.accountId)).toEqual([null, null]);
       expect(await t.prisma.creditEntry.findMany({ select: { accountId: true, packsDelta: true, paymentId: true } })).toEqual([{ accountId: null, packsDelta: 100, paymentId: payment.id }]);
       expect(await t.prisma.creditBalance.count()).toBe(0);
     });

@@ -1,7 +1,7 @@
 /**
- * Pure rules of an account's limits (trial-and-limits.md): which features are counted, where the
- * limits come from (a paying subscription, a trial, or the last one stated), what add-ons and gifts
- * add, and storage sizes.
+ * Pure rules of an account's limits (free-account.md): which features are counted, where the
+ * limits come from (a paying subscription, else the free account's), what add-ons and gifts add,
+ * and storage sizes.
  */
 import { type Limit, limitSchema } from "@orvistra/content";
 import type { LimitFeature, SubscriptionStatus } from "@/generated/prisma/enums";
@@ -53,33 +53,24 @@ export const usedMb = (bytes: number): number => Math.ceil(bytes / BYTES_PER_MB)
 
 export type Limits = Record<LimitFeature, Limit>;
 
-/** Where an account's limits come from (trial-and-limits.md, Main flow). */
-export type PlanSource = "subscription" | "trial" | "none";
-export const PLAN_SOURCES: readonly PlanSource[] = ["subscription", "trial", "none"];
+/** Where an account's limits come from (free-account.md, Main flow): a paying subscription, or none (the free account). */
+export type PlanSource = "subscription" | "none";
+export const PLAN_SOURCES: readonly PlanSource[] = ["subscription", "none"];
+
+/** The free account's one setting row (free-account.md). */
+export const FREE_ACCOUNT_SETTING_ID = "product";
 
 /** A subscription in these states gives its current period's limits; pending_payment does not. */
 export const PAYING_STATUSES: readonly SubscriptionStatus[] = ["active", "past_due"];
 
-export interface TrialWindow {
-  endsAt: Date;
-  replacedAt: Date | null;
-}
-
-/** The trial counts until its end, unless a first subscription payment replaced it. */
-export const trialRunning = (trial: TrialWindow | null, now: Date): boolean => trial !== null && trial.replacedAt === null && trial.endsAt > now;
-
-/** A paying subscription first, then a running trial, else nothing. */
-/** A paying subscription, else a running trial, else none. */
-export function planSource(status: SubscriptionStatus | null, trial: TrialWindow | null, now: Date): PlanSource {
-  if (status && PAYING_STATUSES.includes(status)) return "subscription";
-  return trialRunning(trial, now) ? "trial" : "none";
-}
+/** A paying subscription, else none: the free account. */
+export const planSource = (status: SubscriptionStatus | null): PlanSource => (status && PAYING_STATUSES.includes(status) ? "subscription" : "none");
 
 /** True while `used + adding` stays within the limit. Unlimited never refuses. */
 export const allows = (limit: Limit, used: number, adding = 1): boolean => limit.unlimited || used + adding <= limit.max;
 
 /**
- * Limits as stored on a package version, a paid period or a trial. A missing or malformed one
+ * Limits as stored on a package version or a paid period. A missing or malformed one
  * reads as 0, so a bad row refuses rather than grants.
  */
 export function parseLimits(value: unknown): Limits {
@@ -94,14 +85,21 @@ export function parseLimits(value: unknown): Limits {
 
 /** How many workspaces an account with no plan keeps in use (owner, 2026-12-18); the others are locked until a plan returns. */
 export const NO_PLAN_WORKSPACES = 1;
+/** People in an account that never paid: its owner alone (decided 2026-12-21). */
+export const FREE_USERS = 1;
 
 /**
- * The limits of an account whose plan ended (trial-and-limits.md, With no plan): people stay as the
- * last plan stated them (decided 2026-12-15); one workspace stays in use (decided 2026-12-18);
- * what a plan gives month by month (AI credits, storage) is gone. The base storage every account
- * has is added after.
+ * The limits of an account with no plan (free-account.md): one that never paid has its owner and
+ * one workspace (decided 2026-12-21); one whose plan ended keeps the people its last paid period
+ * stated (decided 2026-12-15) and one workspace (decided 2026-12-18). No monthly AI credits and no
+ * plan storage: the base storage every account has, and credits given or bought, are added after.
  */
-export const withoutPlan = (stated: Limits): Limits => ({ ...stated, workspaces: { unlimited: false, max: NO_PLAN_WORKSPACES }, aiCredits: { unlimited: false, max: 0 }, storageMb: { unlimited: false, max: 0 } });
+export const withoutPlan = (lastPaid: Limits | null): Limits => ({
+  users: lastPaid?.users ?? { unlimited: false, max: FREE_USERS },
+  workspaces: { unlimited: false, max: NO_PLAN_WORKSPACES },
+  aiCredits: { unlimited: false, max: 0 },
+  storageMb: { unlimited: false, max: 0 },
+});
 
 /** One stored override, or null when it does not parse. */
 export function parseLimit(value: unknown): Limit | null {

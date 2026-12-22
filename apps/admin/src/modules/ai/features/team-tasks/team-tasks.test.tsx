@@ -12,7 +12,7 @@ const view = (attention: object[], stuck = 0) => ({
   stuck,
   stuckMinutes: 30,
   byRole: [
-    work("strategist", { calls: 52, credits: 910, chatCredits: 700, planCredits: 160, talkCredits: 50 }),
+    work("lead", { calls: 52, credits: 910, chatCredits: 700, planCredits: 160, talkCredits: 50 }),
     work("copywriter", { tasks: 14, calls: 20, credits: 1840, talkCredits: 40, taskCredits: 1800 }),
     work("social", { tasks: 9, calls: 9, credits: 300, taskCredits: 300 }),
     work("designer", { tasks: 7, calls: 30, credits: 2100, taskCredits: 2100 }),
@@ -38,8 +38,8 @@ describe("TeamTasks", () => {
     expect(within(stat("Needs review")).getByText("4")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: "By role, 30 days" })).toBeInTheDocument();
     expect(cells("Copywriter")).toEqual(["14", "20", "1,840", "0", "0", "40", "1,800", "0", "0"]);
-    // The Strategist's work is no task: its chat and its plans are counted all the same.
-    expect(cells("Strategist")).toEqual(["0", "52", "910", "700", "160", "50", "0", "0", "0"]);
+    // The Team lead's work is no task: its chat and its plans are counted all the same.
+    expect(cells("Team lead")).toEqual(["0", "52", "910", "700", "160", "50", "0", "0", "0"]);
     // A role this page has no name for is shown by its id, never as an empty place.
     expect(cells("web_builder")).toEqual(["1", "2", "26", "0", "0", "0", "26", "0", "0"]);
 

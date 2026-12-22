@@ -1,4 +1,6 @@
 import { Module } from "@nestjs/common";
+import { ChatCompaction } from "./domain/chat-compaction";
+import { CampaignReaders } from "./domain/campaign-readers";
 import { FlagsModule } from "@/modules/core/flags/flags.module";
 import { AccountsModule } from "@/modules/core/accounts/accounts.module";
 import { CustomerAuthModule } from "@/modules/core/auth/auth.module";
@@ -12,10 +14,11 @@ import { AiRates } from "./domain/ai-rates";
 import { AiRunner } from "./domain/ai-runner";
 import { AiSpendCheck } from "./domain/ai-spend-check";
 import { BriefModule } from "@/modules/core/brief/brief.module";
-import { CampaignSummaries } from "./domain/campaign-summaries";
+import { ChatSummaries } from "./domain/chat-summaries";
 import { Campaigns } from "./domain/campaigns";
 import { Chats } from "./domain/chats";
 import { FeedbackTargets } from "./domain/feedback-targets";
+import { WorkspaceReaders } from "./domain/workspace-readers";
 import { OutputFeedbacks } from "./domain/output-feedback";
 
 /** Public surface for other modules (they import only this file). */
@@ -35,12 +38,14 @@ export { Campaigns } from "./domain/campaigns";
 export { FeedbackEvent } from "./domain/ai.events";
 
 // For this module's features in the caller groups.
-export { ChatConversationDetailDto, ChatConversationDto, ChatMessageDto, ChatPictureDto, ChatTextEventDto, SendChatMessageDto } from "./domain/chat.dto";
+export { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, ListChatsQueryDto, RenameChatDto, ChatPictureDto, ChatReadingEventDto, ChatTextEventDto, SendChatMessageDto } from "./domain/chat.dto";
 export { CampaignDto, CampaignListDto, CorrectSummaryDto, StartCampaignDto } from "./domain/campaign.dto";
 export { GiveOutputFeedbackDto, MineQueryDto, MyOutputFeedbackListDto, OutputFeedbackDto } from "./domain/output-feedback.dto";
 export { MINE_MAX, OutputFeedbacks } from "./domain/output-feedback";
 export { type FeedbackTarget, FeedbackTargets, type RatedOutput, type ShownOutput } from "./domain/feedback-targets";
 export { type MadeBy, madeBy } from "./domain/made-by";
+export { ChatCompaction } from "./domain/chat-compaction";
+export { type Asker, asText, type WorkspaceReader, WorkspaceReaders } from "./domain/workspace-readers";
 
 /**
  * AI actions and the workspace chat (docs/features/ai-and-chat.md). Every AI action runs through
@@ -49,7 +54,7 @@ export { type MadeBy, madeBy } from "./domain/made-by";
  */
 @Module({
   imports: [FlagsModule, AccountsModule, CustomerAuthModule, EntitlementsModule, FilesModule, BriefModule],
-  providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, CampaignSummaries, OutputFeedbacks, FeedbackTargets],
-  exports: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, OutputFeedbacks, FeedbackTargets],
+  providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, ChatSummaries, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, CampaignReaders, ChatCompaction],
+  exports: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, ChatCompaction],
 })
 export class AiModule {}

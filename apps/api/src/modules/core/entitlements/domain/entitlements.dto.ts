@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsBoolean, IsDateString, IsDefined, IsIn, IsInt, IsOptional, IsString, Length, Max, MaxLength, Min, ValidateIf, ValidateNested } from "class-validator";
+import { IsBoolean, IsDefined, IsIn, IsInt, IsOptional, IsString, Length, Max, MaxLength, Min, ValidateIf, ValidateNested } from "class-validator";
 import { CreditEntryKind, LimitFeature } from "@/generated/prisma/enums";
 import { BOUGHT_ADD_ON_FEATURES, type BoughtAddOnFeature, GIFT_FEATURES, PLAN_SOURCES, type PlanSource } from "./limit-rules";
 
@@ -83,15 +83,12 @@ export class StorageUsageDto {
   baseBytes: number;
 }
 
-/** What an account may add, and what it uses (trial-and-limits.md). */
+/** What an account may add, and what it uses (free-account.md). */
 export class UsageDto {
-  @ApiProperty({ enum: PLAN_SOURCES, enumName: "PlanSource", description: "Where the limits come from: a paying subscription, a running trial, or nothing (people and workspaces keep the last plan's limits; monthly credits and the plan's storage are gone).", example: "trial" })
+  @ApiProperty({ enum: PLAN_SOURCES, enumName: "PlanSource", description: "Where the limits come from: a paying subscription, or none: the free account (its owner and one workspace, or the people its last paid period stated; no monthly credits, no plan storage). Everything works but going live.", example: "none" })
   plan: PlanSource;
 
-  @ApiProperty({ type: String, format: "date-time", nullable: true, description: "While the trial counts: when it ends." })
-  trialEndsAt: Date | null;
-
-  @ApiProperty({ description: "Whether the plan includes the marketing team (the AI team and social posting). The app shows a notice on those pages when it does not.", example: true })
+  @ApiProperty({ description: "Whether the account may go live on social: connect accounts and post. False with no plan, and on a plan without marketing. The app shows a notice on the channels page when it may not.", example: true })
   includesMarketing: boolean;
 
   @ApiProperty({ type: [UsageRowDto] })
@@ -123,14 +120,6 @@ export class CreditEntryDto {
 export class CreditLedgerDto {
   @ApiProperty({ type: [CreditEntryDto], description: "Newest first." }) items: CreditEntryDto[];
   @ApiProperty({ type: String, nullable: true, description: "Pass as `before` for older entries; null at the start." }) nextCursor: string | null;
-}
-
-/** The account's trial as staff see it. */
-export class AccountTrialDto {
-  @ApiProperty({ type: String, format: "date-time" }) startsAt: Date;
-  @ApiProperty({ type: String, format: "date-time" }) endsAt: Date;
-  @ApiProperty({ description: "The length copied from the setting at activation.", example: 14 }) days: number;
-  @ApiProperty({ type: String, format: "date-time", nullable: true, description: "The first subscription payment ended the trial early." }) replacedAt: Date | null;
 }
 
 export class LimitOverrideDto {
@@ -167,11 +156,8 @@ export class AccountGiftDto extends GiftDto {
   @ApiProperty({ type: Number, nullable: true, description: "Credits taken back: how many really left the balance; the rest were already used." }) takenBack: number | null;
 }
 
-/** One account's trial, usage and overrides, on its admin page. */
+/** One account's usage and overrides, on its admin page. */
 export class AccountLimitsDto {
-  @ApiProperty({ type: AccountTrialDto, nullable: true, description: "Null: the account never had a trial." })
-  trial: AccountTrialDto | null;
-
   @ApiProperty({ type: UsageDto })
   usage: UsageDto;
 
@@ -209,17 +195,6 @@ export class GiveGiftDto {
 }
 
 export class RevokeGiftDto {
-  @ApiProperty({ description: "Why, for the audit record.", minLength: 3, maxLength: 500 })
-  @IsString()
-  @Length(3, 500)
-  reason: string;
-}
-
-export class SetTrialEndDto {
-  @ApiProperty({ type: String, format: "date-time", description: "After the trial's start. Earlier than now ends it at once." })
-  @IsDateString({ strict: true })
-  endsAt: string;
-
   @ApiProperty({ description: "Why, for the audit record.", minLength: 3, maxLength: 500 })
   @IsString()
   @Length(3, 500)

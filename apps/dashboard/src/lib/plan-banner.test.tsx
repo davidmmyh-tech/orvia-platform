@@ -1,15 +1,18 @@
 import { LOCALE_STORAGE_KEY } from "@orvistra/i18n";
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { meAccount } from "@/test/me-fixtures";
+import { meAccount, meUsage } from "@/test/me-fixtures";
 import { apiError, mockApi, renderWithRouter } from "@/test/render";
 import { PlanBanner } from "./plan-banner";
 import type { Me } from "./session";
 
-const account = (extra: Partial<Me["accounts"][number]> = {}) =>
-  meAccount({ plan: "trial", trialEndsAt: "2026-01-20T10:00:00.000Z", ...extra });
+/** The free account: no plan, never paid. */
+const free = (extra: Partial<Me["accounts"][number]> = {}) =>
+  meAccount({ plan: "none", planEnded: false, usage: meUsage({ plan: "none", includesMarketing: false }), ...extra });
+/** A paid plan that ended. */
+const ended = (extra: Partial<Me["accounts"][number]> = {}) => free({ planEnded: true, ...extra });
 
-const now = new Date("2026-01-18T10:00:00.000Z");
+const FREE = "You're on the free account: everything works. Going live needs a plan: publishing your store, connecting accounts and posting.";
 
 describe("PlanBanner", () => {
   afterEach(() => {
@@ -17,74 +20,53 @@ describe("PlanBanner", () => {
     window.localStorage.clear();
   });
 
-  it("shows the trial's end in its last 3 days, with Choose a plan for the owner", async () => {
-    await renderWithRouter(<PlanBanner account={account()} now={now} />, "/");
-    expect(
-      await screen.findByText("Your free trial ends on January 20, 2026."),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Choose a plan" })).toHaveAttribute(
-      "href",
-      "/accounts/a1/billing/plans",
-    );
+  it("on the free account says everything works and going live needs a plan, with Choose a plan for the owner", async () => {
+    await renderWithRouter(<PlanBanner account={free()} />, "/");
+    expect(await screen.findByText(FREE)).toBeInTheDocument();
+    // A normal state, not a problem: no alert.
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Choose a plan" })).toHaveAttribute("href", "/accounts/a1/billing/plans");
   });
 
-  it("shows nothing earlier in the trial, or with a plan", async () => {
+  it("shows nothing with a plan, or while the account is being deleted", async () => {
     const { container } = await renderWithRouter(
       <>
-        <PlanBanner account={account({ trialEndsAt: "2026-02-20T10:00:00.000Z" })} now={now} />
-        <PlanBanner account={account({ plan: "subscription", trialEndsAt: null })} now={now} />
+        <PlanBanner account={meAccount()} />
+        <PlanBanner account={free({ deletionScheduledFor: "2026-02-01T00:00:00.000Z" })} />
       </>,
       "/",
     );
     expect(container).toBeEmptyDOMElement();
   });
 
-  const ended = (extra: Partial<Me["accounts"][number]> = {}) =>
-    account({ plan: "none", trialEndsAt: null, planEnded: "trial", ...extra });
-
-  it("with no plan says what ended and what still works, with Choose a plan for the owner", async () => {
-    const { unmount } = await renderWithRouter(<PlanBanner account={ended()} now={now} />, "/");
+  it("after a paid plan ended says so and what still works, with Choose a plan for the owner", async () => {
+    await renderWithRouter(<PlanBanner account={ended()} />, "/");
     expect(
       await screen.findByText(
-        "Your free trial has ended. You can still open and edit everything. Your team's new work and new files wait for a plan.",
+        "Your plan has ended. Everything still works except going live: your store isn't public, and connecting accounts and posting wait for a plan.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Choose a plan" })).toBeInTheDocument();
-    unmount();
-    await renderWithRouter(
-      <>
-        <PlanBanner account={ended({ planEnded: "subscription" })} now={now} />
-        <PlanBanner account={ended({ planEnded: null })} now={now} />
-      </>,
-      "/",
-    );
-    expect(await screen.findByText(/^Your plan has ended\./)).toBeInTheDocument();
-    expect(screen.getByText(/^This account has no plan yet\./)).toBeInTheDocument();
   });
 
   it("lets anyone else ask the owner, once; asked already today counts as done", async () => {
     const requests = mockApi({ "POST /v1/accounts/a1/plan-request": () => ({ status: 204 }) });
-    const { unmount } = await renderWithRouter(
-      <PlanBanner account={ended({ role: "member" })} now={now} />,
-      "/",
-    );
+    const { unmount } = await renderWithRouter(<PlanBanner account={ended({ role: "member" })} />, "/");
     expect(screen.queryByRole("link", { name: "Choose a plan" })).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Ask the owner" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Done. We emailed the owner.");
     expect(requests.filter((r) => r.method === "POST")).toHaveLength(1);
     unmount();
     mockApi({ "POST /v1/accounts/a1/plan-request": () => apiError(429, "rate_limited") });
-    await renderWithRouter(<PlanBanner account={ended({ role: "admin" })} now={now} />, "/");
+    await renderWithRouter(<PlanBanner account={free({ role: "admin" })} />, "/");
     fireEvent.click(await screen.findByRole("button", { name: "Ask the owner" }));
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "You already asked the owner today.",
-    );
+    expect(await screen.findByRole("status")).toHaveTextContent("You already asked the owner today.");
   });
 
   it("works in Arabic", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
-    await renderWithRouter(<PlanBanner account={ended({ role: "member" })} now={now} />, "/");
-    expect(await screen.findByText(/^الفترة التجريبية المجانية بتاعتك انتهت\./)).toBeInTheDocument();
+    await renderWithRouter(<PlanBanner account={free({ role: "member" })} />, "/");
+    expect(await screen.findByText(/^حسابك مجاني: كل حاجة شغالة\./)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "اطلب من مالك الحساب" })).toBeInTheDocument();
   });
 });

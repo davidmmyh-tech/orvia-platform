@@ -1,6 +1,6 @@
 /**
- * Data and actions for one account's limits: its plan and usage, overrides, the trial's end, gifts and
- * the credit ledger (trial-and-limits.md). No markup.
+ * Data and actions for one account's limits: its plan and usage, overrides, gifts and the credit ledger
+ * (free-account.md). No markup.
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAppForm } from "@orvistra/api-client/form";
@@ -14,7 +14,6 @@ import {
   revokeGift,
   type LimitFeature,
   setLimitOverride,
-  setTrialEnd,
 } from "../../shared/billing.service";
 import {
   type ClearValues,
@@ -25,9 +24,6 @@ import {
   type OverrideValues,
   overrideSchema,
   toOverrideRequest,
-  toTrialEndRequest,
-  type TrialEndValues,
-  trialEndSchema,
 } from "./account-limits.schema";
 
 export const useAccountLimits = (accountId: string) => useQuery(accountLimitsQuery(accountId));
@@ -67,15 +63,6 @@ function useDialogForm<T extends Record<string, unknown>>(
       save.reset();
     },
   };
-}
-
-export function useTrialEnd(accountId: string, currentEndsAt: string) {
-  return useDialogForm<TrialEndValues>(
-    accountId,
-    trialEndSchema,
-    { day: currentEndsAt.slice(0, 10), reason: "" },
-    (v) => setTrialEnd(accountId, toTrialEndRequest(v, currentEndsAt)),
-  );
 }
 
 export function useSetOverride(accountId: string, feature: LimitFeature) {

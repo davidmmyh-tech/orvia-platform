@@ -56,13 +56,9 @@ export type EmailParams = {
   payment_received: { name: string; packageName: string; period: BillingPeriod; amount: number; currency: Currency; receiptNumber: string; startsOn: string; endsOn: string; test: boolean; link: string };
   /** `retryOn`: the next try, or null after the last one (the subscription then ends). */
   subscription_ending: { name: string; packageName: string; endsOn: string; link: string };
-  // Trial (docs/features/billing/trial-and-limits.md)
   /** To the owner: staff gave the account something on top of its plan (gifts.md). `message`: staff's words, as written. */
   gift_received: { name: string; feature: LimitFeature; quantity: number; message: string | null; link: string };
-  trial_started: { name: string; endsOn: string; link: string };
-  trial_ending: { name: string; endsOn: string; link: string };
-  trial_ended: { name: string; link: string };
-  // Someone asked the owner to choose a plan (trial-and-limits.md). `requester`: their name.
+  // Someone asked the owner to choose a plan (free-account.md). `requester`: their name.
   plan_requested: { name: string; requester: string; link: string };
   subscription_canceled: { name: string; packageName: string; reason: SubscriptionEndReason; link: string };
   refund_requested: { name: string; receiptNumber: string };

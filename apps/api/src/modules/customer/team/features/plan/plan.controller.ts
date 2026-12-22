@@ -12,7 +12,7 @@ const refusals = "`team_closed` (flag `agents` off), or the workspace refusals: 
 const notFound = "`not_found`: no such campaign in this workspace, no draft plan, or no such task in it.";
 
 /**
- * A campaign's plan (docs/features/plan-and-tasks.md): the Strategist's task list, edited and
+ * A campaign's plan (docs/features/plan-and-tasks.md): the Team lead's task list, edited and
  * approved by a person before anything runs. Everyone who can open the workspace.
  */
 @ApiTags("plan")
@@ -29,7 +29,7 @@ export class PlanController {
 
   @Get()
   @WorkspaceAccess("member")
-  @ApiOperation({ operationId: "plan_get", summary: "A campaign's plan", description: "Its tasks in order, whether it is a draft or approved, and whether the Strategist can be asked." })
+  @ApiOperation({ operationId: "plan_get", summary: "A campaign's plan", description: "Its tasks in order, whether it is a draft or approved, and whether the Team lead can be asked." })
   @ApiDataResponse(PlanDto)
   @ApiNotFoundResponse({ type: ErrorResponse, description: notFound })
   async get(@CurrentMember() caller: Membership, @Param("campaignId", ParseUUIDPipe) campaignId: string): Promise<PlanDto> {
@@ -43,7 +43,7 @@ export class PlanController {
   @Throttle({ default: { limit: 20, ttl: 60 * 60 * 1000 } })
   @ApiOperation({
     operationId: "plan_draft",
-    summary: "Ask the Strategist for a plan",
+    summary: "Ask the Team lead for a plan",
     description:
       "One AI action writes a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles that take a plan's work; an answer that is not a valid plan is asked for once more. It replaces a draft plan. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.",
   })

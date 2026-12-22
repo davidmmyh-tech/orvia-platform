@@ -22,7 +22,7 @@ export class VerifyPendingSignupController {
     operationId: "pendingSignups_verify",
     summary: "Verify a sign-up by hand",
     description:
-      "Staff admins, after confirming another way that the person owns the address. Creates the user, account and workspace as if the link were opened, without signing anyone in; the trial starts at their first sign-in. Recorded as `user.email_verified_by_staff`.",
+      "Staff admins, after confirming another way that the person owns the address. Creates the user, account and workspace as if the link were opened, without signing anyone in; the free AI credits are given at their first sign-in. Recorded as `user.email_verified_by_staff`.",
   })
   @ApiDataResponse(VerifiedSignupDto, { status: HttpStatus.CREATED, description: "The user now exists and can sign in with the password they chose." })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: already verified, expired or removed." })

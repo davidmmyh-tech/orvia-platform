@@ -26,7 +26,7 @@ export class StartedAccountDto {
 /**
  * A signed-in user who owns no account starts their own (members-and-workspaces.md): someone who
  * joined by invite, left or was removed has no other way to one, since sign-up refuses their email.
- * The same as completing a sign-up: the account, its first workspace, the owner, and the trial.
+ * The same as completing a sign-up: the account, its first workspace, the owner, and the free AI credits.
  */
 @ApiTags("users")
 @ApiCookieAuth("orvistra_customer_session")
@@ -39,7 +39,7 @@ export class StartAccountController {
   @ApiOperation({
     operationId: "users_startAccount",
     summary: "Start your own account",
-    description: "Only for a user who owns no account; a user owns at most one. Creates the account with its first workspace and makes the caller its owner. The trial is decided as at sign-up. From Egypt only, as sign-up.",
+    description: "Only for a user who owns no account; a user owns at most one. Creates the account with its first workspace and makes the caller its owner. The free AI credits are decided as at sign-up. From Egypt only, as sign-up.",
   })
   @ApiDataResponse(StartedAccountDto, { status: 201, description: "The new account and its first workspace." })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })

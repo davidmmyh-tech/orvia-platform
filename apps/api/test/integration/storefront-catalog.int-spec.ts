@@ -15,7 +15,7 @@ const doc = (...content: object[]) => ({ type: "doc", content });
 /** docs/features/commerce/storefront-catalog.md */
 describe("A store's catalog for its visitors (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
 
   beforeAll(async () => {
     t = await createTestApp();

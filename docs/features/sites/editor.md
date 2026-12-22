@@ -75,7 +75,7 @@ sequenceDiagram
 
 - Anyone who can open the workspace reads the site and sees the preview. The account's owner and admins save; a member sees the preview with no settings.
 - A store with no address has nothing to edit (`store_not_set_up`): the page says to choose one.
-- Building is free: the editor works on the trial and with no plan. A locked workspace is read only (`workspace_locked`).
+- Building is free: the editor works on any plan and on the free account, with no plan ([free-account.md](../billing/free-account.md)). A locked workspace is read only (`workspace_locked`).
 
 ## Routes
 

@@ -9,7 +9,7 @@ import { darkPanel, darkTone, type DarkTone, type SectionProps } from "./shared"
 
 /** The workspace panel's rows: one from each part of the flow, marketing to store. */
 const rows: { key: HeroRow; role: LandingRole; tone: DarkTone }[] = [
-  { key: "plan", role: "strategist", tone: "done" },
+  { key: "plan", role: "lead", tone: "done" },
   { key: "posts", role: "social", tone: "done" },
   { key: "site", role: "web", tone: "working" },
   { key: "products", role: "store", tone: "review" },

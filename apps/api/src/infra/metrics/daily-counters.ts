@@ -16,7 +16,7 @@ export const DAILY_COUNTERS = [
   "emails_failed",
   "emails_suppressed",
   "purge_failed",
-  // Trial and limits (billing/trial-and-limits.md): adding refused by a plan limit, or for having no plan.
+  // Limits (billing/free-account.md): adding refused by a plan limit, or for having no plan.
   "limit_refused_users",
   "limit_refused_workspaces",
   "limit_refused_storage",

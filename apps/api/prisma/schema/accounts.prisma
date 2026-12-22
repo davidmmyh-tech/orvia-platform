@@ -69,13 +69,12 @@ model User {
 
 /// The customer who pays. Its workspaces are the businesses inside it.
 model Account {
-  id             String    @id @default(uuid()) @db.Uuid
-  /// The owner's first sign-in (or staff verifying the sign-up): starts the trial (plan 05).
-  activatedAt    DateTime? @map("activated_at")
-  /// When the account's trial was given or refused (trial-and-limits.md). Null on accounts
-  /// activated before part B, until the trial setting is next on.
-  trialDecidedAt DateTime? @map("trial_decided_at")
-  createdAt      DateTime  @map("created_at")
+  id                   String    @id @default(uuid()) @db.Uuid
+  /// The owner's first sign-in (or staff verifying the sign-up): the free AI credits are given then.
+  activatedAt          DateTime? @map("activated_at")
+  /// When the account's free AI credits were given or refused (billing/free-account.md): once, at activation.
+  freeCreditsDecidedAt DateTime? @map("free_credits_decided_at")
+  createdAt            DateTime  @map("created_at")
 
   members        AccountMember[]
   workspaces     Workspace[]
@@ -84,7 +83,6 @@ model Account {
   exports        AccountExport[]
   suspensions    AccountSuspension[]
   subscriptions  Subscription[]
-  trial          AccountTrial?
   gifts          AccountGift[]
   limitOverrides AccountLimitOverride[]
   payments       Payment[]

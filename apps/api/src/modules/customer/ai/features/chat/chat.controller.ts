@@ -1,8 +1,11 @@
-import { Body, Controller, Get, HttpStatus, Param, ParseUUIDPipe, Post, Res } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, Res } from "@nestjs/common";
 import {
   ApiConflictResponse,
   ApiCookieAuth,
   ApiExtraModels,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiServiceUnavailableResponse,
@@ -15,28 +18,65 @@ import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
-import { ChatConversationDetailDto, ChatMessageDto, Chats, ChatTextEventDto, SendChatMessageDto } from "@/modules/core/ai/ai.module";
+import { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, Chats, ChatReadingEventDto, ChatTextEventDto, ListChatsQueryDto, RenameChatDto, SendChatMessageDto } from "@/modules/core/ai/ai.module";
 
 const pictureRefusals = " With `fileIds`: `validation_failed` (one is not a picture of this workspace), `chat_pictures_unsupported` (409: the model in use reads no pictures).";
 
 const writeRefusals =
   "`ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.";
 
-/** A campaign's chat (docs/features/ai-and-chat.md): its messages and the streamed reply. Everyone who can open the workspace. */
+/** The workspace's chats with the Team lead (docs/features/ai-and-chat.md, Chats): the list, a chat's messages and the streamed reply. Everyone who can open the workspace. */
 @ApiTags("chat")
 @ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
-@ApiExtraModels(ChatTextEventDto, ChatMessageDto)
+@ApiExtraModels(ChatReadingEventDto, ChatTextEventDto, ChatMessageDto)
 @Controller("workspaces/:workspaceId/chat/conversations")
 export class ChatController {
   constructor(private readonly chats: Chats) {}
 
+  @Get()
+  @WorkspaceAccess("member")
+  @ApiOperation({ operationId: "chat_list", summary: "The workspace's chats", description: "Newest first, by the last message, 30 a page. `q` keeps those whose name has every word." })
+  @ApiDataResponse(ChatListDto)
+  list(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Query() query: ListChatsQueryDto): Promise<ChatListDto> {
+    return this.chats.list(caller, user.id, query);
+  }
+
+  @Post()
+  @WorkspaceAccess("member")
+  @ApiOperation({ operationId: "chat_start", summary: "Start a chat with its first message", description: `A chat about nothing in particular; ask for the reply next (\`chat_reply\`). Refused: ${writeRefusals}${pictureRefusals}` })
+  @ApiDataResponse(ChatConversationDetailDto, { status: HttpStatus.CREATED })
+  start(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: SendChatMessageDto): Promise<ChatConversationDetailDto> {
+    return this.chats.start(caller, user.id, body.content, body.fileIds);
+  }
+
+  @Patch(":conversationId")
+  @WorkspaceAccess("member")
+  @ApiOperation({ operationId: "chat_rename", summary: "Rename a chat", description: "Who started it, or the account's owner and admins. A campaign's chat is named after its campaign." })
+  @ApiDataResponse(ChatConversationDto)
+  @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden`: not who started it, nor an owner or admin; or a campaign's chat." })
+  @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
+  rename(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("conversationId", ParseUUIDPipe) conversationId: string, @Body() body: RenameChatDto): Promise<ChatConversationDto> {
+    return this.chats.rename(caller, user.id, conversationId, body.title);
+  }
+
+  @Delete(":conversationId")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @WorkspaceAccess("member")
+  @ApiOperation({ operationId: "chat_delete", summary: "Delete a chat", description: "With its messages; what the team made from it stays. Who started it, or the account's owner and admins. A campaign's chat goes with its campaign." })
+  @ApiNoContentResponse({ description: "Deleted." })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden`: not who started it, nor an owner or admin; or a campaign's chat." })
+  @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
+  async remove(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("conversationId", ParseUUIDPipe) conversationId: string): Promise<void> {
+    await this.chats.remove(caller, user.id, conversationId);
+  }
+
   @Get(":conversationId")
   @WorkspaceAccess("member")
-  @ApiOperation({ operationId: "chat_get", summary: "A campaign's chat with its messages", description: "Messages oldest first; replies with the credits each used and the caller's own rating." })
+  @ApiOperation({ operationId: "chat_get", summary: "A chat with its messages", description: "Messages oldest first; replies with the credits each used and the caller's own rating." })
   @ApiDataResponse(ChatConversationDetailDto)
   get(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("conversationId", ParseUUIDPipe) conversationId: string): Promise<ChatConversationDetailDto> {
-    return this.chats.get(caller.workspaceId!, conversationId, user.id);
+    return this.chats.get(caller, conversationId, user.id);
   }
 
   @Post(":conversationId/messages")
@@ -53,14 +93,14 @@ export class ChatController {
     operationId: "chat_reply",
     summary: "Stream the reply to the last message",
     description:
-      "Server-sent events: `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. " +
+      "Server-sent events: `reading` events (`{ readers }`, while the Team lead reads the workspace before it answers: up to two rounds, each charged), `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. " +
       "The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. " +
       "Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. " +
       `Refused before the stream, as JSON: ${writeRefusals} Also \`credits_exhausted\` (403), \`ai_unavailable\` (503), \`chat_reply_running\` and \`chat_nothing_to_answer\` (409).`,
   })
   @ApiOkResponse({
     description: "The stream. Each event's data is JSON.",
-    content: { "text/event-stream": { schema: { oneOf: [{ $ref: getSchemaPath(ChatTextEventDto) }, { $ref: getSchemaPath(ChatMessageDto) }] } } },
+    content: { "text/event-stream": { schema: { oneOf: [{ $ref: getSchemaPath(ChatReadingEventDto) }, { $ref: getSchemaPath(ChatTextEventDto) }, { $ref: getSchemaPath(ChatMessageDto) }] } } },
   })
   @ApiConflictResponse({ type: ErrorResponse, description: "`chat_reply_running` (one reply at a time), `chat_nothing_to_answer` (the last message is a reply), `brief_incomplete` (the workspace is not prepared)." })
   @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`ai_unavailable`: no AI provider is configured, or staff have not set the AI prices." })
@@ -79,7 +119,11 @@ export class ChatController {
     const send = (event: string, data: unknown) => {
       if (!res.writableEnded && !res.destroyed) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     };
-    const message = await started.run(stop.signal, (text) => send("text", { text }));
+    const message = await started.run(
+      stop.signal,
+      (text) => send("text", { text }),
+      (readers) => send("reading", { readers }),
+    );
     send("done", message);
     // The working summary is brought up to date before the stream ends, so what is read next has it.
     await started.settle();

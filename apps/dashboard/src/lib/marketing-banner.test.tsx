@@ -1,35 +1,47 @@
-import { screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { meAccount, meUsage } from "@/test/me-fixtures";
-import { renderWithRouter } from "@/test/render";
-import { isMarketingPage, MarketingBanner } from "./marketing-banner";
+import { mockApi, renderWithRouter } from "@/test/render";
+import { isGoLivePage, MarketingBanner } from "./marketing-banner";
 
+const NOTICE = "Connecting accounts and posting need a plan that includes marketing.";
 const noMarketing = (extra: object = {}) => meAccount({ usage: meUsage({ includesMarketing: false }), ...extra });
+const noPlan = (extra: object = {}) =>
+  meAccount({ plan: "none", usage: meUsage({ plan: "none", includesMarketing: false }), ...extra });
 
 describe("MarketingBanner", () => {
-  it("tells an account whose plan leaves marketing out, with Choose a plan for the owner", async () => {
-    await renderWithRouter(<MarketingBanner account={noMarketing()} />, "/");
-    expect(await screen.findByText(/Your plan doesn't include the marketing team/)).toBeInTheDocument();
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("with no plan: Choose a plan for the owner, Ask the owner for anyone else", async () => {
+    const { unmount } = await renderWithRouter(<MarketingBanner account={noPlan()} />, "/");
+    expect(await screen.findByText(NOTICE)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Choose a plan" })).toHaveAttribute("href", "/accounts/a1/billing/plans");
+    unmount();
+    mockApi({ "POST /v1/accounts/a1/plan-request": () => ({ status: 204 }) });
+    await renderWithRouter(<MarketingBanner account={noPlan({ role: "member" })} />, "/");
+    fireEvent.click(await screen.findByRole("button", { name: "Ask the owner" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Done. We emailed the owner.");
   });
 
-  it("gives a member no way to choose, and shows nothing with marketing or with no plan", async () => {
-    const { unmount } = await renderWithRouter(<MarketingBanner account={noMarketing({ role: "member" })} />, "/");
-    expect(await screen.findByText(/Your plan doesn't include the marketing team/)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Choose a plan" })).toBeNull();
+  it("on a plan without marketing: Change plan for the owner; anyone else is told the owner chooses", async () => {
+    const { unmount } = await renderWithRouter(<MarketingBanner account={noMarketing()} />, "/");
+    expect(await screen.findByText(NOTICE)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Change plan" })).toHaveAttribute("href", "/accounts/a1/billing/plans");
     unmount();
-    const { container } = await renderWithRouter(
-      <>
-        <MarketingBanner account={meAccount()} />
-        <MarketingBanner account={meAccount({ plan: "none", usage: meUsage({ plan: "none", includesMarketing: false }) })} />
-      </>,
-      "/",
-    );
+    await renderWithRouter(<MarketingBanner account={noMarketing({ role: "member" })} />, "/");
+    expect(await screen.findByText("The account's owner chooses the plan.")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ask the owner" })).toBeNull();
+  });
+
+  it("shows nothing when the account may go live", async () => {
+    const { container } = await renderWithRouter(<MarketingBanner account={meAccount()} />, "/");
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("belongs to the marketing pages only", () => {
-    for (const path of ["/w/w1/campaigns", "/w/w1/campaigns/c1/plan", "/w/w1/team", "/w/w1/channels", "/w/w1/calendar"]) expect(isMarketingPage(path)).toBe(true);
-    for (const path of ["/w/w1/site", "/w/w1/catalog/products", "/accounts/a1/billing"]) expect(isMarketingPage(path)).toBe(false);
+  it("belongs only to the pages where the account goes live on social", () => {
+    for (const path of ["/w/w1/channels", "/w/w1/calendar"]) expect(isGoLivePage(path)).toBe(true);
+    for (const path of ["/w/w1/campaigns", "/w/w1/campaigns/c1/plan", "/w/w1/team", "/w/w1/chat", "/w/w1/site", "/accounts/a1/billing"])
+      expect(isGoLivePage(path)).toBe(false);
   });
 });

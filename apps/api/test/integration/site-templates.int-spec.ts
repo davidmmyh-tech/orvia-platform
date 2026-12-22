@@ -9,7 +9,7 @@ const photo = () => sharp({ create: { width: 1200, height: 900, channels: 4, bac
 /** docs/features/sites/templates.md, "Changing template" */
 describe("Stores: choosing a template (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
 
   beforeAll(async () => {
     t = await createTestApp();

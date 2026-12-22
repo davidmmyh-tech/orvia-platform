@@ -34,12 +34,14 @@ function BillingRoute() {
   const { buy } = billingRoute.useSearch();
   const navigate = useNavigate({ from: billingRoute.fullPath });
   const me = useMe();
-  const isOwner = me.accounts.some((a) => a.id === accountId && a.role === "owner");
+  const account = me.accounts.find((a) => a.id === accountId);
+  const isOwner = account?.role === "owner";
   const closed = () => void navigate({ search: {}, replace: true });
   return (
     <BillingPage
       accountId={accountId}
       isOwner={isOwner}
+      planEnded={account?.planEnded ?? false}
       buy={buy && buy !== "workspaces" ? buy : null}
       onBuyClosed={closed}
       lines={

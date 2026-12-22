@@ -33,8 +33,7 @@ export class LineUses {
    * Brings the account back within what it has room for, after a renewal, whenever a slot ends and
    * when the plan ends: workspaces beyond the room are locked (those the owner let go first, then
    * the newest), and a website beyond its room is switched off the same way. A locked workspace's
-   * website goes off with it. With no plan the room is one workspace (trial-and-limits.md). A
-   * running trial locks nothing: its limits remove nothing.
+   * website goes off with it. With no plan the room is one workspace (free-account.md).
    * `newPeriod` also starts the renewal list again: everything is kept until the owner says otherwise.
    * `restore`, when a plan starts: locked workspaces come back into the room it has, the ones the
    * owner chose first, then the oldest.
@@ -44,7 +43,6 @@ export class LineUses {
     const result = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT 1 FROM "accounts" WHERE "id" = ${accountId}::uuid FOR UPDATE`;
       const plan = await this.entitlements.plan(accountId, tx);
-      if (plan.source === "trial") return { locked: [] as string[], unlocked: [] as string[], websitesOff: [] as string[] };
       const all = await tx.workspace.findMany({ where: { accountId, ...(restore ? {} : { lockedAt: null }) }, select: { id: true, createdAt: true, lockedAt: true, keepAtRenewal: true, websiteOnAt: true, websiteKeepAtRenewal: true } });
       const room = plan.limits.workspaces;
       const { stay, leave: out } = whoStays(
@@ -76,16 +74,14 @@ export class LineUses {
 
   /**
    * Settles every account whose plan ended and that still has more than one workspace in use: a
-   * trial ends by the clock, with no request from anyone, so the renewal job calls this once a day.
+   * plan may end with no request from anyone, so the renewal job calls this once a day.
    * One account failing never stops the others.
    */
   async settleWithoutPlan(): Promise<{ accounts: number; locked: number; errors: number }> {
-    const now = this.clock.now();
     const rows = await this.prisma.$queryRaw<{ account_id: string }[]>`
       SELECT w."account_id" FROM "workspaces" w
       WHERE w."locked_at" IS NULL
         AND NOT EXISTS (SELECT 1 FROM "subscriptions" s WHERE s."account_id" = w."account_id" AND s."status"::text = ANY(${[...PAYING_STATUSES]}::text[]))
-        AND NOT EXISTS (SELECT 1 FROM "account_trials" t WHERE t."account_id" = w."account_id" AND t."replaced_at" IS NULL AND t."ends_at" > ${now})
       GROUP BY w."account_id" HAVING COUNT(*) > ${NO_PLAN_WORKSPACES}`;
     const summary = { accounts: 0, locked: 0, errors: 0 };
     for (const row of rows) {

@@ -12,7 +12,7 @@ const doc = (...content: object[]) => ({ type: "doc", content });
 /** docs/features/commerce/catalog.md */
 describe("A product's specs, buyer fields and formatted sections (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
 
   beforeAll(async () => {
     t = await createTestApp();

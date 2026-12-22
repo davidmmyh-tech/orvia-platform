@@ -5,7 +5,7 @@ import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { AccountAccess, CurrentMember, DuringDeletion, type Membership } from "@/modules/core/accounts/accounts.module";
 import { Entitlements, UsageDto } from "@/modules/core/entitlements/entitlements.module";
 
-/** What the account uses against its plan's limits (trial-and-limits.md). */
+/** What the account uses against its plan's limits (free-account.md). */
 @ApiTags("billing")
 @ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
@@ -19,7 +19,7 @@ export class UsageController {
   @ApiOperation({
     operationId: "usage_get",
     summary: "Usage against the plan's limits",
-    description: "Every member, read-only; also while the account is suspended or being deleted. Where the limits come from (subscription, trial or none), each limit with what is in use, and whether limits are enforced.",
+    description: "Every member, read-only; also while the account is suspended or being deleted. Where the limits come from (subscription, or none: the free account), each limit with what is in use, and whether limits are enforced.",
   })
   @ApiDataResponse(UsageDto)
   get(@CurrentMember() caller: Membership): Promise<UsageDto> {

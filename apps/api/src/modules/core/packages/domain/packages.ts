@@ -8,8 +8,8 @@ import type { PackageStatus } from "@/generated/prisma/enums";
 import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/audit.module";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { TRIAL_SETTING_ID } from "@/modules/core/entitlements/entitlements.module";
 import { LandingRefreshes } from "@/modules/core/content/content.module";
+import { DEFAULT_BASE_STORAGE_MB, FREE_ACCOUNT_SETTING_ID, FREE_USERS, NO_PLAN_WORKSPACES, STORAGE_SETTING_ID } from "@/modules/core/entitlements/entitlements.module";
 import { invalidFields, keyTaken, notPublishable, orderChanged, packageNotFound, versionConflict, wrongStatus } from "./errors";
 import type { ArchivePackageDto, CreatePackageDto, LimitsDto, PackageDto, PricingTextDto, PublicLimitDto, PublicPackagesDto, SetCardDto, SetPricesDto, SetPricingTextDto, UpdatePackageDto, VatNoteDto } from "./package.dto";
 import {
@@ -33,7 +33,6 @@ import {
   toStoredLimit,
 } from "./package-rules";
 import { PackagesEvent } from "./packages.events";
-import { publicTrial } from "./trial-rules";
 
 /** Cache of GET /v1/packages. Cleared on every change the public can see. */
 export const PUBLIC_PACKAGES_CACHE_KEY = "packages:public";
@@ -370,7 +369,10 @@ export class Packages {
     if (cached) return cached;
     const rows = await this.prisma.package.findMany({ where: { status: "active" }, include, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] });
     const text = await this.prisma.pricingText.findUnique({ where: { id: "landing" } });
-    const trial = await this.prisma.trialSetting.findUnique({ where: { id: TRIAL_SETTING_ID } });
+    const [free, storage] = await Promise.all([
+      this.prisma.freeAccountSetting.findUnique({ where: { id: FREE_ACCOUNT_SETTING_ID }, select: { aiCredits: true } }),
+      this.prisma.storageSetting.findUnique({ where: { id: STORAGE_SETTING_ID }, select: { baseStorageMb: true } }),
+    ]);
     const result: PublicPackagesDto = {
       text: (text?.text as Record<string, unknown> | undefined) ?? null,
       packages: rows.map((row) => {
@@ -390,7 +392,8 @@ export class Packages {
           card: content.card,
         };
       }),
-      trial: publicTrial(trial),
+      // What every account starts with, before any plan (free-account.md): the numbers only, the landing writes the words.
+      free: { users: FREE_USERS, workspaces: NO_PLAN_WORKSPACES, aiCredits: free?.aiCredits ?? 0, storageMb: storage?.baseStorageMb ?? DEFAULT_BASE_STORAGE_MB },
       vatNote: (await this.vatNote()).note,
     };
     await this.cache.set(PUBLIC_PACKAGES_CACHE_KEY, result, PUBLIC_CACHE_TTL_MS);
@@ -478,12 +481,12 @@ export class Packages {
     this.logger.info({ event: PackagesEvent.statusChanged, actorId, packageId, status: to }, "Package status changed");
   }
 
-  /** The public read shows it at once, and the landing refreshes. */
-  /** Something the landing shows changed outside packages (the trial's card): clear the cache, refresh the landing. */
+  /** Something the landing's pricing shows changed outside packages (the free start: its credits, the base storage): clear the cache, refresh the landing. */
   async refreshPublic(actorId: string): Promise<void> {
     await this.afterPublicChange(actorId, null);
   }
 
+  /** The public read shows it at once, and the landing refreshes. */
   private async afterPublicChange(actorId: string, packageId: string | null): Promise<void> {
     await this.cache.del(PUBLIC_PACKAGES_CACHE_KEY);
     const refresh = await this.refreshes.request(actorId);

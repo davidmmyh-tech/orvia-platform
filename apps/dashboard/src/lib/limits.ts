@@ -4,7 +4,7 @@ type Account = Me["accounts"][number];
 export type CountedFeature = "users" | "workspaces";
 
 /**
- * Why adding one more `feature` would be refused, from `me` (trial-and-limits.md): what is in use
+ * Why adding one more `feature` would be refused, from `me` (free-account.md): what is in use
  * has reached the limit, add-ons and gifts included. `limit` with a plan (more can be bought),
  * `no_plan` without one (the limit is what the last plan stated); null when it can be added.
  * The API checks again; this only decides which button shows. Pure.

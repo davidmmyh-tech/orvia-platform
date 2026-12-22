@@ -11,7 +11,7 @@ const picture = (width: number, height: number) => sharp({ create: { width, heig
 /** docs/features/sites/templates.md */
 describe("Stores: a store's site (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
 
   beforeAll(async () => {
     t = await createTestApp();

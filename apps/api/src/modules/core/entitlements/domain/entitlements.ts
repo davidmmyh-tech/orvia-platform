@@ -10,26 +10,25 @@ import { DailyCounters } from "@/infra/metrics/daily-counters";
 import type { AccountGiftDto, AccountLimitsDto, CreditsDto, LimitValueDto, StorageUsageDto, UsageDto } from "./entitlements.dto";
 import { EntitlementsEvent } from "./entitlements.events";
 import { accountNotFound, featureNotInPlan, limitReached, planRequired, storageFull, websiteNotPaid } from "./errors";
-import { allows, asBoughtAddOn, BYTES_PER_MB, type CountedFeature, DEFAULT_BASE_STORAGE_MB, STORAGE_SETTING_ID, type ExtraFeature, LIMIT_FEATURES, type Limits, PAYING_STATUSES, parseLimit, parseLimits, type PlanSource, planSource, storageAllows, storageLimitBytes, trialRunning, usedMb, withAddOns, withOverrides, withoutPlan } from "./limit-rules";
+import { allows, asBoughtAddOn, BYTES_PER_MB, type CountedFeature, DEFAULT_BASE_STORAGE_MB, STORAGE_SETTING_ID, type ExtraFeature, LIMIT_FEATURES, type Limits, PAYING_STATUSES, parseLimit, parseLimits, type PlanSource, planSource, storageAllows, storageLimitBytes, usedMb, withAddOns, withOverrides, withoutPlan } from "./limit-rules";
 
 type Db = Prisma.TransactionClient | PrismaService;
 
 /** An account's plan: where its limits come from, and the limits with staff overrides in place. */
 export interface Plan {
   source: PlanSource;
-  /** With no plan: people and workspaces as the last plan stated them, no monthly credits, no storage but what was given. */
+  /** With no plan (the free account): the owner alone and one workspace, or the people its last paid period stated; no monthly credits, no storage but the base and what was given. */
   limits: Limits;
-  trialEndsAt: Date | null;
   overridden: Set<LimitFeature>;
   /** What was paid for on top of the plan, already in `limits`: people bought as add-ons, and workspace slots (`slots.workspaces`). */
   addOns: Record<CountedFeature, number>;
   /** Paid slots that count now (billing/renewing-lines.md): one more workspace each, or one workspace's website. */
   slots: Record<LineFeature, number>;
-  /** Websites the plan's current period covers with no slot. 0 on a trial and with no plan. */
+  /** Websites the plan's current period covers with no slot. 0 with no plan. */
   websitesCovered: number;
-  /** Whether the plan includes the marketing team: the paid period's say, always on a trial (until staff can switch it), never with no plan. */
+  /** Whether the plan lets the account go live on social (connect accounts, post): the paid period's say, never with no plan. */
   includesMarketing: boolean;
-  /** Whether a store may open at the merchant's own domain (sites/own-domains.md): the paid period's say, never on a trial or with no plan. */
+  /** Whether a store may open at the merchant's own domain (sites/own-domains.md): the paid period's say, never with no plan. */
   includesOwnDomain: boolean;
   /** People, workspaces and MB of storage staff gave, already in `limits`. Given credits are in the balance. */
   gifts: Record<ExtraFeature, number>;
@@ -58,11 +57,6 @@ export function toStorageUsage(plan: Plan, usedBytes: number): StorageUsageDto {
 export const toLimitValue = (limit: Limit): LimitValueDto => (limit.unlimited ? { unlimited: true, max: null } : { unlimited: false, max: limit.max });
 export const fromLimitValue = (value: LimitValueDto): Limit => (value.unlimited ? { unlimited: true } : { unlimited: false, max: value.max ?? 0 });
 
-/**
- * Answers what an account may add (trial-and-limits.md): a paying subscription's current period,
- * else the running trial, else what the last plan stated for people and one workspace, with staff
- * overrides, add-ons and gifts in place. The one place limits are checked. Always enforced.
- */
 /** What the plan says about one workspace's website. */
 export interface WorkspaceWebsite {
   accountId: string;
@@ -78,6 +72,11 @@ export interface WorkspaceWebsite {
   ownDomain: boolean;
 }
 
+/**
+ * Answers what an account may add (free-account.md): a paying subscription's current period, else
+ * the free account's limits, with staff overrides, add-ons and gifts in place. The one place limits
+ * are checked. Always enforced.
+ */
 @Injectable()
 export class Entitlements {
   constructor(
@@ -91,13 +90,11 @@ export class Entitlements {
   }
 
   async plan(accountId: string, db: Db = this.prisma): Promise<Plan> {
-    const now = this.clock.now();
-    const [subscription, trial, overrides, bought, given, storageSetting] = await Promise.all([
+    const [subscription, overrides, bought, given, storageSetting] = await Promise.all([
       db.subscription.findFirst({
         where: { accountId, status: { in: [...PAYING_STATUSES] } },
         select: { status: true, periods: { orderBy: { number: "desc" }, take: 1, select: { limits: true, websitesCovered: true, includesMarketing: true, includesOwnDomain: true } }, lines: { where: { endedAt: null }, select: { feature: true } } },
       }),
-      db.accountTrial.findUnique({ where: { accountId }, select: { endsAt: true, replacedAt: true, limits: true, includesMarketing: true } }),
       db.accountLimitOverride.findMany({ where: { accountId }, select: { feature: true, limit: true } }),
       // People only: a workspace bought once (before 2026-12-18) is history and no longer counts.
       db.accountAddOn.groupBy({ by: ["feature"], where: { accountId, removedAt: null, feature: "users" }, _sum: { quantity: true } }),
@@ -107,16 +104,16 @@ export class Entitlements {
     const baseStorageMb = storageSetting?.baseStorageMb ?? DEFAULT_BASE_STORAGE_MB;
     const gifts: Record<ExtraFeature, number> = { users: 0, workspaces: 0, storageMb: 0 };
     for (const row of given) if (row.feature !== "aiCredits") gifts[row.feature] = row._sum.quantity ?? 0;
-    const source = planSource(subscription?.status ?? null, trial, now);
+    const source = planSource(subscription?.status ?? null);
     // Slots count while their subscription pays; they end with it (billing/renewing-lines.md).
     const slots: Record<LineFeature, number> = { workspaces: 0, websites: 0 };
     if (source === "subscription") for (const line of subscription?.lines ?? []) slots[line.feature] += 1;
     const addOns: Record<CountedFeature, number> = { users: 0, workspaces: slots.workspaces };
     for (const row of bought) if (row.feature === "users") addOns.users = row._sum.quantity ?? 0;
-    // With no plan, people never expire (decided 2026-12-15): their limit stays what the last plan
-    // stated. One workspace stays in use (decided 2026-12-18). Monthly credits and the plan's
-    // storage are gone, and their overrides wait.
-    const base = source === "subscription" ? parseLimits(subscription?.periods[0]?.limits) : source === "trial" ? parseLimits(trial?.limits) : withoutPlan(parseLimits(await this.lastStated(accountId, trial?.limits, db)));
+    // With no plan: the free account (decided 2026-12-21), or people as the last paid period stated
+    // them (decided 2026-12-15). One workspace stays in use (decided 2026-12-18). Monthly credits
+    // and the plan's storage are gone, and their overrides wait.
+    const base = source === "subscription" ? parseLimits(subscription?.periods[0]?.limits) : withoutPlan(await this.lastPaid(accountId, db));
     const replaced: Partial<Limits> = {};
     for (const row of overrides) {
       const limit = parseLimit(row.limit);
@@ -127,22 +124,21 @@ export class Entitlements {
       // Add-ons (paid, for good) and gifts add on top of whatever the limit is, the override included.
       // So does the base storage every account has, plan or not.
       limits: withAddOns(withOverrides(base, replaced), { users: addOns.users + gifts.users, workspaces: addOns.workspaces + gifts.workspaces, storageMb: gifts.storageMb + baseStorageMb }),
-      trialEndsAt: source === "trial" && trial ? trial.endsAt : null,
       overridden: new Set(Object.keys(replaced) as LimitFeature[]),
       addOns,
       slots,
       websitesCovered: source === "subscription" ? (subscription?.periods[0]?.websitesCovered ?? 0) : 0,
-      includesMarketing: source === "subscription" ? (subscription?.periods[0]?.includesMarketing ?? true) : source === "trial" ? (trial?.includesMarketing ?? true) : false,
+      includesMarketing: source === "subscription" && (subscription?.periods[0]?.includesMarketing ?? true),
       includesOwnDomain: source === "subscription" && (subscription?.periods[0]?.includesOwnDomain ?? false),
       gifts,
       baseStorageMb,
     };
   }
 
-  /** The limits of the last paid period, else the trial's: what people and workspaces keep when the plan ends. */
-  private async lastStated(accountId: string, trialLimits: unknown, db: Db): Promise<unknown> {
+  /** The limits of the last paid period, or null when the account never paid: what people keep with no plan. */
+  private async lastPaid(accountId: string, db: Db): Promise<Limits | null> {
     const period = await db.subscriptionPeriod.findFirst({ where: { subscription: { accountId } }, orderBy: { endsAt: "desc" }, select: { limits: true } });
-    return period?.limits ?? trialLimits ?? null;
+    return period ? parseLimits(period.limits) : null;
   }
 
   /**
@@ -160,15 +156,16 @@ export class Entitlements {
   }
 
   /**
-   * The one answer to "may this account use the marketing team": the AI team (campaigns, chat,
-   * plans, roles) and social posting (plans/12-package-kinds.md). Refused with `plan_required`
-   * when nothing pays or runs, and `feature_not_in_plan` when the plan leaves marketing out.
-   * Only what a person starts is asked: what the account already has is never touched.
+   * The one answer to "may this account go live on social" (free-account.md): connecting a social
+   * account and posting to one. Everything else (the AI team, campaigns, posts as drafts) is open
+   * to every account, free or not (decided 2026-12-21). Refused with `plan_required` with no
+   * paying subscription, and `feature_not_in_plan` when the plan leaves marketing out. Nothing
+   * the account already has is touched.
    */
   async requireMarketing(accountId: string, db: Db = this.prisma): Promise<void> {
     const plan = await this.plan(accountId, db);
     if (plan.source === "none") {
-      this.logger.info({ event: EntitlementsEvent.refused, accountId, feature: "marketing", reason: "plan_required" }, "Refused: marketing needs a plan");
+      this.logger.info({ event: EntitlementsEvent.refused, accountId, feature: "marketing", reason: "plan_required" }, "Refused: going live on social needs a plan");
       await this.counters.add("plan_required_refused");
       throw planRequired();
     }
@@ -176,6 +173,12 @@ export class Entitlements {
       this.logger.info({ event: EntitlementsEvent.refused, accountId, feature: "marketing", reason: "feature_not_in_plan" }, "Refused: the plan has no marketing");
       throw featureNotInPlan("marketing");
     }
+  }
+
+  /** Whether the workspace's account may post to social now, without refusing: the sender asks it before each post. False for a workspace that is gone. */
+  async marketingFor(workspaceId: string, db: Db = this.prisma): Promise<boolean> {
+    const workspace = await db.workspace.findUnique({ where: { id: workspaceId }, select: { accountId: true } });
+    return workspace ? (await this.plan(workspace.accountId, db)).includesMarketing : false;
   }
 
   /** The same for a workspace, by its account. A workspace that is gone is not found. */
@@ -319,7 +322,6 @@ export class Entitlements {
     const used: Record<LimitFeature, number | null> = { users, workspaces, aiCredits: null, storageMb: usedMb(storageBytes) };
     return {
       plan: plan.source,
-      trialEndsAt: plan.trialEndsAt,
       includesMarketing: plan.includesMarketing,
       features: LIMIT_FEATURES.map((feature) => ({
         feature,
@@ -335,11 +337,10 @@ export class Entitlements {
     };
   }
 
-  /** Staff's view of one account: its trial, usage and overrides. */
+  /** Staff's view of one account: its usage, overrides, add-ons and gifts. */
   async forStaff(accountId: string): Promise<AccountLimitsDto> {
     await this.assertAccount(accountId);
-    const [trial, usage, overrides, addOns, gifts] = await Promise.all([
-      this.prisma.accountTrial.findUnique({ where: { accountId }, select: { startsAt: true, endsAt: true, days: true, replacedAt: true } }),
+    const [usage, overrides, addOns, gifts] = await Promise.all([
       this.usage(accountId),
       this.prisma.accountLimitOverride.findMany({ where: { accountId }, select: { feature: true, limit: true, reason: true, setAt: true, setById: true } }),
       this.prisma.accountAddOn.findMany({ where: { accountId }, orderBy: { boughtAt: "desc" }, select: { id: true, feature: true, quantity: true, credits: true, paymentId: true, boughtAt: true, removedAt: true } }),
@@ -350,7 +351,6 @@ export class Entitlements {
     const nameOf = new Map(staff.map((s) => [s.id, s.displayName]));
     const order = (feature: LimitFeature) => LIMIT_FEATURES.indexOf(feature);
     return {
-      trial,
       usage,
       overrides: overrides
         .flatMap((o) => {
@@ -434,5 +434,3 @@ export class Entitlements {
 
 /** A limit as one audit value: "unlimited" or the number. */
 const describe = (limit: Limit | null): string | number | null => (limit === null ? null : limit.unlimited ? "unlimited" : limit.max);
-
-export { trialRunning };

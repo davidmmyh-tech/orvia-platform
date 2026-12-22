@@ -1,5 +1,4 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
-import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
@@ -12,6 +11,7 @@ import { AI_IMAGE_MAX_COUNT } from "./ai-image-rules";
 import { AiRunner } from "./ai-runner";
 import { ChatEvent } from "./ai.events";
 import type { CampaignDto, CampaignListDto } from "./campaign.dto";
+import type { ChatAccessDto } from "./chat.dto";
 import { campaignStateOf, CHAT_ROLE, CHAT_WINDOW_MESSAGES, mayDelete, SUMMARY_MAX_WORDS, titleOf, wordCount } from "./campaign-rules";
 
 const LIST_LIMIT = 100;
@@ -23,13 +23,12 @@ const campaignSelect = {
   id: true,
   title: true,
   goal: true,
-  summary: true,
   creditsUsed: true,
   createdAt: true,
   updatedAt: true,
   createdById: true,
   createdBy: { select: { name: true } },
-  conversation: { select: { id: true } },
+  conversation: { select: { id: true, summary: true } },
   plan: { select: { status: true } },
   tasks: { select: { status: true } },
 } as const;
@@ -38,13 +37,12 @@ type CampaignRow = {
   id: string;
   title: string;
   goal: string;
-  summary: string;
   creditsUsed: number;
   createdAt: Date;
   updatedAt: Date;
   createdById: string | null;
   createdBy: { name: string } | null;
-  conversation: { id: string } | null;
+  conversation: { id: string; summary: string } | null;
   plan: { status: string } | null;
   tasks: { status: string }[];
 };
@@ -59,6 +57,8 @@ const toDto = ({ createdBy, createdById, conversation, plan, tasks, ...row }: Ca
   ...row,
   state: campaignStateOf(plan?.status === "approved", tasks.map((task) => task.status)),
   conversationId: conversation!.id,
+  // The working summary is the chat's (plan 15): a campaign shows its chat's.
+  summary: conversation!.summary,
   startedByName: createdBy?.name ?? null,
   canDelete: mayDelete(caller.role, createdById, userId),
 });
@@ -71,7 +71,6 @@ const toDto = ({ createdBy, createdById, conversation, plan, tasks, ...row }: Ca
 @Injectable()
 export class Campaigns {
   constructor(
-    private readonly entitlements: Entitlements,
     private readonly prisma: PrismaService,
     private readonly runner: AiRunner,
     private readonly briefs: Briefs,
@@ -85,15 +84,18 @@ export class Campaigns {
   /** With what the composer needs to know: whether the team can reply, and whether it reads pictures. */
   async list(reader: Reader): Promise<CampaignListDto> {
     const workspaceId = reader.caller.workspaceId!;
-    const [open, available, readsImages, briefReady, rows] = await Promise.all([
-      this.flags.isEnabled("ai_chat"),
-      this.runner.available(),
-      this.runner.readsImages(),
-      this.briefs.ready(workspaceId),
+    const [access, rows] = await Promise.all([
+      this.access(workspaceId),
       this.prisma.campaign.findMany({ where: { workspaceId }, orderBy: { updatedAt: "desc" }, take: LIST_LIMIT, select: campaignSelect }),
     ]);
+    return { ...access, campaigns: rows.map((row) => toDto(row, reader)) };
+  }
+
+  /** What the composer needs to know, wherever a chat is shown (the campaigns' list and the chats' list answer it alike). */
+  async access(workspaceId: string): Promise<ChatAccessDto> {
+    const [open, available, readsImages, briefReady] = await Promise.all([this.flags.isEnabled("ai_chat"), this.runner.available(), this.runner.readsImages(), this.briefs.ready(workspaceId)]);
     const replies = !open ? "closed" : available ? "open" : "unavailable";
-    return { replies, lead: CHAT_ROLE, briefReady, pictures: replies === "open" && readsImages === true, maxPictures: AI_IMAGE_MAX_COUNT, campaigns: rows.map((row) => toDto(row, reader)) };
+    return { replies, lead: CHAT_ROLE, briefReady, pictures: replies === "open" && readsImages === true, maxPictures: AI_IMAGE_MAX_COUNT };
   }
 
   async get(reader: Reader, campaignId: string): Promise<CampaignDto> {
@@ -109,7 +111,7 @@ export class Campaigns {
 
   /** What a plan is written from: the goal, the working summary and the chat's latest messages (plan-and-tasks.md). */
   async forPlanning(workspaceId: string, campaignId: string, latest = CHAT_WINDOW_MESSAGES): Promise<{ goal: string; summary: string; messages: { role: "user" | "assistant"; content: string }[] }> {
-    const campaign = await this.prisma.campaign.findFirst({ where: { id: campaignId, workspaceId }, select: { goal: true, summary: true, conversation: { select: { id: true } } } });
+    const campaign = await this.prisma.campaign.findFirst({ where: { id: campaignId, workspaceId }, select: { goal: true, conversation: { select: { id: true, summary: true } } } });
     if (!campaign) throw notFound();
     const messages = await this.prisma.chatMessage.findMany({
       where: { conversationId: campaign.conversation!.id, NOT: { role: "assistant", status: "failed" } },
@@ -117,7 +119,7 @@ export class Campaigns {
       take: latest,
       select: { role: true, content: true },
     });
-    return { goal: campaign.goal, summary: campaign.summary, messages: messages.reverse() };
+    return { goal: campaign.goal, summary: campaign.conversation!.summary, messages: messages.reverse() };
   }
 
   /** Adds what an action made for the campaign cost to its total. */
@@ -127,7 +129,6 @@ export class Campaigns {
 
   /** A new campaign with its empty chat. Refused with `ai_chat_closed`, or `brief_incomplete` until the workspace is prepared. */
   async start(caller: Membership, userId: string, goal: string): Promise<CampaignDto> {
-    await this.entitlements.requireMarketing(caller.accountId);
     const workspaceId = caller.workspaceId!;
     if (!(await this.flags.isEnabled("ai_chat"))) throw closed();
     // Throws `brief_incomplete`: a campaign nobody can chat in is not started.
@@ -146,7 +147,8 @@ export class Campaigns {
   async correctSummary(reader: Reader, campaignId: string, summary: string): Promise<CampaignDto> {
     if (wordCount(summary) > SUMMARY_MAX_WORDS) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field: "summary", rule: "maxWords" }]);
     await this.get(reader, campaignId);
-    return toDto(await this.prisma.campaign.update({ where: { id: campaignId }, data: { summary }, select: campaignSelect }), reader);
+    await this.prisma.chatConversation.update({ where: { campaignId }, data: { summary }, select: { id: true } });
+    return this.get(reader, campaignId);
   }
 
   /** Deleted with its chat: by who started it, or the owner and admins. */

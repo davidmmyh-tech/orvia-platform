@@ -21,7 +21,7 @@ const CACHING_RATES = { ...SIMULATED_RATES, cachedInputMicroUsdPerMTok: 100_000,
 /** docs/features/ai-and-chat.md, Cost */
 describe("AI cost: rates, the hold, the charge and the record of each call (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
   let admin: Browser;
 
   beforeAll(async () => {
@@ -57,7 +57,7 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
   /** An account with 100 credits. */
   async function account() {
     const a = await fx.account();
-    await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 } } } });
+    await fx.setPlanLimits(a.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 } });
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: 100, packs: 0, allowance: 100, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * DAY_MS), updatedAt: now } });
     const workspaceId = a.workspaces[0]!.id;

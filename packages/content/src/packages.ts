@@ -77,7 +77,7 @@ export const localPackages: PublicPackages = {
       card: {
         features: [
           { en: "Every role on your team", ar: "كل أدوار فريقك" },
-          { en: "Campaign planning by the Strategist", ar: "المخطط الاستراتيجي بيخطط حملاتك" },
+          { en: "Campaign planning by the Team lead", ar: "قائد الفريق بيخطط حملاتك" },
           { en: "Approval inbox and team room", ar: "صندوق الموافقات وغرفة الفريق" },
         ],
         cta: { en: "Build your team", ar: "ابني فريقك" },
@@ -110,7 +110,7 @@ export const localPackages: PublicPackages = {
       },
     },
   ],
-  // The trial is set by staff; locally, without the API, the landing shows no trial card.
-  trial: null,
+  // The free account: placeholder numbers; the API answers staff's settings (billing/free-account.md).
+  free: { users: 1, workspaces: 1, aiCredits: 200, storageMb: 100 },
   vatNote: { en: "[Placeholder] What prices include is confirmed before launch.", ar: "[مؤقت] هنأكد الأسعار شاملة إيه قبل الإطلاق." },
 };

@@ -28,7 +28,7 @@ const rules = (body: { details?: Array<{ field: string; rule: string }> }) => (b
 describe("The Store manager: product drafts (integration)", () => {
   let t: TestApp;
   let admin: Browser;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
 
   beforeAll(async () => {
     t = await createTestApp();
@@ -59,7 +59,7 @@ describe("The Store manager: product drafts (integration)", () => {
   /** A workspace with a complete brief, `credits` to spend and a store with an address and a currency. */
   async function store(credits = 5_000, email = "owner-1@example.test", slug = "test-store-1") {
     const a = await fx.account(email, ["Test Business 1"]);
-    await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: credits }, storageMb: { unlimited: true } } } });
+    await fx.setPlanLimits(a.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: credits }, storageMb: { unlimited: true } });
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: credits, packs: 0, allowance: credits, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000), updatedAt: now } });
     const workspaceId = a.workspaces[0]!.id;

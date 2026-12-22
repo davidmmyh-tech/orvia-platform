@@ -1,4 +1,4 @@
-import { campaignStateOf, campaignContext, CHAT_ACTIONS, CHAT_ROLE, CHAT_WINDOW_MESSAGES, chatSystemTurn, chatWindow, cutToWords, mayDelete, summaryTurns, titleOf, unsummarised, wordCount } from "./campaign-rules";
+import { campaignContext, campaignStateOf, CHAT_ACTIONS, chatContext, CHAT_ROLE, CHAT_WINDOW_MESSAGES, chatSystemTurn, chatWindow, cutToWords, mayDelete, summaryTurns, titleOf, unsummarised, withPictureWords, wordCount } from "./campaign-rules";
 
 const messages = (count: number) => Array.from({ length: count }, (_, i) => ({ id: `m${i + 1}`, role: i % 2 === 0 ? ("user" as const) : ("assistant" as const), content: `text ${i + 1}` }));
 
@@ -32,12 +32,12 @@ describe("campaign rules", () => {
     expect(one.content).toContain("State no price, result, number or claim");
   });
 
-  it("the chat speaks as the Strategist, the role its calls are recorded for, and names no other role", () => {
+  it("the chat speaks as the Team lead, the role its calls are recorded for, and names no other role", () => {
     const said = chatSystemTurn("BRIEF").content;
-    expect(CHAT_ROLE).toBe("strategist");
-    expect(said.startsWith("You are the Strategist of the marketing team")).toBe(true);
+    expect(CHAT_ROLE).toBe("lead");
+    expect(said.startsWith("You are the Team lead of the marketing team")).toBe(true);
     for (const other of ["Copywriter", "Social manager", "Designer"]) expect(said).not.toContain(other);
-    expect(CHAT_ACTIONS).toEqual(["chat.reply", "chat.summary"]);
+    expect(CHAT_ACTIONS).toEqual(["chat.reply", "chat.summary", "chat.picture"]);
   });
 
   it("the goal and the summary are a turn of their own, and an empty summary is left out", () => {
@@ -80,5 +80,24 @@ describe("campaignStateOf", () => {
     expect(campaignStateOf(true, ["approved", "cancelled"])).toBe("created");
     expect(campaignStateOf(true, ["cancelled"])).toBe("preparing");
     expect(campaignStateOf(true, [])).toBe("preparing");
+  });
+});
+
+/** docs/features/ai-and-chat.md, Chats (plan 15) */
+describe("a chat about nothing in particular", () => {
+  it("reads only its summary, once it has one", () => {
+    expect(chatContext("")).toBeNull();
+    expect(chatContext("Decided: spring sale.")).toEqual({ role: "user", content: "[Summary of the conversation so far]\nDecided: spring sale." });
+  });
+
+  it("is summarised with no campaign goal", () => {
+    const [, asked] = summaryTurns(null, "", [{ role: "user", content: "Hello" }]);
+    expect(asked!.content).not.toContain("[Campaign goal]");
+    expect(asked!.content).toMatch(/^\[Current summary\]\n\(none yet\)/);
+  });
+
+  it("reads a message's pictures as words, and says when one is gone", () => {
+    expect(withPictureWords("Ideas?", [])).toBe("Ideas?");
+    expect(withPictureWords("Ideas?", ["A green tote on a table.", null])).toBe("Ideas?\n\n[Pictures sent with this message, as words]\n1. A green tote on a table.\n2. (the picture is no longer there)");
   });
 });

@@ -22,7 +22,7 @@ export async function getPlan(workspaceId: string, campaignId: string, signal?: 
   );
 }
 
-/** Asks the Strategist for a plan: one AI action, which can take a minute. */
+/** Asks the Team lead for a plan: one AI action, which can take a minute. */
 export async function draftPlan(workspaceId: string, campaignId: string): Promise<Plan> {
   return unwrap(
     await api.POST("/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan", at(workspaceId, campaignId)),

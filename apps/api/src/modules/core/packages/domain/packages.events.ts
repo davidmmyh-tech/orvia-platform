@@ -1,5 +1,6 @@
 /** Log event names (backend-logging skill). Ids and versions only. */
 export const PackagesEvent = {
+  freeAccountSaved: "packages.free_account_saved",
   created: "packages.created",
   saved: "packages.saved",
   cardSaved: "packages.card_saved",
@@ -9,7 +10,6 @@ export const PackagesEvent = {
   reordered: "packages.reordered",
   vatNoteSaved: "packages.vat_note_saved",
   pricingTextSaved: "packages.pricing_text_saved",
-  trialSettingSaved: "packages.trial_setting_saved",
   addOnPricesSaved: "packages.add_on_prices_saved",
   landingRefreshQueued: "packages.landing_refresh_queued",
 } as const;

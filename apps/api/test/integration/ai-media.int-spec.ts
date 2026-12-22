@@ -21,7 +21,7 @@ const SETTINGS = { textModel: null, creditMicroUsd: CREDIT_MICRO_USD, dailyCapMi
 /** docs/features/ai-media.md */
 describe("AI media: pictures and 3D models (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
   let admin: Browser;
 
   beforeAll(async () => {
@@ -59,10 +59,7 @@ describe("AI media: pictures and 3D models (integration)", () => {
   async function account(limits: { credits?: number; storageMb?: { unlimited: boolean; max?: number } } = {}) {
     const a = await fx.account();
     const credits = limits.credits ?? 1_000;
-    await t.prisma.accountTrial.update({
-      where: { accountId: a.accountId },
-      data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: credits }, storageMb: limits.storageMb ?? { unlimited: true } } },
-    });
+    await fx.setPlanLimits(a.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: credits }, storageMb: limits.storageMb ?? { unlimited: true } });
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: credits, packs: 0, allowance: credits, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * DAY_MS), updatedAt: now } });
     const workspaceId = a.workspaces[0]!.id;
@@ -199,7 +196,7 @@ describe("AI media: pictures and 3D models (integration)", () => {
       const full = await account();
 
       const poor = await fx.account("owner-2@example.test");
-      await t.prisma.accountTrial.update({ where: { accountId: poor.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 5 }, storageMb: { unlimited: true } } } });
+      await fx.setPlanLimits(poor.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 5 }, storageMb: { unlimited: true } });
       const now = t.clock.now();
       await t.prisma.creditBalance.create({ data: { accountId: poor.accountId, monthly: 5, packs: 0, allowance: 5, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * DAY_MS), updatedAt: now } });
       expect(await refusal({ ...full.picture(), accountId: poor.accountId, workspaceId: poor.workspaces[0]!.id, userId: poor.owner.id })).toMatchObject({ errorCode: "credits_exhausted" });

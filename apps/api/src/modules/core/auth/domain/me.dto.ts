@@ -72,16 +72,13 @@ export class MeAccountDto {
   @ApiProperty({ type: MeSubscriptionDto, nullable: true, description: "The live subscription (pending_payment, active or past_due); null when there is none." })
   subscription: MeSubscriptionDto | null;
 
-  @ApiProperty({ enum: PLAN_SOURCES, enumName: "PlanSource", description: "Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused." })
+  @ApiProperty({ enum: PLAN_SOURCES, enumName: "PlanSource", description: "Where the account's limits come from (free-account.md). `none`: the free account: everything works but going live (publishing the store, connecting and posting to social)." })
   plan: PlanSource;
 
-  @ApiProperty({ type: String, format: "date-time", nullable: true, description: "While the trial counts: when it ends." })
-  trialEndsAt: Date | null;
+  @ApiProperty({ description: "With no plan: a subscription was paid for once and has ended. False on an account that never paid (the free account), and while one pays.", example: false })
+  planEnded: boolean;
 
-  @ApiProperty({ enum: ["trial", "subscription"], nullable: true, description: "With no plan: what ended, `subscription` when one was ever paid for, else `trial`; null when the account never had a plan, or has one now." })
-  planEnded: "trial" | "subscription" | null;
-
-  @ApiProperty({ type: UsageDto, description: "What the account may add and what it uses, with add-ons and the AI credits left: the same as `usage_get`, so the app knows its limits from the start (trial-and-limits.md)." })
+  @ApiProperty({ type: UsageDto, description: "What the account may add and what it uses, with add-ons and the AI credits left: the same as `usage_get`, so the app knows its limits from the start (free-account.md)." })
   usage: UsageDto;
 }
 
@@ -144,8 +141,6 @@ export async function loadMe(prisma: PrismaService, userId: string, now: Date, u
     where: { accountId: { in: memberships.map((m) => m.account.id) }, status: { in: ["pending_payment", "active", "past_due"] } },
     select: { accountId: true, status: true, package: { select: { key: true } }, payments: { where: { kind: "charge" }, orderBy: { createdAt: "desc" }, take: 1, select: { simulated: true } } },
   });
-  const trials = await prisma.accountTrial.findMany({ where: { accountId: { in: memberships.map((m) => m.account.id) } }, select: { accountId: true, endsAt: true, replacedAt: true } });
-  const trialOf = new Map(trials.map((t) => [t.accountId, t]));
   const paidBefore = new Set(
     (await prisma.subscription.findMany({ where: { accountId: { in: memberships.map((m) => m.account.id) }, status: "canceled", activatedAt: { not: null } }, select: { accountId: true }, distinct: ["accountId"] })).map((s) => s.accountId),
   );
@@ -164,21 +159,11 @@ export async function loadMe(prisma: PrismaService, userId: string, now: Date, u
       workspaceNames: opens(m).map((w) => w.name),
       suspension: suspended.get(m.account.id) ?? null,
       subscription: live.get(m.account.id) ?? null,
-      ...planOf(live.get(m.account.id)?.status ?? null, trialOf.get(m.account.id) ?? null, now),
+      plan: planSource(live.get(m.account.id)?.status ?? null),
       usage: usage.get(m.account.id)!,
-      planEnded: endedPlan(usage.get(m.account.id)!.plan, paidBefore.has(m.account.id), trialOf.has(m.account.id)),
+      planEnded: usage.get(m.account.id)!.plan === "none" && paidBefore.has(m.account.id),
     })),
     workspaces: memberships.flatMap((m) => (dueAt.has(m.account.id) ? [] : opens(m))),
   };
 }
 
-/** What ended, for an account with no plan. */
-function endedPlan(plan: PlanSource, paidBefore: boolean, hadTrial: boolean): MeAccountDto["planEnded"] {
-  if (plan !== "none") return null;
-  return paidBefore ? "subscription" : hadTrial ? "trial" : null;
-}
-
-function planOf(status: SubscriptionStatus | null, trial: { endsAt: Date; replacedAt: Date | null } | null, now: Date): Pick<MeAccountDto, "plan" | "trialEndsAt"> {
-  const plan = planSource(status, trial, now);
-  return { plan, trialEndsAt: plan === "trial" && trial ? trial.endsAt : null };
-}

@@ -1,16 +1,16 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseEnumPipe, ParseUUIDPipe, Post, Put, Query } from "@nestjs/common";
-import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiParam, ApiQuery, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiParam, ApiQuery, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { LimitFeature } from "@/generated/prisma/enums";
-import { AccountLimitsDto, ClearLimitOverrideDto, CreditLedgerDto, Credits, Entitlements, Gifts, GiveGiftDto, RevokeGiftDto, SetLimitOverrideDto, SetTrialEndDto, Trials } from "@/modules/core/entitlements/entitlements.module";
+import { AccountLimitsDto, ClearLimitOverrideDto, CreditLedgerDto, Credits, Entitlements, Gifts, GiveGiftDto, RevokeGiftDto, SetLimitOverrideDto } from "@/modules/core/entitlements/entitlements.module";
 import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
 
 const featurePipe = new ParseEnumPipe(LimitFeature, { exceptionFactory: () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Unknown feature", [{ field: "feature", rule: "invalid" }]) });
 
-/** One account's trial, usage and limit overrides, on its admin page (trial-and-limits.md). Staff admins. */
+/** One account's usage and limit overrides, on its admin page (free-account.md). Staff admins. */
 @ApiTags("billing", "admin")
 @ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
@@ -21,7 +21,6 @@ const featurePipe = new ParseEnumPipe(LimitFeature, { exceptionFactory: () => ne
 export class AccountLimitsController {
   constructor(
     private readonly entitlements: Entitlements,
-    private readonly trials: Trials,
     private readonly credits: Credits,
     private readonly gifts: Gifts,
   ) {}
@@ -63,23 +62,9 @@ export class AccountLimitsController {
   }
 
   @Get("limits")
-  @ApiOperation({ operationId: "customerAccounts_getLimits", summary: "An account's trial, usage and overrides", description: "Read-only: the trial (null if it never had one), where its limits come from with what is in use, its credit balances, staff overrides with their reasons, and add-ons bought." })
+  @ApiOperation({ operationId: "customerAccounts_getLimits", summary: "An account's usage and overrides", description: "Read-only: where its limits come from with what is in use, its credit balances, staff overrides with their reasons, and add-ons bought." })
   @ApiDataResponse(AccountLimitsDto)
   get(@Param("accountId", ParseUUIDPipe) accountId: string): Promise<AccountLimitsDto> {
-    return this.entitlements.forStaff(accountId);
-  }
-
-  @Put("trial-end")
-  @ApiOperation({
-    operationId: "customerAccounts_setTrialEnd",
-    summary: "Move the trial's end",
-    description: "Earlier or later, after its start; before now ends it at once. Only this account changes; its trial emails follow the new end. Recorded as `account.trial_end_changed` with the reason.",
-  })
-  @ApiDataResponse(AccountLimitsDto)
-  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed` (`endsAt`: `afterStart`; `reason`)" })
-  @ApiConflictResponse({ type: ErrorResponse, description: "`conflict`: the account never had a trial." })
-  async setTrialEnd(@CurrentStaff() staff: AuthenticatedStaff, @Param("accountId", ParseUUIDPipe) accountId: string, @Body() body: SetTrialEndDto): Promise<AccountLimitsDto> {
-    await this.trials.setEnd(accountId, body.endsAt, body.reason, staff.id);
     return this.entitlements.forStaff(accountId);
   }
 

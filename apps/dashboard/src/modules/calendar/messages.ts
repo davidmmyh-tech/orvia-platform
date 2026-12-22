@@ -67,6 +67,7 @@ export const calendarMessages = defineMessages("calendar", {
     "publish.reason.channel_limit": "The channel's limit of posts for today was reached. Send it again later.",
     "publish.reason.service_down": "The channel could not be reached. Send it again in a while.",
     "publish.reason.missed": "Its time passed before it could go out.",
+    "publish.reason.plan_required": "Posting needs a plan that includes marketing.",
   },
   ar: {
     title: "التقويم",
@@ -133,5 +134,6 @@ export const calendarMessages = defineMessages("calendar", {
     "publish.reason.channel_limit": "القناة وصلت لحد منشورات النهارده. ابعته تاني بعدين.",
     "publish.reason.service_down": "ما قدرناش نوصل للقناة. ابعته تاني كمان شوية.",
     "publish.reason.missed": "وقته فات قبل ما يتنشر.",
+    "publish.reason.plan_required": "نشر المنشورات محتاج باقة فيها التسويق.",
   },
 });

@@ -16,7 +16,7 @@ type Row = Record<string, number | null>;
 /** docs/features/social-analytics.md, Routes: what the dashboard reads (step 3). The worker does not run here: the test calls its sweep. */
 describe("Social analytics: the routes (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
 
   beforeAll(async () => {
     t = await createTestApp();

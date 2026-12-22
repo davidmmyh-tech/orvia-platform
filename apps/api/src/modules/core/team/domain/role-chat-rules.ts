@@ -26,7 +26,7 @@ export const scopeOf = (campaignId: string | null): string => campaignId ?? GENE
 
 /** Each role's name and craft, as the model is told them. The apps hold their own names for people. */
 const SPECIALTY: Record<RoleId, { title: string; craft: string }> = {
-  strategist: { title: "Strategist", craft: "campaign strategy: goals, audiences, offers, channels, timing, and which pieces of work a campaign needs" },
+  lead: { title: "Team lead", craft: "leading the team: what to make for a goal, who makes it and in what order; campaign goals, audiences, offers, channels and timing" },
   copywriter: { title: "Copywriter", craft: "long copy: landing pages, product descriptions, emails and ads, and the tone and structure that make them work" },
   social: { title: "Social manager", craft: "social media: posts, captions, calls to action, formats, and when to post on the channels in the brief" },
   designer: { title: "Designer", craft: "visual design: the pictures a campaign needs, their layout, the brand's colours and the text on them" },

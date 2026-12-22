@@ -12,14 +12,14 @@ const answer = (tasks: unknown) => JSON.stringify({ tasks });
 const parse = (text: string, makers: Parameters<typeof parsePlan>[1] = ["copywriter", "social", "designer"]) => parsePlan(text, makers, products, ids());
 
 describe("who a plan is for", () => {
-  it("gives work to every role but the Strategist, who plans, and those asked directly; the Web designer makes landing pages", () => {
+  it("gives work to every role but the Team lead, who plans, and those asked directly; the Web designer makes landing pages", () => {
     expect(PLAN_MAKERS).toEqual(["copywriter", "social", "designer", "web"]);
   });
 });
 
 describe("the request", () => {
   it("keeps the brief in the system turn, and what changes in the turn after it", () => {
-    expect(planSystemTurn("BRAND BRIEF\nBrand name: Test Brand 1").content).toMatch(/You are the Strategist[\s\S]*one JSON object[\s\S]*BRAND BRIEF\nBrand name: Test Brand 1$/);
+    expect(planSystemTurn("BRAND BRIEF\nBrand name: Test Brand 1").content).toMatch(/You are the Team lead[\s\S]*one JSON object[\s\S]*BRAND BRIEF\nBrand name: Test Brand 1$/);
     expect(planSystemTurn("A")).toEqual(planSystemTurn("A"));
     const turn = planRequest({ goal: "Winter launch", summary: "Goal: gift sets", messages: [{ role: "user", content: "Focus on gifts" }, { role: "assistant", content: "Noted" }], makers: ["copywriter", "designer"], products: ["Classic tote"] });
     expect(turn).toEqual({
@@ -53,8 +53,8 @@ describe("parsePlan", () => {
     expect(parse(answer(Array.from({ length: PLAN_MAX_TASKS }, () => task)))).toHaveLength(PLAN_MAX_TASKS);
     expect(parse(answer([{ ...task, what: " " }]))).toBeNull();
     expect(parse(answer([{ ...task, what: "x".repeat(TASK_WHAT_MAX + 1) }]))).toBeNull();
-    // Only the roles offered: not the Strategist, not one left out, not one that does not exist.
-    expect(parse(answer([{ ...task, role: "strategist" }]))).toBeNull();
+    // Only the roles offered: not the Team lead, not one left out, not one that does not exist.
+    expect(parse(answer([{ ...task, role: "lead" }]))).toBeNull();
     expect(parse(answer([{ ...task, role: "designer" }]), ["copywriter"])).toBeNull();
     expect(parse(answer([{ ...task, role: "analyst" }]))).toBeNull();
     expect(parse(answer([task]), [])).toBeNull();

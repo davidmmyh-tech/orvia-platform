@@ -20,7 +20,7 @@ const answer = (en: string, ar = "", css = "") => `===PAGE en=== ${en} ${ar ? `=
 describe("Custom pages: the Web designer (integration)", () => {
   let t: TestApp;
   let admin: Browser;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
 
   beforeAll(async () => {
     t = await createTestApp();
@@ -41,7 +41,7 @@ describe("Custom pages: the Web designer (integration)", () => {
 
   async function store(credits = 5_000, email = "owner-1@example.test", slug = "test-store-1") {
     const a = await fx.account(email, ["Test Business 1"]);
-    await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: credits }, storageMb: { unlimited: true } } } });
+    await fx.setPlanLimits(a.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: credits }, storageMb: { unlimited: true } });
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: credits, packs: 0, allowance: credits, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000), updatedAt: now } });
     const workspaceId = a.workspaces[0]!.id;
@@ -129,7 +129,7 @@ describe("Custom pages: the Web designer (integration)", () => {
     expect((await read(s, page)).draft.en!.html).toBe("<section><div><h1>Warm</h1></div></section><section><p>Made by hand</p></section>");
 
     media().failWith = null;
-    await t.prisma.accountTrial.update({ where: { accountId: s.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 5_000 }, storageMb: { unlimited: false, max: 0 } } } });
+    await fx.setPlanLimits(s.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 5_000 }, storageMb: { unlimited: false, max: 0 } });
     await t.prisma.workspace.update({ where: { id: s.workspaceId }, data: { storageBytes: 100 * 1024 * 1024 } });
     await runs().run((await ask(s, page, PICTURED, true)).id);
     expect(await latest(s, page)).toMatchObject({ status: "done", picturesAsked: 2, pictures: 0, pictureError: "storage_full" });

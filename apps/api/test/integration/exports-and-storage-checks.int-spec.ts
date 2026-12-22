@@ -26,7 +26,7 @@ const NO_SUCH_ID = "0e1f2a3b-4c5d-4a6b-9c7d-8a1d2c3b4e5f";
  */
 describe("Exports, the purge of files and the storage check (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
   let storage: SimulatedStorage;
   let admin: Browser;
   let jpeg: Buffer;

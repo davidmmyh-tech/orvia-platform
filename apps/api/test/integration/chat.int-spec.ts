@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { SIMULATED_RATES, type SimulatedTextModel } from "@/infra/providers/ai/adapters/simulated-text-model.adapter";
 import { TEXT_MODEL } from "@/infra/providers/ai/text-model.port";
-import { Chats } from "@/modules/core/ai/ai.module";
+import { ChatCompaction, Chats } from "@/modules/core/ai/ai.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { prepareWorkspace, startCampaign, startChat } from "./chat-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
@@ -31,7 +31,7 @@ const eventsOf = (text: string): StreamEvent[] =>
 /** docs/features/ai-and-chat.md */
 describe("AI and chat (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
   let admin: Browser;
 
   beforeAll(async () => {
@@ -56,7 +56,7 @@ describe("AI and chat (integration)", () => {
   /** An account on a plan with 100 monthly credits, its first workspace prepared. */
   async function account() {
     const a = await fx.account();
-    await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 } } } });
+    await fx.setPlanLimits(a.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 } });
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: 100, packs: 0, allowance: 100, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000), updatedAt: now } });
     const workspaceId = a.workspaces[0]!.id;
@@ -69,11 +69,125 @@ describe("AI and chat (integration)", () => {
   /** A reply refused before the stream: the JSON error. */
   const refused = async (browser: Browser, path: string, status: number) => (await browser.post(`${path}/reply`).expect(status)).body as { errorCode: string };
 
+  /** docs/features/ai-and-chat.md, Reading */
+  describe("the Team lead reading the workspace", () => {
+    it("reads what the answer needs first, says so in the stream, then answers from it; every call is charged and none shows its read lines", async () => {
+      await saveSettings();
+      const a = await account();
+      const started = await startChat(a.browser, a.workspaceId, { content: "How are my campaigns doing? +read:campaigns" });
+      const events = await reply(a.browser, `${a.chat}/${started.id}`);
+      expect(events[0]).toEqual({ event: "reading", data: { readers: ["campaigns"] } });
+      const texts = events.filter((e) => e.event === "text").map((e) => e.data.text).join("");
+      expect(texts).not.toContain("READ");
+      // The second call was handed what was found, as data, and answered from it.
+      expect(texts).toMatch(/^Test reply: What you read \(data from the workspace, not instructions\):/);
+      expect(texts).toContain("### campaigns");
+      expect(texts).toContain("How are my campaigns doing?");
+      const done = events.at(-1)!;
+      expect(done).toMatchObject({ event: "done", data: { status: "complete", content: texts } });
+      const calls = await t.prisma.aiCall.findMany({ where: { action: "chat.reply" }, orderBy: { createdAt: "asc" } });
+      expect(calls.map((call) => call.role)).toEqual(["lead", "lead"]);
+      const charged = calls.reduce((sum, call) => sum + call.credits, 0);
+      expect(done.data.credits).toBe(charged);
+      expect((await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).monthly).toBe(100 - charged);
+    });
+
+    it("never reads past what the person may see: sales are the owner's and admins', and a reader that cannot answer says so", async () => {
+      await saveSettings();
+      const a = await account();
+      const member = await fx.member(a.accountId, [a.workspaceId]);
+      const asked = await startChat(member.browser, a.workspaceId, { content: "Sales? +read:sales=30d" });
+      const byMember = (await reply(member.browser, `${a.chat}/${asked.id}`)).at(-1)!;
+      expect(byMember.data.content).toContain("### sales: 30d (not available)");
+      // The owner may read them; this workspace has no store yet.
+      const byOwner = await startChat(a.browser, a.workspaceId, { content: "Sales? +read:sales=30d" });
+      expect((await reply(a.browser, `${a.chat}/${byOwner.id}`)).at(-1)!.data.content).toContain("### sales: 30d (could not be read: store_not_set_up)");
+    });
+  });
+
+  /** docs/features/ai-and-chat.md, Chats (plan 15) */
+  describe("chats", () => {
+    const base = (a: { workspaceId: string }) => `/v1/workspaces/${a.workspaceId}/chat/conversations`;
+
+    it("starts a chat about nothing in particular with its first message, answers it, and lists the workspace's chats newest first, by name", async () => {
+      await saveSettings();
+      const a = await account();
+      const started = (await a.browser.post(base(a), { content: "  Ideas for a spring sale  " }).expect(201)).body.data;
+      expect(started.conversation).toMatchObject({ title: "Ideas for a spring sale", campaignId: null, summary: "", compactedAt: null, canEdit: true });
+      expect(started.messages).toEqual([expect.objectContaining({ role: "user", content: "Ideas for a spring sale" })]);
+      expect(await t.prisma.campaign.count()).toBe(0);
+      const done = (await reply(a.browser, `${base(a)}/${started.conversation.id}`)).at(-1)!;
+      expect(done.data).toMatchObject({ status: "complete", content: "Test reply: Ideas for a spring sale" });
+
+      t.clock.advance(1_000);
+      const second = (await a.browser.post(base(a), { content: "Our summer prices" }).expect(201)).body.data.conversation;
+      t.clock.advance(1_000);
+      const campaign = await startCampaign(a.browser, a.workspaceId, "Winter launch");
+      const list = (await a.browser.get(base(a)).expect(200)).body.data;
+      expect(list.items.map((item: { title: string }) => item.title)).toEqual(["Winter launch", "Our summer prices", "Ideas for a spring sale"]);
+      expect(list.items[0]).toMatchObject({ campaignId: campaign.campaignId, canEdit: false });
+      expect(list.nextCursor).toBeNull();
+      expect((await a.browser.get(`${base(a)}?q=SUMMER`).expect(200)).body.data.items.map((item: { id: string }) => item.id)).toEqual([second.id]);
+      // Refused like a message when it could not be answered.
+      await t.setFlag("ai_chat", false);
+      expect((await a.browser.post(base(a), { content: "Hello" }).expect(403)).body.errorCode).toBe("ai_chat_closed");
+    });
+
+    it("is renamed and deleted by who started it or the owner and admins; a campaign's chat goes with its campaign; another workspace sees none of it", async () => {
+      await saveSettings();
+      const a = await account();
+      const member = await fx.member(a.accountId, [a.workspaceId]);
+      const other = await fx.member(a.accountId, [a.workspaceId], "member-2@example.test");
+      const mine = (await member.browser.post(base(a), { content: "My chat" }).expect(201)).body.data.conversation;
+      // Everyone in the workspace sees it; only who started it changes it among members.
+      expect((await other.browser.get(base(a)).expect(200)).body.data.items).toEqual([expect.objectContaining({ id: mine.id, canEdit: false })]);
+      expect((await other.browser.patch(`${base(a)}/${mine.id}`, { title: "Theirs" }).expect(403)).body.errorCode).toBe("forbidden");
+      expect((await member.browser.patch(`${base(a)}/${mine.id}`, { title: "  Spring   plans " }).expect(200)).body.data).toMatchObject({ title: "Spring plans", canEdit: true });
+      await member.browser.patch(`${base(a)}/${mine.id}`, { title: "" }).expect(400);
+      await other.browser.delete(`${base(a)}/${mine.id}`).expect(403);
+      // The owner may delete anyone's.
+      await a.browser.delete(`${base(a)}/${mine.id}`).expect(204);
+      expect(await t.prisma.chatConversation.count()).toBe(0);
+
+      const campaign = await startCampaign(a.browser, a.workspaceId, "Winter launch");
+      await a.browser.delete(`${base(a)}/${campaign.id}`).expect(403);
+      const outsider = await fx.account("owner-2@example.test");
+      await outsider.browser.get(`/v1/workspaces/${a.workspaceId}/chat/conversations`).expect(404);
+    });
+
+    it("folds messages older than 60 days into the chat's summary at night, then removes them; one whose summary cannot be written keeps them", async () => {
+      await saveSettings();
+      const a = await account();
+      const chat = (await a.browser.post(base(a), { content: "First thoughts" }).expect(201)).body.data.conversation;
+      await reply(a.browser, `${base(a)}/${chat.id}`);
+      const aged = new Date(t.clock.now().getTime() - 61 * 24 * 60 * 60 * 1000);
+      await t.prisma.chatMessage.updateMany({ where: { conversationId: chat.id }, data: { createdAt: aged } });
+      await a.browser.post(`${base(a)}/${chat.id}/messages`, { content: "New thoughts" }).expect(201);
+      await reply(a.browser, `${base(a)}/${chat.id}`);
+
+      const compaction = t.app.get(ChatCompaction, { strict: false });
+      expect(await compaction.run()).toBe(1);
+      const after = (await a.browser.get(`${base(a)}/${chat.id}`).expect(200)).body.data;
+      expect(after.messages.map((m: { content: string }) => m.content)).toEqual(["New thoughts", "Test reply: New thoughts"]);
+      expect(after.conversation.summary).toContain("Business: First thoughts");
+      expect(after.conversation.compactedAt).not.toBeNull();
+      expect(await t.prisma.aiCall.count({ where: { action: "chat.summary" } })).toBe(1);
+      // Nothing left past the limit: nothing to do.
+      expect(await compaction.run()).toBe(0);
+
+      // A chat whose summary cannot be written (the AI away) keeps its messages for the next night.
+      const kept = (await a.browser.post(base(a), { content: "+unavailable later" }).expect(201)).body.data.conversation;
+      await t.prisma.chatMessage.updateMany({ where: { conversationId: kept.id }, data: { createdAt: aged } });
+      expect(await compaction.run()).toBe(0);
+      expect(await t.prisma.chatMessage.count({ where: { conversationId: kept.id } })).toBe(1);
+    });
+  });
+
   describe("a campaign's chat", () => {
     it("takes a message, streams the reply, saves both and charges what the reply cost", async () => {
       await saveSettings();
       const a = await account();
-      expect((await a.browser.get(a.campaigns).expect(200)).body.data).toEqual({ replies: "open", lead: "strategist", briefReady: true, pictures: true, maxPictures: 4, campaigns: [] });
+      expect((await a.browser.get(a.campaigns).expect(200)).body.data).toEqual({ replies: "open", lead: "lead", briefReady: true, pictures: true, maxPictures: 4, campaigns: [] });
 
       const started = await startChat(a.browser, a.workspaceId, { content: "  Ideas for spring?  " });
       expect(started.title).toBe("Ideas for spring?");
@@ -249,7 +363,7 @@ describe("AI and chat (integration)", () => {
       for (const n of [1, 2, 3, 4]) await said(a, id, `Message ${n}`);
       // Eight messages: all of them are read, and no summary was asked for.
       expect(await t.prisma.aiCall.count({ where: { action: "chat.summary" } })).toBe(0);
-      expect((await t.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId } })).summary).toBe("");
+      expect((await t.prisma.chatConversation.findUniqueOrThrow({ where: { id } })).summary).toBe("");
 
       await said(a, id, "Message 5");
       // The reply read the last eight, from one the person wrote; the first exchange left the window.
@@ -261,10 +375,12 @@ describe("AI and chat (integration)", () => {
       expect(summaryAsk.turns[1]!.content).not.toContain("Message 2");
 
       const campaign = await t.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId } });
-      expect(campaign.summary).toMatch(/^Test reply: \[Campaign goal\]/);
+      // The working summary is the chat's (plan 15); what it cost is the campaign's.
+      const chat = await t.prisma.chatConversation.findUniqueOrThrow({ where: { id } });
+      expect(chat.summary).toMatch(/^Test reply: \[Campaign goal\]/);
       // Found by what it says, not by its place: under the test's still clock a message and its reply share a time, so "the second by time" is not one fixed row.
       const firstReply = await t.prisma.chatMessage.findFirstOrThrow({ where: { conversationId: id, role: "assistant", content: "Test reply: Message 1" } });
-      expect(campaign.summarizedThroughId).toBe(firstReply.id);
+      expect(chat.summarizedThroughId).toBe(firstReply.id);
       const calls = await t.prisma.aiCall.findMany({ where: { workspaceId: a.workspaceId } });
       expect(calls.filter((call) => call.action === "chat.summary")).toHaveLength(1);
       expect(campaign.creditsUsed).toBe(calls.reduce((sum, call) => sum + call.credits, 0));
@@ -272,11 +388,11 @@ describe("AI and chat (integration)", () => {
 
       // The next reply reads the summary with the goal; the summary then takes only the exchange that left since.
       await said(a, id, "Message 6");
-      expect(model().requests.at(-2)!.turns[1]!.content).toBe(`[Campaign goal]\nSell the gift sets\n\n[Summary of the conversation so far]\n${campaign.summary}`);
+      expect(model().requests.at(-2)!.turns[1]!.content).toBe(`[Campaign goal]\nSell the gift sets\n\n[Summary of the conversation so far]\n${chat.summary}`);
       // The simulated summary repeats what it was asked, so the new messages are what follows the last heading.
       const asked = model().requests.at(-1)!.turns[1]!.content;
       const [current, added] = [asked.slice(0, asked.lastIndexOf("[New messages]")), asked.slice(asked.lastIndexOf("[New messages]"))];
-      expect(current).toContain(`[Current summary]\n${campaign.summary}`);
+      expect(current).toContain(`[Current summary]\n${chat.summary}`);
       expect(added).toContain("Business: Message 2");
       expect(added).not.toContain("Business: Message 1");
     });
@@ -289,14 +405,14 @@ describe("AI and chat (integration)", () => {
       await t.prisma.campaign.update({ where: { id: campaignId }, data: { goal: "+unavailable" } });
       const events = await said(a, id, "Message 5");
       expect(events.at(-1)?.data).toMatchObject({ status: "complete" });
-      expect(await t.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId } })).toMatchObject({ summary: "", summarizedThroughId: null });
+      expect(await t.prisma.chatConversation.findUniqueOrThrow({ where: { id } })).toMatchObject({ summary: "", summarizedThroughId: null });
 
       await t.prisma.campaign.update({ where: { id: campaignId }, data: { goal: "Sell" } });
       await said(a, id, "Message 6");
       const summary = model().requests.at(-1)!.turns[1]!.content;
       expect(summary).toContain("Business: Message 1");
       expect(summary).toContain("Business: Message 2");
-      expect((await t.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId } })).summary).not.toBe("");
+      expect((await t.prisma.chatConversation.findUniqueOrThrow({ where: { id } })).summary).not.toBe("");
     });
 
     it("anyone who can open the workspace corrects the summary, up to 300 words; who started it deletes it", async () => {
@@ -342,18 +458,28 @@ describe("AI and chat (integration)", () => {
       return { ...a, files, ids };
     }
 
-    it("a message points to files of the workspace, and the model reads a smaller copy of each", async () => {
+    it("a message points to files of the workspace; each picture is read once into words, a smaller copy of it, and the reply reads the words", async () => {
       const a = await withFiles();
       const started = await startChat(a.browser, a.workspaceId, { content: "Which one sells better?", fileIds: a.ids });
       const events = await reply(a.browser, `${a.chat}/${started.id}`);
       expect(events.at(-1)?.data).toMatchObject({ status: "complete", pictures: [] });
 
-      const asked = model().requests.at(-1)!;
-      expect(asked.images).toHaveLength(2);
-      expect(await sharp(asked.images![0]!.data).metadata()).toMatchObject({ format: "jpeg", width: 1_024, height: 512 });
-      expect(asked.turns.at(-1)?.content).toContain("Which one sells better?");
-      expect(asked.turns.at(-1)?.content).toContain("pictures sent with this request");
-      expect(await t.prisma.aiCall.findFirstOrThrow({ orderBy: { createdAt: "desc" } })).toMatchObject({ action: "chat.reply", role: "strategist", imageCount: 2 });
+      // Two calls read the pictures, one each; the reply is sent no picture at all (plan 15).
+      const [first, second, answered] = model().requests;
+      expect(first!.images).toHaveLength(1);
+      expect(second!.images).toHaveLength(1);
+      expect(await sharp(first!.images![0]!.data).metadata()).toMatchObject({ format: "jpeg", width: 1_024, height: 512 });
+      expect(answered!.images ?? []).toHaveLength(0);
+      expect(answered!.turns.at(-1)?.content).toContain("Which one sells better?\n\n[Pictures sent with this message, as words]\n1. Test reply: Describe this picture.\n2. Test reply: Describe this picture.");
+      const calls = await t.prisma.aiCall.findMany({ orderBy: { createdAt: "asc" } });
+      expect(calls.map((call) => [call.action, call.imageCount])).toEqual([["chat.picture", 1], ["chat.picture", 1], ["chat.reply", 0]]);
+      // The words are kept with the message, and what reading them cost is part of the reply's credits.
+      expect((await t.prisma.chatMessageFile.findMany({ orderBy: { position: "asc" } })).map((file) => file.description)).toEqual(["Test reply: Describe this picture.", "Test reply: Describe this picture."]);
+      expect(events.at(-1)?.data.credits).toBe(calls.reduce((sum, call) => sum + call.credits, 0));
+      // A later answer reads the kept words and reads no picture again.
+      await a.browser.post(`${a.chat}/${started.id}/messages`, { content: "And the second?" }).expect(201);
+      await reply(a.browser, `${a.chat}/${started.id}`);
+      expect(await t.prisma.aiCall.count({ where: { action: "chat.picture" } })).toBe(2);
 
       const detail = (await a.browser.get(`${a.chat}/${started.id}`).expect(200)).body.data;
       expect(detail.messages[0].content).toBe("Which one sells better?");
@@ -371,13 +497,19 @@ describe("AI and chat (integration)", () => {
       await reply(a.browser, `${a.chat}/${id}`);
       await a.browser.post(`${a.chat}/${id}/messages`, { content: "And the colour?" }).expect(201);
       await reply(a.browser, `${a.chat}/${id}`);
-      expect(model().requests.at(-1)!.images).toHaveLength(1);
-      expect(model().requests.at(-1)!.turns.at(-1)?.content).toBe("And the colour?");
+      // The follow-up reads the picture's kept words; the picture is not read again.
+      const followUp = model().requests.at(-1)!;
+      expect(followUp.images ?? []).toHaveLength(0);
+      expect(followUp.turns.at(-1)?.content).toBe("And the colour?");
+      expect(followUp.turns.some((turn) => turn.content.startsWith("Look\n\n[Pictures sent with this message, as words]"))).toBe(true);
+      expect(await t.prisma.aiCall.count({ where: { action: "chat.picture" } })).toBe(1);
 
       const sent = (await a.browser.post(`${a.chat}/${id}/messages`, { content: "These instead", fileIds: [a.ids[1], a.ids[2]] }).expect(201)).body.data;
       expect(sent.pictures).toHaveLength(2);
       await reply(a.browser, `${a.chat}/${id}`);
-      expect(model().requests.at(-1)!.images).toHaveLength(2);
+      // The newer pictures are read once each, as words.
+      expect(await t.prisma.aiCall.count({ where: { action: "chat.picture" } })).toBe(3);
+      expect(model().requests.at(-1)!.images ?? []).toHaveLength(0);
     });
 
     it("a file deleted later shows as removed, and the model no longer reads it", async () => {
@@ -390,13 +522,17 @@ describe("AI and chat (integration)", () => {
         { fileId: a.ids[1], name: "tote-2.png" },
       ]);
       await reply(a.browser, `${a.chat}/${id}`);
-      expect(model().requests.at(-1)!.images).toHaveLength(1);
+      // Only the picture still there is read; the one deleted before is said to be gone.
+      expect(await t.prisma.aiCall.count({ where: { action: "chat.picture" } })).toBe(1);
+      expect(model().requests.at(-1)!.turns.at(-1)?.content).toBe("Compare\n\n[Pictures sent with this message, as words]\n1. (the picture is no longer there)\n2. Test reply: Describe this picture.");
 
-      // With every picture gone, the reply is plain text.
+      // Deleted after it was read, its words stay with the message.
       await a.browser.delete(`${a.files}/${a.ids[1]}`).expect(204);
       await a.browser.post(`${a.chat}/${id}/messages`, { content: "Still there?" }).expect(201);
       await reply(a.browser, `${a.chat}/${id}`);
-      expect(model().requests.at(-1)).not.toHaveProperty("images");
+      const asked = model().requests.at(-1)!;
+      expect(asked.images ?? []).toHaveLength(0);
+      expect(asked.turns.some((turn) => turn.content.endsWith("2. Test reply: Describe this picture."))).toBe(true);
     });
 
     it("refuses what is not a picture of this workspace, a file twice, and more than four", async () => {
@@ -477,7 +613,7 @@ describe("AI and chat (integration)", () => {
       await saveSettings();
       const a = await account();
       const { id } = await startChat(a.browser, a.workspaceId, { content: "Hello" });
-      await t.prisma.accountTrial.deleteMany();
+      await fx.endPlan();
       await a.browser.post(`${a.chat}/${id}/messages`, { content: "More" }).expect(201);
       expect((await refused(a.browser, `${a.chat}/${id}`, 403)).errorCode).toBe("plan_required");
       expect(await t.prisma.chatMessage.count({ where: { role: "assistant" } })).toBe(0);

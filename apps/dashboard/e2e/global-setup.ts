@@ -7,8 +7,8 @@ import { API_DIR, E2E_DATABASE_URL, E2E_REDIS_URL, OUTBOX_DIR } from "./env";
  * emptied, its Redis db flushed, the outbox emptied, and the `customer_signup` and `customer_invites`
  * flags turned on (they are off on a new install), add-ons open (`add_ons`) with test prices, chat
  * open (`ai_chat`) with test AI prices on the simulated model, workspace preparation open
- * (`workspace_brief`), the team open (`agents`) and making pictures and 3D models (`ai_media`, through the simulated provider), publishing to social channels on (`social_publishing`, through the simulated provider), and a
- * trial setting roomy enough for every journey: new accounts work on their trial until they subscribe.
+ * (`workspace_brief`), the team open (`agents`) and making pictures and 3D models (`ai_media`, through the simulated provider), publishing to social channels on (`social_publishing`, through the simulated provider), and free
+ * AI credits roomy enough for every journey: a new account is the free account (its owner, one workspace) until it subscribes.
  * Limits are always enforced.
  * Needs local services up (`pnpm services:up`); playwright.config.ts builds the API and the dashboard.
  */
@@ -36,10 +36,8 @@ const TEST_ADD_ONS = `INSERT INTO add_on_settings (id, prices, credit_pack_size,
 /** AI prices (ai-and-chat.md, Cost): $1 per million tokens both ways, one credit covers $0.0001; a daily cap of $50, so the gate is open. */
 const TEST_AI = `INSERT INTO ai_settings (id, credit_micro_usd, daily_cap_micro_usd, updated_at) VALUES ('product', 100, 50000000, now());`;
 
-/** The trial (billing/trial-and-limits.md): 14 days, 10 people, 10 workspaces; its landing card hidden. */
-const TEST_TRIAL = `INSERT INTO trial_settings (id, enabled, days, limits, card, show_on_landing, updated_at) VALUES ('product', true, 14,
-  '{"users":{"unlimited":false,"max":10},"workspaces":{"unlimited":false,"max":10},"aiCredits":{"unlimited":true},"storageMb":{"unlimited":false,"max":1024}}',
-  '{"name":{"en":"","ar":""},"description":{"en":"","ar":""},"headline":{"en":"","ar":""},"features":[],"cta":{"en":"","ar":""}}', false, now());`;
+/** The free account (billing/free-account.md): the AI credits each new account gets once, at activation. */
+const TEST_FREE_ACCOUNT = `INSERT INTO free_account_settings (id, ai_credits, revision, updated_at) VALUES ('product', 100000, 1, now());`;
 
 export default async function globalSetup(): Promise<void> {
   const stores = { databaseUrl: E2E_DATABASE_URL, redisUrl: E2E_REDIS_URL, apiDir: API_DIR };
@@ -49,7 +47,7 @@ export default async function globalSetup(): Promise<void> {
     `INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('customer_signup', true, now()), ('storefront', true, now()), ('customer_invites', true, now()), ('customer_subscriptions', true, now()), ('add_ons', true, now()), ('ai_chat', true, now()), ('agents', true, now()), ('ai_media', true, now()), ('ai_feedback', true, now()), ('workspace_brief', true, now()), ('brand_assets', true, now()), ('social_publishing', true, now()), ('sites', true, now()), ('site_pages', true, now()), ('own_domains', true, now());`,
   );
   runSql(stores, TEST_PACKAGE);
-  runSql(stores, TEST_TRIAL);
+  runSql(stores, TEST_FREE_ACCOUNT);
   runSql(stores, TEST_ADD_ONS);
   runSql(stores, TEST_AI);
   rmSync(OUTBOX_DIR, { recursive: true, force: true });

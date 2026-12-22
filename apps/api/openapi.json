@@ -2001,7 +2001,7 @@
     },
     "/v1/admin/pending-signups/{pendingSignupId}/verify": {
       "post": {
-        "description": "Staff admins, after confirming another way that the person owns the address. Creates the user, account and workspace as if the link were opened, without signing anyone in; the trial starts at their first sign-in. Recorded as `user.email_verified_by_staff`.",
+        "description": "Staff admins, after confirming another way that the person owns the address. Creates the user, account and workspace as if the link were opened, without signing anyone in; the free AI credits are given at their first sign-in. Recorded as `user.email_verified_by_staff`.",
         "operationId": "pendingSignups_verify",
         "parameters": [
           {
@@ -4279,10 +4279,10 @@
         ]
       }
     },
-    "/v1/admin/trial-settings": {
+    "/v1/admin/free-account": {
       "get": {
-        "description": "Staff admins. The setting (null until first saved: no trial), whether the landing shows its card, and the numbers to watch.",
-        "operationId": "trialSettings_get",
+        "description": "Staff admins. The setting (null until first saved: no free credits), the base storage every account has, and the numbers to watch.",
+        "operationId": "freeAccount_get",
         "parameters": [],
         "responses": {
           "200": {
@@ -4296,7 +4296,7 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/TrialSettingStateDto"
+                      "$ref": "#/components/schemas/FreeAccountStateDto"
                     }
                   }
                 }
@@ -4329,22 +4329,22 @@
             "orvistra_staff_session": []
           }
         ],
-        "summary": "The trial setting",
+        "summary": "The free account's setting",
         "tags": [
           "billing",
           "admin"
         ]
       },
       "put": {
-        "description": "Staff admins. New trials start under it, and running trials follow it: its limits, and their end moved by the change in days (an end already passed ends the trial now); this month's AI credits move by the change in allowance. Saved on: older accounts that never had a decision get their trial now. A change to what the landing shows refreshes it. Recorded as `trial_settings.updated` with the fields changed.",
-        "operationId": "trialSettings_update",
+        "description": "Staff admins. Accounts activated from now get these AI credits, once, never renewed and never expiring; accounts already activated keep what they got. The landing's pricing refreshes. Recorded as `free_account_settings.updated`.",
+        "operationId": "freeAccount_update",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SetTrialSettingDto"
+                "$ref": "#/components/schemas/SetFreeAccountSettingDto"
               }
             }
           }
@@ -4361,7 +4361,7 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/TrialSettingStateDto"
+                      "$ref": "#/components/schemas/FreeAccountStateDto"
                     }
                   }
                 }
@@ -4369,7 +4369,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed` (`days`, `limits.users.max`, `card.name.ar`: `required`, `tooLong`, `unknownField` or `invalid`)",
+            "description": "`validation_failed` (`aiCredits`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4414,7 +4414,7 @@
             "orvistra_staff_session": []
           }
         ],
-        "summary": "Change the trial setting",
+        "summary": "Change the free account's setting",
         "tags": [
           "billing",
           "admin"
@@ -5521,7 +5521,7 @@
     },
     "/v1/admin/customer-accounts/{accountId}/limits": {
       "get": {
-        "description": "Read-only: the trial (null if it never had one), where its limits come from with what is in use, its credit balances, staff overrides with their reasons, and add-ons bought.",
+        "description": "Read-only: where its limits come from with what is in use, its credit balances, staff overrides with their reasons, and add-ons bought.",
         "operationId": "customerAccounts_getLimits",
         "parameters": [
           {
@@ -5588,113 +5588,7 @@
             "orvistra_staff_session": []
           }
         ],
-        "summary": "An account's trial, usage and overrides",
-        "tags": [
-          "billing",
-          "admin"
-        ]
-      }
-    },
-    "/v1/admin/customer-accounts/{accountId}/trial-end": {
-      "put": {
-        "description": "Earlier or later, after its start; before now ends it at once. Only this account changes; its trial emails follow the new end. Recorded as `account.trial_end_changed` with the reason.",
-        "operationId": "customerAccounts_setTrialEnd",
-        "parameters": [
-          {
-            "name": "accountId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetTrialEndDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/AccountLimitsDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`validation_failed` (`endsAt`: `afterStart`; `reason`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`unauthorized`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`forbidden`: not a staff admin; or `csrf_invalid`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`conflict`: the account never had a trial.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "orvistra_staff_session": []
-          }
-        ],
-        "summary": "Move the trial's end",
+        "summary": "An account's usage and overrides",
         "tags": [
           "billing",
           "admin"
@@ -10396,7 +10290,7 @@
     },
     "/v1/me/account": {
       "post": {
-        "description": "Only for a user who owns no account; a user owns at most one. Creates the account with its first workspace and makes the caller its owner. The trial is decided as at sign-up. From Egypt only, as sign-up.",
+        "description": "Only for a user who owns no account; a user owns at most one. Creates the account with its first workspace and makes the caller its owner. The free AI credits are decided as at sign-up. From Egypt only, as sign-up.",
         "operationId": "users_startAccount",
         "parameters": [],
         "requestBody": {
@@ -13769,7 +13663,7 @@
     },
     "/v1/accounts/{accountId}/usage": {
       "get": {
-        "description": "Every member, read-only; also while the account is suspended or being deleted. Where the limits come from (subscription, trial or none), each limit with what is in use, and whether limits are enforced.",
+        "description": "Every member, read-only; also while the account is suspended or being deleted. Where the limits come from (subscription, or none: the free account), each limit with what is in use, and whether limits are enforced.",
         "operationId": "usage_get",
         "parameters": [
           {
@@ -14349,7 +14243,7 @@
             }
           },
           "409": {
-            "description": "`line_unavailable`: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price.",
+            "description": "`line_unavailable`: no paying subscription, a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14549,7 +14443,7 @@
             }
           },
           "403": {
-            "description": "`website_not_paid`: no website place is free; `plan_required`: no paying subscription (a trial builds, it does not publish); `workspace_locked`; `forbidden` (not the owner).\n\n`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`website_not_paid`: no website place is free; `plan_required`: no paying subscription (building is free, publishing is not); `workspace_locked`; `forbidden` (not the owner).\n\n`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -15160,7 +15054,346 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/chat/conversations": {
+      "get": {
+        "description": "Newest first, by the last message, 30 a page. `q` keeps those whose name has every word.",
+        "operationId": "chat_list",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Only chats whose name has these words.",
+            "schema": {
+              "maxLength": 100,
+              "example": "spring",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ChatListDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The workspace's chats",
+        "tags": [
+          "chat"
+        ]
+      },
+      "post": {
+        "description": "A chat about nothing in particular; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. With `fileIds`: `validation_failed` (one is not a picture of this workspace), `chat_pictures_unsupported` (409: the model in use reads no pictures).",
+        "operationId": "chat_start",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendChatMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ChatConversationDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Start a chat with its first message",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}": {
+      "patch": {
+        "description": "Who started it, or the account's owner and admins. A campaign's chat is named after its campaign.",
+        "operationId": "chat_rename",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameChatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ChatConversationDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not who started it, nor an owner or admin; or a campaign's chat.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Rename a chat",
+        "tags": [
+          "chat"
+        ]
+      },
+      "delete": {
+        "description": "With its messages; what the team made from it stays. Who started it, or the account's owner and admins. A campaign's chat goes with its campaign.",
+        "operationId": "chat_delete",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not who started it, nor an owner or admin; or a campaign's chat.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Delete a chat",
+        "tags": [
+          "chat"
+        ]
+      },
       "get": {
         "description": "Messages oldest first; replies with the credits each used and the caller's own rating.",
         "operationId": "chat_get",
@@ -15238,7 +15471,7 @@
             "orvistra_customer_session": []
           }
         ],
-        "summary": "A campaign's chat with its messages",
+        "summary": "A chat with its messages",
         "tags": [
           "chat"
         ]
@@ -15340,7 +15573,7 @@
     },
     "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/reply": {
       "post": {
-        "description": "Server-sent events: `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).",
+        "description": "Server-sent events: `reading` events (`{ readers }`, while the Team lead reads the workspace before it answers: up to two rounds, each charged), `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).",
         "operationId": "chat_reply",
         "parameters": [
           {
@@ -15368,6 +15601,9 @@
               "text/event-stream": {
                 "schema": {
                   "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ChatReadingEventDto"
+                    },
                     {
                       "$ref": "#/components/schemas/ChatTextEventDto"
                     },
@@ -16784,7 +17020,7 @@
     },
     "/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan": {
       "get": {
-        "description": "Its tasks in order, whether it is a draft or approved, and whether the Strategist can be asked.",
+        "description": "Its tasks in order, whether it is a draft or approved, and whether the Team lead can be asked.",
         "operationId": "plan_get",
         "parameters": [
           {
@@ -16972,7 +17208,7 @@
             "orvistra_customer_session": []
           }
         ],
-        "summary": "Ask the Strategist for a plan",
+        "summary": "Ask the Team lead for a plan",
         "tags": [
           "plan"
         ]
@@ -17386,7 +17622,7 @@
             "in": "path",
             "schema": {
               "enum": [
-                "strategist",
+                "lead",
                 "copywriter",
                 "social",
                 "designer",
@@ -17497,7 +17733,7 @@
             "in": "path",
             "schema": {
               "enum": [
-                "strategist",
+                "lead",
                 "copywriter",
                 "social",
                 "designer",
@@ -17622,7 +17858,7 @@
             "in": "path",
             "schema": {
               "enum": [
-                "strategist",
+                "lead",
                 "copywriter",
                 "social",
                 "designer",
@@ -21966,7 +22202,7 @@
     },
     "/v1/workspaces/{workspaceId}/store": {
       "get": {
-        "description": "Every workspace has one. Its facts (null until set up), its state, whether it may be published and what stands in the way, and what to offer in the set-up form. Building is free on any plan, on the trial and with no plan.",
+        "description": "Every workspace has one. Its facts (null until set up), its state, whether it may be published and what stands in the way, and what to offer in the set-up form. Building is free on any plan and with no plan.",
         "operationId": "store_get",
         "parameters": [
           {
@@ -22438,7 +22674,7 @@
             }
           },
           "403": {
-            "description": "`store_suspended`, `publishing_closed` (flag `storefront` off), `workspace_locked`, `publish_needs_plan` (on the trial), `plan_required`, `website_not_paid`; `sites_closed` (flag `sites` off), `forbidden` (a member: only the owner and admins publish), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "description": "`store_suspended`, `publishing_closed` (flag `storefront` off), `workspace_locked`, `plan_required` (no paying plan: building and previewing are free), `website_not_paid`; `sites_closed` (flag `sites` off), `forbidden` (a member: only the owner and admins publish), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -36713,90 +36949,12 @@
           "text"
         ]
       },
-      "LimitValueDto": {
+      "FreeAccountSettingDto": {
         "type": "object",
         "properties": {
-          "unlimited": {
-            "type": "boolean",
-            "description": "Unlimited is a flag, never a number. True: `max` is ignored.",
-            "example": false
-          },
-          "max": {
-            "type": "number",
-            "nullable": true,
-            "description": "The maximum when not unlimited. Null when unlimited.",
-            "example": 3,
-            "minimum": 0,
-            "maximum": 1000000
-          }
-        },
-        "required": [
-          "unlimited",
-          "max"
-        ]
-      },
-      "TrialLimitsDto": {
-        "type": "object",
-        "properties": {
-          "users": {
-            "description": "Members plus pending invites.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LimitValueDto"
-              }
-            ]
-          },
-          "workspaces": {
-            "$ref": "#/components/schemas/LimitValueDto"
-          },
           "aiCredits": {
-            "description": "Monthly AI credits during the trial (add-ons-and-credits.md).",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LimitValueDto"
-              }
-            ]
-          },
-          "storageMb": {
-            "description": "Storage for the account's files during the trial, in MB (files-and-storage.md).",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LimitValueDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "users",
-          "workspaces",
-          "aiCredits",
-          "storageMb"
-        ]
-      },
-      "TrialSettingDto": {
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "days": {
             "type": "number",
-            "example": 14
-          },
-          "limits": {
-            "$ref": "#/components/schemas/TrialLimitsDto"
-          },
-          "card": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "TrialCard (see SetTrialSettingDto)."
-          },
-          "showOnLanding": {
-            "type": "boolean"
-          },
-          "includesMarketing": {
-            "type": "boolean",
-            "description": "Whether the trial includes the marketing team."
+            "example": 200
           },
           "revision": {
             "type": "number",
@@ -36813,43 +36971,39 @@
           }
         },
         "required": [
-          "enabled",
-          "days",
-          "limits",
-          "card",
-          "showOnLanding",
-          "includesMarketing",
+          "aiCredits",
           "revision",
           "updatedAt",
           "updatedBy"
         ]
       },
-      "TrialSettingStateDto": {
+      "FreeAccountStateDto": {
         "type": "object",
         "properties": {
           "setting": {
             "nullable": true,
-            "description": "Null: never saved, so no account gets a trial.",
+            "description": "Null: never saved, so new accounts get no free credits.",
             "type": "object",
             "allOf": [
               {
-                "$ref": "#/components/schemas/TrialSettingDto"
+                "$ref": "#/components/schemas/FreeAccountSettingDto"
               }
             ]
           },
-          "onLanding": {
-            "type": "boolean",
-            "description": "The landing shows the trial's card now: on, shown, and the card complete."
-          },
-          "running": {
+          "baseStorageMb": {
             "type": "number",
-            "description": "Trials counting now.",
+            "description": "MB every account has, plan or not: the storage setting's base storage (files-and-storage.md), shown here, changed there.",
+            "example": 100
+          },
+          "freeAccounts": {
+            "type": "number",
+            "description": "Activated accounts with no paying subscription now.",
+            "example": 40
+          },
+          "givenLast30Days": {
+            "type": "number",
+            "description": "Accounts given free credits in the last 30 days.",
             "example": 12
-          },
-          "endedWithoutPlan": {
-            "type": "number",
-            "description": "Trials that ended in the last 30 days without a subscription.",
-            "example": 3
           },
           "days": {
             "description": "The last 30 days, oldest first (YYYY-MM-DD).",
@@ -36871,14 +37025,14 @@
         },
         "required": [
           "setting",
-          "onLanding",
-          "running",
-          "endedWithoutPlan",
+          "baseStorageMb",
+          "freeAccounts",
+          "givenLast30Days",
           "days",
           "refusals"
         ]
       },
-      "SetTrialSettingDto": {
+      "SetFreeAccountSettingDto": {
         "type": "object",
         "properties": {
           "revision": {
@@ -36887,41 +37041,17 @@
             "example": 3,
             "minimum": 0
           },
-          "enabled": {
-            "type": "boolean",
-            "description": "Off: accounts activated from now get no trial. Trials already started keep running."
-          },
-          "days": {
+          "aiCredits": {
             "type": "number",
-            "minimum": 1,
-            "maximum": 365,
-            "example": 14
-          },
-          "limits": {
-            "$ref": "#/components/schemas/TrialLimitsDto"
-          },
-          "card": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "TrialCard: name, description, headline (may use `{days}`), features (up to 12), cta; each `{ en, ar }`. Every string filled when `showOnLanding`."
-          },
-          "showOnLanding": {
-            "type": "boolean",
-            "description": "Show the trial's card in the landing pricing section while the trial is on."
-          },
-          "includesMarketing": {
-            "type": "boolean",
-            "description": "Whether the trial includes the marketing team (the AI team and social posting). Left out: as it was, or yes on the first save.",
-            "example": true
+            "description": "AI credits a new account gets once, when it is activated. 0: none. Accounts already activated keep what they got.",
+            "minimum": 0,
+            "maximum": 1000000,
+            "example": 200
           }
         },
         "required": [
           "revision",
-          "enabled",
-          "days",
-          "limits",
-          "card",
-          "showOnLanding"
+          "aiCredits"
         ]
       },
       "AddOnPriceListDto": {
@@ -37981,7 +38111,7 @@
           "unlimited",
           "not_sold"
         ],
-        "description": "Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price. Null: it can."
+        "description": "Why it cannot be bought now: no paying subscription, a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price. Null: it can."
       },
       "LineOfferDto": {
         "type": "object",
@@ -38024,7 +38154,7 @@
           },
           "unavailable": {
             "nullable": true,
-            "description": "Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price. Null: it can.",
+            "description": "Why it cannot be bought now: no paying subscription, a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price. Null: it can.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/LineUnavailableReason"
@@ -38576,44 +38706,13 @@
           "refundRequests"
         ]
       },
-      "AccountTrialDto": {
-        "type": "object",
-        "properties": {
-          "startsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "endsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "days": {
-            "type": "number",
-            "description": "The length copied from the setting at activation.",
-            "example": 14
-          },
-          "replacedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true,
-            "description": "The first subscription payment ended the trial early."
-          }
-        },
-        "required": [
-          "startsAt",
-          "endsAt",
-          "days",
-          "replacedAt"
-        ]
-      },
       "PlanSource": {
         "type": "string",
         "enum": [
           "subscription",
-          "trial",
           "none"
         ],
-        "description": "Where the limits come from: a paying subscription, a running trial, or nothing (people and workspaces keep the last plan's limits; monthly credits and the plan's storage are gone)."
+        "description": "Where the limits come from: a paying subscription, or none: the free account (its owner and one workspace, or the people its last paid period stated; no monthly credits, no plan storage). Everything works but going live."
       },
       "LimitFeature": {
         "type": "string",
@@ -38622,6 +38721,28 @@
           "workspaces",
           "aiCredits",
           "storageMb"
+        ]
+      },
+      "LimitValueDto": {
+        "type": "object",
+        "properties": {
+          "unlimited": {
+            "type": "boolean",
+            "description": "Unlimited is a flag, never a number. True: `max` is ignored.",
+            "example": false
+          },
+          "max": {
+            "type": "number",
+            "nullable": true,
+            "description": "The maximum when not unlimited. Null when unlimited.",
+            "example": 3,
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "unlimited",
+          "max"
         ]
       },
       "UsageRowDto": {
@@ -38783,23 +38904,17 @@
         "type": "object",
         "properties": {
           "plan": {
-            "description": "Where the limits come from: a paying subscription, a running trial, or nothing (people and workspaces keep the last plan's limits; monthly credits and the plan's storage are gone).",
-            "example": "trial",
+            "description": "Where the limits come from: a paying subscription, or none: the free account (its owner and one workspace, or the people its last paid period stated; no monthly credits, no plan storage). Everything works but going live.",
+            "example": "none",
             "allOf": [
               {
                 "$ref": "#/components/schemas/PlanSource"
               }
             ]
           },
-          "trialEndsAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true,
-            "description": "While the trial counts: when it ends."
-          },
           "includesMarketing": {
             "type": "boolean",
-            "description": "Whether the plan includes the marketing team (the AI team and social posting). The app shows a notice on those pages when it does not.",
+            "description": "Whether the account may go live on social: connect accounts and post. False with no plan, and on a plan without marketing. The app shows a notice on the channels page when it may not.",
             "example": true
           },
           "features": {
@@ -38824,7 +38939,6 @@
         },
         "required": [
           "plan",
-          "trialEndsAt",
           "includesMarketing",
           "features",
           "credits",
@@ -38991,16 +39105,6 @@
       "AccountLimitsDto": {
         "type": "object",
         "properties": {
-          "trial": {
-            "nullable": true,
-            "description": "Null: the account never had a trial.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AccountTrialDto"
-              }
-            ]
-          },
           "usage": {
             "$ref": "#/components/schemas/UsageDto"
           },
@@ -39026,7 +39130,6 @@
           }
         },
         "required": [
-          "trial",
           "usage",
           "overrides",
           "addOns",
@@ -39095,7 +39198,8 @@
           "settled",
           "allowance_changed",
           "gifted",
-          "gift_removed"
+          "gift_removed",
+          "free_given"
         ]
       },
       "CreditEntryDto": {
@@ -39175,26 +39279,6 @@
         "required": [
           "items",
           "nextCursor"
-        ]
-      },
-      "SetTrialEndDto": {
-        "type": "object",
-        "properties": {
-          "endsAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "After the trial's start. Earlier than now ends it at once."
-          },
-          "reason": {
-            "type": "string",
-            "description": "Why, for the audit record.",
-            "minLength": 3,
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "endsAt",
-          "reason"
         ]
       },
       "SetLimitOverrideDto": {
@@ -40514,7 +40598,7 @@
       "RoleId": {
         "type": "string",
         "enum": [
-          "strategist",
+          "lead",
           "copywriter",
           "social",
           "designer",
@@ -40796,7 +40880,8 @@
           "channel_refused",
           "channel_limit",
           "service_down",
-          "missed"
+          "missed",
+          "plan_required"
         ]
       },
       "PostReasonCountDto": {
@@ -43114,30 +43199,20 @@
             ]
           },
           "plan": {
-            "description": "Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused.",
+            "description": "Where the account's limits come from (free-account.md). `none`: the free account: everything works but going live (publishing the store, connecting and posting to social).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/PlanSource"
               }
             ]
           },
-          "trialEndsAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true,
-            "description": "While the trial counts: when it ends."
-          },
           "planEnded": {
-            "type": "string",
-            "enum": [
-              "trial",
-              "subscription"
-            ],
-            "nullable": true,
-            "description": "With no plan: what ended, `subscription` when one was ever paid for, else `trial`; null when the account never had a plan, or has one now."
+            "type": "boolean",
+            "description": "With no plan: a subscription was paid for once and has ended. False on an account that never paid (the free account), and while one pays.",
+            "example": false
           },
           "usage": {
-            "description": "What the account may add and what it uses, with add-ons and the AI credits left: the same as `usage_get`, so the app knows its limits from the start (trial-and-limits.md).",
+            "description": "What the account may add and what it uses, with add-ons and the AI credits left: the same as `usage_get`, so the app knows its limits from the start (free-account.md).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/UsageDto"
@@ -43154,7 +43229,6 @@
           "suspension",
           "subscription",
           "plan",
-          "trialEndsAt",
           "planEnded",
           "usage"
         ]
@@ -45144,9 +45218,9 @@
       "ChatLeadRole": {
         "type": "string",
         "enum": [
-          "strategist"
+          "lead"
         ],
-        "description": "The role of the team that leads every campaign's chat: the apps show its name and colour on the replies (team-roles.md, The registry)."
+        "description": "The role of the team that leads every chat, the Team lead: the apps show its name and colour on the replies (team-roles.md, The registry)."
       },
       "CampaignState": {
         "type": "string",
@@ -45243,7 +45317,7 @@
             ]
           },
           "lead": {
-            "description": "The role of the team that leads every campaign's chat: the apps show its name and colour on the replies (team-roles.md, The registry).",
+            "description": "The role of the team that leads every chat, the Team lead: the apps show its name and colour on the replies (team-roles.md, The registry).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/ChatLeadRole"
@@ -45306,6 +45380,24 @@
         },
         "required": [
           "summary"
+        ]
+      },
+      "ChatReadingEventDto": {
+        "type": "object",
+        "properties": {
+          "readers": {
+            "description": "The readers' names, for example `products`, `orders`.",
+            "example": [
+              "products"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "readers"
         ]
       },
       "ChatTextEventDto": {
@@ -45482,8 +45574,28 @@
           },
           "title": {
             "type": "string",
-            "description": "The campaign's name.",
+            "description": "Its name: the first message cut short, or what a person renamed it to.",
             "example": "Winter launch, push the gift sets"
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The campaign it is about. Null: a chat about nothing in particular."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The working summary the team reads in place of the older messages, and what compacting keeps of messages older than 60 days. Empty until there is one."
+          },
+          "compactedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When messages older than 60 days were folded into the summary and removed. Null: never."
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "Whether the caller may rename or delete it: who started it, or the account's owner and admins. A campaign's chat goes with its campaign."
           },
           "createdAt": {
             "type": "string",
@@ -45498,8 +45610,67 @@
         "required": [
           "id",
           "title",
+          "campaignId",
+          "summary",
+          "compactedAt",
+          "canEdit",
           "createdAt",
           "updatedAt"
+        ]
+      },
+      "ChatListDto": {
+        "type": "object",
+        "properties": {
+          "replies": {
+            "description": "Whether the team can reply now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Campaigns stay readable either way.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatReplies"
+              }
+            ]
+          },
+          "lead": {
+            "description": "The role of the team that leads every chat, the Team lead: the apps show its name and colour on the replies (team-roles.md, The registry).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatLeadRole"
+              }
+            ]
+          },
+          "briefReady": {
+            "type": "boolean",
+            "description": "The workspace's brief is complete. Until it is, no campaign starts and no reply is written (`brief_incomplete`)."
+          },
+          "pictures": {
+            "type": "boolean",
+            "description": "Pictures can be sent with a message now: the model in use reads them. False also while replies are not `open`."
+          },
+          "maxPictures": {
+            "type": "number",
+            "description": "The most pictures one message carries.",
+            "example": 4
+          },
+          "items": {
+            "description": "Newest first: by its last message.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatConversationDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `cursor` for the next page. Null: this is the last."
+          }
+        },
+        "required": [
+          "replies",
+          "lead",
+          "briefReady",
+          "pictures",
+          "maxPictures",
+          "items",
+          "nextCursor"
         ]
       },
       "ChatConversationDetailDto": {
@@ -45542,6 +45713,20 @@
         },
         "required": [
           "content"
+        ]
+      },
+      "RenameChatDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "example": "Spring ideas"
+          }
+        },
+        "required": [
+          "title"
         ]
       },
       "GiveOutputFeedbackDto": {
@@ -49925,7 +50110,6 @@
           "store_not_set_up",
           "publishing_closed",
           "workspace_locked",
-          "publish_needs_plan",
           "plan_required",
           "website_not_paid",
           "policies_missing"
@@ -56154,28 +56338,35 @@
           "card"
         ]
       },
-      "PublicTrialDto": {
+      "PublicFreeAccountDto": {
         "type": "object",
         "properties": {
-          "days": {
+          "users": {
             "type": "number",
-            "example": 14
+            "description": "People: the owner alone.",
+            "example": 1
           },
-          "limits": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "{ users, workspaces, aiCredits, storageMb }, each `{ unlimited: true }` or `{ unlimited: false, max }`."
+          "workspaces": {
+            "type": "number",
+            "description": "Workspaces in use.",
+            "example": 1
           },
-          "card": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "TrialCard."
+          "aiCredits": {
+            "type": "number",
+            "description": "AI credits given once, never expiring. 0: none.",
+            "example": 200
+          },
+          "storageMb": {
+            "type": "number",
+            "description": "Storage every account has, in MB.",
+            "example": 100
           }
         },
         "required": [
-          "days",
-          "limits",
-          "card"
+          "users",
+          "workspaces",
+          "aiCredits",
+          "storageMb"
         ]
       },
       "PublicPackagesDto": {
@@ -56194,13 +56385,11 @@
               "$ref": "#/components/schemas/PublicPackageDto"
             }
           },
-          "trial": {
-            "nullable": true,
-            "description": "The free trial's card: null when the trial is off, hidden, or its card incomplete (trial-and-limits.md).",
-            "type": "object",
+          "free": {
+            "description": "What every account starts with for free, before choosing a plan.",
             "allOf": [
               {
-                "$ref": "#/components/schemas/PublicTrialDto"
+                "$ref": "#/components/schemas/PublicFreeAccountDto"
               }
             ]
           },
@@ -56218,7 +56407,7 @@
         "required": [
           "text",
           "packages",
-          "trial",
+          "free",
           "vatNote"
         ]
       },

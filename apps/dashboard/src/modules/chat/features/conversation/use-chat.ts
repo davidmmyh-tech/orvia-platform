@@ -3,7 +3,8 @@ import { useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { meQuery } from "@/lib/session";
 import { conversationQuery } from "../../shared/chat-queries";
-import { type ChatPicture, sendMessage, streamReply } from "../../shared/chat.service";
+import { chatsKey } from "../../shared/chat-queries";
+import { type ChatPicture, sendMessage, startChat, streamReply } from "../../shared/chat.service";
 
 /** The person's message, shown at once while it is saved and answered. */
 export interface Draft {
@@ -13,15 +14,18 @@ export interface Draft {
 }
 
 /**
- * A campaign's chat (ai-and-chat.md): its messages, and sending. A message is saved, then its reply
+ * A chat (ai-and-chat.md): its messages, and sending. With no chat yet (`conversationId` null), the
+ * first message starts one and `onStarted` is told its id; its reply streams on as for any message. A message is saved, then its reply
  * streams in; Stop ends the reply, and what was written is kept. `onExchange` runs after each, for
  * what the page shows beside the chat (the campaign's summary and credits). No markup.
  */
-export function useChat(workspaceId: string, conversationId: string, onExchange?: () => void) {
+export function useChat(workspaceId: string, conversationId: string | null, onExchange?: () => void, onStarted?: (id: string) => void) {
   const queryClient = useQueryClient();
-  const conversation = useQuery(conversationQuery(workspaceId, conversationId));
+  const conversation = useQuery({ ...conversationQuery(workspaceId, conversationId ?? ""), enabled: conversationId !== null });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [reply, setReply] = useState<string | null>(null);
+  /** What the Team lead is reading before it answers; null once it writes. */
+  const [reading, setReading] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The saved reply's id: once the conversation shows it, the streamed copy steps aside.
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -37,6 +41,8 @@ export function useChat(workspaceId: string, conversationId: string, onExchange?
       queryClient.invalidateQueries({ queryKey: conversationQuery(workspaceId, id).queryKey }),
       // The credits left, in the top bar.
       queryClient.invalidateQueries({ queryKey: meQuery.queryKey }),
+      // The list of chats: this one moved to the top.
+      queryClient.invalidateQueries({ queryKey: chatsKey(workspaceId) }),
     ]);
   };
 
@@ -46,12 +52,17 @@ export function useChat(workspaceId: string, conversationId: string, onExchange?
     const mine = ++run.current;
     stop.current = controller;
     setReply("");
+    setReading(null);
     setSavedId(null);
     setStreaming(true);
     try {
       const saved = await streamReply(workspaceId, id, {
         signal: controller.signal,
-        onText: (text) => setReply((current) => (current ?? "") + text),
+        onReading: setReading,
+        onText: (text) => {
+          setReading(null);
+          setReply((current) => (current ?? "") + text);
+        },
       });
       if (saved) setSavedId(saved.id);
     } catch (caught) {
@@ -59,6 +70,7 @@ export function useChat(workspaceId: string, conversationId: string, onExchange?
         setError(caught instanceof ApiError ? caught.errorCode : "unknown");
     } finally {
       stop.current = null;
+      setReading(null);
       setStreaming(false);
     }
     // The draft and the streamed copy stay until the saved messages show (the page hides them then).
@@ -75,8 +87,14 @@ export function useChat(workspaceId: string, conversationId: string, onExchange?
       setDraft({ content, pictures });
       const fileIds = pictures.flatMap((picture) => (picture.fileId ? [picture.fileId] : []));
       try {
-        await sendMessage(workspaceId, conversationId, content, fileIds);
-        return conversationId;
+        if (conversationId !== null) {
+          await sendMessage(workspaceId, conversationId, content, fileIds);
+          return conversationId;
+        }
+        const started = await startChat(workspaceId, content, fileIds);
+        queryClient.setQueryData(conversationQuery(workspaceId, started.conversation.id).queryKey, started);
+        onStarted?.(started.conversation.id);
+        return started.conversation.id;
       } catch (caught) {
         setDraft(null);
         throw caught;
@@ -93,6 +111,7 @@ export function useChat(workspaceId: string, conversationId: string, onExchange?
     draft,
     /** The reply as it is written; null when none is streaming. */
     reply,
+    reading,
     savedId,
     /** An errorCode to show, from sending or from the reply. */
     error,
@@ -106,7 +125,9 @@ export function useChat(workspaceId: string, conversationId: string, onExchange?
         { onSuccess: () => onResult?.(true), onError: () => onResult?.(false) },
       ),
     /** Asks again for the reply to the last message (after one failed). */
-    retry: () => void answer(conversationId),
+    retry: () => {
+      if (conversationId !== null) void answer(conversationId);
+    },
     stop: () => stop.current?.abort(),
   };
 }

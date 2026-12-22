@@ -1,4 +1,4 @@
-// ---- Trial and limits (docs/features/billing/trial-and-limits.md) ----
+// ---- The free account and limits (docs/features/billing/free-account.md) ----
 
 /// What a limit is about. The same names as a package's limits.
 enum LimitFeature {
@@ -11,53 +11,25 @@ enum LimitFeature {
   @@map("limit_feature")
 }
 
-/// The product's one trial setting. One row (id `product`); none until staff first save it: no trial.
-model TrialSetting {
-  id                String   @id
-  enabled           Boolean
-  days              Int
-  /// { users, workspaces, aiCredits }, each { unlimited: true } or { unlimited: false, max }.
-  limits            Json
-  /// The landing card (@orvistra/content trialCardSchema).
-  card              Json
-  showOnLanding     Boolean  @map("show_on_landing")
-  /// Whether the trial includes the marketing team (plans/12-package-kinds.md).
-  includesMarketing Boolean  @default(true) @map("includes_marketing")
+/// The free account (billing/free-account.md): one row (id `product`); none until staff first save it: no free credits.
+model FreeAccountSetting {
+  id          String   @id
+  /// AI credits a new account gets once, at activation, into the balance that never expires.
+  aiCredits   Int      @map("ai_credits")
   /// Goes up by one on every save; a save must name the one it read.
-  revision          Int      @default(1)
-  updatedAt         DateTime @map("updated_at")
-  updatedById       String?  @map("updated_by_id") @db.Uuid
+  revision    Int      @default(1)
+  updatedAt   DateTime @map("updated_at")
+  updatedById String?  @map("updated_by_id") @db.Uuid
 
-  @@map("trial_settings")
+  @@map("free_account_settings")
 }
 
-/// An account's trial: the setting in force at activation, copied. Later setting edits never change it.
-model AccountTrial {
-  accountId         String    @id @map("account_id") @db.Uuid
-  startsAt          DateTime  @map("starts_at")
-  endsAt            DateTime  @map("ends_at")
-  days              Int
-  limits            Json
-  /// Copied from the setting, like the limits.
-  includesMarketing Boolean   @default(true) @map("includes_marketing")
-  /// The first confirmed subscription payment: the trial stops counting, and never comes back.
-  replacedAt        DateTime? @map("replaced_at")
-  /// The end date whose 3-day notice was sent (moving the end sends a new one).
-  noticeSentFor     DateTime? @map("notice_sent_for")
-  endedEmailAt      DateTime? @map("ended_email_at")
-
-  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
-
-  @@index([endsAt])
-  @@map("account_trials")
-}
-
-/// Owners' emails (hashed) that had a trial: one trial per email, kept after deletion and nothing else.
-model TrialClaim {
+/// Owners' emails (hashed) whose account got the free AI credits: once per email, kept after deletion and nothing else.
+model FreeCreditClaim {
   emailHash String   @id @map("email_hash")
   claimedAt DateTime @map("claimed_at")
 
-  @@map("trial_claims")
+  @@map("free_credit_claims")
 }
 
 /// Staff replaced one feature's limit for one account, until cleared.
@@ -108,12 +80,14 @@ enum CreditEntryKind {
   held
   /// After it runs: what it used is kept, the rest of the hold given back (delta >= 0).
   settled
-  /// The plan's monthly allowance changed mid-month (a trial setting change): this month's balance moves by the difference.
+  /// The plan's monthly allowance changed mid-month (written by the trial, removed 2026-12-21): kept for history.
   allowance_changed
   /// Staff gave credits (gifts.md): added to the balance that never expires. `detail.giftId`.
   gifted
   /// Staff took a gift back: what is left of it, never more than the balance holds.
   gift_removed
+  /// The free account's AI credits, given once at activation (free-account.md): into the balance that never expires.
+  free_given
 
   @@map("credit_entry_kind")
 }

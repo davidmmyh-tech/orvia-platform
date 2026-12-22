@@ -87,7 +87,6 @@ export const payment = {
 /** What `usage_get` answers: the plan's source and each limit with what is in use. */
 export const usage = (extra: object = {}) => ({
   plan: "subscription",
-  trialEndsAt: null,
   features: [
     {
       feature: "users",

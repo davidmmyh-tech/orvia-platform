@@ -3,7 +3,7 @@ import { can, CHAT_LEAD, isRoleId, ROLE_ABILITIES, ROLE_IDS, ROLE_TEAMS, ROLES, 
 
 describe("roles", () => {
   it("are the seven the team has, in the order they are shown", () => {
-    expect(ROLE_IDS).toEqual(["strategist", "copywriter", "social", "designer", "product", "store", "web"]);
+    expect(ROLE_IDS).toEqual(["lead", "copywriter", "social", "designer", "product", "store", "web"]);
     expect(Object.keys(ROLES)).toEqual([...ROLE_IDS]);
     expect(isRoleId("designer")).toBe(true);
     expect(isRoleId("analyst")).toBe(false);
@@ -35,8 +35,9 @@ describe("roles", () => {
     // The Web designer is asked from the site's editor, and by a plan for a landing page; it has no page of its own.
     expect(rolesWith("draft_site")).toEqual(["web"]);
     expect(can("web", "direct_work")).toBe(false);
-    expect(rolesWith("talk")).toEqual([...ROLE_IDS]);
-    expect(rolesWith("talk", "marketing")).toEqual([...ROLE_IDS]);
+    // Every role but the one that leads the chat: it is talked to there, not on the team page.
+    expect(rolesWith("talk")).toEqual(ROLE_IDS.filter((id) => !can(id, "lead_chat")));
+    expect(rolesWith("talk", "marketing")).toEqual(ROLE_IDS.filter((id) => !can(id, "lead_chat")));
     expect(can("product", "plan_tasks")).toBe(false);
     // A role that writes a plan is given no task by one, and one asked directly is in no plan.
     for (const id of rolesWith("plan_tasks")) expect(ROLES[id].output).not.toBe("plan");

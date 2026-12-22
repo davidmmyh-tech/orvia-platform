@@ -3,7 +3,7 @@ import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
-import { isRoleId, ROLE_IDS, type RoleId, ROLES } from "./roles";
+import { can, isRoleId, ROLE_IDS, type RoleId, ROLES } from "./roles";
 import type { TeamRoleDto } from "./team.dto";
 
 const closed = () => new AppException(ErrorCode.team_closed, HttpStatus.FORBIDDEN, "The team is off (flag agents)");
@@ -32,11 +32,11 @@ export class Team {
     if (!(await this.flags.isEnabled("agents"))) throw closed();
   }
 
-  /** Every role, with where its tasks are. */
+  /** The roles on the team page, with where their tasks are: every role but the one that leads the chat, whose place is the chat. */
   async roles(workspaceId: string): Promise<TeamRoleDto[]> {
     const counts = await this.prisma.campaignTask.groupBy({ by: ["role", "status"], where: { workspaceId, status: { in: ["in_review", "working", "queued", "changes_requested", "waiting", "failed"] } }, _count: { _all: true } });
     const count = (role: string, ...statuses: string[]) => counts.filter((row) => row.role === role && statuses.includes(row.status)).reduce((sum, row) => sum + row._count._all, 0);
-    return ROLE_IDS.map((id) => ({
+    return ROLE_IDS.filter((id) => !can(id, "lead_chat")).map((id) => ({
       id,
       team: ROLES[id].team,
       abilities: [...ROLES[id].abilities],

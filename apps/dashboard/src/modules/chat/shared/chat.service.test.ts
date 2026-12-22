@@ -1,0 +1,19 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { mockApi, sse } from "@/test/render";
+import { streamReply } from "./chat.service";
+
+/** ai-and-chat.md, Reading */
+describe("streamReply", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("says what the Team lead reads before it writes, then hands each piece and the saved reply", async () => {
+    const saved = { id: "m2", role: "assistant", content: "Your tote sells best.", status: "complete" };
+    mockApi({ "POST /v1/workspaces/w1/chat/conversations/c1/reply": () => ({ status: 200, raw: sse(["reading", { readers: ["products", "orders"] }], ["text", { text: "Your tote " }], ["text", { text: "sells best." }], ["done", saved]) }) });
+    const said: string[] = [];
+    const onReading = vi.fn();
+    const done = await streamReply("w1", "c1", { signal: new AbortController().signal, onText: (text) => said.push(text), onReading });
+    expect(onReading).toHaveBeenCalledWith(["products", "orders"]);
+    expect(said.join("")).toBe("Your tote sells best.");
+    expect(done).toEqual(saved);
+  });
+});

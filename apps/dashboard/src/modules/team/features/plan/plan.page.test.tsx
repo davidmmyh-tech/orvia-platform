@@ -32,7 +32,7 @@ describe("PlanPage", () => {
     window.localStorage.clear();
   });
 
-  it("with no plan, asks the Strategist and shows the draft that comes back", async () => {
+  it("with no plan, asks the Team lead and shows the draft that comes back", async () => {
     const requests = mockApi({ [`GET ${base}`]: () => ok(none), [`POST ${base}`]: () => ok(draft) });
     await page();
     expect(await screen.findByRole("heading", { level: 2, name: "No plan yet" })).toBeInTheDocument();
@@ -98,7 +98,7 @@ describe("PlanPage", () => {
     });
     await page();
     fireEvent.click(await screen.findByRole("button", { name: "Ask again" }));
-    expect(await screen.findByText("Your Strategist didn't return a plan this time. Try again.")).toBeInTheDocument();
+    expect(await screen.findByText("Your team lead didn't return a plan this time. Try again.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Approve the plan" }));
     expect(await screen.findByText("You don't have access to this.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: "1. Copywriter" })).toBeInTheDocument();

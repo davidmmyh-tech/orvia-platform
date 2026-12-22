@@ -16,7 +16,7 @@ const PRODUCT = { name: "Classic tote", description: "A large leather tote", dif
 /** docs/features/workspace-brief.md */
 describe("Workspace brief (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
   let admin: Browser;
   const logs: string[] = [];
   let writeSpy: jest.SpyInstance;
@@ -54,7 +54,7 @@ describe("Workspace brief (integration)", () => {
 
   /** Credits to draft with. */
   async function withCredits(accountId: string, credits = 100) {
-    await t.prisma.accountTrial.update({ where: { accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: credits } } } });
+    await fx.setPlanLimits(accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: credits } });
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId, monthly: credits, packs: 0, allowance: credits, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * DAY_MS), updatedAt: now } });
   }
@@ -195,7 +195,7 @@ describe("Workspace brief (integration)", () => {
     it("an account with no plan still reads and edits its brief", async () => {
       const a = await setUp();
       await a.browser.put(`${a.brief}/business`, BUSINESS).expect(200);
-      await t.prisma.accountTrial.deleteMany();
+      await fx.endPlan();
       await a.browser.get(a.brief).expect(200);
       await a.browser.put(`${a.brief}/audience`, AUDIENCE).expect(200);
     });

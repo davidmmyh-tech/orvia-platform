@@ -128,6 +128,17 @@ describe("CalendarPage", () => {
     expect(within(dialog).getByRole("button", { name: "Save" })).toBeInTheDocument();
   });
 
+  it("a scheduled post whose account may not post says it needs a plan that includes marketing", async () => {
+    mockApi({
+      [`GET ${base}`]: () =>
+        ok({ posts: [post("p1", "Needs a plan", 16, { publish: { state: "scheduled", reason: "plan_required", publishedAt: null, url: null, storeLink: false } })] }),
+    });
+    await page();
+    const blocked = within(await screen.findByRole("grid")).getByRole("button", { name: "Open the post: Needs a plan" });
+    fireEvent.focus(blocked);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("This post will not go out as it is. Posting needs a plan that includes marketing.");
+  });
+
   it("a post that was not sent says why; sending it again shows what became of it, or why it was refused", async () => {
     let state: "failed" | "published" = "failed";
     let refuse = true;

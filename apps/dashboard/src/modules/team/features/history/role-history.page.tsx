@@ -10,7 +10,6 @@ import { useT } from "@/lib/i18n";
 import { roleOutputsQuery } from "../../shared/role-queries";
 import { TaskWorkCard } from "../../shared/task-work";
 import type { RoleId } from "../../shared/team.service";
-import { can, useTeamRole } from "../../shared/use-team-role";
 
 /**
  * One role's work history (team-roles.md, The room): every task it was given across the
@@ -21,7 +20,6 @@ export function RoleHistoryPage({ workspaceId, roleId }: { workspaceId: string; 
   const { t } = useT();
   const work = useQuery(roleOutputsQuery(workspaceId, roleId as RoleId));
   // The role that leads the campaign chats is given no tasks: its empty history says where its work is.
-  const leadsChat = can(useTeamRole(workspaceId, roleId as RoleId), "lead_chat");
   const back = (
     <Button asChild variant="ghost" size="sm" className="-ms-2">
       <Link to="/w/$workspaceId/team" params={{ workspaceId }}>
@@ -63,7 +61,7 @@ export function RoleHistoryPage({ workspaceId, roleId }: { workspaceId: string; 
       </header>
       {work.data.outputs.length === 0 ? (
         <div className="space-y-3 rounded-2xl border bg-card px-6 py-10 text-center">
-          <p className="text-muted-foreground">{t(leadsChat ? "team.work.empty.lead" : "team.work.empty", { role })}</p>
+          <p className="text-muted-foreground">{t("team.work.empty", { role })}</p>
           <Button asChild variant="outline">
             <Link to="/w/$workspaceId/campaigns" params={{ workspaceId }}>
               {t("team.analysis.open")}

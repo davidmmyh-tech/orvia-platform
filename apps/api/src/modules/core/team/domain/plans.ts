@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import type { Redis } from "ioredis";
 import { PinoLogger } from "nestjs-pino";
@@ -39,14 +38,13 @@ const planSelect = {
 } as const;
 
 /**
- * A campaign's plan (docs/features/plan-and-tasks.md): the Strategist writes a task list in one
+ * A campaign's plan (docs/features/plan-and-tasks.md): the Team lead writes a task list in one
  * AI action, the person edits and approves it, and only then do tasks exist. Approving asks the
  * worker to run them (Tasks, TaskRunner). The goal, the messages and the tasks' text are never logged.
  */
 @Injectable()
 export class Plans {
   constructor(
-    private readonly entitlements: Entitlements,
     private readonly prisma: PrismaService,
     private readonly tasks: Tasks,
     private readonly landingPages: LandingPages,
@@ -66,13 +64,12 @@ export class Plans {
   }
 
   /**
-   * Asks the Strategist for a plan, in place of a draft there may be. One AI action, asked once
+   * Asks the Team lead for a plan, in place of a draft there may be. One AI action, asked once
    * more when the answer is not a valid plan; both are charged. Refused before anything is sent:
    * `plan_approved`, `brief_incomplete`, `plan_running`, `ai_unavailable`,
    * `plan_required`, `credits_exhausted`. `plan_failed` when no valid plan came back.
    */
   async draft(caller: Membership, userId: string, campaignId: string, signal: AbortSignal): Promise<PlanDto> {
-    await this.entitlements.requireMarketing(caller.accountId);
     const workspaceId = caller.workspaceId!;
     const context = await this.campaigns.forPlanning(workspaceId, campaignId);
     if ((await this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: { status: true } }))?.status === "approved") throw alreadyApproved();
@@ -146,7 +143,6 @@ export class Plans {
    * Approving an approved plan changes nothing.
    */
   async approve(caller: Membership, userId: string, campaignId: string): Promise<PlanDto> {
-    await this.entitlements.requireMarketing(caller.accountId);
     const workspaceId = caller.workspaceId!;
     await this.campaigns.assertIn(workspaceId, campaignId);
     const approved = await this.prisma.$transaction(async (tx) => {

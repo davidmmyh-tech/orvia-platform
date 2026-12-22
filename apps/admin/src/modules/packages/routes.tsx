@@ -1,5 +1,5 @@
 /**
- * The admin's packages pages: the list, one package, the pricing text, the trial settings and add-on
+ * The admin's packages pages: the list, one package, the pricing text, the free account and add-on
  * prices (packages-and-prices.md). Admins only.
  */
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
@@ -8,11 +8,11 @@ import { ArrowLeft, Gift, PackagePlus, Type } from "lucide-react";
 import { signedInRoute } from "@/root-route";
 import { AddOnPricesPage } from "./features/add-on-prices/add-on-prices.page";
 import { CreatePackageDialog } from "./features/create-package/create-package.dialog";
+import { FreeAccountPage } from "./features/free-account/free-account.page";
 import { PackageDetailPage } from "./features/package-detail/package-detail.page";
 import { PackageListPage } from "./features/package-list/package-list.page";
 import { PackageStatusActions } from "./features/package-status/package-status.dialogs";
 import { PricingTextPage } from "./features/pricing-text/pricing-text.page";
-import { TrialSettingsPage } from "./features/trial-settings/trial-settings.page";
 import { VatNoteDialog } from "./features/vat-note/vat-note.dialog";
 
 /** Staff admins only: editors go to the CMS. The API checks again. */
@@ -32,9 +32,9 @@ function PackageListRoute() {
       actions={
         <>
           <Button asChild variant="outline">
-            <Link to="/packages/trial">
+            <Link to="/packages/free">
               <Gift aria-hidden />
-              Free trial
+              Free account
             </Link>
           </Button>
           <Button asChild variant="outline">
@@ -94,12 +94,21 @@ const pricingTextRoute = createRoute({
   component: () => <PricingTextPage back={backToPackages} />,
 });
 
-/** The free trial: on or off, days, limits and its landing card (docs/features/billing/trial-and-limits.md). */
-const trialRoute = createRoute({
+/** The free account: its AI credits given once, and the numbers to watch (docs/features/billing/free-account.md). */
+const freeAccountRoute = createRoute({
   getParentRoute: () => signedInRoute,
-  path: "/packages/trial",
+  path: "/packages/free",
   beforeLoad: adminOnly,
-  component: () => <TrialSettingsPage back={backToPackages} />,
+  component: () => (
+    <FreeAccountPage
+      back={backToPackages}
+      storageLink={(children) => (
+        <Link to="/storage" className="font-semibold text-brand-text underline underline-offset-4">
+          {children}
+        </Link>
+      )}
+    />
+  ),
 });
 
 /** Add-on prices and the numbers to watch (add-ons-and-credits.md). */
@@ -110,4 +119,4 @@ const addOnsRoute = createRoute({
   component: () => <AddOnPricesPage back={backToPackages} />,
 });
 
-export const packagesRoutes = [packageListRoute, pricingTextRoute, trialRoute, addOnsRoute, packageRoute] as const;
+export const packagesRoutes = [packageListRoute, pricingTextRoute, freeAccountRoute, addOnsRoute, packageRoute] as const;

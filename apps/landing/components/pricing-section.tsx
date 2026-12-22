@@ -1,7 +1,8 @@
 import { formatNumber, localizeHref, t, type Locale } from "@orvistra/content";
 import { getPackages } from "@/lib/content";
 import { dashboardLinks } from "@/lib/dashboard";
-import { PricingCards, type PricingCard, type TrialCard } from "./pricing-cards";
+import { copyFor } from "@/copy";
+import { PricingCards, type FreeCard, type PricingCard } from "./pricing-cards";
 
 /**
  * Async server component: reads the section's text and the active packages, in order, with their
@@ -9,7 +10,7 @@ import { PricingCards, type PricingCard, type TrialCard } from "./pricing-cards"
  * The period switch runs in the browser (PricingCards).
  */
 export async function PricingSection({ locale }: { locale: Locale }) {
-  const { text: pricing, packages, trial, vatNote } = await getPackages();
+  const { text: pricing, packages, free, vatNote } = await getPackages();
   // Not set up yet in the admin: no section, rather than one without its words.
   if (!pricing) return null;
   // Sign-up in the dashboard: a package's button adds its choice there (PricingCards); without an address, the page's #start.
@@ -36,17 +37,26 @@ export async function PricingSection({ locale }: { locale: Locale }) {
     prices: pkg.prices,
   }));
 
-  // The free trial's card, first, while staff show it (billing/trial-and-limits.md). Its length comes from the setting.
-  const trialCard: TrialCard | null = trial
-    ? {
-        name: t(trial.card.name, locale),
-        description: t(trial.card.description, locale),
-        headline: t(trial.card.headline, locale).replace("{days}", formatNumber(trial.days, locale)),
-        features: trial.card.features.map((feature) => t(feature, locale)),
-        cta: t(trial.card.cta, locale),
-        href: start,
-      }
-    : null;
+  // The free account's card, first (billing/free-account.md): the words are the landing's, the numbers the API's.
+  const words = copyFor(locale).freeCard;
+  const n = (value: number) => formatNumber(value, locale);
+  const freeCard: FreeCard = {
+    name: words.name,
+    description: words.description,
+    priceSuffix: words.priceSuffix,
+    features: [
+      words.features.team,
+      ...(free.aiCredits > 0 ? [words.features.credits.replace("{count}", n(free.aiCredits))] : []),
+      words.features.storage.replace("{mb}", n(free.storageMb)),
+      free.users === 1 && free.workspaces === 1
+        ? words.features.solo
+        : words.features.people.replace("{users}", n(free.users)).replace("{workspaces}", n(free.workspaces)),
+      words.features.store,
+    ],
+    goLive: words.goLive,
+    cta: words.cta,
+    href: start,
+  };
 
   return (
     <section id="pricing" className="border-t border-border">
@@ -58,25 +68,23 @@ export async function PricingSection({ locale }: { locale: Locale }) {
           <p className="text-lg leading-relaxed text-muted-foreground">{t(pricing.subtitle, locale)}</p>
         </div>
 
-        {(cards.length > 0 || trialCard) && (
-          <PricingCards
-            locale={locale}
-            trial={trialCard}
-            cards={cards}
-            labels={{
-              badge: t(pricing.badge, locale),
-              periodSwitch: t(pricing.switchLabels.period, locale),
-              periods: {
-                month_1: { label: t(pricing.periods.month_1.label, locale), suffix: t(pricing.periods.month_1.suffix, locale) },
-                month_3: { label: t(pricing.periods.month_3.label, locale), suffix: t(pricing.periods.month_3.suffix, locale) },
-                month_6: { label: t(pricing.periods.month_6.label, locale), suffix: t(pricing.periods.month_6.suffix, locale) },
-                month_12: { label: t(pricing.periods.month_12.label, locale), suffix: t(pricing.periods.month_12.suffix, locale) },
-              },
-              saving: t(pricing.saving, locale),
-              vatNote: vatNote ? t(vatNote, locale) : null,
-            }}
-          />
-        )}
+        <PricingCards
+          locale={locale}
+          free={freeCard}
+          cards={cards}
+          labels={{
+            badge: t(pricing.badge, locale),
+            periodSwitch: t(pricing.switchLabels.period, locale),
+            periods: {
+              month_1: { label: t(pricing.periods.month_1.label, locale), suffix: t(pricing.periods.month_1.suffix, locale) },
+              month_3: { label: t(pricing.periods.month_3.label, locale), suffix: t(pricing.periods.month_3.suffix, locale) },
+              month_6: { label: t(pricing.periods.month_6.label, locale), suffix: t(pricing.periods.month_6.suffix, locale) },
+              month_12: { label: t(pricing.periods.month_12.label, locale), suffix: t(pricing.periods.month_12.suffix, locale) },
+            },
+            saving: t(pricing.saving, locale),
+            vatNote: vatNote ? t(vatNote, locale) : null,
+          }}
+        />
       </div>
     </section>
   );

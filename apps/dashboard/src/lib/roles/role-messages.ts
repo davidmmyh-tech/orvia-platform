@@ -6,8 +6,8 @@ import { defineMessages } from "@orvistra/i18n";
  */
 export const roleMessages = defineMessages("roles", {
   en: {
-    "strategist.name": "Strategist",
-    "strategist.summary": "Turns a campaign's goal into a short plan: what to make, in what order, and who makes it.",
+    "lead.name": "Team lead",
+    "lead.summary": "Takes what you ask for and hands it to the right person on your team. For a campaign, writes the plan: what to make, in what order, and who makes it.",
     "copywriter.name": "Copywriter",
     "copywriter.summary": "Writes the long copy: pages, product descriptions, emails and ads, in your voice.",
     "social.name": "Social manager",
@@ -22,8 +22,8 @@ export const roleMessages = defineMessages("roles", {
     "web.summary": "Drafts your store's site from your brief: what each page says, which sections it shows and how they are laid out. It also writes your store's own pages and a campaign's landing page.",
   },
   ar: {
-    "strategist.name": "المخطط الاستراتيجي",
-    "strategist.summary": "بيحوّل هدف الحملة لخطة قصيرة: إيه اللي هيتعمل، وبأنهي ترتيب، ومين هيعمله.",
+    "lead.name": "قائد الفريق",
+    "lead.summary": "بياخد طلبك ويسلّمه للشخص الصح في فريقك. ولو حملة، بيكتب خطتها: إيه اللي هيتعمل، وبأنهي ترتيب، ومين هيعمله.",
     "copywriter.name": "كاتب المحتوى",
     "copywriter.summary": "بيكتب النصوص الطويلة: الصفحات ووصف المنتجات والإيميلات والإعلانات، بنبرتك.",
     "social.name": "مدير السوشيال ميديا",

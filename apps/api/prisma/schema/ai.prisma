@@ -143,23 +143,18 @@ enum ChatMessageStatus {
 /// A campaign of a workspace (ai-and-chat.md, Campaigns): a goal the person wrote, with its chat.
 /// Everyone who can open the workspace sees it.
 model Campaign {
-  id                  String   @id @default(uuid()) @db.Uuid
-  workspaceId         String   @map("workspace_id") @db.Uuid
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
   /// What the person wants from it, in their words.
-  goal                String
+  goal        String
   /// The goal on one line, cut short: its name in lists.
-  title               String
-  /// The working summary the model reads in place of the older messages: at most 300 words,
-  /// written after an exchange and corrected by people.
-  summary             String   @default("")
-  /// The last message the summary covers. Not a foreign key: the message may be deleted by age.
-  summarizedThroughId String?  @map("summarized_through_id") @db.Uuid
+  title       String
   /// The AI credits its replies and summaries used.
-  creditsUsed         Int      @default(0) @map("credits_used")
-  createdById         String?  @map("created_by_id") @db.Uuid
-  createdAt           DateTime @map("created_at")
+  creditsUsed Int      @default(0) @map("credits_used")
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @map("created_at")
   /// The last message's time: the list order.
-  updatedAt           DateTime @map("updated_at")
+  updatedAt   DateTime @map("updated_at")
 
   workspace    Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   createdBy    User?             @relation("CampaignStartedBy", fields: [createdById], references: [id], onDelete: SetNull)
@@ -179,18 +174,26 @@ model Campaign {
 
 /// A campaign's chat: one per campaign (ai-and-chat.md).
 model ChatConversation {
-  id          String   @id @default(uuid()) @db.Uuid
-  workspaceId String   @map("workspace_id") @db.Uuid
-  campaignId  String   @unique @map("campaign_id") @db.Uuid
-  /// From the first message, cut short.
-  title       String
-  createdById String?  @map("created_by_id") @db.Uuid
-  createdAt   DateTime @map("created_at")
+  id                  String    @id @default(uuid()) @db.Uuid
+  workspaceId         String    @map("workspace_id") @db.Uuid
+  /// The campaign it is about, when it is one's. Most chats are about nothing in particular (plan 15).
+  campaignId          String?   @unique @map("campaign_id") @db.Uuid
+  /// From the first message, cut short; a person may rename it.
+  title               String
+  /// The working summary the model reads in place of the older messages: at most 300 words,
+  /// written after an exchange and corrected by people.
+  summary             String    @default("")
+  /// The last message the summary covers. Not a foreign key: the message may be deleted by age or compacted.
+  summarizedThroughId String?   @map("summarized_through_id") @db.Uuid
+  /// When messages older than CHAT_COMPACT_DAYS were last folded into the summary and removed. Null: never.
+  compactedAt         DateTime? @map("compacted_at")
+  createdById         String?   @map("created_by_id") @db.Uuid
+  createdAt           DateTime  @map("created_at")
   /// The last message time: the list order.
-  updatedAt   DateTime @map("updated_at")
+  updatedAt           DateTime  @map("updated_at")
 
   workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  campaign  Campaign      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  campaign  Campaign?     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   createdBy User?         @relation("ChatStartedBy", fields: [createdById], references: [id], onDelete: SetNull)
   messages  ChatMessage[]
 
@@ -227,12 +230,14 @@ model ChatMessage {
 /// A picture sent with a chat message: a pointer to a workspace file, never a copy
 /// (files-and-storage.md, Pictures in chat and the library).
 model ChatMessageFile {
-  id        String  @id @default(uuid()) @db.Uuid
-  messageId String  @map("message_id") @db.Uuid
+  id          String  @id @default(uuid()) @db.Uuid
+  messageId   String  @map("message_id") @db.Uuid
   /// Null once the file is deleted: the message then shows a picture as removed.
-  fileId    String? @map("file_id") @db.Uuid
+  fileId      String? @map("file_id") @db.Uuid
   /// The order the person added them in.
-  position  Int
+  position    Int
+  /// What the picture shows, in words: written once, the first time the team answers after it was sent, and read in its place from then on (plan 15). Null until then.
+  description String?
 
   message ChatMessage    @relation(fields: [messageId], references: [id], onDelete: Cascade)
   file    WorkspaceFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)

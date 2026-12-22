@@ -1,5 +1,5 @@
 /**
- * The rules of a campaign's plan (docs/features/plan-and-tasks.md): what the Strategist is asked,
+ * The rules of a campaign's plan (docs/features/plan-and-tasks.md): what the Team lead is asked,
  * how its answer is checked, how a person edits the lines, and what state a line's task starts in.
  * Pure, so each rule is tested alone.
  */
@@ -25,7 +25,7 @@ export interface PlanLine {
   waitsForId: string | null;
 }
 
-/** The roles a plan gives work to: every role but the Strategist, who only plans, and a role that works only when asked directly. */
+/** The roles a plan gives work to: every role but the Team lead, who only plans, and a role that works only when asked directly. */
 /** The action's name in the ledger, the AI call records and the admin's numbers. */
 export const PLAN_ACTION = "team.plan";
 
@@ -40,10 +40,10 @@ const PLAN_SHAPE = [
   `Write "what" in the language of the campaign's goal, in at most ${TASK_WHAT_MAX} characters.`,
 ].join("\n");
 
-/** The system turn of a plan request: the Strategist's instructions, the shape, then the brief. Fixed per workspace, so the provider's cache can hit. */
+/** The system turn of a plan request: the Team lead's instructions, the shape, then the brief. Fixed per workspace, so the provider's cache can hit. */
 export const planSystemTurn = (brief: string): TextTurn => ({ role: "system", content: `${ROLES[CHAT_LEAD].instructions}\n\n${PLAN_SHAPE}\n\n${brief}` });
 
-/** What the Strategist plans from: the campaign, what was said lately, the roles it may use and the products. */
+/** What the Team lead plans from: the campaign, what was said lately, the roles it may use and the products. */
 export function planRequest(input: { goal: string; summary: string; messages: readonly { role: "user" | "assistant"; content: string }[]; makers: readonly RoleId[]; products: readonly string[] }): TextTurn {
   const parts = [`[Campaign goal]\n${input.goal}`];
   if (input.summary) parts.push(`[Summary of the conversation so far]\n${input.summary}`);

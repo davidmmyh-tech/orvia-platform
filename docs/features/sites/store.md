@@ -57,9 +57,9 @@ stateDiagram-v2
 **Who may publish: one answer, per workspace.**
 
 - `Entitlements.website(workspaceId)` is the only place that decides: a workspace **has its website** when the account pays for a plan, the workspace is not locked, and its website is either switched on (within what the plan covers or a paid slot, [renewing-lines.md](../billing/renewing-lines.md)) or given by staff.
-- `publishRefusal` gives the first thing in the way, as a key the dashboard turns into text: `store_suspended`, `store_not_set_up`, `workspace_locked`, `publishing_closed` (staff's `storefront` switch is off), `workspace_locked`, `publish_needs_plan` (on the trial), `plan_required` (no plan), `website_not_paid`, and last `policies_missing` (a policy is empty in the store's default language, [templates.md](templates.md)). The policies are no part of the store's state: a store that is public stays public.
-- **Building is free everywhere:** on any plan, on the trial and with no plan a store is set up and edited. Only publishing needs a paid plan (owner, 2026-12-18: with no plan, edit and never publish).
-- **A website staff give** (`website_given_at`) is for one workspace, with a reason, audited. It uses none of the account's website places and is charged to no one. It counts only while the account pays for a plan: it never makes a trial or an account with no plan able to publish.
+- `publishRefusal` gives the first thing in the way, as a key the dashboard turns into text: `store_suspended`, `store_not_set_up`, `publishing_closed` (staff's `storefront` switch is off), `workspace_locked`, `plan_required` (no paying subscription: the free account, or a plan that ended), `website_not_paid`, and last `policies_missing` (a policy is empty in the store's default language, [templates.md](templates.md)). The policies are no part of the store's state: a store that is public stays public.
+- **Building is free everywhere:** on any plan and on the free account a store is set up, edited and previewed, its products and custom pages too. Only publishing needs a paid plan (owner, 2026-12-18: with no plan, edit and never publish; 2026-12-21: no trial, `publish_needs_plan` removed, [free-account.md](../billing/free-account.md)).
+- **A website staff give** (`website_given_at`) is for one workspace, with a reason, audited. It uses none of the account's website places and is charged to no one. It counts only while the account pays for a plan: it never makes an account with no plan able to publish.
 
 **State is computed, never stored.**
 
@@ -123,6 +123,7 @@ stateDiagram-v2
 <!-- code-map
 start: apps/api/src/modules/core/sites/domain/stores.ts
 files:
+  !apps/api/src/modules/core/sites/domain/store-site-readers.ts
   apps/api/src/modules/core/sites/**
   !apps/api/src/modules/core/sites/domain/store-scope.ts
   !apps/api/src/modules/core/sites/domain/store-changes.ts

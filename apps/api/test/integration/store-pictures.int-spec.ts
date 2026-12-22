@@ -16,7 +16,7 @@ const ICONS = ["icon-32.png", "icon-180.png", "icon-192.png", "icon-512.png"];
 /** docs/features/sites/pictures.md */
 describe("Stores: public copies of a store's pictures (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
 
   beforeAll(async () => {
     t = await createTestApp();

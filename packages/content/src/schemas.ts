@@ -146,33 +146,26 @@ export const publicPackageSchema = z.strictObject({
 export type PublicPackage = z.infer<typeof publicPackageSchema>;
 
 /**
- * The free trial's landing card (billing/trial-and-limits.md), edited with the trial setting.
- * `headline` holds `{days}`, replaced by the trial's length; days and limits are never typed here.
+ * What every account starts with for free, before choosing a plan (billing/free-account.md).
+ * Numbers only, from the API's settings; the landing writes the words.
  */
-export const trialCardSchema = z.strictObject({
-  name: localizedTextSchema(40),
-  description: localizedTextSchema(200),
-  headline: localizedTextSchema(60),
-  features: z.array(localizedTextSchema(120)).max(12),
-  cta: localizedTextSchema(40),
+export const publicFreeAccountSchema = z.strictObject({
+  /** People: the owner alone. */
+  users: z.number().int().min(0),
+  workspaces: z.number().int().min(0),
+  /** AI credits given once, never expiring. 0: none. */
+  aiCredits: z.number().int().min(0),
+  storageMb: z.number().int().min(0),
 });
-export type TrialCard = z.infer<typeof trialCardSchema>;
+export type PublicFreeAccount = z.infer<typeof publicFreeAccountSchema>;
 
-/** The trial as the landing shows it: only while the trial is on and its card is shown. */
-export const publicTrialSchema = z.strictObject({
-  days: z.number().int().min(1),
-  limits: z.strictObject({ users: limitSchema, workspaces: limitSchema, aiCredits: limitSchema, storageMb: limitSchema }),
-  card: trialCardSchema,
-});
-export type PublicTrial = z.infer<typeof publicTrialSchema>;
-
-/** What GET /v1/packages answers: the section's text, active packages in order, the VAT note. */
+/** What GET /v1/packages answers: the section's text, active packages in order, the free account, the VAT note. */
 export const publicPackagesSchema = z.strictObject({
   /** Null until staff first save it: the landing then shows no pricing section. */
   text: pricingTextSchema.nullable(),
   packages: z.array(publicPackageSchema),
-  /** The free trial's card; null when the trial is off or hidden. Defaults to null for an older API. */
-  trial: publicTrialSchema.nullable().default(null),
+  /** What every account starts with for free. */
+  free: publicFreeAccountSchema,
   /** What prices include ("Prices include VAT"); null until staff write it. */
   vatNote: localizedTextSchema(200).nullable(),
 });

@@ -14,7 +14,7 @@ import { useRoleWork } from "./use-role-work";
  * One role's work (team-roles.md, The room): the drafts that wait for review, each with Approve
  * and Ask for changes, and the way to its whole work history. UI only; see useRoleWork.
  */
-export function RoleWorkDialog({ workspaceId, roleId, leadsChat, onClose }: { workspaceId: string; roleId: RoleId; leadsChat: boolean; onClose: () => void }) {
+export function RoleWorkDialog({ workspaceId, roleId, onClose }: { workspaceId: string; roleId: RoleId; onClose: () => void }) {
   const { t } = useT();
   const work = useRoleWork(workspaceId, roleId);
   const role = t(`roles.${roleId}.name`);
@@ -46,7 +46,7 @@ export function RoleWorkDialog({ workspaceId, roleId, leadsChat, onClose }: { wo
             </Alert>
           ) : work.data.outputs.length === 0 ? (
             <div className="space-y-3 py-8 text-center">
-              <p className="text-muted-foreground">{t(leadsChat ? "team.work.empty.lead" : "team.work.none", { role })}</p>
+              <p className="text-muted-foreground">{t("team.work.none", { role })}</p>
             </div>
           ) : (
             <ul aria-label={t("team.work.title", { role })} className="space-y-3">

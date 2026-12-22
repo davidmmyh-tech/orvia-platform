@@ -1,5 +1,4 @@
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
-import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import type { Redis } from "ioredis";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";
@@ -44,7 +43,6 @@ function toMessage(row: MessageRow): RoleChatMessageDto {
 @Injectable()
 export class RoleChats {
   constructor(
-    private readonly entitlements: Entitlements,
     private readonly prisma: PrismaService,
     private readonly runner: AiRunner,
     private readonly briefs: Briefs,
@@ -74,7 +72,6 @@ export class RoleChats {
    * saved together: when no answer comes, nothing is saved and the person can ask again.
    */
   async ask(caller: Membership, role: RoleId, campaignId: string | null, content: string): Promise<{ run: (signal: AbortSignal, onText: (text: string) => void) => Promise<RoleChatExchangeDto | null> }> {
-    await this.entitlements.requireMarketing(caller.accountId);
     const workspaceId = caller.workspaceId!;
     const scope = scopeOf(campaignId);
     assertTalks(role);

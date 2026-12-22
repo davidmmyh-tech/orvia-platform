@@ -33,17 +33,17 @@ sequenceDiagram
 ```
 
 - **Why `pending_signups`:** if sign-up created the user at once, a stranger could register someone else's email with a password the stranger knows, wait for the owner to sign up and click the link, and then share that user. Each attempt keeps its own password; only the attempt whose link is opened becomes the user, so the owner's own password always wins.
-- **Opening the link is the first sign-in.** It sets `accounts.activated_at`, which starts the trial (plan 05).
+- **Opening the link is the first sign-in.** It sets `accounts.activated_at`, and the account gets the free AI credits then, once per owner email ([free-account.md](../billing/free-account.md); no trial since 2026-12-21).
 - **Tokens:** 32 random bytes, only a SHA-256 hash stored, single use. Verification: 24 hours. Reset and email change: 1 hour. A new token of the same kind ends the previous one.
 - **Tokens travel in the URL fragment** (`#token=…`), never the query string, so they stay out of server logs and `Referer` headers. The page sends the token in the request body, then removes it from the address bar.
 - **Expired** pending sign-ups and tokens are removed by the daily retention run (data-retention.md).
 
 ### A plan chosen first
 
-Decided 2026-12-20. A package card's button on the landing opens `/sign-up?plan=<package key>&period=<period>` at the period on show; the trial's card opens `/sign-up` alone.
+Decided 2026-12-20. A package card's button on the landing opens `/sign-up?plan=<package key>&period=<period>` at the period on show; the free start's card opens `/sign-up` alone.
 
 - **Kept with the sign-up.** The key and period are saved on the pending sign-up (`plan_package_key`, `plan_period`), so the choice survives the email and another device. Malformed (not a key, not a sold period, one without the other) is `validation_failed`. Nothing checks it against what is on sale here: it is only a wish.
-- **After the link, straight to payment.** The verification answers the new account and the choice; the dashboard opens `/accounts/{accountId}/billing/plans?plan=&period=` with that period shown and the package's pay dialog open. The plans page alone says whether it is on sale: a package withdrawn, a period not sold, or a plan already live opens nothing and the page shows what is. Closing the dialog leaves the owner on the trial.
+- **After the link, straight to payment.** The verification answers the new account and the choice; the dashboard opens `/accounts/{accountId}/billing/plans?plan=&period=` with that period shown and the package's pay dialog open. The plans page alone says whether it is on sale: a package withdrawn, a period not sold, or a plan already live opens nothing and the page shows what is. Closing the dialog leaves the owner on the free account.
 - **Already signed in:** `/sign-up` with a choice opens the owner's own plans page with it; without one, `/`.
 - **Safe to tamper with.** The address carries no price and no other address: only a key and a period, each checked against a fixed form, and the price and total are the API's when the dialog opens. Sign-in stays in the dashboard; the landing has none.
 
@@ -135,12 +135,12 @@ Every write first gets a CSRF cookie (`GET /v1/csrf`) and can fail with `csrf_in
 - **Wrong email and wrong password look the same** (`invalid_credentials`) and take the same time.
 - **Growing delay, not lockout:** after 5 failed sign-ins for one email, each next attempt must wait longer (1 s, doubling, up to 15 minutes), answered with `sign_in_delayed` and `Retry-After`, from every IP. A correct password still has to wait. After 10 failures for one email from one IP, that IP is blocked for that email for 15 minutes and the user gets one "sign-in blocked" email per block. A stranger can slow sign-in for an email but never lock its owner out for long.
 - **Rate limits per IP:** register 5 per hour; resend and reset requests 10 per hour; sign-in 30 per 15 minutes. Per email: 3 resends and 3 reset requests per hour, answered the same as success so they reveal nothing.
-- **Verify by hand (staff):** for a customer whose verification email does not arrive. Staff find the pending sign-ups by exact email and verify one; the person then signs in with the password they chose. It does not sign anyone in, so `accounts.activated_at` (the trial start) is set at their first sign-in instead. Staff must confirm the person owns the address another way (for example, they wrote from it to support), because verifying a stranger's attempt hands them that email. Each verification is an audit event with the staff member and the pending sign-up's id.
+- **Verify by hand (staff):** for a customer whose verification email does not arrive. Staff find the pending sign-ups by exact email and verify one; the person then signs in with the password they chose. It does not sign anyone in, so `accounts.activated_at` (when the free AI credits are given) is set at their first sign-in instead. Staff must confirm the person owns the address another way (for example, they wrote from it to support), because verifying a stranger's attempt hands them that email. Each verification is an audit event with the staff member and the pending sign-up's id.
 - **Reset** ends every session, sends "password changed", and counts as verifying the email.
 - **Password and email change** need the current password. A password change ends every other session. An email change sends a link to the new address (1 hour); when it is opened, the old address is told. If the new address already belongs to a user, that address gets a notice instead of a link and the request answers the same.
 - **Sessions:** the staff rules (12 hours idle, 7 days at most, Redis, only a hash stored), in their own keys and cookie.
 - **Links** use the dashboard origin from config (`DASHBOARD_URL`).
-- **From the landing:** the header's Sign in and main button open the dashboard at the landing's own `DASHBOARD_URL`, in the visitor's language (`?lang=`, which wins over the saved choice and is then saved). Without that setting in production, the header shows no Sign in and its button scrolls to the page's end (`#start`). The pricing cards' buttons open the dashboard's sign-up with the package and period on show, the trial's without (A plan chosen first); without that setting they lead to `#start` too. The other "Get started" buttons on the page lead to its end (`#start`).
+- **From the landing:** the header's Sign in and main button open the dashboard at the landing's own `DASHBOARD_URL`, in the visitor's language (`?lang=`, which wins over the saved choice and is then saved). Without that setting in production, the header shows no Sign in and its button scrolls to the page's end (`#start`). The pricing cards' buttons open the dashboard's sign-up with the package and period on show, the free start's card without (A plan chosen first); without that setting they lead to `#start` too. The other "Get started" buttons on the page lead to its end (`#start`).
 - **Layout:** from 1024px wide, sign-in and sign-up sit beside a brand panel (`AuthBrandPanel`: the promise, the six agents, a draft waiting for approval; decorative and inert, the brand blue in both themes). The page is exactly the window: the panel never scrolls and leaves out the draft, then its body text, on short windows; only the form side scrolls. Below 1024px the form stands alone. The other auth pages and the admin keep the centered card.
 - **The logo leads to the website** on every dashboard auth page (and the panel's logo too): the landing's home in the page's language (`/` or `/ar`), at `VITE_WEBSITE_URL`, set when the dashboard is built.
 - **Kill switch:** with `customer_signup` off, `auth_register` and `auth_verifyEmail` answer `signup_closed`; sign-in, reset and profile keep working.
@@ -187,7 +187,7 @@ files:
   apps/dashboard/e2e/sign-up.spec.ts
   apps/dashboard/e2e/password.spec.ts
 uses:
-  core/entitlements: a new account's trial, and each account's plan and usage in `me`
+  core/entitlements: a new account's free AI credits, and each account's plan and usage in `me`
   core/flags: `customer_signup` opens or closes sign-up
   core/packages: the form of a package key, for the plan chosen on the landing
 -->
@@ -302,7 +302,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | File | What it is for |
 | --- | --- |
 | `accounts.ts` | Invites, members, workspaces and deleting. |
-| `billing.ts` | Plans, payments, trials, refunds, add-ons and gifts. |
+| `billing.ts` | Plans, payments, refunds, add-ons and gifts. |
 | `recovery.ts` | Getting an account back, and accounts staff paused. |
 | `shared.ts` | Words and formats several templates share. |
 | `sign-in.ts` | Sign-up, sign-in, passwords and email changes. |
@@ -431,7 +431,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 | Module | Why | What |
 | --- | --- | --- |
-| `core/entitlements` | a new account's trial, and each account's plan and usage in `me` | `Entitlements`, `PLAN_SOURCES`, `PlanSource`, `Trials`, `UsageDto`, `planSource` |
+| `core/entitlements` | a new account's free AI credits, and each account's plan and usage in `me` | `Entitlements`, `FreeCredits`, `PLAN_SOURCES`, `PlanSource`, `UsageDto`, `planSource` |
 | `core/flags` | `customer_signup` opens or closes sign-up | `FeatureFlags` |
 | `core/packages` | the form of a package key, for the plan chosen on the landing | `PACKAGE_KEY_PATTERN` |
 

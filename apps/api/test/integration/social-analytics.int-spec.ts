@@ -15,7 +15,7 @@ jest.setTimeout(60_000);
 /** docs/features/social-analytics.md: the worker's side (step 2). The worker does not run here: the test calls its sweep. */
 describe("Social analytics: bringing in and keeping up (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
 
   beforeAll(async () => {
     t = await createTestApp();

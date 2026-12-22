@@ -14,7 +14,7 @@ export const brand = {
  * has six, and this seventh is not drawn there yet.
  */
 export const agents = [
-  { id: "strategist", name: "Strategist", color: "#2F5BFF" },
+  { id: "lead", name: "Team lead", color: "#2F5BFF" },
   { id: "copywriter", name: "Copywriter", color: "#A87300" },
   { id: "designer", name: "Designer", color: "#0E8A75" },
   // The design's "Web builder": the Web designer of the team (decided 2026-12-19), under the role's id.

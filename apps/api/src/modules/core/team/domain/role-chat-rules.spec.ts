@@ -10,7 +10,7 @@ describe("role chat rules", () => {
       expect(turn.content.endsWith("\n\n[Brief]\nA soap shop")).toBe(true);
       expect(turn.content).toContain("Your specialty is");
       // Every other role is named as someone else's work.
-      expect(turn.content.match(/the (Strategist|Copywriter|Social manager|Designer|Product designer|Store manager|Web designer) \(/g)).toHaveLength(ROLE_IDS.length - 1);
+      expect(turn.content.match(/the (Team lead|Copywriter|Social manager|Designer|Product designer|Store manager|Web designer) \(/g)).toHaveLength(ROLE_IDS.length - 1);
     }
     expect(talkSystemTurn("designer", "b", "n").content).toContain("You are the Designer");
     expect(talkSystemTurn("designer", "b", "n").content).not.toContain("the Designer (");
@@ -19,7 +19,7 @@ describe("role chat rules", () => {
   });
 
   it("tells the role that leads the campaign chats that this talk is about no campaign, and tells no other role so", () => {
-    expect(talkSystemTurn("strategist", "b", "n").content).toContain("You also lead each campaign's own chat");
+    expect(talkSystemTurn("lead", "b", "n").content).toContain("You also lead each campaign's own chat");
     for (const role of ["copywriter", "social", "designer", "product"] as const) expect(talkSystemTurn(role, "b", "n").content).not.toContain("You also lead each campaign's own chat");
   });
 

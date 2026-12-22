@@ -14,14 +14,14 @@ const TASKS = [
   { role: "designer", what: "A banner for the page", products: [], waitsFor: 1 },
   { role: "social", what: "Three posts announcing it", waitsFor: null },
 ];
-/** The simulated model repeats the request, so a working summary that is a plan in JSON comes back as the Strategist's answer. */
+/** The simulated model repeats the request, so a working summary that is a plan in JSON comes back as the Team lead's answer. */
 const planOf = (tasks: unknown) => JSON.stringify({ tasks });
 const NONE = { id: null, status: "none", tasks: [], credits: 0, askedByName: null, approvedAt: null, approvedByName: null };
 
 /** docs/features/plan-and-tasks.md */
 describe("A campaign's plan (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
 
   beforeAll(async () => {
     t = await createTestApp();
@@ -42,7 +42,7 @@ describe("A campaign's plan (integration)", () => {
   /** A prepared workspace with 100 credits, the whole team (or only `roles`), and a campaign whose summary is `answer`. */
   async function setUp(answer: string = planOf(TASKS)) {
     const a = await fx.account();
-    await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 } } } });
+    await fx.setPlanLimits(a.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 } });
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: 100, packs: 0, allowance: 100, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000), updatedAt: now } });
     const workspaceId = a.workspaces[0]!.id;
@@ -55,7 +55,7 @@ describe("A campaign's plan (integration)", () => {
   const state = async (browser: Browser, campaign: string) => (await browser.get(campaign).expect(200)).body.data.state as string;
   const balance = async (accountId: string) => (await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId } })).monthly;
 
-  describe("asking the Strategist", () => {
+  describe("asking the Team lead", () => {
     it("writes a draft plan from the brief and the campaign, for the roles a plan is for; nothing runs", async () => {
       const a = await setUp();
       expect((await a.browser.get(a.plan).expect(200)).body.data).toEqual(NONE);
@@ -82,13 +82,13 @@ describe("A campaign's plan (integration)", () => {
       expect(await state(a.browser, a.campaign)).toBe("draft");
 
       // One AI action, charged to the account and counted on the campaign.
-      expect(await t.prisma.aiCall.findMany({ select: { action: true, role: true, status: true, workspaceId: true } })).toEqual([{ action: "team.plan", role: "strategist", status: "complete", workspaceId: a.workspaceId }]);
+      expect(await t.prisma.aiCall.findMany({ select: { action: true, role: true, status: true, workspaceId: true } })).toEqual([{ action: "team.plan", role: "lead", status: "complete", workspaceId: a.workspaceId }]);
       expect(await balance(a.accountId)).toBe(100 - plan.credits);
       expect((await a.browser.get(a.campaign).expect(200)).body.data.creditsUsed).toBe(plan.credits);
 
-      // The Strategist read the brief first, then the campaign, the roles it may use and the products.
+      // The Team lead read the brief first, then the campaign, the roles it may use and the products.
       const [request] = (t.app.get(TEXT_MODEL) as SimulatedTextModel).requests.slice(-1);
-      expect(request!.turns[0]!.content).toMatch(/^You are the Strategist[\s\S]*BRAND BRIEF\nBrand name: /);
+      expect(request!.turns[0]!.content).toMatch(/^You are the Team lead[\s\S]*BRAND BRIEF\nBrand name: /);
       expect(request!.turns[1]!.content).toMatch(/^\[Campaign goal\]\nWinter launch, push the gift sets\n\n\[Summary of the conversation so far\][\s\S]*\[Roles you may give work to\]\ncopywriter, social, designer\n\n\[Products\]\nClassic tote$/);
       expect(request!.maxOutputTokens).toBe(1_500);
     });

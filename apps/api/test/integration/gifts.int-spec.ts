@@ -9,7 +9,7 @@ const limit = (max: number) => ({ unlimited: false, max });
 /** docs/features/billing/gifts.md */
 describe("Gifts from staff (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
   let admin: Browser;
 
   beforeAll(async () => {
@@ -25,10 +25,10 @@ describe("Gifts from staff (integration)", () => {
   });
   afterAll(() => t.app.close());
 
-  /** An account on a trial of 2 people, 2 workspaces (both in use by the fixture's two workspaces), 100 credits and 1 MB. */
+  /** An account paying for a plan of 2 people, 2 workspaces (both in use by the fixture's two workspaces), 100 credits and 1 MB. */
   async function account(ownerEmail?: string) {
     const a = await fx.account(ownerEmail);
-    await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: limit(2), workspaces: limit(2), aiCredits: limit(100), storageMb: limit(1) } } });
+    await fx.setPlanLimits(a.accountId, { users: limit(2), workspaces: limit(2), aiCredits: limit(100), storageMb: limit(1) });
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: 100, packs: 0, allowance: 100, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * DAY), updatedAt: now } });
     return a;
@@ -95,8 +95,8 @@ describe("Gifts from staff (integration)", () => {
     const during = await usage(a);
     expect(row(during, "workspaces")).toMatchObject({ limit: limit(5), gifts: 1 });
 
-    // Past the trial there is no plan: people and workspaces stay as they were, override and gift included.
-    t.clock.advance(400 * DAY);
+    // The plan ends: people and workspaces stay as they were, override and gift included.
+    await fx.endPlan(a.accountId);
     await a.browser.signInCustomer(a.owner.email);
     const seen = await usage(a);
     expect(seen.plan).toBe("none");
@@ -112,7 +112,7 @@ describe("Gifts from staff (integration)", () => {
     expect((await usage(a)).storage).toMatchObject({ limitBytes: 10 * 1024 * 1024 });
     await give(a.accountId, { feature: "aiCredits", quantity: 50 });
     const hold = await t.app.get(Credits).hold(a.accountId, 30, "test");
-    // The old trial's month is not spendable: all of it came from the gift.
+    // The old plan's month is not spendable: all of it came from the gift.
     expect(hold).toMatchObject({ amount: 30, fromPacks: 30 });
     expect((await usage(a)).credits).toMatchObject({ monthly: 0, packs: 20 });
   });
@@ -199,7 +199,7 @@ describe("Gifts from staff (integration)", () => {
   it("refuses a gift of what the account has without limit, from its plan or an override", async () => {
     const a = await account();
     await admin.put(`/v1/admin/customer-accounts/${a.accountId}/overrides/workspaces`, { limit: { unlimited: true, max: null }, reason: "Agency pilot" }).expect(200);
-    await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: limit(2), workspaces: limit(2), aiCredits: { unlimited: true }, storageMb: limit(1) } } });
+    await fx.setPlanLimits(a.accountId, { users: limit(2), workspaces: limit(2), aiCredits: { unlimited: true }, storageMb: limit(1) });
     for (const feature of ["workspaces", "aiCredits"]) {
       expect((await give(a.accountId, { feature, quantity: 1 }, 400)).body.details).toEqual([{ field: "feature", rule: "unlimited" }]);
     }

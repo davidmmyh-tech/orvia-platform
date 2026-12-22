@@ -5,7 +5,7 @@
 
 ## Purpose
 
-An owner can buy more than the plan gives: extra people, or a pack of AI credits, paid like a subscription and theirs for good. An extra workspace is not an add-on: it is a renewing line ([renewing-lines.md](renewing-lines.md), decided 2026-12-18). Every account gets AI credits to spend: a monthly allowance from its plan or trial, reset each month, plus the packs it bought, which never expire. Credits pay for AI work at its real cost ([ai-and-chat.md](../ai-and-chat.md), Cost).
+An owner can buy more than the plan gives: extra people, or a pack of AI credits, paid like a subscription and theirs for good. An extra workspace is not an add-on: it is a renewing line ([renewing-lines.md](renewing-lines.md), decided 2026-12-18). Every account gets AI credits to spend: a monthly allowance from its plan, reset each month, plus the packs it bought and the free credits it was given at activation, which never expire ([free-account.md](free-account.md)). Credits pay for AI work at its real cost ([ai-and-chat.md](../ai-and-chat.md), Cost).
 
 ## Main flow: buying an add-on
 
@@ -16,7 +16,7 @@ flowchart TD
     A -- yes --> D[Add more: quantity, price]
     D --> P[pay: payment purpose add_on]
     P -- confirmed --> G[add-on saved for good]
-    G --> L[limit = plan or trial + add-ons + override]
+    G --> L[limit = plan + add-ons + override]
     G --> C[credit pack: pack balance + size]
     P -- failed --> F[nothing added, try again]
 ```
@@ -32,16 +32,16 @@ flowchart TD
 
 ```mermaid
 stateDiagram-v2
-    [*] --> monthly: period or trial starts (allowance set)
+    [*] --> monthly: a paid period starts (allowance set)
     monthly --> monthly: each month on the start day: reset to the allowance (plus rollover, up to its cap)
     monthly --> packs: monthly balance at 0, spending goes on to packs
     packs --> [*]: both at 0, new AI work refused
 ```
 
 - **Two balances:** the monthly balance and the pack balance. Spending takes from the monthly balance first, then from packs.
-- **Monthly allowance:** the `aiCredits` of the current period's locked limits, or of the trial. Unlimited: nothing is counted against it, but every use is still recorded.
-- **The monthly reset** sets the monthly balance to the allowance (it does not add), on the same day of the month as the subscription or trial started (the last day in shorter months), also on 3, 6 and 12-month billing. A daily job finds the accounts due. With rollover on, unused monthly credits carry into the next month, at most the package's cap. Packs are never touched by the reset.
-- **One record of every change:** an append-only credit ledger, per account: resets, rollover, packs bought, spending (with the provider's token counts once AI work exists), packs removed by a refund. The balances are always what the ledger adds up to.
+- **Monthly allowance:** the `aiCredits` of the current period's locked limits. Unlimited: nothing is counted against it, but every use is still recorded.
+- **The monthly reset** sets the monthly balance to the allowance (it does not add), on the same day of the month as the subscription started (the last day in shorter months), also on 3, 6 and 12-month billing. A daily job finds the accounts due. With rollover on, unused monthly credits carry into the next month, at most the package's cap. Packs are never touched by the reset.
+- **One record of every change:** an append-only credit ledger, per account: resets, rollover, the free credits given (`free_given`), packs bought, spending (with the provider's token counts once AI work exists), packs removed by a refund. The balances are always what the ledger adds up to.
 - **Spending is checked and recorded at once**, locking the account's balance row, so two AI calls at once cannot both pass the last credit. An AI action holds the most it may cost before it runs and settles its real cost after, giving the rest back to packs first ([ai-and-chat.md](../ai-and-chat.md), Cost).
 - **At 0:** new AI work is refused (`credits_exhausted`); work already running finishes. The owner can buy a pack.
 
@@ -75,7 +75,7 @@ stateDiagram-v2
 | --- | --- | --- | --- | --- |
 | Add more | billing page, "Add to your plan" (shown while `add_ons` is on and a price is set) → dialog: quantity, total, pay; owner | `addOns_buy` | waits | added, usage updates; `add_on_unavailable`, `plan_required`, `payment_failed`, `add_ons_closed` |
 | See credits | billing page, stat cards, with a line that each action uses credits for what it costs; and the top bar ("AI credits: 820", a tooltip splits month and packs); members | `usage_get`, `auth_me` | loading | "320 left of 500", resets on its day; packs, which never expire. In the top bar the owner opens credit packs (`?buy=aiCredits`), others billing |
-| Buy more | at a limit, where the add button was (trial-and-limits.md); owner | none: billing with the dialog open | none | as Add more |
+| Buy more | at a limit, where the add button was (free-account.md); owner | none: billing with the dialog open | none | as Add more |
 | Set add-on prices | admin `/packages/add-ons`, one Prices section (each feature's price, and the pack size) from a locked summary; `admin` | `addOnPrices_update` | waits | saved, applies to purchases from now; `validation_failed`, `conflict` |
 | Read the credit ledger | admin account page, "Show the credit ledger", then "Load older entries"; `admin` | `customerAccounts_listCreditLedger` | loading rows | every change, newest first, 100 at a time |
 
@@ -85,8 +85,8 @@ A refund of an add-on payment (part C's request and staff decision) removes the 
 
 - **Checked in the API only**: buying, and spending credits. The UI may hide **Add more**; the API decides.
 - **Quantity** is a whole number from 1 to a cap in code, priced as quantity × the unit price, in one payment.
-- **Trials** get the trial's monthly allowance, reset on the trial's start day; no rollover. A first payment replaces it with the plan's allowance at once.
-- **No plan:** the monthly balance is 0 and is not reset. Packs and given credits never expire, so they stay spendable (decided 2026-12-15).
+- **The free account** (no trial since 2026-12-21, [free-account.md](free-account.md)) has no monthly allowance: the free credits staff set are given once, at activation, into the pack balance (ledger `free_given`), never renewed and never expiring. A first payment adds the plan's allowance; the free credits left stay.
+- **No plan:** the monthly balance is 0 and is not reset. Packs, the free credits and given credits never expire, so they stay spendable (decided 2026-12-15).
 - **A package change at renewal** applies the new allowance from that renewal's reset.
 - **Overrides** (part B) can replace the monthly allowance for one account; they never touch packs.
 - **Gifts from staff** ([gifts.md](gifts.md)) add on top the same way, and gifted credits join the pack balance.
@@ -115,7 +115,7 @@ None. Agreed 2026-12-13: credits are built now (balances, reset, ledger, spendin
 ## Links
 
 - Plan: `plans/05-packages-and-subscriptions.md` (local)
-- Limits, trial and overrides: [trial-and-limits.md](trial-and-limits.md)
+- The free account, limits and overrides: [free-account.md](free-account.md)
 - Payments and refunds: [subscriptions-and-payments.md](subscriptions-and-payments.md)
 
 ## Code map

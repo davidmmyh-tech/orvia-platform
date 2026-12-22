@@ -24,7 +24,7 @@ const GIFT = {
   },
 } as const;
 
-/** Plans, payments, trials, refunds, add-ons and gifts. */
+/** Plans, payments, refunds, add-ons and gifts. */
 export const billingEmails = {
   subscription_started: {
     en: (p) => ({
@@ -84,42 +84,6 @@ export const billingEmails = {
       subject: "هدية من أورفيسترا لحسابك",
       paragraphs: [`أهلًا ${p.name}،`, `ضفنا لحسابك هدية مننا: ${GIFT.ar[p.feature](p.quantity)}. دي بتاعتك على طول، فوق اللي في باقتك.`, ...(p.message ? [`ملاحظة من فريقنا: ${p.message}`] : [])],
       button: { label: "شوف باقتك", link: p.link },
-    }),
-  },
-  trial_started: {
-    en: (p) => ({
-      subject: "Your Orvistra trial has started",
-      paragraphs: [`Hi ${p.name},`, `Your free trial runs until ${day(p.endsOn, "en")}. Your team is ready: invite the people you work with and set up your workspaces. No card is needed until you choose a plan.`],
-      button: { label: "See your plan", link: p.link },
-    }),
-    ar: (p) => ({
-      subject: "الفترة التجريبية بتاعتك في أورفيسترا بدأت",
-      paragraphs: [`أهلًا ${p.name}،`, `الفترة التجريبية المجانية شغالة لحد ${day(p.endsOn, "ar")}. فريقك جاهز: ادعي الناس اللي بتشتغل معاهم وجهّز مساحات عملك. مش محتاج بطاقة لحد ما تختار باقة.`],
-      button: { label: "شوف باقتك", link: p.link },
-    }),
-  },
-  trial_ending: {
-    en: (p) => ({
-      subject: "Your Orvistra trial ends soon",
-      paragraphs: [`Hi ${p.name},`, `Your free trial ends on ${day(p.endsOn, "en")}. Choose a plan before then to keep adding people and workspaces. Everything you set up stays.`],
-      button: { label: "Choose a plan", link: p.link },
-    }),
-    ar: (p) => ({
-      subject: "الفترة التجريبية بتاعتك في أورفيسترا هتنتهي قريب",
-      paragraphs: [`أهلًا ${p.name}،`, `الفترة التجريبية المجانية هتنتهي يوم ${day(p.endsOn, "ar")}. اختار باقة قبل كده عشان تفضل تضيف ناس ومساحات عمل. كل اللي جهّزته هيفضل زي ما هو.`],
-      button: { label: "اختار باقة", link: p.link },
-    }),
-  },
-  trial_ended: {
-    en: (p) => ({
-      subject: "Your Orvistra trial has ended",
-      paragraphs: [`Hi ${p.name},`, "Your free trial has ended. Your data stays, and you can still sign in, see your work and export it. Choose a plan to add people and workspaces again."],
-      button: { label: "Choose a plan", link: p.link },
-    }),
-    ar: (p) => ({
-      subject: "الفترة التجريبية بتاعتك في أورفيسترا انتهت",
-      paragraphs: [`أهلًا ${p.name}،`, "الفترة التجريبية المجانية انتهت. بياناتك زي ما هي، ولسه تقدر تسجّل الدخول وتشوف شغلك وتصدّره. اختار باقة عشان تضيف ناس ومساحات عمل تاني."],
-      button: { label: "اختار باقة", link: p.link },
     }),
   },
   plan_requested: {

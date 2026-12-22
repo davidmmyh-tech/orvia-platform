@@ -32,6 +32,7 @@ const navMessages = defineMessages("nav", {
   en: {
     label: "Main",
     home: "Home",
+    chat: "Team lead",
     campaigns: "Campaigns",
     team: "Your team",
     calendar: "Calendar",
@@ -78,6 +79,7 @@ const navMessages = defineMessages("nav", {
   ar: {
     label: "الرئيسية",
     home: "الرئيسية",
+    chat: "قائد الفريق",
     campaigns: "الحملات",
     team: "فريقك",
     calendar: "التقويم",
@@ -123,7 +125,7 @@ const navMessages = defineMessages("nav", {
   },
 });
 
-/** Adding at a plan's limit (trial-and-limits.md): the button that replaces the add button. */
+/** Adding at a plan's limit (free-account.md): the button that replaces the add button. */
 const limitsMessages = defineMessages("limits", {
   en: {
     buyMore: "Buy more",

@@ -9,7 +9,7 @@ import { planTaskSchema, type PlanTaskValues } from "./plan-task.schema";
 const codeOf = (error: unknown) => (error ? (error instanceof ApiError ? error.errorCode : "unknown") : null);
 
 /**
- * A campaign's plan (plan-and-tasks.md): reading it, asking the Strategist, removing a task,
+ * A campaign's plan (plan-and-tasks.md): reading it, asking the Team lead, removing a task,
  * approving, and running a failed task again. Every change answers the whole plan, which is shown as saved. No markup.
  */
 export function usePlan(workspaceId: string, campaignId: string) {
@@ -33,7 +33,7 @@ export function usePlan(workspaceId: string, campaignId: string) {
   return {
     plan,
     notFound: plan.error instanceof ApiError && plan.error.status === 404,
-    /** The Strategist is writing: it can take a minute. */
+    /** The Team lead is writing: it can take a minute. */
     drafting: draft.isPending,
     ask: () => {
       reset();

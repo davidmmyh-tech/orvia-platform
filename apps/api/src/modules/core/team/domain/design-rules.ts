@@ -44,7 +44,7 @@ export const PICTURE_NOTE = [
   "Leave out: any logo or mark you were not given, other brands, a real person's likeness, a price or claim that is not in the brief, a watermark, a frame or a collage. Put notes for the person before the first picture, never inside one.",
 ].join("\n");
 
-/** Said to the Strategist with every plan: how pictures for posts are asked for. */
+/** Said to the Team lead with every plan: how pictures for posts are asked for. */
 export const PICTURES_PLAN_NOTE =
   "When posts need pictures, give the Designer one task that waits for the Social manager's task that writes those posts: the Designer then makes a picture for each post. Do not ask the Designer for one picture to go with many posts.";
 

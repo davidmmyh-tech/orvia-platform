@@ -83,6 +83,32 @@ export type LandingCopy = {
     mock: { title: string; payment: string; states: Record<OrderState, string>; sales: string; period: string };
   };
 
+  /**
+   * The free account's card, first in the pricing section (billing/free-account.md). Its numbers
+   * come from the API (`packages_listPublic`'s `free`); `{count}`, `{mb}`, `{users}` and
+   * `{workspaces}` are replaced by them, never typed here.
+   */
+  freeCard: {
+    name: string;
+    description: string;
+    /** After the price (0 EGP). */
+    priceSuffix: string;
+    features: {
+      team: string;
+      /** Left out when staff give no free credits. */
+      credits: string;
+      storage: string;
+      /** The owner alone in one workspace (the free account's own limits). */
+      solo: string;
+      /** Any other numbers, should the limits change. */
+      people: string;
+      store: string;
+    };
+    /** What only a plan unlocks: going live. */
+    goLive: string;
+    cta: string;
+  };
+
   faq: { title: string; items: { question: string; answer: string }[] };
 
   closing: { title: string; subtitle: string; cta: CopyLink };

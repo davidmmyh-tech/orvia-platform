@@ -18,7 +18,7 @@ function answerOf(text: string) {
 /** docs/features/team-roles.md, Talking to a role */
 describe("Working with one role alone (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
 
   beforeAll(async () => {
     t = await createTestApp();
@@ -38,7 +38,7 @@ describe("Working with one role alone (integration)", () => {
   /** A prepared workspace with credits and a campaign. */
   async function setUp(email = "owner-1@example.test", credits = 2_000) {
     const a = await fx.account(email);
-    await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: credits }, storageMb: { unlimited: true } } } });
+    await fx.setPlanLimits(a.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: credits }, storageMb: { unlimited: true } });
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: credits, packs: 0, allowance: credits, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000), updatedAt: now } });
     const workspaceId = a.workspaces[0]!.id;
@@ -126,26 +126,11 @@ describe("Working with one role alone (integration)", () => {
       expect(await t.prisma.roleChatMessage.count()).toBe(2);
     });
 
-    it("the role that leads the campaign chats has no second conversation about a campaign: that is the campaign's own chat", async () => {
+    it("the Team lead is not talked to here: it speaks in the chat (plan 15)", async () => {
       const a = await setUp();
-      const other = await setUp("owner-2@example.test");
-      const before = await balance(a.accountId);
-      const refused = await a.browser.post(`${a.role("strategist")}/chat`, { content: "What should we plan?", campaignId: a.campaignId }).expect(409);
-      expect(refused.body.errorCode).toBe("talk_in_campaign_chat");
-      expect((await a.browser.get(`${a.role("strategist")}/chat?campaignId=${a.campaignId}`).expect(409)).body.errorCode).toBe("talk_in_campaign_chat");
-      // Nothing was asked of the model, charged or saved.
-      expect(await balance(a.accountId)).toBe(before);
+      await a.browser.post(`${a.role("lead")}/chat`, { content: "What should we plan?" }).expect(404);
+      await a.browser.get(`${a.role("lead")}/chat`).expect(404);
       expect(await t.prisma.aiCall.count()).toBe(0);
-      expect(await t.prisma.roleChat.count()).toBe(0);
-      // Another workspace's campaign is still only "not found".
-      await a.browser.post(`${a.role("strategist")}/chat`, { content: "Hello", campaignId: other.campaignId }).expect(404);
-      await a.browser.get(`${a.role("strategist")}/chat?campaignId=${other.campaignId}`).expect(404);
-
-      // About nothing in particular it talks like any role, and the call is its own.
-      const general = answerOf((await a.browser.post(`${a.role("strategist")}/chat`, { content: "Where do we start?" }).expect(200)).text).done;
-      expect(general.reply.content).toBe("Test reply: Where do we start?");
-      expect(await t.prisma.aiCall.findFirstOrThrow()).toMatchObject({ action: "team.talk", role: "strategist" });
-      expect(await t.prisma.roleChat.findFirstOrThrow()).toMatchObject({ role: "strategist", scope: "general", campaignId: null });
     });
 
     it("refuses an unprepared workspace, another workspace's campaign and a bad message, and saves nothing", async () => {

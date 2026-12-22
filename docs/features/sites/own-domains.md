@@ -63,7 +63,7 @@ stateDiagram-v2
 
 **Paying** (owner, 2026-12-20)
 
-- Included or not is a switch of the package ([packages-and-prices.md](../billing/packages-and-prices.md)), fixed for a paid period. The trial has none.
+- Included or not is a switch of the package ([packages-and-prices.md](../billing/packages-and-prices.md)), fixed for a paid period. The free account has none.
 - A plan that no longer includes it keeps the domain connected and unused: its visitors are sent (302) to the store's address on the stores domain. It is used again when a plan includes it.
 
 **Where the store is**

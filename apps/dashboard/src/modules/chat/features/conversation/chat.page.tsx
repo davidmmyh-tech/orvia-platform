@@ -50,25 +50,33 @@ export interface ChatAccess {
  * A campaign's chat (ai-and-chat.md), filling the space its page gives it: the messages on the
  * page's ground, the composer at the foot. UI only; see useChat.
  */
+/** What is said while the Team lead reads, by what it reads first (ai-and-chat.md, Reading). One it does not know says the workspace. */
+const READING = ["products", "product", "orders", "sales", "discounts", "campaigns", "tasks", "posts", "store"] as const;
+const readingKey = (reader: string | undefined) => (READING.find((known) => known === reader) ? (`chat.reading.${reader as (typeof READING)[number]}` as const) : ("chat.reading.other" as const));
+
 export function ChatPage({
   workspaceId,
   conversationId,
   account,
   access,
   onExchange,
+  onStarted,
   replyActions,
 }: {
   workspaceId: string;
-  conversationId: string;
+  /** Null: a new chat, started by the first message (`onStarted`). */
+  conversationId: string | null;
   account: Account;
   access: ChatAccess;
   /** A message was sent or a reply ended: what the page shows beside the chat may have changed. */
   onExchange?: () => void;
+  /** A new chat was started by the first message: the page can show it as the open one. */
+  onStarted?: (id: string) => void;
   /** What a person can do with a saved reply, shown under it (rating it: reply-feedback). */
   replyActions?: (message: ChatMessage, conversationId: string) => ReactNode;
 }) {
-  const { t } = useT();
-  const chat = useChat(workspaceId, conversationId, onExchange);
+  const { t, locale } = useT();
+  const chat = useChat(workspaceId, conversationId, onExchange, onStarted);
   // What is being written; a starter fills it, and the person sends it when it reads right.
   const [text, setText] = useState("");
   // The pictures added to the message being written: files of the workspace, by id.
@@ -110,7 +118,7 @@ export function ChatPage({
         {/* relative: the labels kept for screen readers (sr-only) are placed inside this box. Without it they sit outside its scrolling, and the whole page grows as long as the conversation. */}
         <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto px-4 py-6 lg:px-8" aria-live="polite">
           <div ref={log} className="mx-auto flex min-h-full max-w-3xl flex-col gap-6">
-            {chat.conversation.isPending && <Loader className="my-auto" />}
+            {conversationId !== null && chat.conversation.isPending && <Loader className="my-auto" />}
             {chat.conversation.isError && (
               <Alert variant="destructive">
                 <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
@@ -121,7 +129,18 @@ export function ChatPage({
                 </AlertDescription>
               </Alert>
             )}
-            {chat.conversation.data && messages.length === 0 && !chat.draft && (
+            {/* Messages older than CHAT_COMPACT_DAYS were folded into the summary and removed (ai-and-chat.md, Chats). */}
+            {chat.conversation.data?.conversation.compactedAt && (
+              <details className="rounded-xl border border-border bg-subtle px-4 py-3 text-sm">
+                <summary className="cursor-pointer font-medium">
+                  {t("chat.compacted", { date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(chat.conversation.data.conversation.compactedAt)) })}
+                </summary>
+                <p className="mt-2 whitespace-pre-line text-muted-foreground" dir="auto">
+                  {chat.conversation.data.conversation.summary || t("chat.compacted.none")}
+                </p>
+              </details>
+            )}
+            {(conversationId === null || chat.conversation.data) && messages.length === 0 && !chat.draft && (
               <div className="my-auto flex flex-col items-center gap-3 py-8 text-center">
                 <LogoTile size={44} decorative />
                 <h2 className="font-display text-2xl font-semibold">{t("chat.empty.title")}</h2>
@@ -150,7 +169,7 @@ export function ChatPage({
                 lead={access.lead}
                 workspaceId={workspaceId}
                 message={m}
-                actions={replyActions?.(m, conversationId)}
+                actions={conversationId !== null ? replyActions?.(m, conversationId) : undefined}
               />
             ))}
             {chat.draft && !draftSaved && (
@@ -161,7 +180,7 @@ export function ChatPage({
             {chat.reply !== null && !messages.some((m) => m.id === chat.savedId) && (
               <Reply
                 lead={access.lead}
-                footer={!chat.reply && <Loader inline label={t("chat.thinking")} />}
+                footer={!chat.reply && <Loader inline label={chat.reading ? t(readingKey(chat.reading[0])) : t("chat.thinking")} />}
               >
                 {chat.reply ? <RichText>{chat.reply}</RichText> : null}
               </Reply>

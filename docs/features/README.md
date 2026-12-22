@@ -24,7 +24,7 @@ How each Orvistra feature works: its purpose, flow and rules. One file per featu
 | Paying online on the store's own gateway: connecting it, the 30-minute hold, the gateway's signed messages | api, sites, dashboard, admin | [commerce/online-payment.md](commerce/online-payment.md) |
 | Feature flags and audit events | api, admin | [feature-flags-and-audit.md](feature-flags-and-audit.md) |
 | Customer accounts (parts A to D built) | api, dashboard, admin | [customer-accounts/](customer-accounts/README.md) |
-| Billing: packages, subscriptions and payments, trial and limits, add-ons and AI credits (parts A to D built) | api, admin, dashboard, landing | [billing/](billing/README.md) |
+| Billing: packages, subscriptions and payments, the free account and limits, add-ons and AI credits, gifts, renewing lines (parts A to F built) | api, admin, dashboard, landing | [billing/](billing/README.md) |
 | AI and chat | api, dashboard, admin | [ai-and-chat.md](ai-and-chat.md) |
 | Staff alerts | api, admin | [staff-alerts.md](staff-alerts.md) |
 | Feedback on outputs | api, dashboard, admin | [output-feedback.md](output-feedback.md) |

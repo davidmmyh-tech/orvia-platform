@@ -1,5 +1,5 @@
 /**
- * Packages, their prices, add-on prices and the trial settings
+ * Packages, their prices, add-on prices and the free account's setting
  * (docs/features/billing/packages-and-prices.md), read by the public list, by billing and by
  * entitlements.
  */
@@ -7,8 +7,8 @@ import { Module } from "@nestjs/common";
 import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.module";
 import { ContentModule } from "@/modules/core/content/content.module";
 import { AddOnPrices } from "./domain/add-on-prices";
+import { FreeAccountSettings } from "./domain/free-account-settings";
 import { Packages } from "./domain/packages";
-import { TrialSettings } from "./domain/trial-settings";
 
 export { packagesRules } from "./retention";
 
@@ -24,13 +24,13 @@ export { PublicPackagesDto } from "./domain/package.dto";
 // For this module's features in the caller groups.
 export { AddOnPrices } from "./domain/add-on-prices";
 export { AddOnPricesStateDto, SetAddOnPricesDto } from "./domain/add-on-prices.dto";
+export { FreeAccountSettings } from "./domain/free-account-settings";
+export { FreeAccountStateDto, MAX_FREE_AI_CREDITS, SetFreeAccountSettingDto } from "./domain/free-account.dto";
 export { ArchivePackageDto, CreatePackageDto, PackageDto, PricingTextDto, ReorderPackagesDto, SetCardDto, SetPricesDto, SetPricingTextDto, UpdatePackageDto, VatNoteDto } from "./domain/package.dto";
-export { SetTrialSettingDto, TrialSettingStateDto } from "./domain/trial-setting.dto";
-export { TrialSettings } from "./domain/trial-settings";
 
 @Module({
   imports: [ContentModule, EntitlementsModule],
-  providers: [Packages, TrialSettings, AddOnPrices],
-  exports: [Packages, TrialSettings, AddOnPrices],
+  providers: [Packages, AddOnPrices, FreeAccountSettings],
+  exports: [Packages, AddOnPrices, FreeAccountSettings],
 })
 export class PackagesModule {}

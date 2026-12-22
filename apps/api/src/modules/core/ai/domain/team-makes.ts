@@ -1,6 +1,6 @@
 /**
  * What the team can and cannot make, said to the model wherever it speaks or works: the campaign
- * chat, a conversation with a role, the Strategist's plan and every task. One text, so a new
+ * chat, a conversation with a role, the Team lead's plan and every task. One text, so a new
  * kind of work (video) is turned on in one place. Fixed, so system turns stay cacheable.
  */
 export const MAKES_NOTE = [

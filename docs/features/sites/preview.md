@@ -38,7 +38,7 @@ sequenceDiagram
 - **Nothing can be done through it.** On the preview host every request that is not a GET or a HEAD is refused (403) before anything is looked up. Checkout and every other action will be absent from preview pages when they exist.
 - **Because it never ends, it can be reset.** The owner and admins reset it; the old address answers 404 at once, for everyone, and the next ask makes a new one. A member who was removed from the workspace keeps a link they copied until it is reset.
 - The token is made the first time the link is asked for and is the same for everyone in the workspace, so a shared link and the Preview button are one address.
-- Anyone who can open the workspace gets the link, on any plan, on the trial, with no plan and in a locked workspace. A store that is not set up has none (`store_not_set_up`).
+- Anyone who can open the workspace gets the link, on any plan, on the free account, with no plan and in a locked workspace. A store that is not set up has none (`store_not_set_up`).
 
 **The token is in the address, on one fixed host.**
 

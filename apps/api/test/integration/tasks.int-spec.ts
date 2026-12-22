@@ -21,7 +21,7 @@ const TASKS = [
 describe("Running a campaign's tasks (integration)", () => {
   let t: TestApp;
   let admin: Browser;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
 
   beforeAll(async () => {
     t = await createTestApp();
@@ -45,14 +45,14 @@ describe("Running a campaign's tasks (integration)", () => {
   /** A prepared workspace with `credits`, and a campaign whose plan (`tasks`) is approved. */
   async function setUp(tasks: object[] = TASKS, credits = 2_000, email = "owner-1@example.test") {
     const a = await fx.account(email);
-    await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: credits }, storageMb: { unlimited: true } } } });
+    await fx.setPlanLimits(a.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: credits }, storageMb: { unlimited: true } });
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: credits, packs: 0, allowance: credits, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000), updatedAt: now } });
     const workspaceId = a.workspaces[0]!.id;
     await prepareWorkspace(t, a.browser, workspaceId);
     const { campaignId } = await startCampaign(a.browser, workspaceId, "Winter launch, push the gift sets");
     const campaign = `/v1/workspaces/${workspaceId}/campaigns/${campaignId}`;
-    // The simulated model repeats the request, so a summary that is a plan in JSON comes back as the Strategist's answer.
+    // The simulated model repeats the request, so a summary that is a plan in JSON comes back as the Team lead's answer.
     await a.browser.put(`${campaign}/summary`, { summary: JSON.stringify({ tasks }) }).expect(200);
     await a.browser.post(`${campaign}/plan`).expect(200);
     await a.browser.put(`${campaign}/summary`, { summary: "Gift sets first, free delivery in December" }).expect(200);
@@ -145,7 +145,7 @@ describe("Running a campaign's tasks (integration)", () => {
 
     it("the team says where each role's tasks are; approving a draft ends its task and starts the one that waited", async () => {
       const a = await setUp();
-      expect(await counts(a)).toEqual({ strategist: none, copywriter: { ...none, queued: 1 }, social: { ...none, queued: 1 }, designer: { ...none, waiting: 1 }, product: none, store: none, web: none });
+      expect(await counts(a)).toEqual({ copywriter: { ...none, queued: 1 }, social: { ...none, queued: 1 }, designer: { ...none, waiting: 1 }, product: none, store: none, web: none });
       // Nothing to review yet.
       expect((await a.browser.post(`${task(a, a.ids[0]!)}/approve`).expect(409)).body.errorCode).toBe("task_not_in_review");
       await runner().runWorkspace(a.workspaceId);
@@ -184,7 +184,7 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(sent).toMatchObject({ status: "changes_requested", changeNote: "Shorter, open with free delivery", draft: { version: 1 } });
       expect(await woken()).toEqual([a.workspaceId]);
       // It counts as in line, and what waits for it still waits.
-      expect((await a.browser.get(`/v1/workspaces/${a.workspaceId}/team`).expect(200)).body.data.roles[1].tasks).toEqual({ inReview: 0, working: 0, queued: 1, waiting: 0, failed: 0 });
+      expect((await a.browser.get(`/v1/workspaces/${a.workspaceId}/team`).expect(200)).body.data.roles.find((role: { id: string }) => role.id === "copywriter").tasks).toEqual({ inReview: 0, working: 0, queued: 1, waiting: 0, failed: 0 });
 
       const before = (await plan(a))[0]!.credits;
       expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
@@ -468,7 +468,7 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(data.byStatus).toHaveLength(8);
       expect([count("failed"), count("in_review"), count("waiting"), count("queued")]).toEqual([1, 1, 1, 0]);
       expect(data).toMatchObject({ stuck: 0, stuckMinutes: TASK_STUCK_MINUTES });
-      expect(data.byRole.map((row: { role: string; tasks: number }) => [row.role, row.tasks])).toEqual([["strategist", 0], ["copywriter", 1], ["social", 1], ["designer", 1], ["product", 0], ["store", 0], ["web", 0]]);
+      expect(data.byRole.map((row: { role: string; tasks: number }) => [row.role, row.tasks])).toEqual([["lead", 0], ["copywriter", 1], ["social", 1], ["designer", 1], ["product", 0], ["store", 0], ["web", 0]]);
       // Read from the AI call records: each call says which role it was for, and what kind of work it was.
       expect(data.roleDays).toBe(30);
       const copywriter = data.byRole[1];

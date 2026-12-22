@@ -15,7 +15,7 @@ Built and agreed one at a time, in this order.
 | --- | --- | --- |
 | A | Packages, prices (one source), limits as data, VAT notes, and everything the landing's pricing section shows (each package's card, the section's text), edited under Packages | [packages-and-prices.md](packages-and-prices.md) (built) |
 | C | Subscriptions, the payment port with two provider slots (simulated), subscribing, renewals, cancel, receipts, refund requests | [subscriptions-and-payments.md](subscriptions-and-payments.md) |
-| B | Trial and limits enforced (`entitlements`), the trial's landing card | [trial-and-limits.md](trial-and-limits.md) (built) |
+| B | The free account (no trial since 2026-12-21) and limits enforced (`entitlements`), the free credits, the free start's landing card | [free-account.md](free-account.md) (built) |
 | D | Add-ons, AI credits and their balances | [add-ons-and-credits.md](add-ons-and-credits.md) (built) |
 | E | Gifts from staff: credits, storage, people and workspaces on top of the plan, for good | [gifts.md](gifts.md) (built 2026-12-14) |
 | F | Renewing lines: paid slots for extra workspaces and for websites, renewed with the plan | [renewing-lines.md](renewing-lines.md) (built 2026-12-18) |
@@ -33,7 +33,13 @@ erDiagram
     package_versions ||--o{ subscription_periods : "copied from"
     accounts ||--o{ payments : "append-only"
     payments ||--o| refund_requests : "asked by the owner"
-    accounts ||--o| account_trials : "copied from trial_settings at activation"
+    accounts ||--o{ credit_entries : "ledger; free_given once, at activation, from free_account_settings"
+    free_credit_claims {
+        string email_hash "one per owner email given the free credits; outlives the account"
+    }
+    free_account_settings {
+        int ai_credits "one row, set by staff"
+    }
     accounts ||--o{ account_limit_overrides : "one per feature, by staff"
     accounts ||--o{ account_gifts : "given by staff, on top of the plan"
     account_gifts ||--o{ account_gift_views : "who has seen its notice"

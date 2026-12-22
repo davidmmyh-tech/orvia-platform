@@ -14,7 +14,7 @@ const STATE_TONE = { draft: "off", published: "ok", unavailable: "warn", suspend
 /** A store language's name in the page's language (the shared `common.*` names are each in its own, for the switch). */
 const LANGUAGE_NAME = { en: "site.language.en", ar: "site.language.ar" } as const satisfies Record<StoreLanguage, string>;
 /** The refusals billing can lift: they get the link there. */
-const BILLING_LIFTS: readonly PublishRefusal[] = ["plan_required", "publish_needs_plan", "website_not_paid", "workspace_locked"];
+const BILLING_LIFTS: readonly PublishRefusal[] = ["plan_required", "website_not_paid", "workspace_locked"];
 
 /**
  * A workspace's website (sites/store.md): the store's address and languages, its state,

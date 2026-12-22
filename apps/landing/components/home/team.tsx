@@ -5,7 +5,7 @@ import { Point, Section, SectionHeading, type SectionProps } from "./shared";
 
 /** The roles, by the part of the business they work on (team-roles.md). */
 const groups: { key: "marketing" | "store"; roles: LandingRole[] }[] = [
-  { key: "marketing", roles: ["strategist", "copywriter", "social", "designer"] },
+  { key: "marketing", roles: ["lead", "copywriter", "social", "designer"] },
   { key: "store", roles: ["web", "store", "product"] },
 ];
 

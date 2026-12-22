@@ -9,6 +9,5 @@ export const packagesRules = moduleRules("packages", [
   withParent({ id: "packages.prices", model: "PackagePrice", parent: "PackageVersion", personalData: false, description: "A version's prices stay as long as the version." }),
   keep({ id: "packages.vat_note", model: "VatNote", personalData: false, description: "The VAT note: one current row.", reason: "A setting with one current row, shown on the pricing page. There is nothing to age out.", reviewBy: "2027-12-01" }),
   keep({ id: "packages.pricing_text", model: "PricingText", personalData: false, description: "The pricing page's text: one current row.", reason: "A setting with a single current row, shown on the pricing page. There is nothing to age out.", reviewBy: "2027-12-01" }),
-  keep({ id: "packages.trial_setting", model: "TrialSetting", personalData: false, description: "The trial's settings: one current row.", reason: "A setting with a single current row; each account's trial copies what it was given. There is nothing to age out.", reviewBy: "2027-12-01" }),
   keep({ id: "packages.add_on_setting", model: "AddOnSetting", personalData: false, description: "Add-on prices: one current row.", reason: "A setting with a single current row; each payment keeps the price it was charged. There is nothing to age out.", reviewBy: "2027-12-01" }),
 ]);

@@ -1,11 +1,11 @@
 # Plan and tasks
 
 **Apps:** api, dashboard, admin
-**Status:** in progress. Built 2026-12-15 (plan 08, step 8), behind `agents`: the Strategist's plan, editing and approving it, the worker jobs that run its tasks into drafts, and the staff's numbers, retry and cancel. Not built yet: reviewing a draft (the inbox, step 9), so a task ends in review and a task waiting for it does not start; 3D models and the Product designer role.
+**Status:** in progress. Built 2026-12-15 (plan 08, step 8), behind `agents`: the Team lead's plan, editing and approving it, the worker jobs that run its tasks into drafts, and the staff's numbers, retry and cancel. Not built yet: reviewing a draft (the inbox, step 9), so a task ends in review and a task waiting for it does not start; 3D models and the Product designer role.
 
 ## Purpose
 
-A campaign's work starts from a plan the person approved, so nothing runs and nothing is charged that they did not agree to. The Strategist writes the plan in one AI action; the person changes or removes tasks and approves it; each line then becomes a task for one hired role.
+A campaign's work starts from a plan the person approved, so nothing runs and nothing is charged that they did not agree to. The Team lead writes the plan in one AI action; the person changes or removes tasks and approves it; each line then becomes a task for one hired role.
 
 ## Main flow
 
@@ -15,7 +15,7 @@ sequenceDiagram
     participant A as API (Plans)
     participant M as text model
     D->>A: plan_get
-    A-->>D: no plan, and whether the Strategist can be asked
+    A-->>D: no plan, and whether the Team lead can be asked
     D->>A: plan_draft
     A->>M: one action, team.plan (brief, goal, summary, latest messages, the roles, products)
     M-->>A: a task list in JSON
@@ -32,8 +32,8 @@ sequenceDiagram
 ```
 
 - **Only an approved plan creates work** (decided 2026-12-13). A draft plan is lines the person edits; tasks exist only after approval.
-- **Who can be asked.** Every workspace has every role (team-roles.md), so a plan can always be asked for. The Strategist only plans: no task is for it.
-- **What the Strategist reads:** the compiled brief (workspace-brief.md), the campaign's goal and working summary, the chat's latest 8 messages, the roles it may give work to (every role that makes things for a campaign; never the Product designer, and the Web designer only where a landing page can be made: [custom pages](sites/custom-pages.md)), and the brief's product names.
+- **Who can be asked.** Every workspace has every role (team-roles.md), so a plan can always be asked for. The Team lead only plans: no task is for it.
+- **What the Team lead reads:** the compiled brief (workspace-brief.md), the campaign's goal and working summary, the chat's latest 8 messages, the roles it may give work to (every role that makes things for a campaign; never the Product designer, and the Web designer only where a landing page can be made: [custom pages](sites/custom-pages.md)), and the brief's product names.
 - **What it answers:** at most 10 tasks, each with a role, what to make (up to 300 characters), the products it is about, and at most one earlier task it waits for.
 - **The answer is checked** (Zod). Not a plan: no JSON, no task, more than 10, a role it may not give work to, or a task waiting for one that is not before it. It is then asked for once more; a second failure answers `plan_failed`. A product name that is not in the brief is dropped and the task stands.
 - **Both attempts are charged**, and added to the campaign's credits. No cost is shown before; the plan shows the credits it used.
@@ -84,7 +84,7 @@ A locked workspace ([renewing-lines.md](billing/renewing-lines.md)) is skipped: 
 
 - **A Designer's task makes a set of pictures, not one** (decided 2026-12-15): up to 8, each charged like one picture. Its draft keeps every picture with what it was made from, its shape and the posts it is for (`TaskDraftPicture`).
 - **After the Social manager, a picture for each post.** A Designer's task that waits for a Social manager's task is given that draft's posts, numbered as they will be stored, in place of the draft. It names the posts each picture is for. Two posts share a picture only when they say the same thing on channels that take the same shape.
-- **The Strategist is told how to ask** (`PICTURES_PLAN_NOTE`): one Designer task that waits for the posts task, never one picture for many posts.
+- **The Team lead is told how to ask** (`PICTURES_PLAN_NOTE`): one Designer task that waits for the posts task, never one picture for many posts.
 - **One brief for every picture** (`PICTURE_NOTE`, the base of every picture the team makes): the Designer writes what an image model can show, in English, in a fixed order: subject, composition, setting, light, style, the brand's colours, then the exact words on the picture or none. A set keeps one style and never repeats a picture. No logo it was not given, no other brand, no real person, no price or claim the brief lacks.
 - **Four shapes**, chosen from the post's channel: square, portrait, tall and wide, the longest side 1024. A model that does not take a shape draws it square.
 - **How the Designer writes a set:** each picture is a block under `### Picture: posts <numbers> | <format>`. A draft with no such heading is one square picture.
@@ -101,7 +101,7 @@ A locked workspace ([renewing-lines.md](billing/renewing-lines.md)) is skipped: 
 - **Asking for changes** makes the task `changes_requested` and keeps the note on it. The role writes the whole draft again from its last draft and the note: the next version, charged like the first. The note is cleared once that draft is made, and is never logged.
 - **Only a task in review is decided** (`task_not_in_review` otherwise), so two people deciding at once cannot both win.
 - **A picture that is approved is still a temporary file** until someone saves it to the library (later-decisions.md).
-- **The team makes text and pictures only** (decided 2026-12-15): every role, the Strategist's plan, the campaign chat and a conversation with a role are told so in one text (`MAKES_NOTE`). For a video they offer the script, the shot list, the caption and a cover picture.
+- **The team makes text and pictures only** (decided 2026-12-15): every role, the Team lead's plan, the campaign chat and a conversation with a role are told so in one text (`MAKES_NOTE`). For a video they offer the script, the shot list, the caption and a cover picture.
 
 ## Routes
 
@@ -222,11 +222,10 @@ uses:
   core/auth: the signed-in person who asks and approves
   core/files: the product's photos a task reads, and saving what is approved
   providers/media: the pictures sent to a model as inputs
-  core/entitlements: starting it needs a plan that includes marketing (`requireMarketing`)
 -->
 _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Change the comment, then run `pnpm docs:code-map`._
 
-**Start here:** `apps/api/src/modules/core/team/domain/plans.ts`. A campaign's plan (docs/features/plan-and-tasks.md): the Strategist writes a task list in one AI action, the person edits and approves it, and only then do tasks exist.
+**Start here:** `apps/api/src/modules/core/team/domain/plans.ts`. A campaign's plan (docs/features/plan-and-tasks.md): the Team lead writes a task list in one AI action, the person edits and approves it, and only then do tasks exist.
 
 **`apps/admin/src/modules/ai/features/`**
 
@@ -265,9 +264,9 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | File | What it is for | Writes |
 | --- | --- | --- |
 | `design-rules.ts` | The rules of the Designer's pictures (docs/features/plan-and-tasks.md, The Designer's pictures): the brief every picture is written to, how the Designer marks each picture of a set, how its draft is split into pictures, and which picture goes with which post. |  |
-| `plan-rules.ts` | The rules of a campaign's plan (docs/features/plan-and-tasks.md): what the Strategist is asked, how its answer is checked, how a person edits the lines, and what state a line's task starts in. |  |
+| `plan-rules.ts` | The rules of a campaign's plan (docs/features/plan-and-tasks.md): what the Team lead is asked, how its answer is checked, how a person edits the lines, and what state a line's task starts in. |  |
 | `plan.dto.ts` | What the plan routes take and answer (docs/features/plan-and-tasks.md). |  |
-| `plans.ts` | A campaign's plan (docs/features/plan-and-tasks.md): the Strategist writes a task list in one AI action, the person edits and approves it, and only then do tasks exist. | `CampaignPlan`, `CampaignTask` |
+| `plans.ts` | A campaign's plan (docs/features/plan-and-tasks.md): the Team lead writes a task list in one AI action, the person edits and approves it, and only then do tasks exist. | `CampaignPlan`, `CampaignTask` |
 | `task-rules.ts` | The rules of running a task (docs/features/plan-and-tasks.md): what a role is asked, which refusals only pause a task, and when a working task counts as stuck. Pure, so each rule is tested alone. |  |
 | `task-runner.ts` | Runs tasks into drafts (docs/features/plan-and-tasks.md), in the worker: one at a time per workspace, each one AI action by its role (for the Designer and the Product designer's shots, the prompt and then each picture; for a 3D model, the model alone). | `CampaignTask`, `TaskDraft`, `TaskDraftPicture` |
 | `task-work.dto.ts` | What the routes of a task's work answer (docs/features/plan-and-tasks.md, Reviewing a draft): the task, its latest draft, and what a review sends. |  |
@@ -283,7 +282,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 | File | What it is for |
 | --- | --- |
-| `plan/plan.controller.ts` | A campaign's plan (docs/features/plan-and-tasks.md): the Strategist's task list, edited and approved by a person before anything runs. Everyone who can open the workspace. |
+| `plan/plan.controller.ts` | A campaign's plan (docs/features/plan-and-tasks.md): the Team lead's task list, edited and approved by a person before anything runs. Everyone who can open the workspace. |
 | `tasks/tasks.controller.ts` | Reviewing a task's draft (docs/features/plan-and-tasks.md, Reviewing a draft): reading it, approving it, or sending it back with what to change. Anyone who can open the workspace. |
 
 **`apps/dashboard/src/modules/team/features/`**
@@ -292,8 +291,8 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | --- | --- |
 | `plan/plan-task-row.tsx` | A task of a plan as a summary row: who makes it, what, for which products and after which task. In a draft plan it opens to change its text, one row at a time. |
 | `plan/plan-task.schema.ts` | The form rules of a plan task's text. Mirrors the API's EditPlanTaskDto (TASK_WHAT_MAX in plan-rules.ts), which checks again. |
-| `plan/plan.page.tsx` | A campaign's plan (plan-and-tasks.md): the Strategist's tasks, which the person edits and approves before anything runs; then the tasks with their status. UI only; see usePlan. |
-| `plan/use-plan.ts` | A campaign's plan (plan-and-tasks.md): reading it, asking the Strategist, removing a task, approving, and running a failed task again. Every change answers the whole plan, which is shown as saved. |
+| `plan/plan.page.tsx` | A campaign's plan (plan-and-tasks.md): the Team lead's tasks, which the person edits and approves before anything runs; then the tasks with their status. UI only; see usePlan. |
+| `plan/use-plan.ts` | A campaign's plan (plan-and-tasks.md): reading it, asking the Team lead, removing a task, approving, and running a failed task again. Every change answers the whole plan, which is shown as saved. |
 
 **`apps/dashboard/src/modules/team/shared/`**
 
@@ -316,7 +315,6 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `core/ai` | the plan and each task are AI actions through AiRunner, written from a campaign's goal, summary and messages; the Designer's picture is made through MediaRunner | `AiRunner`, `Campaigns`, `MadeBy`, `MediaRunner`, `madeBy` |
 | `core/auth` | the signed-in person who asks and approves | `AuthenticatedUser`, `CurrentUser` |
 | `core/brief` | the compiled brief the plan starts from, and the products a task names | `Briefs`, `firstJsonObject` |
-| `core/entitlements` | starting it needs a plan that includes marketing (`requireMarketing`) | `Entitlements` |
 | `core/files` | the product's photos a task reads, and saving what is approved | `Files` |
 | `core/flags` | `agents` off stops new tasks from starting | `FeatureFlags` |
 | `providers/ai` | the shape of a turn sent to the text model | `TextTurn` |

@@ -593,11 +593,11 @@ describe("Renewing lines (integration)", () => {
       expect((await t.prisma.workspace.findMany({ where: { accountId: a.accountId, lockedAt: null } })).map((w) => w.name)).toEqual(["Test Business 1"]);
     });
 
-    it("a failed first payment starts no slot and locks nothing while the trial runs", async () => {
+    it("a failed first payment starts no slot and locks nothing", async () => {
       await setPrices();
       const a = await three();
-      const now = t.clock.now();
-      await t.prisma.accountTrial.create({ data: { accountId: a.accountId, startsAt: now, endsAt: new Date(now.getTime() + 14 * DAY), days: 14, limits: { users: { unlimited: false, max: 5 }, workspaces: { unlimited: false, max: 5 }, aiCredits: { unlimited: false, max: 100 }, storageMb: { unlimited: false, max: 100 } } } });
+      // Staff gave the free account room for its three workspaces.
+      await admin.put(`/v1/admin/customer-accounts/${a.accountId}/overrides/workspaces`, { limit: { unlimited: false, max: 5 }, reason: "Agency pilot" }).expect(200);
       const pkg = await activePackage();
       egypt.willAnswer("fail");
       expect((await start(a, { packageId: pkg.id, lines: { workspaces: 1, websites: 0 } }).expect(402)).body.errorCode).toBe("payment_failed");
@@ -728,12 +728,11 @@ describe("Renewing lines (integration)", () => {
 
   describe("with no plan", () => {
     const inUse = async (accountId: string) => (await t.prisma.workspace.findMany({ where: { accountId, lockedAt: null }, orderBy: { createdAt: "asc" } })).map((w) => w.name);
-    /** An account on a running trial with three workspaces, each made a second after the last. */
-    async function onTrial() {
+    /** An account paying for a plan of five workspaces with three, each made a second after the last. */
+    async function onPlan() {
       const a = await fx.account("owner-1@example.test", ["Test Business 1"]);
-      const now = t.clock.now();
       const limits = { users: { unlimited: false, max: 5 }, workspaces: { unlimited: false, max: 5 }, aiCredits: { unlimited: false, max: 100 }, storageMb: { unlimited: false, max: 100 } };
-      await t.prisma.accountTrial.upsert({ where: { accountId: a.accountId }, create: { accountId: a.accountId, startsAt: now, endsAt: new Date(now.getTime() + 14 * DAY), days: 14, limits }, update: { startsAt: now, endsAt: new Date(now.getTime() + 14 * DAY), days: 14, limits, replacedAt: null } });
+      await fx.subscribe(a.accountId, { limits });
       for (const name of ["Second shop", "Third shop"]) {
         t.clock.advance(1000);
         await t.prisma.workspace.create({ data: { accountId: a.accountId, name, createdAt: t.clock.now() } });
@@ -741,15 +740,15 @@ describe("Renewing lines (integration)", () => {
       return a;
     }
 
-    it("a trial that ends keeps one workspace in use, the oldest, and locks the rest; a plan brings back what it has room for", async () => {
+    it("a plan that ends unpaid keeps one workspace in use, the oldest, and locks the rest; a plan brings back what it has room for", async () => {
       await setPrices();
-      const a = await onTrial();
-      // While the trial runs nothing is locked, whatever the job finds.
+      const a = await onPlan();
+      // While the plan pays nothing is locked, whatever the job finds.
       await renewals();
       expect(await inUse(a.accountId)).toEqual(["Test Business 1", "Second shop", "Third shop"]);
 
-      await later(a, 15);
-      expect(await renewals()).toMatchObject({ errors: 0 });
+      expect(await renew(a, { pay: false })).toMatchObject({ errors: 0 });
+      expect(await t.prisma.subscription.findFirstOrThrow({ where: { accountId: a.accountId } })).toMatchObject({ status: "canceled" });
       expect(await inUse(a.accountId)).toEqual(["Test Business 1"]);
       expect(await workspacesRow(a)).toMatchObject({ limit: { max: 1 }, used: 1 });
       // Nothing is deleted, and a locked one waits for a plan.

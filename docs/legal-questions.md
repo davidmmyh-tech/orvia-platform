@@ -30,7 +30,7 @@ Who: **L** = lawyer, **A** = accountant. When: the latest point by which the ans
 | # | Question | What it changes | Who | When |
 | --- | --- | --- | --- | --- |
 | 3.1 | Does Egypt's data protection law require Orvistra to register, hold a licence or name a data protection officer? | Company set-up, the privacy policy | L | Before launch |
-| 3.2 | The legal basis for keeping some personal data for good: staff users, the email suppression list, and the trial claims (hashes of emails) | Each `keep` retention rule states its reason in plain words, not checked by a lawyer | L | Before launch |
+| 3.2 | The legal basis for keeping some personal data for good: staff users, the email suppression list, and the free-credit claims (hashes of owners' emails) | Each `keep` retention rule states its reason in plain words, not checked by a lawyer | L | Before launch |
 | 3.3 | How long may an account with no plan keep its data, and what warnings are owed before it is deleted? | Today: kept as long as the account exists | L | Before launch |
 | 3.4 | Backups hold deleted data for up to 30 days. What must the privacy policy say about that? | One sentence owed in the privacy policy (plan 09) | L | Before launch |
 | 3.5 | The server and some providers (email, AI models) may be outside Egypt. Are there rules on sending personal data abroad? | Where the server sits, the provider list in the privacy policy | L | Before launch |

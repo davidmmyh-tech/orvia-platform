@@ -517,7 +517,7 @@ export interface paths {
         put?: never;
         /**
          * Verify a sign-up by hand
-         * @description Staff admins, after confirming another way that the person owns the address. Creates the user, account and workspace as if the link were opened, without signing anyone in; the trial starts at their first sign-in. Recorded as `user.email_verified_by_staff`.
+         * @description Staff admins, after confirming another way that the person owns the address. Creates the user, account and workspace as if the link were opened, without signing anyone in; the free AI credits are given at their first sign-in. Recorded as `user.email_verified_by_staff`.
          */
         post: operations["pendingSignups_verify"];
         delete?: never;
@@ -958,7 +958,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/trial-settings": {
+    "/v1/admin/free-account": {
         parameters: {
             query?: never;
             header?: never;
@@ -966,15 +966,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The trial setting
-         * @description Staff admins. The setting (null until first saved: no trial), whether the landing shows its card, and the numbers to watch.
+         * The free account's setting
+         * @description Staff admins. The setting (null until first saved: no free credits), the base storage every account has, and the numbers to watch.
          */
-        get: operations["trialSettings_get"];
+        get: operations["freeAccount_get"];
         /**
-         * Change the trial setting
-         * @description Staff admins. New trials start under it, and running trials follow it: its limits, and their end moved by the change in days (an end already passed ends the trial now); this month's AI credits move by the change in allowance. Saved on: older accounts that never had a decision get their trial now. A change to what the landing shows refreshes it. Recorded as `trial_settings.updated` with the fields changed.
+         * Change the free account's setting
+         * @description Staff admins. Accounts activated from now get these AI credits, once, never renewed and never expiring; accounts already activated keep what they got. The landing's pricing refreshes. Recorded as `free_account_settings.updated`.
          */
-        put: operations["trialSettings_update"];
+        put: operations["freeAccount_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1234,31 +1234,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * An account's trial, usage and overrides
-         * @description Read-only: the trial (null if it never had one), where its limits come from with what is in use, its credit balances, staff overrides with their reasons, and add-ons bought.
+         * An account's usage and overrides
+         * @description Read-only: where its limits come from with what is in use, its credit balances, staff overrides with their reasons, and add-ons bought.
          */
         get: operations["customerAccounts_getLimits"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/customer-accounts/{accountId}/trial-end": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Move the trial's end
-         * @description Earlier or later, after its start; before now ends it at once. Only this account changes; its trial emails follow the new end. Recorded as `account.trial_end_changed` with the reason.
-         */
-        put: operations["customerAccounts_setTrialEnd"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2494,7 +2474,7 @@ export interface paths {
         put?: never;
         /**
          * Start your own account
-         * @description Only for a user who owns no account; a user owns at most one. Creates the account with its first workspace and makes the caller its owner. The trial is decided as at sign-up. From Egypt only, as sign-up.
+         * @description Only for a user who owns no account; a user owns at most one. Creates the account with its first workspace and makes the caller its owner. The free AI credits are decided as at sign-up. From Egypt only, as sign-up.
          */
         post: operations["users_startAccount"];
         delete?: never;
@@ -3214,7 +3194,7 @@ export interface paths {
         };
         /**
          * Usage against the plan's limits
-         * @description Every member, read-only; also while the account is suspended or being deleted. Where the limits come from (subscription, trial or none), each limit with what is in use, and whether limits are enforced.
+         * @description Every member, read-only; also while the account is suspended or being deleted. Where the limits come from (subscription, or none: the free account), each limit with what is in use, and whether limits are enforced.
          */
         get: operations["usage_get"];
         put?: never;
@@ -3461,6 +3441,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/chat/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's chats
+         * @description Newest first, by the last message, 30 a page. `q` keeps those whose name has every word.
+         */
+        get: operations["chat_list"];
+        put?: never;
+        /**
+         * Start a chat with its first message
+         * @description A chat about nothing in particular; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. With `fileIds`: `validation_failed` (one is not a picture of this workspace), `chat_pictures_unsupported` (409: the model in use reads no pictures).
+         */
+        post: operations["chat_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}": {
         parameters: {
             query?: never;
@@ -3469,16 +3473,24 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * A campaign's chat with its messages
+         * A chat with its messages
          * @description Messages oldest first; replies with the credits each used and the caller's own rating.
          */
         get: operations["chat_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete a chat
+         * @description With its messages; what the team made from it stays. Who started it, or the account's owner and admins. A campaign's chat goes with its campaign.
+         */
+        delete: operations["chat_delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Rename a chat
+         * @description Who started it, or the account's owner and admins. A campaign's chat is named after its campaign.
+         */
+        patch: operations["chat_rename"];
         trace?: never;
     };
     "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/messages": {
@@ -3512,7 +3524,7 @@ export interface paths {
         put?: never;
         /**
          * Stream the reply to the last message
-         * @description Server-sent events: `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).
+         * @description Server-sent events: `reading` events (`{ readers }`, while the Team lead reads the workspace before it answers: up to two rounds, each charged), `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).
          */
         post: operations["chat_reply"];
         delete?: never;
@@ -3794,12 +3806,12 @@ export interface paths {
         };
         /**
          * A campaign's plan
-         * @description Its tasks in order, whether it is a draft or approved, and whether the Strategist can be asked.
+         * @description Its tasks in order, whether it is a draft or approved, and whether the Team lead can be asked.
          */
         get: operations["plan_get"];
         put?: never;
         /**
-         * Ask the Strategist for a plan
+         * Ask the Team lead for a plan
          * @description One AI action writes a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles that take a plan's work; an answer that is not a valid plan is asked for once more. It replaces a draft plan. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.
          */
         post: operations["plan_draft"];
@@ -4716,7 +4728,7 @@ export interface paths {
         };
         /**
          * The workspace's store
-         * @description Every workspace has one. Its facts (null until set up), its state, whether it may be published and what stands in the way, and what to offer in the set-up form. Building is free on any plan, on the trial and with no plan.
+         * @description Every workspace has one. Its facts (null until set up), its state, whether it may be published and what stands in the way, and what to offer in the set-up form. Building is free on any plan and with no plan.
          */
         get: operations["store_get"];
         /**
@@ -8050,39 +8062,9 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        LimitValueDto: {
-            /**
-             * @description Unlimited is a flag, never a number. True: `max` is ignored.
-             * @example false
-             */
-            unlimited: boolean;
-            /**
-             * @description The maximum when not unlimited. Null when unlimited.
-             * @example 3
-             */
-            max: number | null;
-        };
-        TrialLimitsDto: {
-            /** @description Members plus pending invites. */
-            users: components["schemas"]["LimitValueDto"];
-            workspaces: components["schemas"]["LimitValueDto"];
-            /** @description Monthly AI credits during the trial (add-ons-and-credits.md). */
-            aiCredits: components["schemas"]["LimitValueDto"];
-            /** @description Storage for the account's files during the trial, in MB (files-and-storage.md). */
-            storageMb: components["schemas"]["LimitValueDto"];
-        };
-        TrialSettingDto: {
-            enabled: boolean;
-            /** @example 14 */
-            days: number;
-            limits: components["schemas"]["TrialLimitsDto"];
-            /** @description TrialCard (see SetTrialSettingDto). */
-            card: {
-                [key: string]: unknown;
-            };
-            showOnLanding: boolean;
-            /** @description Whether the trial includes the marketing team. */
-            includesMarketing: boolean;
+        FreeAccountSettingDto: {
+            /** @example 200 */
+            aiCredits: number;
             /** @example 3 */
             revision: number;
             /** Format: date-time */
@@ -8090,21 +8072,24 @@ export interface components {
             /** @description Staff display name; null when the account is gone. */
             updatedBy: string | null;
         };
-        TrialSettingStateDto: {
-            /** @description Null: never saved, so no account gets a trial. */
-            setting: components["schemas"]["TrialSettingDto"] | null;
-            /** @description The landing shows the trial's card now: on, shown, and the card complete. */
-            onLanding: boolean;
+        FreeAccountStateDto: {
+            /** @description Null: never saved, so new accounts get no free credits. */
+            setting: components["schemas"]["FreeAccountSettingDto"] | null;
             /**
-             * @description Trials counting now.
+             * @description MB every account has, plan or not: the storage setting's base storage (files-and-storage.md), shown here, changed there.
+             * @example 100
+             */
+            baseStorageMb: number;
+            /**
+             * @description Activated accounts with no paying subscription now.
+             * @example 40
+             */
+            freeAccounts: number;
+            /**
+             * @description Accounts given free credits in the last 30 days.
              * @example 12
              */
-            running: number;
-            /**
-             * @description Trials that ended in the last 30 days without a subscription.
-             * @example 3
-             */
-            endedWithoutPlan: number;
+            givenLast30Days: number;
             /** @description The last 30 days, oldest first (YYYY-MM-DD). */
             days: string[];
             /** @description Per day: limit_refused_users, limit_refused_workspaces, plan_required_refused. */
@@ -8112,28 +8097,17 @@ export interface components {
                 [key: string]: number[];
             };
         };
-        SetTrialSettingDto: {
+        SetFreeAccountSettingDto: {
             /**
              * @description The revision read; 0 when never saved. Another save in between: `conflict`.
              * @example 3
              */
             revision: number;
-            /** @description Off: accounts activated from now get no trial. Trials already started keep running. */
-            enabled: boolean;
-            /** @example 14 */
-            days: number;
-            limits: components["schemas"]["TrialLimitsDto"];
-            /** @description TrialCard: name, description, headline (may use `{days}`), features (up to 12), cta; each `{ en, ar }`. Every string filled when `showOnLanding`. */
-            card: {
-                [key: string]: unknown;
-            };
-            /** @description Show the trial's card in the landing pricing section while the trial is on. */
-            showOnLanding: boolean;
             /**
-             * @description Whether the trial includes the marketing team (the AI team and social posting). Left out: as it was, or yes on the first save.
-             * @example true
+             * @description AI credits a new account gets once, when it is activated. 0: none. Accounts already activated keep what they got.
+             * @example 200
              */
-            includesMarketing?: boolean;
+            aiCredits: number;
         };
         AddOnPriceListDto: {
             /**
@@ -8509,7 +8483,7 @@ export interface components {
             ofDays: number;
         };
         /**
-         * @description Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price. Null: it can.
+         * @description Why it cannot be bought now: no paying subscription, a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price. Null: it can.
          * @enum {string}
          */
         LineUnavailableReason: "no_subscription" | "past_due" | "ending" | "next_period_paid" | "unlimited" | "not_sold";
@@ -8528,7 +8502,7 @@ export interface components {
              * @description What that charge pays until: the paid period's end, when the line renews with the plan.
              */
             paidUntil: string | null;
-            /** @description Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price. Null: it can. */
+            /** @description Why it cannot be bought now: no paying subscription, a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price. Null: it can. */
             unavailable: components["schemas"]["LineUnavailableReason"] | null;
         };
         LineSlotDto: {
@@ -8708,29 +8682,25 @@ export interface components {
             payments: components["schemas"]["AdminPaymentDto"][];
             refundRequests: components["schemas"]["RefundRequestSummaryDto"][];
         };
-        AccountTrialDto: {
-            /** Format: date-time */
-            startsAt: string;
-            /** Format: date-time */
-            endsAt: string;
-            /**
-             * @description The length copied from the setting at activation.
-             * @example 14
-             */
-            days: number;
-            /**
-             * Format: date-time
-             * @description The first subscription payment ended the trial early.
-             */
-            replacedAt: string | null;
-        };
         /**
-         * @description Where the limits come from: a paying subscription, a running trial, or nothing (people and workspaces keep the last plan's limits; monthly credits and the plan's storage are gone).
+         * @description Where the limits come from: a paying subscription, or none: the free account (its owner and one workspace, or the people its last paid period stated; no monthly credits, no plan storage). Everything works but going live.
          * @enum {string}
          */
-        PlanSource: "subscription" | "trial" | "none";
+        PlanSource: "subscription" | "none";
         /** @enum {string} */
         LimitFeature: "users" | "workspaces" | "aiCredits" | "storageMb";
+        LimitValueDto: {
+            /**
+             * @description Unlimited is a flag, never a number. True: `max` is ignored.
+             * @example false
+             */
+            unlimited: boolean;
+            /**
+             * @description The maximum when not unlimited. Null when unlimited.
+             * @example 3
+             */
+            max: number | null;
+        };
         UsageRowDto: {
             /** @example workspaces */
             feature: components["schemas"]["LimitFeature"];
@@ -8813,17 +8783,12 @@ export interface components {
         };
         UsageDto: {
             /**
-             * @description Where the limits come from: a paying subscription, a running trial, or nothing (people and workspaces keep the last plan's limits; monthly credits and the plan's storage are gone).
-             * @example trial
+             * @description Where the limits come from: a paying subscription, or none: the free account (its owner and one workspace, or the people its last paid period stated; no monthly credits, no plan storage). Everything works but going live.
+             * @example none
              */
             plan: components["schemas"]["PlanSource"];
             /**
-             * Format: date-time
-             * @description While the trial counts: when it ends.
-             */
-            trialEndsAt: string | null;
-            /**
-             * @description Whether the plan includes the marketing team (the AI team and social posting). The app shows a notice on those pages when it does not.
+             * @description Whether the account may go live on social: connect accounts and post. False with no plan, and on a plan without marketing. The app shows a notice on the channels page when it may not.
              * @example true
              */
             includesMarketing: boolean;
@@ -8893,8 +8858,6 @@ export interface components {
             takenBack: number | null;
         };
         AccountLimitsDto: {
-            /** @description Null: the account never had a trial. */
-            trial: components["schemas"]["AccountTrialDto"] | null;
             usage: components["schemas"]["UsageDto"];
             overrides: components["schemas"]["LimitOverrideDto"][];
             /** @description Newest first, removed ones included. */
@@ -8920,7 +8883,7 @@ export interface components {
             reason: string;
         };
         /** @enum {string} */
-        CreditEntryKind: "monthly_reset" | "pack_bought" | "pack_removed" | "spent" | "held" | "settled" | "allowance_changed" | "gifted" | "gift_removed";
+        CreditEntryKind: "monthly_reset" | "pack_bought" | "pack_removed" | "spent" | "held" | "settled" | "allowance_changed" | "gifted" | "gift_removed" | "free_given";
         CreditEntryDto: {
             /** Format: uuid */
             id: string;
@@ -8948,15 +8911,6 @@ export interface components {
             items: components["schemas"]["CreditEntryDto"][];
             /** @description Pass as `before` for older entries; null at the start. */
             nextCursor: string | null;
-        };
-        SetTrialEndDto: {
-            /**
-             * Format: date-time
-             * @description After the trial's start. Earlier than now ends it at once.
-             */
-            endsAt: string;
-            /** @description Why, for the audit record. */
-            reason: string;
         };
         SetLimitOverrideDto: {
             limit: components["schemas"]["LimitValueDto"];
@@ -9570,7 +9524,7 @@ export interface components {
             tasks: number;
         };
         /** @enum {string} */
-        RoleId: "strategist" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
+        RoleId: "lead" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
         /**
          * @description The team the role belongs to.
          * @enum {string}
@@ -9692,7 +9646,7 @@ export interface components {
             posts: number;
         };
         /** @enum {string} */
-        PostPublishReason: "no_channel" | "no_account" | "choices_needed" | "reconnect_needed" | "text_too_long" | "picture_needed" | "picture_shape" | "duplicate" | "channel_refused" | "channel_limit" | "service_down" | "missed";
+        PostPublishReason: "no_channel" | "no_account" | "choices_needed" | "reconnect_needed" | "text_too_long" | "picture_needed" | "picture_shape" | "duplicate" | "channel_refused" | "channel_limit" | "service_down" | "missed" | "plan_required";
         PostReasonCountDto: {
             reason: components["schemas"]["PostPublishReason"];
             /** @example 3 */
@@ -10735,19 +10689,14 @@ export interface components {
             suspension: components["schemas"]["MeSuspensionDto"] | null;
             /** @description The live subscription (pending_payment, active or past_due); null when there is none. */
             subscription: components["schemas"]["MeSubscriptionDto"] | null;
-            /** @description Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused. */
+            /** @description Where the account's limits come from (free-account.md). `none`: the free account: everything works but going live (publishing the store, connecting and posting to social). */
             plan: components["schemas"]["PlanSource"];
             /**
-             * Format: date-time
-             * @description While the trial counts: when it ends.
+             * @description With no plan: a subscription was paid for once and has ended. False on an account that never paid (the free account), and while one pays.
+             * @example false
              */
-            trialEndsAt: string | null;
-            /**
-             * @description With no plan: what ended, `subscription` when one was ever paid for, else `trial`; null when the account never had a plan, or has one now.
-             * @enum {string|null}
-             */
-            planEnded: "trial" | "subscription" | null;
-            /** @description What the account may add and what it uses, with add-ons and the AI credits left: the same as `usage_get`, so the app knows its limits from the start (trial-and-limits.md). */
+            planEnded: boolean;
+            /** @description What the account may add and what it uses, with add-ons and the AI credits left: the same as `usage_get`, so the app knows its limits from the start (free-account.md). */
             usage: components["schemas"]["UsageDto"];
         };
         MeWorkspaceDto: {
@@ -11583,10 +11532,10 @@ export interface components {
          */
         ChatReplies: "open" | "closed" | "unavailable";
         /**
-         * @description The role of the team that leads every campaign's chat: the apps show its name and colour on the replies (team-roles.md, The registry).
+         * @description The role of the team that leads every chat, the Team lead: the apps show its name and colour on the replies (team-roles.md, The registry).
          * @enum {string}
          */
-        ChatLeadRole: "strategist";
+        ChatLeadRole: "lead";
         /**
          * @description `draft`: only a chat so far, kept for later. `preparing`: its plan is approved and its tasks are with the team. `created`: everything made for it is approved. It follows what was done; nobody sets it.
          * @enum {string}
@@ -11640,7 +11589,7 @@ export interface components {
         CampaignListDto: {
             /** @description Whether the team can reply now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Campaigns stay readable either way. */
             replies: components["schemas"]["ChatReplies"];
-            /** @description The role of the team that leads every campaign's chat: the apps show its name and colour on the replies (team-roles.md, The registry). */
+            /** @description The role of the team that leads every chat, the Team lead: the apps show its name and colour on the replies (team-roles.md, The registry). */
             lead: components["schemas"]["ChatLeadRole"];
             /** @description The workspace's brief is complete. Until it is, no campaign starts and no reply is written (`brief_incomplete`). */
             briefReady: boolean;
@@ -11664,6 +11613,15 @@ export interface components {
              * @example Goal: sell the gift sets before the holidays.
              */
             summary: string;
+        };
+        ChatReadingEventDto: {
+            /**
+             * @description The readers' names, for example `products`, `orders`.
+             * @example [
+             *       "products"
+             *     ]
+             */
+            readers: string[];
         };
         ChatTextEventDto: {
             /** @example Three ideas */
@@ -11735,10 +11693,24 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description The campaign's name.
+             * @description Its name: the first message cut short, or what a person renamed it to.
              * @example Winter launch, push the gift sets
              */
             title: string;
+            /**
+             * Format: uuid
+             * @description The campaign it is about. Null: a chat about nothing in particular.
+             */
+            campaignId: string | null;
+            /** @description The working summary the team reads in place of the older messages, and what compacting keeps of messages older than 60 days. Empty until there is one. */
+            summary: string;
+            /**
+             * Format: date-time
+             * @description When messages older than 60 days were folded into the summary and removed. Null: never.
+             */
+            compactedAt: string | null;
+            /** @description Whether the caller may rename or delete it: who started it, or the account's owner and admins. A campaign's chat goes with its campaign. */
+            canEdit: boolean;
             /** Format: date-time */
             createdAt: string;
             /**
@@ -11746,6 +11718,25 @@ export interface components {
              * @description The last message's time; the list is newest first.
              */
             updatedAt: string;
+        };
+        ChatListDto: {
+            /** @description Whether the team can reply now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Campaigns stay readable either way. */
+            replies: components["schemas"]["ChatReplies"];
+            /** @description The role of the team that leads every chat, the Team lead: the apps show its name and colour on the replies (team-roles.md, The registry). */
+            lead: components["schemas"]["ChatLeadRole"];
+            /** @description The workspace's brief is complete. Until it is, no campaign starts and no reply is written (`brief_incomplete`). */
+            briefReady: boolean;
+            /** @description Pictures can be sent with a message now: the model in use reads them. False also while replies are not `open`. */
+            pictures: boolean;
+            /**
+             * @description The most pictures one message carries.
+             * @example 4
+             */
+            maxPictures: number;
+            /** @description Newest first: by its last message. */
+            items: components["schemas"]["ChatConversationDto"][];
+            /** @description Pass as `cursor` for the next page. Null: this is the last. */
+            nextCursor: string | null;
         };
         ChatConversationDetailDto: {
             conversation: components["schemas"]["ChatConversationDto"];
@@ -11757,6 +11748,10 @@ export interface components {
             content: string;
             /** @description Pictures of this workspace's files to send with the message, each once: a photo, a logo or a design (`files_list`). The message points to them; nothing is copied. */
             fileIds?: string[];
+        };
+        RenameChatDto: {
+            /** @example Spring ideas */
+            title: string;
         };
         GiveOutputFeedbackDto: {
             rating: components["schemas"]["FeedbackRating"];
@@ -13723,7 +13718,7 @@ export interface components {
          * @description The first thing in the way, or null.
          * @enum {string}
          */
-        PublishRefusal: "store_suspended" | "store_not_set_up" | "publishing_closed" | "workspace_locked" | "publish_needs_plan" | "plan_required" | "website_not_paid" | "policies_missing";
+        PublishRefusal: "store_suspended" | "store_not_set_up" | "publishing_closed" | "workspace_locked" | "plan_required" | "website_not_paid" | "policies_missing";
         StorePublishDto: {
             /** @description Nothing stands between this store and being public. */
             allowed: boolean;
@@ -15748,17 +15743,27 @@ export interface components {
             prices: components["schemas"]["PublicPriceDto"][];
             card: components["schemas"]["PackageCardDto"];
         };
-        PublicTrialDto: {
-            /** @example 14 */
-            days: number;
-            /** @description { users, workspaces, aiCredits, storageMb }, each `{ unlimited: true }` or `{ unlimited: false, max }`. */
-            limits: {
-                [key: string]: unknown;
-            };
-            /** @description TrialCard. */
-            card: {
-                [key: string]: unknown;
-            };
+        PublicFreeAccountDto: {
+            /**
+             * @description People: the owner alone.
+             * @example 1
+             */
+            users: number;
+            /**
+             * @description Workspaces in use.
+             * @example 1
+             */
+            workspaces: number;
+            /**
+             * @description AI credits given once, never expiring. 0: none.
+             * @example 200
+             */
+            aiCredits: number;
+            /**
+             * @description Storage every account has, in MB.
+             * @example 100
+             */
+            storageMb: number;
         };
         PublicPackagesDto: {
             /** @description The section's text (PricingText). Null: not set up; show no pricing section. */
@@ -15767,8 +15772,8 @@ export interface components {
             } | null;
             /** @description Active packages, in order, at their current version. */
             packages: components["schemas"]["PublicPackageDto"][];
-            /** @description The free trial's card: null when the trial is off, hidden, or its card incomplete (trial-and-limits.md). */
-            trial: components["schemas"]["PublicTrialDto"] | null;
+            /** @description What every account starts with for free, before choosing a plan. */
+            free: components["schemas"]["PublicFreeAccountDto"];
             /** @description What prices include; null: no note. */
             vatNote: components["schemas"]["VatNoteTextDto"] | null;
         };
@@ -19309,7 +19314,7 @@ export interface operations {
             };
         };
     };
-    trialSettings_get: {
+    freeAccount_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -19324,7 +19329,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["TrialSettingStateDto"];
+                        data: components["schemas"]["FreeAccountStateDto"];
                     };
                 };
             };
@@ -19348,7 +19353,7 @@ export interface operations {
             };
         };
     };
-    trialSettings_update: {
+    freeAccount_update: {
         parameters: {
             query?: never;
             header?: never;
@@ -19357,7 +19362,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetTrialSettingDto"];
+                "application/json": components["schemas"]["SetFreeAccountSettingDto"];
             };
         };
         responses: {
@@ -19367,11 +19372,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["TrialSettingStateDto"];
+                        data: components["schemas"]["FreeAccountStateDto"];
                     };
                 };
             };
-            /** @description `validation_failed` (`days`, `limits.users.max`, `card.name.ar`: `required`, `tooLong`, `unknownField` or `invalid`) */
+            /** @description `validation_failed` (`aiCredits`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -20165,78 +20170,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    customerAccounts_setTrialEnd: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                accountId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetTrialEndDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AccountLimitsDto"];
-                    };
-                };
-            };
-            /** @description `validation_failed` (`endsAt`: `afterStart`; `reason`) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found` */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `conflict`: the account never had a trial. */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -26281,7 +26214,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `line_unavailable`: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price. */
+            /** @description `line_unavailable`: no paying subscription, a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -26419,7 +26352,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `website_not_paid`: no website place is free; `plan_required`: no paying subscription (a trial builds, it does not publish); `workspace_locked`; `forbidden` (not the owner).
+             * @description `website_not_paid`: no website place is free; `plan_required`: no paying subscription (building is free, publishing is not); `workspace_locked`; `forbidden` (not the owner).
              *
              *     `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -26848,6 +26781,116 @@ export interface operations {
             };
         };
     };
+    chat_list: {
+        parameters: {
+            query?: {
+                /** @description Only chats whose name has these words. */
+                q?: string;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChatListDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chat_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendChatMessageDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChatConversationDetailDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     chat_get: {
         parameters: {
             query?: never;
@@ -26890,6 +26933,127 @@ export interface operations {
                 };
             };
             /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chat_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden`: not who started it, nor an owner or admin; or a campaign's chat.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chat_rename: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameChatDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChatConversationDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden`: not who started it, nor an owner or admin; or a campaign's chat.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -26975,7 +27139,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/event-stream": components["schemas"]["ChatTextEventDto"] | components["schemas"]["ChatMessageDto"];
+                    "text/event-stream": components["schemas"]["ChatReadingEventDto"] | components["schemas"]["ChatTextEventDto"] | components["schemas"]["ChatMessageDto"];
                 };
             };
             /** @description `unauthorized` */
@@ -28383,7 +28547,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                roleId: "strategist" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
+                roleId: "lead" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };
@@ -28444,7 +28608,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                roleId: "strategist" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
+                roleId: "lead" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };
@@ -28520,7 +28684,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                roleId: "strategist" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
+                roleId: "lead" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };
@@ -31791,7 +31955,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `store_suspended`, `publishing_closed` (flag `storefront` off), `workspace_locked`, `publish_needs_plan` (on the trial), `plan_required`, `website_not_paid`; `sites_closed` (flag `sites` off), `forbidden` (a member: only the owner and admins publish), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             * @description `store_suspended`, `publishing_closed` (flag `storefront` off), `workspace_locked`, `plan_required` (no paying plan: building and previewing are free), `website_not_paid`; `sites_closed` (flag `sites` off), `forbidden` (a member: only the owner and admins publish), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */

@@ -60,9 +60,9 @@ export const aiRules = moduleRules("ai", [
   withParent({
     id: "ai.chat_conversations",
     model: "ChatConversation",
-    parent: "Campaign",
-    personalData: false,
-    description: "A campaign's chat goes with the campaign.",
+    parent: "Workspace",
+    personalData: true,
+    description: "A chat (its name and working summary) goes with its workspace, and a campaign's chat with its campaign. A person may delete one they started; the owner and admins any.",
   }),
   age({
     id: "ai.chat_messages",
@@ -70,7 +70,7 @@ export const aiRules = moduleRules("ai", [
     personalData: true,
     field: "createdAt",
     days: 365,
-    description: "A chat message is deleted 12 months after it was written (decided 2026-12-13), or with its campaign. The campaign's working summary stays.",
+    description: "A chat message older than 60 days is folded into its chat's summary and removed by the nightly compaction (owner, 2026-12-21). This rule is the backstop: a message whose chat could not be compacted is deleted 12 months after it was written. The summary stays.",
   }),
   withParent({
     id: "ai.chat_message_files",

@@ -20,7 +20,7 @@ const TASKS = [
 describe("A locked workspace (integration)", () => {
   let t: TestApp;
   let admin: Browser;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
 
   beforeAll(async () => {
     t = await createTestApp();
@@ -46,7 +46,7 @@ describe("A locked workspace (integration)", () => {
   /** A prepared workspace with credits and a campaign whose plan is approved: two tasks queued. */
   async function setUp() {
     const a = await fx.account("owner-1@example.test");
-    await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 2_000 }, storageMb: { unlimited: true } } } });
+    await fx.setPlanLimits(a.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 2_000 }, storageMb: { unlimited: true } });
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: 2_000, packs: 0, allowance: 2_000, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000), updatedAt: now } });
     const workspaceId = a.workspaces[0]!.id;

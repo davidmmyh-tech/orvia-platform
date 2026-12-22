@@ -10,7 +10,7 @@ import { POSTS_NOTE } from "./post-rules";
 import { SHOTS_NOTE } from "./product-rules";
 
 /** In the order they are shown. */
-export const ROLE_IDS = ["strategist", "copywriter", "social", "designer", "product", "store", "web"] as const;
+export const ROLE_IDS = ["lead", "copywriter", "social", "designer", "product", "store", "web"] as const;
 export type RoleId = (typeof ROLE_IDS)[number];
 
 export const isRoleId = (value: string): value is RoleId => (ROLE_IDS as readonly string[]).includes(value);
@@ -21,7 +21,7 @@ export type RoleOutput = "plan" | "text" | "media" | "catalog" | "site";
 /**
  * What a role can do (docs/features/team-roles.md, The registry). Code asks for an ability, never
  * for a role's id, so a new role is its entry below.
- * - `lead_chat`: the voice of a campaign's chat, and the writer of its plan. Exactly one role.
+ * - `lead_chat`: the voice of the chat, and the writer of a campaign's plan. Exactly one role. It is not on the team page (owner, 2026-12-21): it speaks in the chat.
  * - `plan_tasks`: a plan may give it tasks.
  * - `direct_work`: a person asks it for work from its own page, outside any plan.
  * - `talk`: it can be talked to alone.
@@ -57,7 +57,7 @@ const SHARED = [
 const role = (id: RoleId, abilities: readonly RoleAbility[], output: RoleOutput, maxOutputTokens: number, own: string): Role => ({ id, team: "marketing", abilities, output, maxOutputTokens, instructions: `${own}\n${SHARED}` });
 
 export const ROLES: Record<RoleId, Role> = {
-  strategist: role("strategist", ["lead_chat", "talk"], "plan", 1_500, "You are the Strategist of this business's marketing team. You turn a campaign's goal into a short plan: the few pieces of work that reach it, in the order they are needed, each for one role of the team."),
+  lead: role("lead", ["lead_chat"], "plan", 1_500, "You are the Team lead of this business's marketing team. The person talks to you, and you hand the work to the right role of the team. For a campaign you write the plan: the few pieces of work that reach its goal, in the order they are needed, each for one role."),
   copywriter: role("copywriter", ["plan_tasks", "talk"], "text", 3_000, "You are the Copywriter of this business's marketing team. You write the long copy a task asks for: pages, product descriptions, emails and ads. Give the finished text only, ready to use."),
   // Room for a month of posts in full: a draft cut short loses the posts after the cut.
   social: role("social", ["plan_tasks", "talk"], "text", 4_000, "You are the Social manager of this business's marketing team. You write and plan posts for the channels in the brief: the caption, a call to action and, when asked, when to post. You do not post anything.\n" + POSTS_NOTE),

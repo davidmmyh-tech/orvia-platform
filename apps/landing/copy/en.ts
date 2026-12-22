@@ -21,7 +21,7 @@ export const en: LandingCopy = {
   themeSwitch: { toDark: "Switch to dark mode", toLight: "Switch to light mode" },
 
   roles: {
-    strategist: { name: "Strategist", summary: "Turns your goal into a campaign plan and leads the chat about it." },
+    lead: { name: "Team lead", summary: "Takes what you ask for, hands it to the right role, and plans your campaigns." },
     copywriter: { name: "Copywriter", summary: "Pages, product copy, emails and ads, in your voice." },
     social: { name: "Social manager", summary: "Writes your posts and puts each one on its day." },
     designer: { name: "Designer", summary: "Pictures for your posts, ads and store, on brand." },
@@ -37,7 +37,7 @@ export const en: LandingCopy = {
       "A team that plans, writes and designs your marketing. A store built from your brand. One place to run every order. Nothing goes live until you approve it.",
     primaryCta: { label: "Get started", href: "#start" },
     secondaryCta: { label: "See how it works", href: "#how" },
-    points: ["Free to build your store", "English and Arabic", "You approve everything"],
+    points: ["Free to start, no card", "English and Arabic", "You approve everything"],
     panel: {
       title: "Your workspace · Today",
       live: "Working now",
@@ -69,7 +69,7 @@ export const en: LandingCopy = {
       },
       make: {
         title: "Plan a campaign in a conversation",
-        body: "Give the Strategist a goal. It writes a plan of tasks; you change it and approve. Then the team makes the work.",
+        body: "Give the Team lead a goal. It writes a plan of tasks; you change it and approve. Then the team makes the work.",
       },
       post: {
         title: "Approve, and it goes on the calendar",
@@ -108,7 +108,7 @@ export const en: LandingCopy = {
       },
       ask: {
         title: "Ask, in the chat",
-        body: "Ask the Strategist about a campaign. It answers from your brief.",
+        body: "Ask the Team lead about a campaign. It answers from your brief.",
       },
     },
   },
@@ -119,7 +119,7 @@ export const en: LandingCopy = {
     subtitle: "The slow parts of starting are one action each. Your team does the work; you review what comes back.",
     actions: {
       brief: { action: "Draft my brief", body: "Paste how you describe your business. Your team turns it into a brief you edit one section at a time." },
-      campaign: { action: "Plan my campaign", body: "Give a goal. The Strategist returns a plan, with a task for each role it needs." },
+      campaign: { action: "Plan my campaign", body: "Give a goal. The Team lead returns a plan, with a task for each role it needs." },
       site: {
         action: "Draft my site",
         body: "The Web designer writes your store's texts and lays out its sections while the Designer makes its pictures.",
@@ -217,9 +217,29 @@ export const en: LandingCopy = {
     },
   },
 
+  freeCard: {
+    name: "Start free",
+    description: "No card, and no time limit. Choose a plan when you are ready to go live.",
+    priceSuffix: "to start",
+    features: {
+      team: "The whole dashboard, and your team",
+      credits: "{count} AI credits to start, given once and never expiring",
+      storage: "{mb} MB of storage",
+      solo: "You, in one workspace",
+      people: "{users} people, {workspaces} workspaces",
+      store: "Build and preview your store",
+    },
+    goLive: "Going live needs a plan: publishing your store, connecting your social accounts and posting.",
+    cta: "Start free",
+  },
+
   faq: {
     title: "Questions",
     items: [
+      {
+        question: "Do I need a plan to start?",
+        answer: "No. Every account starts free, with no card and no time limit. You need a plan only to go live: to publish your store, connect your social accounts and post.",
+      },
       {
         question: "Do I need a website or a designer already?",
         answer: "No. Every workspace comes with a store, and your team drafts its pages and pictures from your brief.",
@@ -230,7 +250,7 @@ export const en: LandingCopy = {
       },
       {
         question: "Is building my store free?",
-        answer: "Yes, on every plan and during the trial. Publishing it is the paid step.",
+        answer: "Yes, with or without a plan. Publishing it is the paid step.",
       },
       {
         question: "How do shoppers pay?",

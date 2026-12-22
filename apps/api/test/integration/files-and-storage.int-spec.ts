@@ -19,7 +19,7 @@ const picture = (width = 800, height = 600) => sharp({ create: { width, height, 
 /** docs/features/files-and-storage.md */
 describe("Files and storage (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
   let storage: SimulatedStorage;
   let jpeg: Buffer;
   let png: Buffer;
@@ -67,7 +67,7 @@ describe("Files and storage (integration)", () => {
   const photo = (name = "summer tote.JPG") => ({ bytes: jpeg, name, type: "image/jpeg" });
   const storageBytes = async (workspaceId: string) => Number((await t.prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId } })).storageBytes);
   const setStorageLimit = (accountId: string, limit: object) =>
-    t.prisma.accountTrial.update({ where: { accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: true }, storageMb: limit } } });
+    fx.setPlanLimits(accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: true }, storageMb: limit });
   const binary = (req: ReturnType<TestApp["http"]>["get"] extends (...args: never[]) => infer R ? R : never) =>
     req.buffer(true).parse((res, done) => {
       const chunks: Buffer[] = [];
@@ -259,7 +259,7 @@ describe("Files and storage (integration)", () => {
     it("an account with no plan adds nothing, and still reads, renames and deletes", async () => {
       const a = await setUp();
       const file = (await a.browser.upload(a.files, { kind: "photo" }, photo()).expect(201)).body.data;
-      await t.prisma.accountTrial.deleteMany();
+      await fx.endPlan();
 
       expect((await a.browser.upload(a.files, { kind: "photo" }, photo()).expect(403)).body.errorCode).toBe("plan_required");
       await a.browser.get(`${a.files}/${file.id}/content`).expect(200);
@@ -280,7 +280,7 @@ describe("Files and storage (integration)", () => {
       expect((await usage()).storage).toMatchObject({ limitBytes: 3 * MB, baseBytes: 2 * MB });
 
       // No plan: the plan's storage goes, the base stays, and a file that fits it is still stored.
-      await t.prisma.accountTrial.deleteMany();
+      await fx.endPlan();
       expect((await usage()).storage).toMatchObject({ limitBytes: 2 * MB, baseBytes: 2 * MB });
       const file = (await a.browser.upload(a.files, { kind: "photo" }, photo()).expect(201)).body.data;
       expect(await storageBytes(a.workspaceId)).toBe(file.sizeBytes);

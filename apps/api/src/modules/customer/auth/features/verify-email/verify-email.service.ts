@@ -8,7 +8,6 @@ import { DailyCounters } from "@/infra/metrics/daily-counters";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { CustomerAuthEvent, hashToken, looksLikeToken, SignupCompleter, tokenInvalid, UserSessionStore } from "@/modules/core/auth/auth.module";
-import { Trials } from "@/modules/core/entitlements/entitlements.module";
 import type { SignupPlanDto } from "../../domain/signup-plan.dto";
 
 @Injectable()
@@ -18,7 +17,6 @@ export class VerifyEmailService {
     private readonly completer: SignupCompleter,
     private readonly sessions: UserSessionStore,
     private readonly counters: DailyCounters,
-    private readonly trials: Trials,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -41,7 +39,6 @@ export class VerifyEmailService {
     const sessionToken = await this.sessions.create(created.userId);
     this.logger.info({ event: CustomerAuthEvent.emailVerified, userId: created.userId, accountId: created.accountId }, "Email verified, account created");
     await this.counters.add("signups_verified");
-    if (created.trialStarted) await this.trials.announce(created.accountId);
     return { sessionToken, workspaceId: created.workspaceId, accountId: created.accountId, plan: created.plan };
   }
 }

@@ -1,8 +1,7 @@
 /**
- * The dialogs of one account's limits: set or clear an override, change the trial's end, give or take
- * back a gift (trial-and-limits.md, gifts.md). UI only.
+ * The dialogs of one account's limits: set or clear an override, give or take back a gift
+ * (free-account.md, gifts.md). UI only.
  */
-import { DatePicker } from "@orvistra/ui/app/date-picker";
 import { Field, fieldAria, FormError } from "@orvistra/ui/app/form-field";
 import { Button } from "@orvistra/ui/ui/button";
 import {
@@ -21,7 +20,7 @@ import { Textarea } from "@orvistra/ui/ui/textarea";
 import { type ReactNode, useState } from "react";
 import { Controller, type FieldError } from "react-hook-form";
 import type { LimitFeature } from "../../shared/billing.service";
-import { useClearOverride, useSetOverride, useTrialEnd } from "./use-account-limits";
+import { useClearOverride, useSetOverride } from "./use-account-limits";
 
 export const FEATURE_LABELS: Record<LimitFeature, string> = {
   users: "Users",
@@ -115,53 +114,6 @@ export function ReasonField({
     <Field id={id} label="Reason (for the audit record)" error={error}>
       <Textarea {...fieldAria(id, { error })} {...register} />
     </Field>
-  );
-}
-
-/** Staff move one account's trial end, with a reason. UI only; see useTrialEnd. */
-export function TrialEndDialog({
-  accountId,
-  endsAt,
-  startsAt,
-}: {
-  accountId: string;
-  endsAt: string;
-  startsAt: string;
-}) {
-  const f = useTrialEnd(accountId, endsAt);
-  const errors = f.form.formState.errors;
-  return (
-    <ChangeDialog
-      trigger="Change end"
-      title="Change this trial's end?"
-      description="Only this account changes. An earlier day can end the trial at once; its emails follow the new end."
-      doneText="Changed."
-      action="Change"
-      form={f}
-      onSubmit={() => void f.submit()}
-    >
-      <FormError error={errors.root} />
-      <Field id="trial-end-day" label="Ends on" error={errors.day}>
-        <Controller
-          control={f.form.control}
-          name="day"
-          render={({ field }) => (
-            <DatePicker
-              {...fieldAria("trial-end-day", { error: errors.day })}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              min={startsAt.slice(0, 10)}
-            />
-          )}
-        />
-      </Field>
-      <ReasonField
-        id="trial-end-reason"
-        error={errors.reason}
-        register={f.form.register("reason")}
-      />
-    </ChangeDialog>
   );
 }
 

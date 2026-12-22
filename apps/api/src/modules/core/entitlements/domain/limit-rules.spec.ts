@@ -1,29 +1,16 @@
-import { allows, BYTES_PER_MB, parseLimits, planSource, storageAllows, storageLimitBytes, trialRunning, usedMb, withAddOns, withOverrides, withoutPlan } from "./limit-rules";
-
-const now = new Date("2026-06-10T12:00:00Z");
-const later = new Date("2026-06-11T12:00:00Z");
-const earlier = new Date("2026-06-09T12:00:00Z");
+import { allows, BYTES_PER_MB, parseLimits, planSource, storageAllows, storageLimitBytes, usedMb, withAddOns, withOverrides, withoutPlan } from "./limit-rules";
 
 describe("limit rules", () => {
   describe("planSource", () => {
-    it("a paying subscription wins over a running trial", () => {
-      expect(planSource("active", { endsAt: later, replacedAt: null }, now)).toBe("subscription");
-      expect(planSource("past_due", null, now)).toBe("subscription");
+    it("a paying subscription is the plan", () => {
+      expect(planSource("active")).toBe("subscription");
+      expect(planSource("past_due")).toBe("subscription");
     });
 
-    it("a first payment in progress leaves the trial in charge", () => {
-      expect(planSource("pending_payment", { endsAt: later, replacedAt: null }, now)).toBe("trial");
-      expect(planSource("pending_payment", null, now)).toBe("none");
-    });
-
-    it("an ended, replaced or missing trial gives nothing", () => {
-      expect(planSource(null, { endsAt: earlier, replacedAt: null }, now)).toBe("none");
-      expect(planSource("canceled", { endsAt: later, replacedAt: earlier }, now)).toBe("none");
-      expect(planSource(null, null, now)).toBe("none");
-    });
-
-    it("a trial ends exactly at its end", () => {
-      expect(trialRunning({ endsAt: now, replacedAt: null }, now)).toBe(false);
+    it("anything else is the free account", () => {
+      expect(planSource("pending_payment")).toBe("none");
+      expect(planSource("canceled")).toBe("none");
+      expect(planSource(null)).toBe("none");
     });
   });
 
@@ -64,10 +51,11 @@ describe("limit rules", () => {
     expect(withAddOns({ ...base, storageMb: { unlimited: true } }, { storageMb: 500 }).storageMb).toEqual({ unlimited: true });
   });
 
-  it("with no plan people stay as stated and one workspace stays; credits and storage go, even unlimited ones", () => {
+  it("with no plan people stay as the last paid period stated and one workspace stays; credits and storage go, even unlimited ones", () => {
     const stated = parseLimits({ users: { unlimited: false, max: 3 }, workspaces: { unlimited: true }, aiCredits: { unlimited: true }, storageMb: { unlimited: false, max: 1024 } });
     expect(withoutPlan(stated)).toEqual({ users: { unlimited: false, max: 3 }, workspaces: { unlimited: false, max: 1 }, aiCredits: { unlimited: false, max: 0 }, storageMb: { unlimited: false, max: 0 } });
-    expect(withoutPlan(parseLimits(null)).users).toEqual({ unlimited: false, max: 0 });
+    // Never paid: the owner alone and one workspace (decided 2026-12-21).
+    expect(withoutPlan(null)).toEqual({ users: { unlimited: false, max: 1 }, workspaces: { unlimited: false, max: 1 }, aiCredits: { unlimited: false, max: 0 }, storageMb: { unlimited: false, max: 0 } });
   });
 
   describe("storage", () => {

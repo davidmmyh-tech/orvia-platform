@@ -2,7 +2,7 @@ import { type AgentId, agents } from "@orvistra/brand";
 
 /** Agent avatar shapes, by agent id. Colors come from @orvistra/brand. */
 const shapes: Record<AgentId, string> = {
-  strategist: "M12 3l9 16H3z",
+  lead: "M12 3l9 16H3z",
   copywriter: "M5 5h14v14H5z",
   designer: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",
   web: "M12 2l3 7h7l-5.5 4.5 2 7.5-6.5-4.5-6.5 4.5 2-7.5L2 9h7z",

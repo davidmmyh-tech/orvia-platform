@@ -50,14 +50,15 @@ export async function sendMessage(
 }
 
 /**
- * Asks for the reply to the last message and reads it as it is written: `onText` gets each piece,
+ * Asks for the reply to the last message and reads it as it is written: `onReading` is told what
+ * the Team lead reads first (ai-and-chat.md, Reading), `onText` gets each piece,
  * and the saved reply comes back at the end. Aborting `signal` stops it (the API saves what was
  * written). A refusal before the stream throws an ApiError, like any call.
  */
 export async function streamReply(
   workspaceId: string,
   conversationId: string,
-  { signal, onText }: { signal: AbortSignal; onText: (text: string) => void },
+  { signal, onText, onReading }: { signal: AbortSignal; onText: (text: string) => void; onReading?: (readers: string[]) => void },
 ): Promise<ChatMessage | null> {
   const result = await api.POST(
     "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/reply",
@@ -66,8 +67,30 @@ export async function streamReply(
   if (!result.response.ok || !result.response.body) unwrap(result);
   let done: ChatMessage | null = null;
   await readEvents(result.response, (event, data) => {
+    if (event === "reading") onReading?.((data as { readers: string[] }).readers);
     if (event === "text") onText((data as { text: string }).text);
     if (event === "done") done = data as ChatMessage;
   });
   return done;
+}
+
+export type ChatList = components["schemas"]["ChatListDto"];
+export type ChatSummary = components["schemas"]["ChatConversationDto"];
+
+/** The workspace's chats, newest first; `q` narrows them by name. */
+export async function listChats(workspaceId: string, query: { q?: string; cursor?: string }, signal?: AbortSignal): Promise<ChatList> {
+  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/chat/conversations", { params: { path: { workspaceId }, query }, signal }));
+}
+
+/** A new chat with its first message; its reply is asked for next. */
+export async function startChat(workspaceId: string, content: string, fileIds: string[] = []): Promise<ChatDetail> {
+  return unwrap(await api.POST("/v1/workspaces/{workspaceId}/chat/conversations", { params: { path: { workspaceId } }, body: bodyOf(content, fileIds) }));
+}
+
+export async function renameChat(workspaceId: string, conversationId: string, title: string): Promise<ChatSummary> {
+  return unwrap(await api.PATCH("/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}", { ...inConversation(workspaceId, conversationId), body: { title } }));
+}
+
+export async function deleteChat(workspaceId: string, conversationId: string): Promise<void> {
+  unwrap(await api.DELETE("/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}", inConversation(workspaceId, conversationId)));
 }

@@ -30,6 +30,7 @@ const WHY: Record<PublishReason, string> = {
   channel_limit: "The channel's own limit of posts was reached",
   service_down: "The provider or the channel could not be reached, or our key or plan was refused",
   missed: "Its time passed more than an hour before it could go out",
+  plan_required: "The account had no paid plan with marketing at its time",
 };
 
 function State({ post }: { post: SocialPost }) {

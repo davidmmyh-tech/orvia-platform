@@ -16,7 +16,7 @@ import { PlanRequestsEvent } from "./entitlements.events";
 const REQUEST_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /**
- * "Ask the owner" (trial-and-limits.md, With no plan): someone who is not the owner asks the owner,
+ * "Ask the owner" (free-account.md): someone who is not the owner asks the owner,
  * by email, to choose a plan. Only while the account has none.
  */
 @Injectable()

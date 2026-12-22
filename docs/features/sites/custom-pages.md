@@ -86,7 +86,7 @@ sequenceDiagram
 - **Pictures are a choice in the dialog:** on for a page with none, off for a page that has some. Those on the page stay either way. A campaign's page always asks for them.
 - **A picture that cannot be made never costs the page.** Its place goes, with no gap left, and the end says how many of how many were made and why. Where pictures cannot be made at all, the Web designer is not told of them. None is made for an answer that held no page.
 - **A page's pictures are kept.** What the team makes is deleted after some days unless saved ([files](../files-and-storage.md)); one put on a page is saved then, and counts in the account's storage. With no room it is left out (`storage_full`).
-- **A campaign's landing page** is a task of the Strategist's plan ([plan and tasks](../plan-and-tasks.md)). It makes the campaign's page as a draft; asking for changes writes that same page again. Such a task is offered only when the workspace has a store and `site_pages` is on. A task that fails leaves no empty page.
+- **A campaign's landing page** is a task of the Team lead's plan ([plan and tasks](../plan-and-tasks.md)). It makes the campaign's page as a draft; asking for changes writes that same page again. Such a task is offered only when the workspace has a store and `site_pages` is on. A task that fails leaves no empty page.
 
 ## For staff
 

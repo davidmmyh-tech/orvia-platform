@@ -9,6 +9,7 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { ProviderErrorCode, ProviderRejected } from "@/infra/providers/provider-error";
 import { SOCIAL_CHANNELS, SOCIAL_PROVIDER, type SocialChannel, SocialErrorCode, type SocialPicture, type SocialPost, type SocialProvider, type SocialSlot, type SocialWebhookEvent } from "@/infra/providers/social/social.port";
 import { LINK_CODE_LENGTH } from "@orvistra/templates";
+import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { asJpeg, Files } from "@/modules/core/files/files.module";
 import {
   type AccountFacts,
@@ -86,6 +87,7 @@ export class PostPublisher {
     private readonly accounts: SocialAccounts,
     private readonly files: Files,
     private readonly links: PostLinks,
+    private readonly entitlements: Entitlements,
     private readonly audit: AuditLog,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
@@ -161,6 +163,8 @@ export class PostPublisher {
   async standing(workspaceId: string, posts: readonly StandingPost[]): Promise<Map<string, PostPublishDto>> {
     const scheduled = posts.filter((post) => post.publishState === "scheduled");
     const open = scheduled.length > 0 && (await this.accounts.isOpen());
+    // With no plan that includes marketing nothing goes live: that is what stands in the way first.
+    const live = !open || (await this.entitlements.marketingFor(workspaceId));
     const fileIds = open ? [...new Set(scheduled.flatMap((post) => (post.fileId ? [post.fileId] : [])))] : [];
     const [accounts, files, address] = await Promise.all([
       open ? this.prisma.socialAccount.findMany({ where: { workspaceId }, select: accountSelect }) : [],
@@ -172,7 +176,7 @@ export class PostPublisher {
       posts.map((post) => {
         const storeLink = address !== null && post.publishState === "scheduled" && takesStoreLink(post.channel);
         const text = postText(post, storeLink ? { address, code: ANY_CODE } : null);
-        const blocker = open && post.publishState === "scheduled" ? blockerFor({ channel: post.channel, text, picture: (post.fileId && picture.get(post.fileId)) || null }, this.factsOf(accounts.find((account) => account.channel === post.channel))) : null;
+        const blocker = open && post.publishState === "scheduled" ? (!live ? "plan_required" : blockerFor({ channel: post.channel, text, picture: (post.fileId && picture.get(post.fileId)) || null }, this.factsOf(accounts.find((account) => account.channel === post.channel)))) : null;
         return [post.id, { state: post.publishState, reason: post.publishState === "scheduled" ? blocker : asReason(post.publishReason), publishedAt: post.publishedAt, url: post.publishUrl, storeLink }];
       }),
     );
@@ -247,6 +251,11 @@ export class PostPublisher {
     const taken = await this.prisma.post.updateMany({ where: { ...IN_USE_WORKSPACE, id: postId, publishState: "scheduled" }, data: { publishState: "publishing", publishStartedAt: startedAt, publishAttempts: { increment: 1 }, publishReason: null, updatedAt: startedAt } });
     if (taken.count === 0) return false;
     const post = await this.prisma.post.findUniqueOrThrow({ where: { id: postId }, select: sendSelect });
+    // The plan ended, or never included marketing: the post does not go out (billing/free-account.md).
+    if (!(await this.entitlements.marketingFor(post.workspaceId))) {
+      await this.fail(post, "plan_required");
+      return true;
+    }
     const account = post.channel ? await this.prisma.socialAccount.findUnique({ where: { workspaceId_channel: { workspaceId: post.workspaceId, channel: post.channel } }, select: accountSelect }) : null;
     const link = post.channel && takesStoreLink(post.channel) ? await this.links.forPost({ id: post.id, workspaceId: post.workspaceId, campaignId: post.campaignId, channel: post.channel }) : null;
     const text = postText(post, link);

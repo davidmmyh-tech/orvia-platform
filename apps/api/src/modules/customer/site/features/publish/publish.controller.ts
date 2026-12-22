@@ -29,7 +29,7 @@ export class PublishController {
   })
   @ApiDataResponse(StoreDto)
   @ApiConflictResponse({ type: ErrorResponse, description: "`store_not_set_up`" })
-  @ApiForbiddenResponse({ type: ErrorResponse, description: `\`store_suspended\`, \`publishing_closed\` (flag \`storefront\` off), \`workspace_locked\`, \`publish_needs_plan\` (on the trial), \`plan_required\`, \`website_not_paid\`; ${workspaceRefusals}` })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: `\`store_suspended\`, \`publishing_closed\` (flag \`storefront\` off), \`workspace_locked\`, \`plan_required\` (no paying plan: building and previewing are free), \`website_not_paid\`; ${workspaceRefusals}` })
   async publish(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership): Promise<StoreDto> {
     await this.stores.assertOpen();
     return { ...(await this.stores.publish(caller.workspaceId!, user.id)), canEdit: true };

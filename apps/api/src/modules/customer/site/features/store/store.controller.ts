@@ -26,7 +26,7 @@ export class StoreController {
   @ApiOperation({
     operationId: "store_get",
     summary: "The workspace's store",
-    description: "Every workspace has one. Its facts (null until set up), its state, whether it may be published and what stands in the way, and what to offer in the set-up form. Building is free on any plan, on the trial and with no plan.",
+    description: "Every workspace has one. Its facts (null until set up), its state, whether it may be published and what stands in the way, and what to offer in the set-up form. Building is free on any plan and with no plan.",
   })
   @ApiDataResponse(StoreDto)
   @ApiForbiddenResponse({ type: ErrorResponse, description: readRefusals })

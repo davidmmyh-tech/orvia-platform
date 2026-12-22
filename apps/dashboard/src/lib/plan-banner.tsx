@@ -6,57 +6,50 @@ import { type MessageKey, useT } from "./i18n";
 import type { Me } from "./session";
 import { useAskOwner } from "./use-ask-owner";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-/** The trial's banner shows in its last days only. */
-const TRIAL_BANNER_DAYS = 3;
-
 /**
- * Above every page of an account (trial-and-limits.md): the trial's end in its last 3 days, or that
- * the account has no plan, what ended and what still works. The owner gets the way to choose a
- * plan; with no plan, everyone else can ask the owner. Text from the billing module's messages
- * (`billing.banner.*`). UI only.
+ * Above the pages of an account with no plan (billing/free-account.md). On the free account (never
+ * paid) a quiet line: everything works, and going live needs a plan. After a paid plan ended: that
+ * it ended and what still works. The owner gets the way to choose a plan; everyone else can ask
+ * the owner. Text from the billing module's messages (`billing.banner.*`). UI only.
  */
-export function PlanBanner({
-  account,
-  now = new Date(),
-}: {
-  account: Me["accounts"][number];
-  now?: Date;
-}) {
-  const { t, locale } = useT();
-  const date = (iso: string) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: "long", numberingSystem: "latn" }).format(
-      new Date(iso),
+export function PlanBanner({ account }: { account: Me["accounts"][number] }) {
+  const { t } = useT();
+  if (account.deletionScheduledFor || account.plan !== "none") return null;
+  const action =
+    account.role === "owner" ? <ChoosePlan accountId={account.id} /> : <AskOwner accountId={account.id} />;
+  if (!account.planEnded) {
+    // The free account is a normal state, not a problem: no tone, no alert.
+    return (
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+        <span>{t("billing.banner.free")}</span>
+        {action}
+      </div>
     );
-  if (account.deletionScheduledFor) return null;
-  const endsSoon =
-    account.plan === "trial" &&
-    account.trialEndsAt != null &&
-    new Date(account.trialEndsAt).getTime() - now.getTime() <= TRIAL_BANNER_DAYS * DAY_MS;
-  if (!endsSoon && account.plan !== "none") return null;
+  }
   return (
-    <Alert variant={endsSoon ? "warning" : "default"} className="mb-6">
+    <Alert className="mb-6">
       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-        <span>
-          {endsSoon
-            ? t("billing.banner.trial", { date: date(account.trialEndsAt!) })
-            : `${t(`billing.banner.ended.${account.planEnded ?? "none"}`)} ${t("billing.banner.none")}`}
-        </span>
-        {account.role !== "owner" && !endsSoon && <AskOwner accountId={account.id} />}
-        {account.role === "owner" && (
-          <Button asChild size="sm" variant="outline">
-            <Link to="/accounts/$accountId/billing/plans" params={{ accountId: account.id }}>
-              {t("billing.banner.choose")}
-            </Link>
-          </Button>
-        )}
+        <span>{t("billing.banner.ended")}</span>
+        {action}
       </AlertDescription>
     </Alert>
   );
 }
 
-/** "Ask the owner": one email a day to the owner; then it says it is done. */
-function AskOwner({ accountId }: { accountId: string }) {
+/** The owner's way to the plans. */
+export function ChoosePlan({ accountId, label = "billing.banner.choose" }: { accountId: string; label?: MessageKey }) {
+  const { t } = useT();
+  return (
+    <Button asChild size="sm" variant="outline">
+      <Link to="/accounts/$accountId/billing/plans" params={{ accountId }}>
+        {t(label)}
+      </Link>
+    </Button>
+  );
+}
+
+/** "Ask the owner": one email a day to the owner; then it says it is done. Only while the account has no plan. */
+export function AskOwner({ accountId }: { accountId: string }) {
   const { t } = useT();
   const { ask, pending, done, already, error } = useAskOwner(accountId);
   if (done || already) {

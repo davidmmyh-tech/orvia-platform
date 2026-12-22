@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 
 /**
  * The simulated model repeats what it is asked, so a working summary that is a plan in JSON comes
- * back as the Strategist's answer.
+ * back as the Team lead's answer.
  */
 const PLAN = JSON.stringify({
   tasks: [
@@ -20,7 +20,7 @@ const TEXT = {
   ar: { team: "فريقك", campaigns: "الحملات", summary: "الملخص", dialog: "ملخص الشغل", write: "اكتب ملخص", save: "احفظ الملخص", close: "اقفل" },
 };
 
-/** A campaign whose summary is the plan the simulated Strategist will answer. Every workspace has the whole team. */
+/** A campaign whose summary is the plan the simulated Team lead will answer. Every workspace has the whole team. */
 async function campaignWithTeam(page: Page, goal: string, locale: "en" | "ar" = "en", plan = PLAN) {
   const text = TEXT[locale];
   await startCampaign(page, goal, locale);
@@ -36,7 +36,7 @@ async function campaignWithTeam(page: Page, goal: string, locale: "en" | "ar" = 
 }
 
 test.describe("a campaign's plan (docs/features/plan-and-tasks.md)", () => {
-  test("an owner asks the Strategist for a plan, changes it and approves it; its first task runs and the campaign is being prepared", async ({ page }, testInfo) => {
+  test("an owner asks the Team lead for a plan, changes it and approves it; its first task runs and the campaign is being prepared", async ({ page }, testInfo) => {
     // One journey with three waits on the worker (a first draft, a draft written again, the next task): more than the usual minute.
     test.setTimeout(180_000);
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 70");

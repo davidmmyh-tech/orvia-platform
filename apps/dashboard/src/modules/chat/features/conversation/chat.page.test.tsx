@@ -32,7 +32,7 @@ const reply = message({
   credits: 3,
 });
 
-const open: ChatAccess = { replies: "open", lead: "strategist", briefReady: true, pictures: false, maxPictures: 4 };
+const open: ChatAccess = { replies: "open", lead: "lead", briefReady: true, pictures: false, maxPictures: 4 };
 const withPictures: ChatAccess = { ...open, pictures: true };
 const empty = () => ok({ conversation, messages: [] });
 
@@ -149,7 +149,7 @@ describe("ChatPage", () => {
     expect(await screen.findByText("ideas")).toBeInTheDocument();
     expect(screen.getByText("Credits used: 3")).toBeInTheDocument();
     // The replies are the role's that leads the chat, as the API names it.
-    expect(screen.getByText("Strategist")).toBeInTheDocument();
+    expect(screen.getByText("Team lead")).toBeInTheDocument();
     expect(screen.queryByText("Your team")).not.toBeInTheDocument();
   });
 
@@ -159,7 +159,7 @@ describe("ChatPage", () => {
     });
     await page({ ...open, lead: undefined });
     expect(await screen.findByText("Your team")).toBeInTheDocument();
-    expect(screen.queryByText("Strategist")).not.toBeInTheDocument();
+    expect(screen.queryByText("Team lead")).not.toBeInTheDocument();
   });
 
   it("a reply that asks for a choice offers its answers; picking one sends it, and what was being typed stays", async () => {

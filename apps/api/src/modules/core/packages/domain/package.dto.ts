@@ -4,7 +4,6 @@ import { Type } from "class-transformer";
 import { ArrayMaxSize, IsArray, IsBoolean, IsDefined, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from "class-validator";
 import { BillingPeriod, Currency, PackageStatus } from "@/generated/prisma/enums";
 import { KEY_PATTERN, MAX_LIMIT } from "./package-rules";
-import { PublicTrialDto } from "./trial-setting.dto";
 
 // ---- Inputs ----
 
@@ -445,6 +444,14 @@ export class PricingTextDto {
   updatedBy: string | null;
 }
 
+/** The free start as the landing shows it (free-account.md): no plan, everything but going live. */
+export class PublicFreeAccountDto {
+  @ApiProperty({ description: "People: the owner alone.", example: 1 }) users: number;
+  @ApiProperty({ description: "Workspaces in use.", example: 1 }) workspaces: number;
+  @ApiProperty({ description: "AI credits given once, never expiring. 0: none.", example: 200 }) aiCredits: number;
+  @ApiProperty({ description: "Storage every account has, in MB.", example: 100 }) storageMb: number;
+}
+
 export class PublicPackagesDto {
   @ApiProperty({ type: "object", additionalProperties: true, nullable: true, description: "The section's text (PricingText). Null: not set up; show no pricing section." })
   text: Record<string, unknown> | null;
@@ -452,8 +459,8 @@ export class PublicPackagesDto {
   @ApiProperty({ type: [PublicPackageDto], description: "Active packages, in order, at their current version." })
   packages: PublicPackageDto[];
 
-  @ApiProperty({ type: PublicTrialDto, nullable: true, description: "The free trial's card: null when the trial is off, hidden, or its card incomplete (trial-and-limits.md)." })
-  trial: PublicTrialDto | null;
+  @ApiProperty({ type: PublicFreeAccountDto, description: "What every account starts with for free, before choosing a plan." })
+  free: PublicFreeAccountDto;
 
   @ApiProperty({ type: VatNoteTextDto, nullable: true, description: "What prices include; null: no note." })
   vatNote: VatNoteTextDto | null;

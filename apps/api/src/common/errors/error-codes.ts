@@ -64,7 +64,7 @@ export const ErrorCode = {
   payments_unavailable: "payments_unavailable",
   refund_request_open: "refund_request_open",
   refund_too_large: "refund_too_large",
-  // Trial and limits (docs/features/billing/trial-and-limits.md)
+  // Limits (docs/features/billing/free-account.md)
   limit_reached: "limit_reached",
   plan_required: "plan_required",
   // Add-ons and AI credits (docs/features/billing/add-ons-and-credits.md)
@@ -130,7 +130,6 @@ export const ErrorCode = {
   own_domain_check_failed: "own_domain_check_failed",
   product_draft_open: "product_draft_open",
   preview_unavailable: "preview_unavailable",
-  publish_needs_plan: "publish_needs_plan",
   publishing_closed: "publishing_closed",
   store_suspended: "store_suspended",
   // Cart and checkout (docs/features/commerce/checkout.md)

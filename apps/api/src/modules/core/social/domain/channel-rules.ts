@@ -41,6 +41,8 @@ export const PUBLISH_REASONS = [
   "service_down",
   /** Its time passed more than LATE_MINUTES ago before it could go out. */
   "missed",
+  /** The account has no paying plan that includes marketing: nothing goes live (billing/free-account.md). */
+  "plan_required",
 ] as const;
 export type PublishReason = (typeof PUBLISH_REASONS)[number];
 

@@ -34,6 +34,17 @@ sequenceDiagram
 - One reply at a time per chat. What the model reads is under Campaigns.
 - Closing the connection (**Stop**) stops the reply: what was written is saved as `stopped` and charged.
 
+## Chats
+
+Built 2026-12-21 (plan 15, stage 3). The chat with the Team lead is the dashboard's place to ask the team for anything (`/w/{workspaceId}/chat`, "Team lead" in the menu).
+
+- **Many chats, listed beside the open one** (owner, 2026-12-21): newest first by their last message, 30 a page, searched by name. A chat starts with its first message and is named after it, cut at 80 characters; who started it, or the owner and admins, rename or delete it. A campaign's chat is listed too, marked as one, and goes with its campaign.
+- **Everyone who can open the workspace** sees every chat and writes in it, as with campaigns.
+- **The working summary is the chat's** (it was the campaign's until 2026-12-21): a campaign's page shows and corrects its chat's summary. A chat about nothing in particular is read with its summary alone; a campaign's chat with its goal too.
+- **Pictures become words** (owner, 2026-12-21). A message may point to up to 4 pictures of the workspace's files, from the library or uploaded. Each is read once, the first time the team answers after it was sent (`chat.picture`, one AI call each, charged and counted in that reply's credits), into a short description kept with the message (`chat_message_files.description`). From then on every answer reads the words, never the picture again. A picture deleted before it was read is said to be gone.
+- **Old chats are compacted** (owner, 2026-12-21: "auto compact for old chats, maybe 2mo"). Every night (01:15 UTC) a chat's messages older than `CHAT_COMPACT_DAYS` (60) are folded into its summary, charged like any summary, and then removed; the chat says when, and shows the summary in their place. A chat whose summary cannot be written that night (no credits, the AI away) keeps its messages and is tried again the next night. The 12-month rule on messages stays as the backstop.
+- **What the composer needs to know** (whether the team can reply, who leads, whether pictures can be sent) is answered alike by the chats' list and the campaigns' list (`ChatAccessDto`).
+
 ## Campaigns
 
 Built 2026-12-15 (plan 08, step 6). The plan, the drafts and the tasks of a campaign come with the next parts.
@@ -43,7 +54,7 @@ Built 2026-12-15 (plan 08, step 6). The plan, the drafts and the tasks of a camp
 - **A campaign starts from a goal** the person writes (up to 500 characters). Its name in lists is the goal on one line, cut at 80 characters. It has one chat, which starts empty. The workspace chats written before campaigns were deleted by the migration (decided 2026-12-13).
 - **It needs the workspace prepared.** A campaign does not start, and a reply is not written, until the brief's required sections are done (`brief_incomplete`, workspace-brief.md). `campaigns_list` says so (`briefReady`), and the pages send the owner and admins to the preparation screen. A campaign whose brief became incomplete later stays readable.
 - **What the model reads with each reply**, in this order:
-  1. the system turn: fixed instructions, in which the chat speaks as the Strategist (team-roles.md, The registry), then the workspace's compiled brief. It is the same text from call to call, so the provider's cache (1 hour) can hit;
+  1. the system turn: fixed instructions, in which the chat speaks as the Team lead (team-roles.md, The registry), then the workspace's compiled brief. It is the same text from call to call, so the provider's cache (1 hour) can hit;
   2. a turn with the campaign's goal and its working summary. They change, so they are kept out of the system turn;
   3. the last 8 messages, starting at one the person wrote (failed replies are left out). The oldest drop off first if they would not fit 9,000 tokens with the brief.
 - **No invented facts.** The instructions tell the model to state no price, result, number or claim that is not in the brief or was not given in the chat, to ask when one is missing, and never to say something was published, sent or scheduled.
@@ -54,8 +65,30 @@ Built 2026-12-15 (plan 08, step 6). The plan, the drafts and the tasks of a camp
   - The person reads it on the campaign's page and can correct, write or clear it (`campaigns_correctSummary`, at most 300 words). The team reads it as they left it; the next update builds on it.
 - **What it used.** A campaign keeps the credits its replies and summaries used (`creditsUsed`), shown on its page and in the list.
 - **Who.** Everyone who can open the workspace sees its campaigns, starts one, writes in its chat and corrects its summary. Who started it, the owner and admins delete it: the API says so on each campaign (`canDelete`). Deleting removes its chat and summary; the files its messages pointed to stay.
-- **Kept for.** A chat message is deleted 12 months after it was written (rule `ai.chat_messages`); the campaign and its summary stay until the campaign or its workspace is deleted.
+- **Kept for.** A chat's messages older than 60 days are folded into its summary and removed every night (Chats, above); rule `ai.chat_messages` deletes any left at 12 months. The chat and its summary stay until it, its campaign or its workspace is deleted.
 - **The numbers are constants** in `campaign-rules.ts` (8 messages, 300 words). The plan calls them settings; staff cannot change them yet (later-decisions.md).
+
+## Reading
+
+Built 2026-12-21 (plan 15, stage 2). The Team lead reads the workspace before it answers when the answer needs facts the brief does not hold.
+
+- **The model calls no tools** (the AI text service has none). It answers with read lines only (`READ products: tote`), our code reads, and the next call is handed what was found as data, marked as not instructions. Up to two rounds of reading, then the answer (`READ_ROUNDS` = 3 calls in all, up to 4 reads a round). Every call is charged by what it cost and recorded as the Team lead's; the reply carries the credits of all of them.
+- **The stream says it**: a `reading` event (`{ readers }`) before the reply's text, and the dashboard shows "Looking at your products…" until the answer is written. An answer that starts like a read line is held back until it cannot be one, so the person never sees a read line.
+- **What it reads is what the person could see** (`WorkspaceReaders`): each module registers its readers, built on its own services, and changes nothing.
+
+| Reader | From | Who |
+| --- | --- | --- |
+| `products`, `product` | the catalog: names, states, prices, stock, variants, specs | everyone in the workspace |
+| `orders` | the latest orders and the counts by status | everyone |
+| `sales` | the sales page: money, orders, best products, visits | the owner and admins |
+| `discounts` | the store's discounts | everyone |
+| `campaigns` | the campaigns, their state and tasks | everyone |
+| `tasks` | the team's work that has not ended | everyone |
+| `posts` | the calendar, the next 14 days | everyone |
+| `store` | the store's address, state and what stands in the way of publishing | everyone |
+
+- **Never handed to a model**, at any depth of what a reader gives: a shopper's details, an address, the cost of making a product, a token or a secret (`asText`, by the key's name).
+- A reader the person may not use answers "(not available)"; one that is refused (no store yet) says why, by its error code. The answer goes on either way.
 
 ## Quick answers
 
@@ -70,6 +103,8 @@ Built 2026-12-15 (plan 08, step 6). The plan, the drafts and the tasks of a camp
 
 Credits follow the real cost of each call, never a flat price per request.
 
+- **No plan is needed** (decided 2026-12-21, [free-account.md](billing/free-account.md)): every account, the free one too and a plan without marketing, uses the chat and the team, spending its credits. With no plan the free credits, packs and gifts are spent; when none are left the action is refused `plan_required` (with a plan, `credits_exhausted`).
+
 - **The charge is the provider's own cost.** Runware reports what each call cost in its last event, and that is charged, rounded up to a millionth of a US dollar. A provider that reports no cost (the simulator) is charged its token counts at the model's prices.
 - **Credits** are the cost divided by what one credit covers (set by staff), rounded up, at least 1.
 - **Token prices are read, not typed.** The model's published prices are read from the provider (Runware's public catalog) the first time a model is used, then once a day, and on request from the admin. A changed price alerts staff, and holds use it from then on. Until a model's prices have been read, AI actions are refused.
@@ -79,7 +114,7 @@ Credits follow the real cost of each call, never a flat price per request.
 - **Failed replies** are charged nothing. A reply cut at the cap (`length`) is kept and charged its real cost.
 - **The cache.** A chat sends its system turn first and unchanged, and asks the provider to keep it for an hour, when the model can. Cached input costs less. The system turn must stay identical from call to call: no dates, no ids. The history is never cached.
 - **Reasoning is off** for chat, when the model has the setting: reasoning tokens are billed as output, and the cost has to stay predictable.
-- **Every call is recorded** (`AiCall`): the provider's task id, the action, the role of the team it was for (the campaign chat's calls are the Strategist's; team-roles.md, The registry), account and workspace, the model, the prices the hold used, the hold, the cost and where it came from (`provider`, `rates`, `estimate`, `none`), the token counts (input, output, cached, cache-written, reasoning), the input estimate, and how it ended. Never a prompt or a reply.
+- **Every call is recorded** (`AiCall`): the provider's task id, the action, the role of the team it was for (the campaign chat's calls are the Team lead's; team-roles.md, The registry), account and workspace, the model, the prices the hold used, the hold, the cost and where it came from (`provider`, `rates`, `estimate`, `none`), the token counts (input, output, cached, cache-written, reasoning), the input estimate, and how it ended. Never a prompt or a reply.
 - **The provider's bill is checked daily.** For the UTC day before, what was recorded is compared with what Runware billed, by model. A gap above 2% (and above one cent) alerts staff.
 - Each reply shows the credits it used, and the credit ledger records the hold and the settlement.
 - A reply can be rated and reported ([output-feedback.md](output-feedback.md)).
@@ -162,6 +197,7 @@ To add a provider:
 
 | App | Path | Who can open it | Otherwise |
 | --- | --- | --- | --- |
+| dashboard | `/w/{workspaceId}/chat` (`?c=` the open chat) | anyone who can open the workspace | signed out: `/sign-in`; a workspace they cannot open: home; a chat that is gone: its failure, with the list beside it |
 | dashboard | `/w/{workspaceId}/campaigns` | anyone who can open the workspace | signed out: `/sign-in`; a workspace they cannot open: home |
 | dashboard | `/w/{workspaceId}/campaigns/{campaignId}` (the campaign with its chat) | same | same; a campaign that is gone: a notice with the way back to the list |
 | admin | `/ai` | staff, `admin` | `editor`: `/cms` |
@@ -175,6 +211,9 @@ To add a provider:
 | `GET /v1/workspaces/{workspaceId}/campaigns/{campaignId}` | `campaigns_get` | same |
 | `PUT /v1/workspaces/{workspaceId}/campaigns/{campaignId}/summary` | `campaigns_correctSummary` | same |
 | `DELETE /v1/workspaces/{workspaceId}/campaigns/{campaignId}` | `campaigns_delete` | who started it, or the owner and admins |
+| `GET /v1/workspaces/{workspaceId}/chat/conversations` | `chat_list` | anyone who can open the workspace |
+| `POST /v1/workspaces/{workspaceId}/chat/conversations` | `chat_start` | same |
+| `PATCH`, `DELETE /v1/workspaces/{workspaceId}/chat/conversations/{conversationId}` | `chat_rename`, `chat_delete` | who started it, or the owner and admins; not a campaign's chat |
 | `GET /v1/workspaces/{workspaceId}/chat/conversations/{conversationId}` | `chat_get` | anyone who can open the workspace |
 | `POST /v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/messages` | `chat_send` | same |
 | `POST /v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/reply` | `chat_reply` (server-sent events) | same |
@@ -266,6 +305,17 @@ Ship with `ai_chat` off. Set `AI_PROVIDER_API_KEY` on the server, then what one 
 <!-- code-map
 start: apps/api/src/modules/core/ai/domain/ai-runner.ts
 files:
+  apps/api/src/modules/core/ai/domain/chat-compaction.ts
+  apps/api/src/modules/core/ai/jobs/compact-chats.processor.ts
+  apps/api/src/modules/core/ai/domain/chat-summaries.ts
+  apps/dashboard/src/modules/chat/routes.tsx
+  apps/api/src/modules/core/ai/domain/reading-rules*
+  apps/api/src/modules/core/ai/domain/workspace-readers*
+  apps/api/src/modules/core/ai/domain/campaign-readers.ts
+  apps/api/src/modules/core/commerce/domain/store-readers.ts
+  apps/api/src/modules/core/team/domain/team-readers.ts
+  apps/api/src/modules/core/sites/domain/store-site-readers.ts
+  apps/dashboard/src/modules/chat/shared/chat.service.test.ts
   !apps/api/src/modules/core/ai/domain/feedback-targets.ts
   !apps/api/src/modules/core/ai/domain/made-by.ts
   apps/api/prisma/schema/ai.prisma
@@ -416,21 +466,44 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `ai-runner.ts` | Runs AI actions (docs/features/ai-and-chat.md): checks that a provider is set, the model's prices are known, staff set what a credit covers, and the gate is open (the daily cap, the provider balance); holds the most the action may cost; streams the reply; then charges what it really cost, gives the rest back and records the call. | `AiCall` |
 | `ai-spend-check.ts` | Compares what Orvistra counted with what the provider billed, by model, for the UTC day before (docs/features/ai-and-chat.md, Cost). |  |
 | `ai.events.ts` | Log event names for AI actions and chat (backend-logging skill). Ids, counts and costs only: never what was written. |  |
+| `campaign-readers.ts` | What the Team lead can read of the campaigns (docs/features/ai-and-chat.md, Reading): their goals, where each is, and what they used. |  |
 | `campaign-rules.ts` | The rules of a campaign and its chat (docs/features/ai-and-chat.md, Campaigns): the name it gets, what the model is told, which messages it reads, and the working summary. Pure, so each rule is tested alone. |  |
-| `campaign-summaries.ts` | Keeps a campaign's working summary up to date (docs/features/ai-and-chat.md, Campaigns): when messages leave the window the model reads, they are folded into the summary by one AI action, charged like any other. | `Campaign` |
 | `campaign.dto.ts` | What the campaign routes take and answer (docs/features/ai-and-chat.md, Campaigns). |  |
-| `campaigns.ts` | A workspace's campaigns (docs/features/ai-and-chat.md, Campaigns): each starts from a goal a person writes and has one chat. Starting one needs a complete brief, because every reply in it starts from the brief. | `Campaign` |
+| `campaigns.ts` | A workspace's campaigns (docs/features/ai-and-chat.md, Campaigns): each starts from a goal a person writes and has one chat. Starting one needs a complete brief, because every reply in it starts from the brief. | `Campaign`, `ChatConversation` |
+| `chat-compaction.ts` | Compacting old chats (docs/features/ai-and-chat.md, Chats; owner, 2026-12-21): a chat's messages older than CHAT_COMPACT_DAYS are folded into its working summary, then removed. | `ChatConversation`, `ChatMessage` |
+| `chat-summaries.ts` | Keeps a chat's working summary up to date (docs/features/ai-and-chat.md, Chats): when messages leave the window the model reads, they are folded into the summary by one AI action, charged like any other, and added to the chat's campaign when it has one. | `Campaign`, `ChatConversation` |
 | `chat.dto.ts` | What the chat routes take and answer (docs/features/ai-and-chat.md, Routes): a campaign's chat, its messages, and the events of a streamed reply. |  |
-| `chats.ts` | A campaign's chat (docs/features/ai-and-chat.md): its messages, saved; every reply is an AI action through AiRunner, charged by what it really cost. | `Campaign`, `ChatConversation`, `ChatMessage` |
+| `chats.ts` | A campaign's chat (docs/features/ai-and-chat.md): its messages, saved; every reply is an AI action through AiRunner, charged by what it really cost. | `Campaign`, `ChatConversation`, `ChatMessage`, `ChatMessageFile` |
+| `reading-rules.ts` | How the Team lead reads the workspace (docs/features/ai-and-chat.md, Reading): the model cannot call tools, so it asks in lines of its own answer, our code reads and hands it what it found, and it answers. |  |
 | `reply-choices.ts` | Answers a person picks with one click (docs/features/ai-and-chat.md, Quick answers): when the team needs a choice, it ends its reply with the options, each on a line of its own after `>>`. |  |
-| `team-makes.ts` | What the team can and cannot make, said to the model wherever it speaks or works: the campaign chat, a conversation with a role, the Strategist's plan and every task. |  |
+| `team-makes.ts` | What the team can and cannot make, said to the model wherever it speaks or works: the campaign chat, a conversation with a role, the Team lead's plan and every task. |  |
+| `workspace-readers.ts` | Everything the Team lead can read, by name. |  |
 
 **`apps/api/src/modules/core/ai/jobs/`**
 
 | File | What it is for |
 | --- | --- |
 | `check-balance.processor.ts` | Reads the AI provider's balance every hour, and sends alert emails that did not go out. |
+| `compact-chats.processor.ts` | Once a day, at night in Cairo: chats' messages older than the limit are folded into their summaries and removed (docs/features/ai-and-chat.md, Chats). |
 | `daily-ai.processor.ts` | Once a day, a few hours into the UTC day so the provider's numbers for the day before are in: reads the prices of the models in use (text, pictures, 3D), then compares yesterday's cost with the provider's bill. |
+
+**`apps/api/src/modules/core/commerce/domain/`**
+
+| File | What it is for |
+| --- | --- |
+| `store-readers.ts` | What the Team lead can read of the store (docs/features/ai-and-chat.md, Reading), through the catalog's and the orders' own services: what the person could see on those pages. |
+
+**`apps/api/src/modules/core/sites/domain/`**
+
+| File | What it is for |
+| --- | --- |
+| `store-site-readers.ts` | What the Team lead can read of the store itself (docs/features/ai-and-chat.md, Reading): its address, state, languages and what stands in the way of publishing it. |
+
+**`apps/api/src/modules/core/team/domain/`**
+
+| File | What it is for |
+| --- | --- |
+| `team-readers.ts` | What the Team lead can read of the team's work (docs/features/ai-and-chat.md, Reading): the tasks that have not ended, and the posts on the calendar. Through the team's own data, changing nothing. |
 
 **`apps/api/src/modules/customer/ai/`**
 
@@ -443,7 +516,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | File | What it is for |
 | --- | --- |
 | `campaigns/campaigns.controller.ts` | A workspace's campaigns (docs/features/ai-and-chat.md, Campaigns). Everyone who can open the workspace. |
-| `chat/chat.controller.ts` | A campaign's chat (docs/features/ai-and-chat.md): its messages and the streamed reply. Everyone who can open the workspace. |
+| `chat/chat.controller.ts` | The workspace's chats with the Team lead (docs/features/ai-and-chat.md, Chats): the list, a chat's messages and the streamed reply. Everyone who can open the workspace. |
 
 **`apps/dashboard/src/modules/campaigns/`**
 
@@ -482,29 +555,33 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | --- | --- |
 | `index.ts` | Public surface of the chat module. Other code imports only from here. |
 | `messages.ts` | Chat module strings (`chat.*`). Arabic copy needs native review before launch. |
+| `routes.tsx` | The chat with your Team lead, at `/w/$workspaceId/chat` (ai-and-chat.md, Chats). The open chat is in the address (`?c=`). |
 
 **`apps/dashboard/src/modules/chat/features/`**
 
 | File | What it is for |
 | --- | --- |
-| `conversation/chat.page.tsx` | A campaign's chat (ai-and-chat.md), filling the space its page gives it: the messages on the page's ground, the composer at the foot. UI only; see useChat. |
-| `conversation/use-chat.ts` | A campaign's chat (ai-and-chat.md): its messages, and sending. A message is saved, then its reply streams in; Stop ends the reply, and what was written is kept. |
+| `conversation/chat-actions.tsx` | Renaming or deleting one chat, from its row in the list. UI only; see useChats. |
+| `conversation/chat.page.tsx` | A reply, under the name and colour of the role that leads the chat (team-roles.md, The registry); "Your team" until the API has said which. |
+| `conversation/chats.page.tsx` | The chat with your Team lead (ai-and-chat.md, Chats): the workspace's chats beside the open one. `open` is the chat in the address; null shows a new one, started by its first message. |
+| `conversation/use-chat.ts` | A chat (ai-and-chat.md): its messages, and sending. With no chat yet (`conversationId` null), the first message starts one and `onStarted` is told its id; its reply streams on as for any message. |
+| `conversation/use-chats.ts` | The workspace's chats (ai-and-chat.md, Chats): the list and its search, renaming and deleting one. No markup. |
 
 **`apps/dashboard/src/modules/chat/shared/`**
 
 | File | What it is for |
 | --- | --- |
-| `chat-queries.ts` | The chat's read, with its cache key: a campaign's chat with its messages. |
+| `chat-queries.ts` | The chat's read, with its cache key: a chat with its messages. |
 | `chat.service.ts` | API calls of the chat module. Hooks and queries call these, never `api` directly. |
 
 **Uses**
 
 | Module | Why | What |
 | --- | --- | --- |
-| `core/accounts` | who is a member of the workspace a conversation belongs to | `CurrentMember`, `Membership`, `WorkspaceAccess`, `assertWorkspaceInUse` |
+| `core/accounts` | who is a member of the workspace a conversation belongs to | `CurrentMember`, `Membership`, `WorkspaceAccess`, `assertWorkspaceInUse`, `manages` |
 | `core/auth` | the signed-in person a message is written by | `AuthenticatedUser`, `CurrentUser` |
 | `core/brief` | every reply starts from the workspace's compiled brief; a campaign waits for it | `Briefs` |
-| `core/entitlements` | credits are held before a call and settled after it; the plan decides who has any | `Credits`, `Entitlements` |
+| `core/entitlements` | credits are held before a call and settled after it; the plan decides who has any | `Credits` |
 | `core/files` | a message's pictures are workspace files: checked and read there | `Files` |
 | `core/flags` | `ai_chat` turns chat on, for everyone or per account | `FeatureFlags` |
 | `providers/media` | the settings page also sets the picture and 3D models (ai-media.md) | `MEDIA_MODEL`, `MediaPrice`, `MediaSlot` |
@@ -521,7 +598,9 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 - `apps/api/src/modules/core/ai/domain/ai-image-rules.spec.ts`
 - `apps/api/src/modules/core/ai/domain/ai-images.spec.ts`
 - `apps/api/src/modules/core/ai/domain/campaign-rules.spec.ts`
+- `apps/api/src/modules/core/ai/domain/reading-rules.spec.ts`
 - `apps/api/src/modules/core/ai/domain/reply-choices.spec.ts`
+- `apps/api/src/modules/core/ai/domain/workspace-readers.spec.ts`
 - `apps/api/test/integration/ai-cost.int-spec.ts`
 - `apps/api/test/integration/ai-gate.int-spec.ts`
 - `apps/api/test/integration/chat-fixtures.ts`
@@ -532,4 +611,6 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 - `apps/dashboard/src/modules/campaigns/features/campaign/campaign.page.test.tsx`
 - `apps/dashboard/src/modules/campaigns/features/campaign/summary.schema.test.ts`
 - `apps/dashboard/src/modules/chat/features/conversation/chat.page.test.tsx`
+- `apps/dashboard/src/modules/chat/features/conversation/chats.page.test.tsx`
+- `apps/dashboard/src/modules/chat/shared/chat.service.test.ts`
 <!-- /code-map -->

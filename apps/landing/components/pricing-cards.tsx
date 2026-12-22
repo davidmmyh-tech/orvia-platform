@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import {
   type BillingPeriod,
   billingPeriods,
+  CURRENCY,
   formatMoney,
   formatNumber,
   periodDiscount,
@@ -28,8 +29,8 @@ export type PricingCard = {
   prices: Price[];
 };
 
-/** The free trial's card: no price, its length in the headline. */
-export type TrialCard = { name: string; description: string; headline: string; features: string[]; cta: string; href: string };
+/** The free account's card: 0 EGP, what it includes, and that going live needs a plan. */
+export type FreeCard = { name: string; description: string; priceSuffix: string; features: string[]; goLive: string; cta: string; href: string };
 
 type Labels = {
   badge: string;
@@ -41,7 +42,7 @@ type Labels = {
   vatNote: string | null;
 };
 
-type Props = { locale: Locale; cards: PricingCard[]; trial: TrialCard | null; labels: Labels };
+type Props = { locale: Locale; cards: PricingCard[]; free: FreeCard; labels: Labels };
 
 /** Columns for the number of cards, so four sit in one row on wide screens. */
 const GRID: Record<number, string> = { 1: "md:grid-cols-1 max-w-md", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-2 xl:grid-cols-4" };
@@ -55,7 +56,7 @@ function periodsIn(cards: PricingCard[]): BillingPeriod[] {
  * The cards and the billing period switch, in EGP. Every period's price is in
  * the page, so switching needs no request. A card without the chosen period shows its shortest one.
  */
-export function PricingCards({ locale, cards, trial, labels }: Props) {
+export function PricingCards({ locale, cards, free, labels }: Props) {
   const [chosen, setChosen] = useState<BillingPeriod | null>(null);
   const offered = periodsIn(cards);
   const period = chosen && offered.includes(chosen) ? chosen : (offered[0] ?? "month_1");
@@ -72,24 +73,26 @@ export function PricingCards({ locale, cards, trial, labels }: Props) {
         />
       )}
 
-      <div className={`grid gap-6 ${GRID[cards.length + (trial ? 1 : 0)] ?? "md:grid-cols-3"}`}>
-        {trial && (
-          <Card className="flex flex-col rounded-[20px] border-border shadow-none">
-            <CardHeader className="gap-3">
-              <CardTitle className="font-display text-xl">{trial.name}</CardTitle>
-              <CardDescription>{trial.description}</CardDescription>
-              <p className="font-display text-4xl font-bold">{trial.headline}</p>
-            </CardHeader>
-            <CardContent className="flex-1">
-              <Features items={trial.features} />
-            </CardContent>
-            <CardFooter>
-              <Button asChild variant="outline" className="h-11 w-full rounded-[10px] font-semibold">
-                <Link href={trial.href}>{trial.cta}</Link>
-              </Button>
-            </CardFooter>
-          </Card>
-        )}
+      <div className={`grid gap-6 ${GRID[cards.length + 1] ?? "md:grid-cols-3"}`}>
+        <Card className="flex flex-col rounded-[20px] border-border shadow-none">
+          <CardHeader className="gap-3">
+            <CardTitle className="font-display text-xl">{free.name}</CardTitle>
+            <CardDescription>{free.description}</CardDescription>
+            <p className="flex items-baseline gap-1.5">
+              <span className="font-display text-4xl font-bold">{formatMoney(0, CURRENCY, locale)}</span>
+              <span className="text-sm text-muted-foreground">{free.priceSuffix}</span>
+            </p>
+          </CardHeader>
+          <CardContent className="flex flex-1 flex-col gap-5">
+            <Features items={free.features} />
+            <p className="border-t border-border pt-4 text-sm text-muted-foreground">{free.goLive}</p>
+          </CardContent>
+          <CardFooter>
+            <Button asChild variant="outline" className="h-11 w-full rounded-[10px] font-semibold">
+              <Link href={free.href}>{free.cta}</Link>
+            </Button>
+          </CardFooter>
+        </Card>
         {cards.map((card) => {
           const price = card.prices.find((p) => p.period === period) ?? [...card.prices].sort((a, b) => billingPeriods.indexOf(a.period) - billingPeriods.indexOf(b.period))[0];
           const discount = price ? periodDiscount(card.prices, price.period) : null;

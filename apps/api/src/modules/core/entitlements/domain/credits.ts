@@ -80,7 +80,7 @@ export class Credits {
   // ---- Changes ----
 
   /**
-   * A plan starts (a trial given, a first subscription payment): the monthly balance resets to its
+   * A plan starts (a first subscription payment): the monthly balance resets to its
    * allowance, and resets fall on this day of the month from now on. Inside the starting transaction.
    */
   async startCycle(tx: Tx, accountId: string, anchorAt: Date): Promise<void> {
@@ -89,22 +89,11 @@ export class Credits {
     await this.reset(tx, accountId, balance, plan, anchorAt, null, "started");
   }
 
-  /**
-   * The plan's monthly allowance changed mid-month (a trial setting change): this month's balance
-   * moves by the difference, never below 0, so nothing is given twice. From unlimited, it starts
-   * at the new allowance. Monthly credits not started yet start at the next reset as usual. Inside
-   * the transaction that changed the plan's limits.
-   */
-  async changeAllowance(tx: Tx, accountId: string): Promise<void> {
+  /** The free account's credits (free-account.md): once, into the balance that never expires. Inside the activating transaction. */
+  async addFree(tx: Tx, accountId: string, credits: number): Promise<void> {
     const balance = await this.locked(tx, accountId);
-    if (!balance.nextResetAt) return;
-    const plan = await this.entitlements.plan(accountId, tx);
-    const credits = plan.limits.aiCredits;
-    const allowance = credits.unlimited ? null : credits.max;
-    if (allowance === balance.allowance) return;
-    const monthly = allowance === null ? balance.monthly : balance.allowance === null ? allowance : Math.max(0, balance.monthly + allowance - balance.allowance);
-    await this.write(tx, accountId, "allowance_changed", balance, { monthly, packs: balance.packs }, { detail: { before: balance.allowance, after: allowance }, allowance });
-    this.logger.info({ event: CreditsEvent.allowanceChanged, accountId, before: balance.allowance, after: allowance }, "Monthly credit allowance changed");
+    await this.write(tx, accountId, "free_given", balance, { monthly: balance.monthly, packs: balance.packs + credits }, { detail: { credits } });
+    this.logger.info({ event: CreditsEvent.freeGiven, accountId, credits }, "Free credits added");
   }
 
   /** A credit pack's payment is confirmed. Inside the transaction that records the add-on. */
@@ -223,14 +212,14 @@ export class Credits {
       where: {
         AND: [
           { OR: [{ credits: null }, { credits: { nextResetAt: null } }] },
-          { OR: [{ subscriptions: { some: { status: { in: [...PAYING_STATUSES] } } } }, { trial: { replacedAt: null, endsAt: { gt: now } } }] },
+          { subscriptions: { some: { status: { in: [...PAYING_STATUSES] } } } },
         ],
       },
-      select: { id: true, trial: { select: { startsAt: true, replacedAt: true } }, subscriptions: { where: { status: { in: [...PAYING_STATUSES] } }, select: { activatedAt: true }, take: 1 } },
+      select: { id: true, subscriptions: { where: { status: { in: [...PAYING_STATUSES] } }, select: { activatedAt: true }, take: 1 } },
       take: JOB_BATCH,
     });
     for (const account of orphans) {
-      const anchor = account.subscriptions[0]?.activatedAt ?? (account.trial && !account.trial.replacedAt ? account.trial.startsAt : now);
+      const anchor = account.subscriptions[0]?.activatedAt ?? now;
       try {
         await this.prisma.$transaction((tx) => this.startCycle(tx, account.id, anchor));
         summary.adopted += 1;
@@ -253,7 +242,7 @@ export class Credits {
     return tx.creditBalance.findUniqueOrThrow({ where: { accountId } });
   }
 
-  /** The rollover of the subscription's current period; trials have none. */
+  /** The rollover of the subscription's current period; none with no plan. */
   private async rollover(tx: Tx, accountId: string, plan: Plan): Promise<Rollover | null> {
     if (plan.source !== "subscription") return null;
     const sub = await tx.subscription.findFirst({

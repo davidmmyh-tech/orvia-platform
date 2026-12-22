@@ -67,8 +67,8 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
     const facts = page.getByRole("region", { name: "Address and languages" });
     await expect(facts.getByText("test-store-70.stores.test")).toBeVisible();
     await expect(facts.getByText("English and Arabic")).toBeVisible();
-    // A new account is on its trial: it builds, and publishing needs a plan.
-    await expect(page.getByText("You can build your store during the trial. To publish it, choose a plan.")).toBeVisible();
+    // A new account is the free account: it builds and previews, and publishing needs a plan.
+    await expect(page.getByText("Building and previewing your store are free. To publish it, choose a plan.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Go to billing" })).toBeVisible();
 
     // Once set up, the store has a preview link: one address, the same after a reload, opened in a new tab.
@@ -106,7 +106,7 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
     await expect(page.getByText("This address is free.")).toBeVisible();
     await page.getByRole("button", { name: "Save" }).click();
     const publishing = page.getByRole("region", { name: "Publishing" });
-    // On the trial: a draft, with no way to publish offered.
+    // On the free account: a draft, with no way to publish offered.
     await expect(publishing.getByText("Your store is a draft. Nobody outside your team can see it.")).toBeVisible();
     await expect(publishing.getByRole("button", { name: "Publish" })).toHaveCount(0);
 

@@ -47,10 +47,9 @@ export const AuditAction = {
   pricingTextUpdated: "pricing_text.updated",
   refundRequestApproved: "refund_request.approved",
   refundRequestRefused: "refund_request.refused",
-  trialSettingsUpdated: "trial_settings.updated",
+  freeAccountSettingsUpdated: "free_account_settings.updated",
   addOnPricesUpdated: "add_on_prices.updated",
   aiSettingsUpdated: "ai_settings.updated",
-  accountTrialEndChanged: "account.trial_end_changed",
   accountLimitOverrideSet: "account.limit_override_set",
   accountLimitOverrideCleared: "account.limit_override_cleared",
   accountGiftGiven: "account.gift_given",
@@ -166,8 +165,8 @@ export const AuditTarget = {
   /** The landing pricing section's text (target id `landing`). */
   pricingText: "pricing_text",
   refundRequest: "refund_request",
-  /** The product's trial setting (target id `product`). */
-  trialSettings: "trial_settings",
+  /** The free account's setting (target id `product`). */
+  freeAccountSettings: "free_account_settings",
   addOnPrices: "add_on_prices",
   aiSettings: "ai_settings",
   /** A retention rule (target id: the rule's id, for example `retention.runs`). */

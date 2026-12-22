@@ -10,7 +10,7 @@ import { ErrorCode } from "@/common/errors/error-codes";
 import { PasswordHasher } from "@/common/security/password";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { Trials } from "@/modules/core/entitlements/entitlements.module";
+import { FreeCredits } from "@/modules/core/entitlements/entitlements.module";
 import { Notifications } from "@/modules/core/notifications/notifications.module";
 import { CustomerAuthEvent, DashboardLinks, invalidCredentials, type LoginFailureReason, normalizeEmail, SignInLimiter, UserSessionStore } from "@/modules/core/auth/auth.module";
 
@@ -24,7 +24,7 @@ export class SignInService {
     private readonly notifications: Notifications,
     private readonly links: DashboardLinks,
     private readonly counters: DailyCounters,
-    private readonly trials: Trials,
+    private readonly freeCredits: FreeCredits,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -70,18 +70,15 @@ export class SignInService {
     // A new session id at every sign-in (no session fixation).
     const token = await this.sessions.create(user.id);
     const now = this.clock.now();
-    const trialsStarted = await this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx) => {
       await tx.user.update({ where: { id: user.id }, data: { lastLoginAt: now } });
-      // Verified by staff: the first sign-in activates the account and starts its trial (sign-up-and-sign-in.md, Verify by hand).
+      // Verified by staff: the first sign-in activates the account and gives its free credits (sign-up-and-sign-in.md, Verify by hand).
       const waiting = await tx.account.findMany({ where: { activatedAt: null, members: { some: { userId: user.id, role: "owner" } } }, select: { id: true } });
-      const started: string[] = [];
       for (const { id } of waiting) {
         await tx.account.update({ where: { id }, data: { activatedAt: now } });
-        if (await this.trials.decide(tx, id)) started.push(id);
+        await this.freeCredits.decide(tx, id);
       }
-      return started;
     });
-    for (const accountId of trialsStarted) await this.trials.announce(accountId);
     this.logger.info({ event: CustomerAuthEvent.loginSucceeded, userId: user.id }, "Customer signed in");
     return token;
   }

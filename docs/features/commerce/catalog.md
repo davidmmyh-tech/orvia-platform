@@ -149,6 +149,7 @@ Staff admins read counts across every store at `GET /v1/admin/catalog/numbers` (
 <!-- code-map
 start: apps/api/src/modules/core/commerce/domain/products.ts
 files:
+  !apps/api/src/modules/core/commerce/domain/store-readers.ts
   apps/api/src/modules/core/commerce/**
   !apps/api/src/modules/core/commerce/domain/product-draft*
   !apps/api/src/modules/core/commerce/jobs/**

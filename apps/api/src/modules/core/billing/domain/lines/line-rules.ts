@@ -58,8 +58,7 @@ export type LineRefusal = (typeof LINE_REFUSALS)[number];
 
 /**
  * A line is bought only on a healthy subscription: a renewal that is failing, or a subscription set
- * to end, would sell days that may never be honoured. A trial buys nothing: its limits are the
- * trial setting's. Once the next period is paid its list is fixed, so nothing is added until it
+ * to end, would sell days that may never be honoured. With no plan nothing is bought. Once the next period is paid its list is fixed, so nothing is added until it
  * starts. `unlimited`: the plan already has no bound on what the line adds to.
  */
 export function lineRefusal(subscription: { status: SubscriptionStatus; cancelAtPeriodEnd: boolean; nextPeriodPaid?: boolean } | null, monthlyPrice: number | null, unlimited = false): LineRefusal | null {

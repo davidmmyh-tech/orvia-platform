@@ -275,7 +275,7 @@ export class LineOfferDto {
     enum: LINE_REFUSALS,
     enumName: "LineUnavailableReason",
     nullable: true,
-    description: "Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price. Null: it can.",
+    description: "Why it cannot be bought now: no paying subscription, a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price. Null: it can.",
   })
   unavailable: LineRefusal | null;
 }

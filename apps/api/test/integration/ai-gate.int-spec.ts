@@ -21,7 +21,7 @@ const TINY_CAP = 10;
 /** docs/features/ai-and-chat.md, The gate; docs/features/staff-alerts.md */
 describe("The AI gate and staff alerts (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
   let admin: Browser;
   const savedAlertEmail = process.env.ALERT_EMAIL;
 
@@ -61,7 +61,7 @@ describe("The AI gate and staff alerts (integration)", () => {
   /** An account with 100 credits and a conversation waiting for its reply. */
   async function conversation(content = "Ideas for spring?") {
     const a = await fx.account();
-    await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 } } } });
+    await fx.setPlanLimits(a.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 } });
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: 100, packs: 0, allowance: 100, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * DAY_MS), updatedAt: now } });
     const workspaceId = a.workspaces[0]!.id;

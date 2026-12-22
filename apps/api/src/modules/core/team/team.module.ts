@@ -1,4 +1,5 @@
 import { BullModule } from "@nestjs/bullmq";
+import { TeamReaders } from "./domain/team-readers";
 import { TeamFeedback } from "./domain/team-feedback";
 import { Module } from "@nestjs/common";
 import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.module";
@@ -42,12 +43,12 @@ export { teamRules } from "./retention";
 
 /**
  * The marketing team's roles (docs/features/team-roles.md).
- * A campaign's plan is here too (docs/features/plan-and-tasks.md): the Strategist's task list, its approval,
+ * A campaign's plan is here too (docs/features/plan-and-tasks.md): the Team lead's task list, its approval,
  * and the tasks it becomes, and so is working with one role alone (its conversation, its work, and what the Product designer is asked directly). The API only queues them; the worker runs them (team.jobs.module.ts).
  */
 @Module({
   imports: [BullModule.registerQueue({ name: RUN_TASKS_QUEUE }), FlagsModule, AiModule, BriefModule, FilesModule, SocialModule, EntitlementsModule],
-  providers: [LandingPages, Team, Plans, Posts, Tasks, TaskRunner, RoleChats, ProductWork, TeamFeedback],
+  providers: [LandingPages, Team, Plans, Posts, Tasks, TaskRunner, RoleChats, ProductWork, TeamFeedback, TeamReaders],
   exports: [LandingPages, Team, Plans, Posts, Tasks, TaskRunner, RoleChats, ProductWork],
 })
 export class TeamModule {}

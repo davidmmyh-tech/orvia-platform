@@ -1,5 +1,4 @@
 import { randomInt } from "node:crypto";
-import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { InjectQueue } from "@nestjs/bullmq";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import type { Queue } from "bullmq";
@@ -77,7 +76,6 @@ export interface TaskChange {
 @Injectable()
 export class Tasks {
   constructor(
-    private readonly entitlements: Entitlements,
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
     private readonly posts: Posts,
@@ -126,7 +124,6 @@ export class Tasks {
    * (`storage_full`, `plan_required`); the draft then stays in review.
    */
   async approve(caller: { workspaceId: string; accountId: string; managesFiles: boolean }, taskId: string, userId: string, utcOffsetMinutes = 0): Promise<TaskWorkDto> {
-    await this.entitlements.requireMarketing(caller.accountId);
     const { workspaceId } = caller;
     const made = await this.prisma.campaignTask.findFirst({
       where: { id: taskId, workspaceId, status: "in_review", campaignId: null },

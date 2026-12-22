@@ -11,6 +11,7 @@ import { catalogRoutes } from "./modules/catalog";
 import { siteRoutes } from "./modules/site";
 import { briefRoutes } from "./modules/brief";
 import { campaignsRoutes } from "./modules/campaigns";
+import { chatRoutes } from "./modules/chat";
 import { settingsRoutes } from "./modules/settings";
 import { calendarRoutes } from "./modules/calendar";
 import { channelsRoutes } from "./modules/channels";
@@ -27,6 +28,7 @@ const routeTree = rootRoute.addChildren([
     ...calendarRoutes,
     ...channelsRoutes,
     ...analyticsRoutes,
+    ...chatRoutes,
     ...campaignsRoutes,
     ...briefRoutes,
     ...brandRoutes,

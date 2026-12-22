@@ -15,7 +15,7 @@ import type { ScheduleChangeDto, StartSubscriptionDto, SubscriptionChoiceDto, Su
 import { canMove, DAY_MS, LIVE_STATUSES, PENDING_LIMIT_MS, periodEnd, paidAheadDates, CURRENCY, REMINDER_DAYS, reminderDue, type Transition, TRANSITIONS } from "./billing-rules";
 import { SUBSCRIPTION_VIEW, type SubscriptionRow, toSubscriptionDto } from "./billing-views";
 import { addOnsClosed, sitesClosed, lineUnavailable, notFound, packageUnavailable, paymentFailed, paymentsUnavailable, subscriptionExists, subscriptionsClosed, subscriptionStateInvalid } from "./errors";
-import { Credits, Trials } from "@/modules/core/entitlements/entitlements.module";
+import { Credits } from "@/modules/core/entitlements/entitlements.module";
 import { AddOnPurchases } from "./add-ons/add-on-purchases";
 import { LinePurchases } from "./lines/line-purchases";
 import { LineUses } from "./lines/line-uses";
@@ -53,7 +53,6 @@ export class Subscriptions {
     private readonly flags: FeatureFlags,
     private readonly clock: Clock,
     private readonly counters: DailyCounters,
-    private readonly trials: Trials,
     private readonly credits: Credits,
     private readonly addOns: AddOnPurchases,
     private readonly lines: LinePurchases,
@@ -423,9 +422,7 @@ export class Subscriptions {
       const common = { periodEndsAt: endsAt, packageId: version.packageId, period: payment.billingPeriod!, remindersSent: 0 };
       if (first) {
         await this.move(tx, sub, "activate", { ...common, activatedAt: this.clock.now() });
-        // The first confirmed payment ends the trial; unused days are not carried over. The plan's
-        // monthly credits start now, reset on this day of the month (add-ons-and-credits.md).
-        await this.trials.replace(tx, sub.accountId);
+        // The plan's monthly credits start now, reset on this day of the month (add-ons-and-credits.md).
         await this.credits.startCycle(tx, sub.accountId, this.clock.now());
         // Slots bought with the plan start with it.
         slots.renewed = await this.lines.begin(tx, sub.id, payment, endsAt);
@@ -438,7 +435,7 @@ export class Subscriptions {
     if (first && slots.renewed) this.logger.info({ event: LinesEvent.bought, accountId: sub.accountId, subscriptionId: sub.id, paymentId: payment.id, slots: slots.renewed }, "Slots bought with the plan");
     if (!first && (slots.renewed || slots.ended)) this.logger.info({ event: LinesEvent.renewed, accountId: sub.accountId, subscriptionId: sub.id, paymentId: payment.id, ...slots }, "Slots renewed with the plan");
     // Whatever the period does not make room for is locked or switched off; nothing is deleted. A
-    // first purchase too: a trial may have held more workspaces than the plan and its slots cover.
+    // first purchase too: staff may have given more workspaces than the plan and its slots cover.
     // A plan that starts also brings back what was locked while there was none, up to its room.
     await this.uses.settle(sub.accountId, { newPeriod: true, restore: first });
     const fields = { accountId: sub.accountId, subscriptionId: sub.id, paymentId: payment.id, simulated: payment.simulated };
@@ -539,7 +536,7 @@ export class Subscriptions {
     }
 
     const reminders = await this.sendReminders(now);
-    // Trials end by the clock: accounts left with no plan keep one workspace in use.
+    // Accounts left with no plan keep one workspace in use.
     const noPlan = await this.uses.settleWithoutPlan();
     summary.errors += noPlan.errors;
     this.logger.info({ event: SubscriptionsEvent.renewalsRan, due: due.length, ...summary, expired: stale.length, reminders, lockedWithoutPlan: noPlan.locked }, "Renewal job ran");

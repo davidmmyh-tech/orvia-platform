@@ -98,7 +98,7 @@ describe("StorePage", () => {
     const facts = await screen.findByRole("region", { name: "Address and languages" });
     expect(await within(facts).findByText("test-store-1.stores.test")).toBeInTheDocument();
     expect(within(facts).getByText("English and Arabic")).toBeInTheDocument();
-    expect(screen.getByText("You can build your store now. To publish it, choose a plan.")).toBeInTheDocument();
+    expect(screen.getByText("Building and previewing your store are free. To publish it, choose a plan.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Go to billing" })).toBeInTheDocument();
   });
 
@@ -152,7 +152,7 @@ describe("StorePage", () => {
   });
 
   it.each([
-    ["publish_needs_plan", "draft", "Draft", "You can build your store during the trial. To publish it, choose a plan.", true],
+    ["plan_required", "draft", "Draft", "Building and previewing your store are free. To publish it, choose a plan.", true],
     ["website_not_paid", "unavailable", "Unavailable", "This workspace's website is not switched on. Switch it on in billing to publish the store.", true],
     ["workspace_locked", "unavailable", "Unavailable", "This workspace is locked, so its store cannot be published. Unlock it in billing.", true],
     ["store_suspended", "suspended", "Suspended", "This store is suspended. Visitors cannot open it, and its preview link is off. We emailed the account's owner about it.", false],
@@ -215,7 +215,7 @@ describe("StorePage", () => {
     renderWithApp(<StorePage workspaceId="w1" billingLink={billingLink} />);
     expect(await screen.findByRole("heading", { name: "موقعك" })).toBeInTheDocument();
     expect(screen.getByLabelText("الحالة: مسودة")).toBeInTheDocument();
-    expect(screen.getByText("تقدر تبني متجرك دلوقتي. عشان تنشره، اختار باقة.")).toBeInTheDocument();
+    expect(screen.getByText("بناء متجرك ومعاينته ببلاش. عشان تنشره، اختار باقة.")).toBeInTheDocument();
     const facts = screen.getByRole("region", { name: "العنوان واللغات" });
     expect(within(facts).getByText("test-store-1.stores.test")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "روح للفواتير" })).toBeInTheDocument();

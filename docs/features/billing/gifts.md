@@ -14,7 +14,7 @@ flowchart TD
     S[Staff admin: account page, Give a gift] --> F[what, how much, reason, optional message]
     F --> G[gift saved]
     G -- AI credits --> C[pack balance + amount, ledger entry gifted]
-    G -- storage, users, workspaces --> L[limit = plan or trial + add-ons + gifts]
+    G -- storage, users, workspaces --> L[limit = plan + add-ons + gifts]
     G --> A[audit account.gift_given]
     G --> E[email to the owner: gift_received]
     G --> N[dashboard: notice once to the owner and each admin]
@@ -24,7 +24,7 @@ flowchart TD
 - **One account at a time**, by a staff `admin`. No cap, no end date: a gift stays across renewals, package changes and cancellations (decided 2026-12-14).
 - **Credits** join the balance that never expires (the one packs fill) and are spent after the month's credits.
 - **Storage, users and workspaces** add to the limit in force, like add-ons; storage is counted in MB.
-- **With no plan** (trial ended, never subscribed, cancelled) gifts still work (decided 2026-12-14, on the rule of 2026-12-15 in [trial-and-limits.md](trial-and-limits.md)): given people and workspaces add to the limit the last plan stated, given storage adds to the base storage every account has, and given credits can be spent. What was left of the old plan's month is not spendable.
+- **With no plan** (the free account, or a plan that ended) gifts still work (decided 2026-12-14, on the rule of 2026-12-15 in [free-account.md](free-account.md)): given people and workspaces add to the free account's limits, or to what the last paid period stated, given storage adds to the base storage every account has, and given credits can be spent. What was left of the old plan's month is not spendable.
 - **What the account has without limit is not given** (decided 2026-12-14): the admin does not offer it and the API refuses it (`validation_failed`, `feature`: `unlimited`), so no gift sits unseen and starts counting when the plan changes. A gift given before a feature became unlimited is kept and counts again if the limit becomes a number.
 
 ## Taking a gift back
@@ -39,7 +39,7 @@ flowchart TD
 ```
 
 - Credits already spent are not charged back. Gifted and bought credits share one balance, so "what is left" is the smaller of the gift and that balance.
-- A lower limit never deletes anything (trial-and-limits.md): the account keeps what it has and cannot add until it is under the limit.
+- A lower limit never deletes anything (free-account.md): the account keeps what it has and cannot add until it is under the limit.
 - The customer is not emailed, and no notice shows. A gift taken back no longer shows in the dashboard.
 
 ## Routes
@@ -48,7 +48,7 @@ flowchart TD
 
 | App | Path | Who can open it | Otherwise |
 | --- | --- | --- | --- |
-| admin | `/accounts/{accountId}`, Plan limits: a Gifts column, the Gifts block (give, list, take back) | staff, `admin` | as trial-and-limits.md |
+| admin | `/accounts/{accountId}`, Plan limits: a Gifts column, the Gifts block (give, list, take back) | staff, `admin` | as free-account.md |
 | dashboard | every signed-in page of the account: the gift notice, once | owner, admins | members: nothing |
 | dashboard | `/accounts/{accountId}/billing`: gifts in the usage cards and a "Gifts from Orvistra" list | members | as add-ons-and-credits.md |
 

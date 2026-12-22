@@ -6,7 +6,7 @@ const NO_TASKS = { tasks: { inReview: 0, working: 0, queued: 0, waiting: 0, fail
 /** docs/features/team-roles.md */
 describe("Team roles (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
 
   beforeAll(async () => {
     t = await createTestApp();
@@ -25,16 +25,17 @@ describe("Team roles (integration)", () => {
     return { ...a, workspaceId, team: `/v1/workspaces/${workspaceId}/team` };
   }
 
-  it("every workspace has every role, with or without a plan, and nobody can change that", async () => {
+  it("every workspace has every role, with or without a plan, and nobody can change that; the Team lead is not on the team page", async () => {
     const a = await setUp();
     // Each role says what it can do: the apps offer only that (team-roles.md, The registry).
-    const can: Record<string, string[]> = { strategist: ["lead_chat", "talk"], copywriter: ["plan_tasks", "talk"], social: ["plan_tasks", "talk"], designer: ["plan_tasks", "talk"], product: ["direct_work", "talk"], store: ["draft_product", "talk"], web: ["draft_site", "plan_tasks", "talk"] };
+    // The Team lead leads the chat and is not listed (plan 15).
+    const can: Record<string, string[]> = { copywriter: ["plan_tasks", "talk"], social: ["plan_tasks", "talk"], designer: ["plan_tasks", "talk"], product: ["direct_work", "talk"], store: ["draft_product", "talk"], web: ["draft_site", "plan_tasks", "talk"] };
     const everyone = { roles: Object.keys(can).map((id) => ({ id, team: "marketing", abilities: can[id], ...NO_TASKS })) };
     expect((await a.browser.get(a.team).expect(200)).body.data).toEqual(everyone);
     // Letting go and hiring back are gone.
     await a.browser.delete(`${a.team}/roles/copywriter`).expect(404);
     await a.browser.put(`${a.team}/roles/copywriter`).expect(404);
-    await t.prisma.accountTrial.deleteMany();
+    await fx.endPlan();
     expect((await a.browser.get(a.team).expect(200)).body.data).toEqual(everyone);
   });
 
@@ -42,7 +43,7 @@ describe("Team roles (integration)", () => {
     const a = await setUp();
     const member = await fx.member(a.accountId, [a.workspaceId]);
     const outsider = await fx.member(a.accountId, [a.workspaces[1]!.id], "member-2@example.test");
-    expect((await member.browser.get(a.team).expect(200)).body.data.roles).toHaveLength(7);
+    expect((await member.browser.get(a.team).expect(200)).body.data.roles).toHaveLength(6);
     await outsider.browser.get(a.team).expect(404);
     await (await newBrowser(t)).get(a.team).expect(401);
   });

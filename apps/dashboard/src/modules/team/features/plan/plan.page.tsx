@@ -12,7 +12,7 @@ import { PlanTaskRow } from "./plan-task-row";
 import { usePlan } from "./use-plan";
 
 /**
- * A campaign's plan (plan-and-tasks.md): the Strategist's tasks, which the person edits and
+ * A campaign's plan (plan-and-tasks.md): the Team lead's tasks, which the person edits and
  * approves before anything runs; then the tasks with their status. UI only; see usePlan.
  */
 export function PlanPage({ workspaceId, campaignId }: { workspaceId: string; campaignId: string }) {

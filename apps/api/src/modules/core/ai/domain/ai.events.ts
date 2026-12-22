@@ -29,6 +29,9 @@ export const FeedbackEvent = {
 export const ChatEvent = {
   campaignStarted: "campaign.started",
   campaignDeleted: "campaign.deleted",
+  started: "chat.started",
+  deleted: "chat.deleted",
+  compacted: "chat.compacted",
   replied: "chat.replied",
   summarised: "chat.summarised",
   summarySkipped: "chat.summary_skipped",

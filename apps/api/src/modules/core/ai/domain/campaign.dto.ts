@@ -2,9 +2,9 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsString, MaxLength, MinLength } from "class-validator";
-import { AI_IMAGE_MAX_COUNT } from "./ai-image-rules";
-import { CAMPAIGN_STATES, type CampaignState, CHAT_ROLE, MAX_GOAL_LENGTH, MAX_SUMMARY_LENGTH, SUMMARY_MAX_WORDS } from "./campaign-rules";
-import { CHAT_REPLIES, type ChatReplies } from "./chat.dto";
+
+import { CAMPAIGN_STATES, type CampaignState, MAX_GOAL_LENGTH, MAX_SUMMARY_LENGTH, SUMMARY_MAX_WORDS } from "./campaign-rules";
+import { ChatAccessDto } from "./chat.dto";
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
 
@@ -47,26 +47,7 @@ export class CampaignDto {
   updatedAt: Date;
 }
 
-export class CampaignListDto {
-  @ApiProperty({
-    enum: CHAT_REPLIES,
-    enumName: "ChatReplies",
-    description: "Whether the team can reply now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Campaigns stay readable either way.",
-  })
-  replies: ChatReplies;
-
-  @ApiProperty({ enum: [CHAT_ROLE], enumName: "ChatLeadRole", description: "The role of the team that leads every campaign's chat: the apps show its name and colour on the replies (team-roles.md, The registry)." })
-  lead: typeof CHAT_ROLE;
-
-  @ApiProperty({ description: "The workspace's brief is complete. Until it is, no campaign starts and no reply is written (`brief_incomplete`)." })
-  briefReady: boolean;
-
-  @ApiProperty({ description: "Pictures can be sent with a message now: the model in use reads them. False also while replies are not `open`." })
-  pictures: boolean;
-
-  @ApiProperty({ description: "The most pictures one message carries.", example: AI_IMAGE_MAX_COUNT })
-  maxPictures: number;
-
+export class CampaignListDto extends ChatAccessDto {
   @ApiProperty({ type: [CampaignDto], description: "The workspace's campaigns, newest first, up to 100." })
   campaigns: CampaignDto[];
 }

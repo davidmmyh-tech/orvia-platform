@@ -9,7 +9,6 @@ const limit = (max: number | null) =>
 /** An account's usage as `me` carries it: 2 of 3 people, 1 of 2 workspaces, 820 AI credits left. */
 export const meUsage = (extra: Partial<Usage> = {}): Usage => ({
   plan: "subscription",
-  trialEndsAt: null,
   includesMarketing: true,
   features: [
     { feature: "users", limit: limit(3), used: 2, overridden: false, addOns: 0, gifts: 0 },
@@ -44,8 +43,7 @@ export const meAccount = (extra: Partial<Account> = {}): Account => ({
   suspension: null,
   subscription: null,
   plan: "subscription",
-  trialEndsAt: null,
-  planEnded: null,
+  planEnded: false,
   usage: meUsage(),
   ...extra,
 });

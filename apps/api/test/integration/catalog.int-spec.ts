@@ -9,7 +9,7 @@ const text = (en: string, ar = "") => ({ en, ar });
 /** docs/features/commerce/catalog.md */
 describe("A store's catalog (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
 
   beforeAll(async () => {
     t = await createTestApp();

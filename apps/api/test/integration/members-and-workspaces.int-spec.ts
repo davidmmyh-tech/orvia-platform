@@ -31,8 +31,8 @@ describe("Members and workspaces (integration)", () => {
     process.env.LOG_LEVEL = savedEnv.LOG_LEVEL;
   });
 
-  // Not about limits: an unlimited trial lets these accounts add people and workspaces.
-  const { user, account, member } = accountsFixtures(() => t, { trial: true });
+  // Not about limits: an unlimited plan lets these accounts add people and workspaces.
+  const { user, account, member } = accountsFixtures(() => t, { plan: true });
 
   /** The token of the newest invite email to this address. */
   async function inviteToken(to: string) {

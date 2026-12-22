@@ -1,4 +1,4 @@
-/** Log event names for trial and limits (backend-logging skill). Ids, features and counts only. */
+/** Log event names for limits (backend-logging skill). Ids, features and counts only. */
 export const EntitlementsEvent = {
   refused: "entitlements.refused",
   overrideSet: "entitlements.override_set",
@@ -23,23 +23,18 @@ export const CreditsEvent = {
   gifted: "credits.gifted",
   giftRemoved: "credits.gift_removed",
   reset: "credits.reset",
-  allowanceChanged: "credits.allowance_changed",
+  freeGiven: "credits.free_given",
   jobRan: "credits.job_ran",
   jobFailed: "credits.job_failed",
 } as const;
 
-/** "Ask the owner" (trial-and-limits.md). */
+/** "Ask the owner" (free-account.md). */
 export const PlanRequestsEvent = {
   asked: "plan_requests.asked",
 } as const;
 
-export const TrialsEvent = {
-  started: "trials.started",
-  notGiven: "trials.not_given",
-  ended: "trials.ended",
-  endChanged: "trials.end_changed",
-  backfilled: "trials.backfilled",
-  settingApplied: "trials.setting_applied",
-  jobRan: "trials.job_ran",
-  jobFailed: "trials.job_failed",
+/** The free account (free-account.md): its credits given once, and its setting. */
+export const FreeAccountEvent = {
+  given: "free_account.credits_given",
+  notGiven: "free_account.credits_not_given",
 } as const;

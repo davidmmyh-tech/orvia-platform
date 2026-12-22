@@ -19,7 +19,7 @@ const picture = (r: number, size = 64) => sharp({ create: { width: size, height:
 /** docs/features/brand-assets.md */
 describe("Brand assets (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
   let storage: SimulatedStorage;
   let logoA: Buffer;
   let logoB: Buffer;
@@ -162,7 +162,7 @@ describe("Brand assets (integration)", () => {
       const first = (await a.browser.upload(a.files, { kind: "logo", slot: "main" }, { bytes: logoA, name: "logo.png" }).expect(201)).body.data;
       // A JPEG is not a logo; and storage that is full takes nothing.
       await a.browser.upload(a.files, { kind: "logo", slot: "main" }, { bytes: jpeg, name: "logo.jpg" }).expect(415);
-      await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: true }, storageMb: { unlimited: false, max: 0 } } } });
+      await fx.setPlanLimits(a.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: true }, storageMb: { unlimited: false, max: 0 } });
       expect((await a.browser.upload(a.files, { kind: "logo", slot: "main" }, { bytes: logoB, name: "new.webp" }).expect(403)).body.errorCode).toBe("storage_full");
       expect((await a.browser.get(a.brand).expect(200)).body.data.logos.main).toEqual(first);
       await a.browser.get(`${a.files}/${first.id}/content`).expect(200);
@@ -310,7 +310,7 @@ describe("Brand assets (integration)", () => {
       expect((await a.browser.get(a.brand).expect(200)).body.data.colors).toEqual([color]);
 
       await t.setFlag("brand_assets", true);
-      await t.prisma.accountTrial.deleteMany();
+      await fx.endPlan();
       for (const res of await writes()) expect(res.status).toBeLessThan(300);
       expect((await a.browser.upload(a.files, { kind: "photo" }, { bytes: jpeg, name: "q.jpg" }).expect(403)).body.errorCode).toBe("plan_required");
       expect((await a.browser.get(a.brand).expect(200)).body.data).toMatchObject({ colors: [expect.objectContaining({ hex: "#000000" })] });

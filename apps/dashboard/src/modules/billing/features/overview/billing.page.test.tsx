@@ -78,16 +78,32 @@ describe("BillingPage", () => {
     expect(screen.queryByRole("button", { name: "Cancel plan" })).not.toBeInTheDocument();
   });
 
-  it("shows a running trial with its end, and its limits", async () => {
+  it("shows the free account as Free, what going live needs, its limits and its credits that don't expire", async () => {
     mockApi({
-      ...withUsage({ plan: "trial", trialEndsAt: "2026-01-20T10:00:00.000Z" }),
+      ...withUsage({
+        plan: "none",
+        includesMarketing: false,
+        credits: { unlimited: false, allowance: null, monthly: 0, packs: 200, nextResetAt: null },
+      }),
       "GET /v1/accounts/a1/subscription": () => ok(state(null)),
     });
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
-    expect(await screen.findByRole("heading", { name: "Free trial" })).toBeInTheDocument();
-    expect(screen.getByText("Your free trial ends on January 20, 2026.")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Free" })).toBeInTheDocument();
+    expect(screen.getByText(/^Everything works on the free account/)).toBeInTheDocument();
     expect(screen.getByText("1 of 1")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Choose a plan" })).toBeInTheDocument();
+    // No monthly credits with no plan: only the balance that never expires, the free credits in it.
+    expect(screen.queryByText("AI credits this month")).not.toBeInTheDocument();
+    expect(screen.getByText("AI credits that don't expire")).toBeInTheDocument();
+    expect(screen.getByText("200")).toBeInTheDocument();
+    expect(screen.getByText("From your free credits, packs and gifts. Your team works from them.")).toBeInTheDocument();
+  });
+
+  it("after a paid plan ended says there is no plan and how to go live again", async () => {
+    mockApi({ ...withUsage({ plan: "none" }), "GET /v1/accounts/a1/subscription": () => ok(state(null)) });
+    await renderWithRouter(<BillingPage accountId="a1" isOwner planEnded />, path);
+    expect(await screen.findByRole("heading", { name: "No plan" })).toBeInTheDocument();
+    expect(screen.getByText("Choose a plan to go live again: publish your store, connect accounts and post.")).toBeInTheDocument();
   });
 
   it("says what stays and what comes with a plan when there is none, in Arabic", async () => {
@@ -104,7 +120,7 @@ describe("BillingPage", () => {
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
     expect(
       await screen.findByText(
-        "مفيش باقة: الأشخاص ومساحات العمل هيفضلوا زي ما هم. رصيد الذكاء الاصطناعي ومساحة التخزين الزيادة بييجوا مع الباقة.",
+        "مفيش باقة: الأشخاص ومساحات العمل هيفضلوا زي ما هم. رصيد الذكاء الاصطناعي الشهري ومساحة التخزين الزيادة بييجوا مع الباقة.",
       ),
     ).toBeInTheDocument();
   });
@@ -218,7 +234,7 @@ describe("BillingPage", () => {
           }),
         ),
     });
-    await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
+    await renderWithRouter(<BillingPage accountId="a1" isOwner planEnded />, path);
     expect(
       await screen.findByText(/We couldn't take the renewal payment after several tries/),
     ).toBeInTheDocument();

@@ -235,8 +235,8 @@ export function RoomPage({ workspaceId }: { workspaceId: string }) {
         )}
       </Dialog>
 
-      {doing?.what === "talk" && <RoleTalkDialog key={doing.roleId} workspaceId={workspaceId} roleId={doing.roleId} leadsChat={can(chosen ?? undefined, "lead_chat")} onClose={() => setDoing(null)} />}
-      {doing?.what === "work" && <RoleWorkDialog key={doing.roleId} workspaceId={workspaceId} roleId={doing.roleId} leadsChat={can(chosen ?? undefined, "lead_chat")} onClose={() => setDoing(null)} />}
+      {doing?.what === "talk" && <RoleTalkDialog key={doing.roleId} workspaceId={workspaceId} roleId={doing.roleId} onClose={() => setDoing(null)} />}
+      {doing?.what === "work" && <RoleWorkDialog key={doing.roleId} workspaceId={workspaceId} roleId={doing.roleId} onClose={() => setDoing(null)} />}
     </section>
   );
 }

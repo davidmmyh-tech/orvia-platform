@@ -5,7 +5,7 @@ import { AccountAccess, CurrentMember, type Membership } from "@/modules/core/ac
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
 import { PlanRequests } from "@/modules/core/entitlements/entitlements.module";
 
-/** "Ask the owner" while the account has no plan (trial-and-limits.md). */
+/** "Ask the owner" while the account has no plan (free-account.md). */
 @ApiTags("billing")
 @ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })

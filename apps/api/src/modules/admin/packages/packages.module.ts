@@ -5,12 +5,12 @@ import { PackagesModule } from "@/modules/core/packages/packages.module";
 import { AddOnPricesController } from "./features/add-on-prices/add-on-prices.controller";
 import { ManagePackagesController } from "./features/manage-packages/manage-packages.controller";
 import { PricingTextController } from "./features/pricing-text/pricing-text.controller";
-import { TrialSettingsController } from "./features/trial-settings/trial-settings.controller";
+import { FreeAccountController } from "./features/free-account/free-account.controller";
 import { VatNoteController } from "./features/vat-note/vat-note.controller";
 
-/** Staff routes for packages, prices and trial settings. */
+/** Staff routes for packages, prices and the free account. */
 @Module({
   imports: [PackagesModule, ContentModule, EntitlementsModule],
-  controllers: [ManagePackagesController, VatNoteController, PricingTextController, TrialSettingsController, AddOnPricesController],
+  controllers: [ManagePackagesController, VatNoteController, PricingTextController, FreeAccountController, AddOnPricesController],
 })
 export class AdminPackagesModule {}

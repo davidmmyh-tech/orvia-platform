@@ -16,16 +16,22 @@ import { CancelPlanDialog } from "./cancel-plan.dialog";
 import { UsageList } from "./usage-list";
 import { useBillingOverview } from "./use-billing-overview";
 
-/** The account's plan: package, period, renewal and state. Everyone in the account reads it; only the owner acts. UI only. */
+/**
+ * The account's plan: package, period, renewal and state; with none, the free account or the plan
+ * that ended (billing/free-account.md). Everyone in the account reads it; only the owner acts. UI only.
+ */
 export function BillingPage({
   accountId,
   isOwner,
+  planEnded = false,
   buy = null,
   onBuyClosed,
   lines = null,
 }: {
   accountId: string;
   isOwner: boolean;
+  /** With no plan: a paid plan ended (`me`'s `planEnded`); false on the free account, which never paid. */
+  planEnded?: boolean;
   /** The account's renewing lines (the lines feature), placed under the usage. */
   lines?: ReactNode;
   /** Opens that add-on's dialog (`?buy`, from "Buy more"). */
@@ -61,10 +67,8 @@ export function BillingPage({
       {!isOwner && <p className="text-muted-foreground">{t("billing.readOnly")}</p>}
       {live ? (
         <PlanCard accountId={accountId} subscription={subscription} isOwner={isOwner} />
-      ) : usage.data?.plan === "trial" && usage.data.trialEndsAt ? (
-        <TrialCard accountId={accountId} isOwner={isOwner} endsAt={usage.data.trialEndsAt} />
       ) : (
-        <NoPlan accountId={accountId} isOwner={isOwner} ended={subscription} />
+        <NoPlan accountId={accountId} isOwner={isOwner} ended={subscription} free={!planEnded} />
       )}
       {usage.data && <UsageList usage={usage.data} />}
       {lines}
@@ -73,57 +77,36 @@ export function BillingPage({
   );
 }
 
-function TrialCard({
-  accountId,
-  isOwner,
-  endsAt,
-}: {
-  accountId: string;
-  isOwner: boolean;
-  endsAt: string;
-}) {
-  const { t } = useT();
-  const { date } = useBillingFormat();
-  return (
-    <Card>
-      <CardContent className="space-y-3 pt-6">
-        <h2 className="text-xl font-semibold">{t("billing.trial.title")}</h2>
-        <p className="font-semibold">{t("billing.trial.ends", { date: date(endsAt) })}</p>
-        <p>{isOwner ? t("billing.trial.owner") : t("billing.trial.other")}</p>
-        {isOwner && (
-          <Button asChild>
-            <Link to="/accounts/$accountId/billing/plans" params={{ accountId }}>
-              {t("billing.choose")}
-            </Link>
-          </Button>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
+/**
+ * No plan: the free account (`free`, it never paid: everything works, going live needs a plan) or
+ * a paid plan that ended. Either says why the last subscription ended, if one did (a first payment
+ * not completed leaves the account free).
+ */
 function NoPlan({
   accountId,
   isOwner,
   ended,
+  free,
 }: {
   accountId: string;
   isOwner: boolean;
   ended: Subscription | null;
+  free: boolean;
 }) {
   const { t } = useT();
   const { date } = useBillingFormat();
   return (
     <Card>
       <CardContent className="space-y-3 pt-6">
-        <h2 className="text-xl font-semibold">{t("billing.none.title")}</h2>
+        <h2 className="text-xl font-semibold">{t(free ? "billing.free.title" : "billing.none.title")}</h2>
+        {free && <p>{t("billing.free.body")}</p>}
         {ended?.endReason && (
           <p className="text-muted-foreground">
             {ended.canceledAt && `${t("billing.ended", { date: date(ended.canceledAt) })} `}
             {t(`billing.endReason.${ended.endReason}`)}
           </p>
         )}
-        <p>{isOwner ? t("billing.none.owner") : t("billing.none.other")}</p>
+        <p>{isOwner ? t(free ? "billing.free.owner" : "billing.none.owner") : t("billing.none.other")}</p>
         {isOwner && (
           <Button asChild>
             <Link to="/accounts/$accountId/billing/plans" params={{ accountId }}>

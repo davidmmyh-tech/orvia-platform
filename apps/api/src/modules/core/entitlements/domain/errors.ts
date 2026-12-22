@@ -27,20 +27,17 @@ export const storageFull = (limitBytes: number, usedBytes: number) =>
     { field: "usedBytes", rule: String(usedBytes) },
   ]);
 
-/** No paying subscription and no running trial: adding is refused until the owner subscribes. */
+/** No paying subscription (the free account): going live, and adding past the free limits, wait until the owner subscribes. */
 export const planRequired = () => new AppException(ErrorCode.plan_required, HttpStatus.FORBIDDEN, "The account has no plan");
 
 /** Every website the plan covers or a paid slot pays for is in use: one more needs a slot (billing/renewing-lines.md). */
 export const websiteNotPaid = () => new AppException(ErrorCode.website_not_paid, HttpStatus.FORBIDDEN, "No website slot is free");
 
-/** The plan does not include a feature: today only the marketing team (the AI team and social posting). `details`: the feature. Nothing already made is touched. */
+/** The plan does not include a feature: today only marketing (connecting social accounts and posting to them). `details`: the feature. Nothing already made is touched. */
 export const featureNotInPlan = (feature: "marketing") => new AppException(ErrorCode.feature_not_in_plan, HttpStatus.FORBIDDEN, `The plan does not include ${feature}`, [{ field: "feature", rule: feature }]);
 
 /** Both credit balances are at 0 (or too low for the action): new AI work waits for a reset or a pack. */
 export const creditsExhausted = () => new AppException(ErrorCode.credits_exhausted, HttpStatus.FORBIDDEN, "No AI credits left");
-
-/** The account never had a trial, so there is no end to move. */
-export const noTrial = () => new AppException(ErrorCode.conflict, HttpStatus.CONFLICT, "The account has no trial");
 
 export const invalidField = (field: string, rule: string) => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field, rule }]);
 

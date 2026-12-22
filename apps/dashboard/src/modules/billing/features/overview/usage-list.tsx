@@ -53,9 +53,7 @@ export function UsageList({ usage }: { usage: Usage }) {
           );
         })}
       </div>
-      {usage.plan !== "none" || usage.credits.packs > 0 ? (
-        <CreditsBlock credits={usage.credits} />
-      ) : null}
+      <CreditsBlock credits={usage.credits} monthly={usage.plan !== "none"} />
       {usage.gifts.length > 0 && (
         <div className="space-y-2">
           <h3 className="font-semibold">{t("billing.gifts.title")}</h3>
@@ -80,34 +78,39 @@ export function UsageList({ usage }: { usage: Usage }) {
   );
 }
 
-/** The AI credits left: this month's (with when they reset) and packs, which never expire. */
-function CreditsBlock({ credits }: { credits: Credits }) {
+/**
+ * The AI credits left: this month's (with when they reset), on a plan only, and the balance that
+ * never expires: packs, gifts and the free account's credits (billing/free-account.md).
+ */
+function CreditsBlock({ credits, monthly }: { credits: Credits; monthly: boolean }) {
   const { t, locale } = useT();
   const { date } = useBillingFormat();
   const n = (value: number) => formatNumber(value, locale);
   return (
     <div className="space-y-2">
       <div className="grid gap-3 sm:grid-cols-2">
-        <StatCard
-          label={t("billing.credits.monthly")}
-          value={
-            credits.unlimited
-              ? t("billing.limits.unlimited")
-              : t("billing.credits.left", {
-                  left: n(credits.monthly),
-                  allowance: n(credits.allowance ?? 0),
-                })
-          }
-          hint={
-            !credits.unlimited && credits.nextResetAt
-              ? t("billing.credits.resets", { date: date(credits.nextResetAt) })
-              : undefined
-          }
-        />
+        {monthly && (
+          <StatCard
+            label={t("billing.credits.monthly")}
+            value={
+              credits.unlimited
+                ? t("billing.limits.unlimited")
+                : t("billing.credits.left", {
+                    left: n(credits.monthly),
+                    allowance: n(credits.allowance ?? 0),
+                  })
+            }
+            hint={
+              !credits.unlimited && credits.nextResetAt
+                ? t("billing.credits.resets", { date: date(credits.nextResetAt) })
+                : undefined
+            }
+          />
+        )}
         <StatCard
           label={t("billing.credits.packs")}
           value={n(credits.packs)}
-          hint={t("billing.credits.packsNote")}
+          hint={t(monthly ? "billing.credits.packsNote" : "billing.credits.packsNote.none")}
         />
       </div>
       {!credits.unlimited && (

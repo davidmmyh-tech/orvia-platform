@@ -41,7 +41,7 @@ export class LinesController {
   @ApiDataResponse(LinePurchaseDto, { status: HttpStatus.CREATED })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`add_ons_closed` (flag add_ons off); `forbidden` (not the owner)." })
-  @ApiConflictResponse({ type: ErrorResponse, description: "`line_unavailable`: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price." })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`line_unavailable`: no paying subscription, a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price." })
   @ApiPaymentRequiredResponse({ type: ErrorResponse, description: "`payment_failed`: nothing was charged or added; try again with a new `purchaseKey`." })
   @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`payments_unavailable`: the payments provider is off, or down." })
   buy(@CurrentMember() caller: Membership, @Body() body: BuyLineDto): Promise<LinePurchaseDto> {
@@ -73,7 +73,7 @@ export class LinesController {
   })
   @ApiDataResponse(LinesDto)
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
-  @ApiForbiddenResponse({ type: ErrorResponse, description: "`website_not_paid`: no website place is free; `plan_required`: no paying subscription (a trial builds, it does not publish); `workspace_locked`; `forbidden` (not the owner)." })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: "`website_not_paid`: no website place is free; `plan_required`: no paying subscription (building is free, publishing is not); `workspace_locked`; `forbidden` (not the owner)." })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no such workspace in this account." })
   async setWebsite(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("workspaceId", ParseUUIDPipe) workspaceId: string, @Body() body: SetWebsiteDto): Promise<LinesDto> {
     await this.uses.setWebsite(caller.accountId, workspaceId, body.on, user.id);

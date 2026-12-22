@@ -21,8 +21,8 @@ sequenceDiagram
     A-->>D: its work, to review or to look back on
 ```
 
-- **Seven roles**: Strategist, Copywriter, Social manager and Designer (decided 2026-12-13), the Product designer (decided 2026-12-16), the Store manager and the Web designer (decided 2026-12-19).
-  - The Strategist turns a campaign's goal into a plan.
+- **Seven roles**: Team lead, Copywriter, Social manager and Designer (decided 2026-12-13), the Product designer (decided 2026-12-16), the Store manager and the Web designer (decided 2026-12-19).
+  - The Team lead (it was the Strategist until 2026-12-21, plan 15) speaks in the chat, hands work to the right role, and writes a campaign's plan. It is not on the team page and cannot be talked to there (owner, 2026-12-21): its place is the chat.
   - The Copywriter writes long copy.
   - The Social manager writes and plans posts; it posts nothing.
   - The Designer makes the designs for a campaign's posts (ai-media.md).
@@ -33,14 +33,14 @@ sequenceDiagram
 - **Roles are code**, in `roles.ts`: an id, its team and abilities (The registry, below), the instructions said to the model after the brief, what a task of it ends as (a plan, a text, or a picture or 3D model) and the most tokens it writes. Every role is told the same limits as the campaign chat: work from the brief and the task, state no fact it was not given, and never say something was published. A missing fact is left as a `[bracketed]` placeholder for the person.
 - **The landing shows every role** (since 2026-12-20), in two groups: for your marketing (the first four) and for your store (the Web designer, the Store manager, the Product designer). Its words are code in `apps/landing/copy/` (landing-cms.md, The home page). The sign-in panel still shows the first four.
 - **The apps hold the names and summaries**, keyed by the role's id (dashboard: `roles.*` in English and Arabic; admin: in place).
-- **Every workspace has every role, and nobody chooses** (decided 2026-12-16, in place of letting a role go and hiring it back). A role costs nothing until it works, and no package limits the team, so the choice changed nothing a person wanted and stood in the way. Nothing about who is on a team is stored. A role's work is charged in AI credits when it runs.
+- **Every workspace has every role, and nobody chooses** (decided 2026-12-16, in place of letting a role go and hiring it back). A role costs nothing until it works, and no package limits the team, so the choice changed nothing a person wanted and stood in the way. Nothing about who is on a team is stored. A role's work is charged in AI credits when it runs. No plan is needed either (decided 2026-12-21, [free-account.md](billing/free-account.md)): the free account and a plan without marketing have the whole team; only going live on social needs a plan that includes marketing.
 
 ## The registry, and who the work is for
 
-Decided 2026-12-16 (the owner): the Strategist leads every campaign's chat, every AI call says which role it was for, and a role is added by declaring what it can do.
+Decided 2026-12-16 (the owner): the Team lead leads every campaign's chat, every AI call says which role it was for, and a role is added by declaring what it can do.
 
 - **A role declares its abilities** in `roles.ts`, and code asks for an ability, never for a role's id:
-  - `lead_chat`: it is the voice of a campaign's chat, and writes the plan there. Exactly one role has it: the Strategist.
+  - `lead_chat`: it is the voice of a campaign's chat, and writes the plan there. Exactly one role has it: the Team lead.
   - `plan_tasks`: a plan may give it tasks.
   - `direct_work`: a person asks it for work from its own page, outside any plan (the Product designer).
   - `talk`: it can be talked to alone, in the team room.
@@ -48,18 +48,18 @@ Decided 2026-12-16 (the owner): the Strategist leads every campaign's chat, ever
   - `draft_site`: it drafts the store's site, asked from the site's editor (the Web designer). Its window in the team room leads to the editor first, then to its tasks (landing pages).
 - **A role belongs to one team** (`team`): today only `marketing`. A role for another use case gets its own team, and each list (the room, the plan's makers, the admin's numbers) can be asked for one team.
 - **Adding a role** is: an entry in `roles.ts` (id, team, abilities, output, the most it writes, its instructions), its craft in `role-chat-rules.ts` if it talks, its colour in `@orvistra/brand`, and its name and summary in the apps. The type checker fails until each of these has it. Nothing else names a role's id.
-- **Every AI call is recorded with the role it was for** (`ai_calls.role`; null for work that is no role's, such as preparing the brief). The campaign chat and its summaries, and the plan, are the Strategist's; a talk is the role's talked to; a task's calls, pictures and models included, are its role's.
+- **Every AI call is recorded with the role it was for** (`ai_calls.role`; null for work that is no role's, such as preparing the brief). The campaign chat and its summaries, and the plan, are the Team lead's; a talk is the role's talked to; a task's calls, pictures and models included, are its role's.
 - **What a call was** is worked out from its action in one place (`role-work-rules.ts`): chat, plan, talk, task, site (drafting a store's site: every `site.` action) or catalog (preparing a product: every `store.` action).
-- **The campaign chat is the Strategist** (built 2026-12-16): it answers as the Strategist and is shown with its name and colour. A campaign has one conversation with the Strategist: **Talk to** the Strategist about a campaign opens the campaign's chat, and the separate conversation is gone. The Strategist's conversation about nothing in particular stays. Analysis is still asked there; it is the Strategist's.
+- **The campaign chat is the Team lead** (built 2026-12-16): it answers as the Team lead and is shown with its name and colour. A campaign has one conversation with the Team lead: **Talk to** the Team lead about a campaign opens the campaign's chat, and the separate conversation is gone. The Team lead's conversation about nothing in particular stays. Analysis is still asked there; it is the Team lead's.
 - **Which role leads the chat is the API's to say:** the campaign list answers it (`lead`), and `team_get` answers each role's team and abilities. The dashboard shows the replies under that role's name and colour ("Your team" until it is read), and offers the way to the campaign in place of a conversation for a role that can `lead_chat`.
-- **The API has no second conversation either:** reading or asking a role that can `lead_chat` about a campaign is refused with `talk_in_campaign_chat` (409), before anything is charged. Another workspace's campaign is still `not_found`. In its talk about nothing in particular the Strategist is told to send work on one campaign to that campaign.
+- **The API has no second conversation either:** reading or asking a role that can `lead_chat` about a campaign is refused with `talk_in_campaign_chat` (409), before anything is charged. Another workspace's campaign is still `not_found`. In its talk about nothing in particular the Team lead is told to send work on one campaign to that campaign.
 - **core/ai names the chat's role and core/team owns the roles** (core/ai cannot import core/team): `CHAT_ROLE` in `campaign-rules.ts` and the registry's one `lead_chat` role are held equal by a test.
 - **An app shows a role it has no name for by its id**, never as an empty place.
 
 Build order:
 
 1. The registry's abilities and team; the role on every AI call; the admin's numbers by role (plan-and-tasks.md, Admin monitoring).
-2. The campaign chat as the Strategist: what it is told, how it is shown, and the one conversation per campaign.
+2. The campaign chat as the Team lead: what it is told, how it is shown, and the one conversation per campaign.
 3. The apps read which roles exist, and what each can do, from the API.
 
 Built: all three steps (2026-12-16).
@@ -83,7 +83,7 @@ Built: all three steps (2026-12-16).
 - **The role answers as a specialist** in its own craft, from the brief and, for a campaign, its goal and working summary. It names the role that does a piece of work that is not its own, and works under the team's limits (no fact it was not given, nothing said to be published).
 - **An answer is an AI action** (`team.talk`) charged by what it cost; about a campaign, it adds to that campaign's credits. It reads the last ten messages.
 - **The question and the answer are saved together.** When no answer comes nothing is saved, and the question stays in the box to ask again. The answer is streamed as it is written (decided 2026-12-16).
-- **A role's work window shows only what waits for review** (decided 2026-12-15): each draft is approved or sent back right there (plan-and-tasks.md, Reviewing a draft). **View work history** opens a page with every task the role was given across campaigns, cancelled ones left out: its state and its latest draft once there is one. The Strategist's work is each campaign's plan, so its list points there.
+- **A role's work window shows only what waits for review** (decided 2026-12-15): each draft is approved or sent back right there (plan-and-tasks.md, Reviewing a draft). **View work history** opens a page with every task the role was given across campaigns, cancelled ones left out: its state and its latest draft once there is one. The Team lead's work is each campaign's plan, so its list points there.
 
 ## The Product designer
 
@@ -104,7 +104,7 @@ flowchart TD
     review -->|task_discard| gone[cancelled; unsaved files go on their date]
 ```
 
-- **Asked directly, never planned** (decided 2026-12-16): the Strategist is never offered this role, and the campaign chat does not start it. Its work is a task with no plan and no campaign, run by the same worker under the same rules as a plan's tasks (plan-and-tasks.md, Running the tasks).
+- **Asked directly, never planned** (decided 2026-12-16): the Team lead is never offered this role, and the campaign chat does not start it. Its work is a task with no plan and no campaign, run by the same worker under the same rules as a plan's tasks (plan-and-tasks.md, Running the tasks).
 - **It has a page of its own, the product studio** (decided 2026-12-16): the form to ask on one side, everything asked on the other, each request with where it stands. A request opens in a window to review.
 - **The product comes from the workspace's files:** any pictures (PNG, JPEG, WebP), up to 6, four recommended. How many are used is what the model in use takes; `productWork_options` answers the real numbers and the page shows them. Photos are named by id, not held: one deleted before the work runs fails it with `photo_missing`.
 - **A 3D model is of the product, not of the photo** (decided 2026-12-16). Before any model is made, the image model draws the product alone from each photo: the same product, with the background, hands, props, shadows and reflections removed, on a plain ground in even studio light. The 3D model is made from those pictures, so its shape and its textures are the product's own. They are drawn once and used for every preview and for the full model. With an image model that takes no picture, the photos are used as they are.
@@ -153,7 +153,7 @@ flowchart LR
     nav[side bar: Your team] --> room[/w/id/team: the room]
     room --> person[a person]
     person --> talk[Talk to] --> ask[ask, about a campaign or nothing in particular] --> talk
-    talk -->|the Strategist, about a campaign| chat[the campaign's own chat]
+    talk -->|the Team lead, about a campaign| chat[the campaign's own chat]
     person --> work[See their work] --> plan[/w/id/campaigns/id/plan]
     person --> history[View work history]
     person --> studio[Product designer: the product studio]
@@ -166,7 +166,7 @@ flowchart LR
 | See the team | side bar, **Your team** (shown while `agents` is on); members | `team_get` | the page's loader | the room, with a name tag on every person. Failed: what happened and **Try again** |
 | Choose someone | a person or their name tag; members | none | — | their name, what they do, where their tasks are, and what can be done with them |
 | Talk to a role | **Talk to**; members | `roleChat_get`, then `roleChat_ask` | the conversation's loader; then the question shows at once with the mark and "Thinking…", and the answer as it is written | the answer under the question, as saved. No answer, or one that broke off: why, above the box, and the question stays. Not loaded: **Try again**. Empty: what this role is good at |
-| Choose what it is about | **About**, in the conversation; members | `roleChat_get` | the conversation's loader | that subject's own conversation. The Strategist about a campaign: no conversation is read; a line saying the campaign's chat is theirs, and **Open the campaign** |
+| Choose what it is about | **About**, in the conversation; members | `roleChat_get` | the conversation's loader | that subject's own conversation. The Team lead about a campaign: no conversation is read; a line saying the campaign's chat is theirs, and **Open the campaign** |
 | See a role's work | **See their work**; members | `roleOutputs_list` | a loader | the drafts in review, each with **Approve** and **Ask for changes**; a picture with what it was made from. None: what brings work here, and **Open campaigns** |
 | See a role's history | **View work history**, on the person and in their work; members | `roleOutputs_list` | the page's loader | `/w/{workspaceId}/team/{roleId}/work`: every task, with its state and latest draft |
 | Open the product studio | **Open the product studio** on the Product designer (**Review in the product studio** when something waits); members | `productWork_options`, `roleOutputs_list` | a loader in each part | the form, and every request with where it stands. None: what to ask for. Failed: **Try again** |
@@ -195,7 +195,7 @@ The Product designer's work is a `CampaignTask` of no campaign (plan-and-tasks.m
 
 - **Kill switch:** the flag `agents`. Off: the team page is hidden and its routes refuse, and no new task starts.
 - **Numbers and recovery** are the tasks' (plan-and-tasks.md): the Product designer's work is counted, run again and cancelled there like any task. There are no numbers about who is on a team, since every workspace has everyone.
-- **By role, 30 days** (the same section): for each role, the tasks it was given, its AI calls, and the credits they used, in all and split into chat, plans, talks and tasks. Read from the AI call records, so work that is not a task (the Strategist's chat and plans, every talk) is counted. Calls made before the role was recorded count only where their action names the role (the chat and the plan).
+- **By role, 30 days** (the same section): for each role, the tasks it was given, its AI calls, and the credits they used, in all and split into chat, plans, talks and tasks. Read from the AI call records, so work that is not a task (the Team lead's chat and plans, every talk) is counted. Calls made before the role was recorded count only where their action names the role (the chat and the plan).
 - **Log:** `role_chat.answered` and `role_chat.failed`, with the role, whether it was about a campaign, and the credits.
 - **Talking and making are stopped** by the same flag, and by the AI switches every AI action obeys (the daily cap, the provider balance, `ai_media` for pictures and 3D models). Calls are in the AI records as `team.talk` and `team.product_*`.
 
@@ -208,6 +208,7 @@ Ship with `agents` off. Turn it on when drafts can be reviewed (plan-and-tasks.m
 <!-- code-map
 start: apps/api/src/modules/core/team/domain/team.ts
 files:
+  !apps/api/src/modules/core/team/domain/team-readers.ts
   !apps/api/src/modules/core/team/domain/team-feedback.ts
   apps/api/prisma/schema/team.prisma
   apps/api/src/modules/core/team/**
@@ -246,7 +247,6 @@ uses:
   core/brief: every answer starts from the workspace's brief
   providers/ai: the turns a role is sent
   core/files: the product's photos are the workspace's pictures
-  core/entitlements: starting it needs a plan that includes marketing (`requireMarketing`)
 -->
 _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Change the comment, then run `pnpm docs:code-map`._
 
@@ -338,7 +338,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `product/product.page.tsx` | The product studio (team-roles.md, The Product designer): the page where the Product designer is asked for product shots or a 3D model, with everything that was asked under it. |
 | `product/use-product-ask.ts` | Asking the Product designer (team-roles.md, The Product designer): what can be asked for now, the form (what to make, the photos, the note) and sending it. |
 | `room/human.tsx` | A person, built from simple shapes: head with hair and eyes, neck, shirt, arms with hands, trousers and shoes. Walks its loop (room-rules) with the arms and legs swinging, and stands at its desk in between. |
-| `room/role-talk.dialog.tsx` | Talking to one role (team-roles.md, Talking to a role): choose what it is about (a campaign, or nothing in particular), read the conversation and ask. |
+| `room/role-talk.dialog.tsx` | Talking to one role (team-roles.md, Talking to a role): choose what it is about (a campaign, or nothing in particular), read the conversation and ask. UI only; see useRoleTalk. |
 | `room/role-work.dialog.tsx` | One role's work (team-roles.md, The room): the drafts that wait for review, each with Approve and Ask for changes, and the way to its whole work history. UI only; see useRoleWork. |
 | `room/room-rules.ts` | The team room's layout and motion (team-roles.md, The room): where each role's desk stands, the loop each person walks, and where a person is at a moment. Pure, so each rule is tested alone; nothing here draws. |
 | `room/room-scene.tsx` | The team room in 3D (team-roles.md, The room): a floor, a back wall, a desk for every role and the people on the team walking between their desks. A person, or their name tag, opens their role. |
@@ -366,7 +366,6 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `core/ai` | a role's answer is an AI action, and a conversation may be about a campaign | `AiRunner`, `CHAT_ACTIONS`, `CHOICES_NOTE`, `Campaigns`, `ChatTextEventDto`, `MAKES_NOTE`, `MadeBy`, `MediaRunner`, `madeBy`, `splitChoices` |
 | `core/auth` | the signed-in person who asks | `AuthenticatedUser`, `CurrentUser` |
 | `core/brief` | every answer starts from the workspace's brief | `Briefs` |
-| `core/entitlements` | starting it needs a plan that includes marketing (`requireMarketing`) | `Entitlements` |
 | `core/files` | the product's photos are the workspace's pictures | `Files` |
 | `core/flags` | `agents` turns the team on | `FeatureFlags` |
 | `providers/ai` | the turns a role is sent | `TextTurn` |

@@ -76,9 +76,9 @@ export async function updatePricingText(text: Record<string, unknown>): Promise<
   return unwrap(await api.PUT("/v1/admin/pricing-text", { body: { text } }));
 }
 
-export type TrialSettingState = Schemas["TrialSettingStateDto"];
-export type TrialSetting = Schemas["TrialSettingDto"];
-export type SetTrialSettingBody = Schemas["SetTrialSettingDto"];
+export type FreeAccountState = Schemas["FreeAccountStateDto"];
+export type FreeAccountSetting = Schemas["FreeAccountSettingDto"];
+export type SetFreeAccountBody = Schemas["SetFreeAccountSettingDto"];
 
 export type AddOnPricesState = Schemas["AddOnPricesStateDto"];
 export type AddOnPriceSetting = Schemas["AddOnPriceSettingDto"];
@@ -93,12 +93,12 @@ export async function updateAddOnPrices(body: SetAddOnPricesBody): Promise<AddOn
   return unwrap(await api.PUT("/v1/admin/add-on-prices", { body }));
 }
 
-/** The trial setting (null until first saved) and the numbers to watch. */
-export async function getTrialSettings(signal?: AbortSignal): Promise<TrialSettingState> {
-  return unwrap(await api.GET("/v1/admin/trial-settings", { signal }));
+/** The free account's setting (null until first saved), the base storage and the numbers to watch. */
+export async function getFreeAccount(signal?: AbortSignal): Promise<FreeAccountState> {
+  return unwrap(await api.GET("/v1/admin/free-account", { signal }));
 }
 
-/** The whole setting, with the revision read: a stale one is `conflict`. */
-export async function updateTrialSettings(body: SetTrialSettingBody): Promise<TrialSettingState> {
-  return unwrap(await api.PUT("/v1/admin/trial-settings", { body }));
+/** The free AI credits, with the revision read: a stale one is `conflict`. */
+export async function updateFreeAccount(body: SetFreeAccountBody): Promise<FreeAccountState> {
+  return unwrap(await api.PUT("/v1/admin/free-account", { body }));
 }

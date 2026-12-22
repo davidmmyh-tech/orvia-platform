@@ -101,14 +101,9 @@ export async function getCreditLedger(accountId: string, before?: string, signal
   return unwrap(await api.GET("/v1/admin/customer-accounts/{accountId}/credit-ledger", { params: { path: { accountId }, query: before ? { before } : {} }, signal }));
 }
 
-/** One account's trial, usage against its limits, and staff overrides. */
+/** One account's plan source, usage against its limits, and staff overrides. */
 export async function getAccountLimits(accountId: string, signal?: AbortSignal): Promise<AccountLimits> {
   return unwrap(await api.GET("/v1/admin/customer-accounts/{accountId}/limits", { params: { path: { accountId } }, signal }));
-}
-
-/** `endsAt` after the trial's start; before now ends it at once. Audited with the reason. */
-export async function setTrialEnd(accountId: string, body: { endsAt: string; reason: string }): Promise<AccountLimits> {
-  return unwrap(await api.PUT("/v1/admin/customer-accounts/{accountId}/trial-end", { params: { path: { accountId } }, body }));
 }
 
 /** On top of the plan, for good; the owner is emailed. Audited with the reason. */

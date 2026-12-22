@@ -4,6 +4,7 @@ import { Transform } from "class-transformer";
 import { ArrayMaxSize, ArrayUnique, IsArray, IsOptional, IsString, IsUUID, MaxLength, MinLength } from "class-validator";
 import { ChatMessageStatus, ChatRole } from "@/generated/prisma/enums";
 import { AI_IMAGE_MAX_COUNT } from "./ai-image-rules";
+import { CHAT_COMPACT_DAYS, CHAT_ROLE, CHAT_TITLE_MAX } from "./campaign-rules";
 import { OutputFeedbackDto } from "./output-feedback.dto";
 
 export const MAX_MESSAGE_LENGTH = 8_000;
@@ -15,8 +16,20 @@ export class ChatConversationDto {
   @ApiProperty({ format: "uuid" })
   id: string;
 
-  @ApiProperty({ description: "The campaign's name.", example: "Winter launch, push the gift sets" })
+  @ApiProperty({ description: "Its name: the first message cut short, or what a person renamed it to.", example: "Winter launch, push the gift sets" })
   title: string;
+
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "The campaign it is about. Null: a chat about nothing in particular." })
+  campaignId: string | null;
+
+  @ApiProperty({ description: `The working summary the team reads in place of the older messages, and what compacting keeps of messages older than ${CHAT_COMPACT_DAYS} days. Empty until there is one.` })
+  summary: string;
+
+  @ApiProperty({ type: String, format: "date-time", nullable: true, description: `When messages older than ${CHAT_COMPACT_DAYS} days were folded into the summary and removed. Null: never.` })
+  compactedAt: Date | null;
+
+  @ApiProperty({ description: "Whether the caller may rename or delete it: who started it, or the account's owner and admins. A campaign's chat goes with its campaign." })
+  canEdit: boolean;
 
   @ApiProperty({ type: String, format: "date-time" })
   createdAt: Date;
@@ -74,6 +87,60 @@ export class ChatConversationDetailDto {
   messages: ChatMessageDto[];
 }
 
+/** What the composer needs to know, wherever a chat is shown: whether the team can reply, who leads it, and whether it reads pictures. */
+export class ChatAccessDto {
+  @ApiProperty({
+    enum: CHAT_REPLIES,
+    enumName: "ChatReplies",
+    description: "Whether the team can reply now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Campaigns stay readable either way.",
+  })
+  replies: ChatReplies;
+
+  @ApiProperty({ enum: [CHAT_ROLE], enumName: "ChatLeadRole", description: "The role of the team that leads every chat, the Team lead: the apps show its name and colour on the replies (team-roles.md, The registry)." })
+  lead: typeof CHAT_ROLE;
+
+  @ApiProperty({ description: "The workspace's brief is complete. Until it is, no campaign starts and no reply is written (`brief_incomplete`)." })
+  briefReady: boolean;
+
+  @ApiProperty({ description: "Pictures can be sent with a message now: the model in use reads them. False also while replies are not `open`." })
+  pictures: boolean;
+
+  @ApiProperty({ description: "The most pictures one message carries.", example: AI_IMAGE_MAX_COUNT })
+  maxPictures: number;
+
+}
+
+export class ChatListDto extends ChatAccessDto {
+  @ApiProperty({ type: [ChatConversationDto], description: "Newest first: by its last message." })
+  items: ChatConversationDto[];
+
+  @ApiProperty({ type: String, nullable: true, description: "Pass as `cursor` for the next page. Null: this is the last." })
+  nextCursor: string | null;
+}
+
+export class ListChatsQueryDto {
+  @ApiPropertyOptional({ maxLength: 100, description: "Only chats whose name has these words.", example: "spring" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  cursor?: string;
+}
+
+export class RenameChatDto {
+  @ApiProperty({ minLength: 1, maxLength: CHAT_TITLE_MAX, example: "Spring ideas" })
+  @Transform(({ value }: { value: unknown }) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim() : value))
+  @IsString()
+  @MinLength(1)
+  @MaxLength(CHAT_TITLE_MAX)
+  title: string;
+}
+
 export class SendChatMessageDto {
   @ApiProperty({ minLength: 1, maxLength: MAX_MESSAGE_LENGTH, example: "Give me three ideas for our spring campaign." })
   @Transform(({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value))
@@ -97,6 +164,12 @@ export class SendChatMessageDto {
 }
 
 /** The text event of the reply stream: one piece of the reply. */
+/** The `reading` event: the Team lead is reading these parts of the workspace before it answers (docs/features/ai-and-chat.md, Reading). */
+export class ChatReadingEventDto {
+  @ApiProperty({ type: [String], description: "The readers' names, for example `products`, `orders`.", example: ["products"] })
+  readers: string[];
+}
+
 export class ChatTextEventDto {
   @ApiProperty({ example: "Three ideas" })
   text: string;

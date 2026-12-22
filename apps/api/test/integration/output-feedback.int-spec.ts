@@ -12,7 +12,7 @@ const SETTINGS = { textModel: null, creditMicroUsd: 100, dailyCapMicroUsd: 50_00
 /** docs/features/output-feedback.md */
 describe("Feedback on outputs (integration)", () => {
   let t: TestApp;
-  const fx = accountsFixtures(() => t, { trial: true });
+  const fx = accountsFixtures(() => t, { plan: true });
   let admin: Browser;
   let editor: Browser;
 
@@ -38,7 +38,7 @@ describe("Feedback on outputs (integration)", () => {
   /** An account with credits, and one chat reply in its first workspace. */
   async function withReply(ownerEmail = "owner-1@example.test", content = "Ideas for spring?") {
     const a = await fx.account(ownerEmail);
-    await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 } } } });
+    await fx.setPlanLimits(a.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 } });
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: 100, packs: 0, allowance: 100, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * DAY_MS), updatedAt: now } });
     const workspaceId = a.workspaces[0]!.id;

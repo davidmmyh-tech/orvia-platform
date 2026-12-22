@@ -1,6 +1,7 @@
 import { BullModule } from "@nestjs/bullmq";
 import { Module } from "@nestjs/common";
 import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.module";
+import { PackagesModule } from "@/modules/core/packages/packages.module";
 import { FlagsModule } from "@/modules/core/flags/flags.module";
 import { Files } from "./domain/files";
 import { StorageChecks } from "./domain/storage-checks";
@@ -22,7 +23,7 @@ export { filesRules } from "./retention";
 
 /** A workspace's files and where they are kept (docs/features/files-and-storage.md). */
 @Module({
-  imports: [BullModule.registerQueue({ name: FILES_CLEANUP_QUEUE }), EntitlementsModule, FlagsModule],
+  imports: [BullModule.registerQueue({ name: FILES_CLEANUP_QUEUE }), EntitlementsModule, FlagsModule, PackagesModule],
   providers: [Files, StorageCleanup, StorageChecks, StorageNumbers, StorageSettings],
   exports: [Files, StorageCleanup, StorageChecks, StorageNumbers, StorageSettings],
 })

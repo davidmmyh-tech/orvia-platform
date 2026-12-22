@@ -63,7 +63,7 @@ export function LinesSection({ accountId, isOwner, buy = false, onBuyClosed }: P
     );
   if (!hasLines(data) && !notOnSale) return null;
   const features: LineFeature[] = sites ? ["workspaces", "websites"] : ["workspaces"];
-  // With no plan there is nothing to unlock into: a plan brings the workspaces back (trial-and-limits.md).
+  // With no plan there is nothing to unlock into: a plan brings the workspaces back (free-account.md).
   const noPlan = data.offers.every((offer) => offer.unavailable === "no_subscription");
 
   return (

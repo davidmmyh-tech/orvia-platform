@@ -1,7 +1,23 @@
-import { expect, test } from "./test";
+import { runSql } from "@orvistra/testing/e2e";
 import type { Page } from "@playwright/test";
+import { API_DIR, E2E_DATABASE_URL, E2E_REDIS_URL } from "./env";
+import { expect, test } from "./test";
 import { goFromMenu, openWorkspaceMenu, signUpAndVerify, useArabic } from "./journeys";
 import { emailTo, uniqueEmail } from "./outbox";
+
+/**
+ * Staff let the owner's account have a second workspace (an override), or take it back: the free
+ * account has one (billing/free-account.md), and these journeys start with two.
+ */
+function allowTwoWorkspaces(ownerEmail: string, allow: boolean): void {
+  const account = `SELECT m.account_id FROM account_members m JOIN users u ON u.id = m.user_id WHERE u.email = '${ownerEmail}' AND m.role = 'owner'`;
+  runSql(
+    { databaseUrl: E2E_DATABASE_URL, redisUrl: E2E_REDIS_URL, apiDir: API_DIR },
+    allow
+      ? `INSERT INTO account_limit_overrides (account_id, feature, "limit", reason, set_by_id, set_at) SELECT account_id, 'workspaces', '{"unlimited":false,"max":2}', 'e2e', gen_random_uuid(), now() FROM (${account}) a;`
+      : `DELETE FROM account_limit_overrides WHERE feature = 'workspaces' AND account_id IN (${account});`,
+  );
+}
 
 /** Subscribes to the test package from the billing page, the plan alone. */
 async function subscribe(page: Page): Promise<void> {
@@ -19,8 +35,8 @@ test.describe("subscriptions and payments (docs/features/billing/subscriptions-a
     const owner = uniqueEmail(testInfo, "owner");
     await signUpAndVerify(page, owner, "Test Business 30");
     await goFromMenu(page, "Billing");
-    // A new account works on its trial until it subscribes.
-    await expect(page.getByRole("heading", { level: 2, name: "Free trial" })).toBeVisible();
+    // A new account is the free account until it subscribes.
+    await expect(page.getByRole("heading", { level: 2, name: "Free" })).toBeVisible();
     await page.getByRole("link", { name: "Choose a plan" }).click();
 
     await page.getByRole("button", { name: "Subscribe" }).click();
@@ -47,7 +63,7 @@ test.describe("subscriptions and payments (docs/features/billing/subscriptions-a
     ).toBeVisible();
   });
 
-  test("the plan's limits apply: Test Starter allows one workspace, so Buy more replaces adding one (trial-and-limits.md)", async ({
+  test("the plan's limits apply: Test Starter allows one workspace, so Buy more replaces adding one (free-account.md)", async ({
     page,
   }, testInfo) => {
     const owner = uniqueEmail(testInfo, "owner");
@@ -113,12 +129,14 @@ test.describe("subscriptions and payments (docs/features/billing/subscriptions-a
   }, testInfo) => {
     const owner = uniqueEmail(testInfo, "owner");
     await signUpAndVerify(page, owner, "Test Business 36");
-    // On the trial: a second workspace, more than Test Starter covers.
+    // A second workspace, more than Test Starter covers (staff allowed it on the free account for this).
+    allowTwoWorkspaces(owner, true);
     await goFromMenu(page, "Workspaces");
     await page.getByRole("button", { name: "Add workspace" }).click();
     await page.getByRole("dialog").getByRole("textbox", { name: "Name" }).fill("Test Business 37");
     await page.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
+    allowTwoWorkspaces(owner, false);
 
     await goFromMenu(page, "Billing");
     await page.getByRole("link", { name: "Choose a plan" }).click();
@@ -161,11 +179,13 @@ test.describe("subscriptions and payments (docs/features/billing/subscriptions-a
   }, testInfo) => {
     const owner = uniqueEmail(testInfo, "owner");
     await signUpAndVerify(page, owner, "Test Business 38");
+    allowTwoWorkspaces(owner, true);
     await goFromMenu(page, "Workspaces");
     await page.getByRole("button", { name: "Add workspace" }).click();
     await page.getByRole("dialog").getByRole("textbox", { name: "Name" }).fill("Test Business 39");
     await page.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
+    allowTwoWorkspaces(owner, false);
 
     await goFromMenu(page, "Billing");
     await page.getByRole("link", { name: "Choose a plan" }).click();

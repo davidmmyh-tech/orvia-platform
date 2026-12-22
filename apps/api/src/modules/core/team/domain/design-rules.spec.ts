@@ -64,7 +64,7 @@ describe("design rules", () => {
     expect(redonePicture(old, "  ")).toBeNull();
   });
 
-  it("the Designer is told the picture brief, and the Strategist how to ask for pictures", () => {
+  it("the Designer is told the picture brief, and the Team lead how to ask for pictures", () => {
     expect(ROLES.designer.instructions).toContain("### Picture: posts <numbers> | <format>");
     expect(ROLES.designer.instructions).toContain("Never leave the model to choose words.");
     expect(ROLES.social.instructions).not.toContain("### Picture:");

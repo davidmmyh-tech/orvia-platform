@@ -55,11 +55,6 @@ describe("A workspace's store (integration)", () => {
     return a;
   }
 
-  const onTrial = async (accountId: string) => {
-    const now = t.clock.now();
-    await t.prisma.accountTrial.create({ data: { accountId, startsAt: now, endsAt: new Date(now.getTime() + 14 * DAY), days: 14, limits: STARTER } });
-  };
-
   describe("every workspace has a store", () => {
     it("a draft with no address until it is set up, and a suggestion for the form", async () => {
       const a = await fx.account("owner-1@example.test", ["Test Business 1"]);
@@ -169,13 +164,17 @@ describe("A workspace's store (integration)", () => {
       expect(store).toMatchObject({ setUp: true, state: "draft", publish: { allowed: false, refusal: "plan_required" } });
     });
 
-    it("on a trial: built, and publishing needs a plan, even with a website staff gave", async () => {
+    it("with no plan: built and previewed, and publishing refused plan_required, even with a website staff gave", async () => {
       const a = await fx.account("owner-1@example.test", ["Test Business 1"]);
-      await onTrial(a.accountId);
-      await a.browser.put(path(a.workspaces[0]!.id), FACTS).expect(200);
-      expect((await read(a.browser, a.workspaces[0]!.id)).publish).toEqual({ allowed: false, refusal: "publish_needs_plan" });
-      await give(a.accountId, a.workspaces[0]!.id, true).expect(200);
-      expect((await read(a.browser, a.workspaces[0]!.id)).publish).toEqual({ allowed: false, refusal: "publish_needs_plan" });
+      const workspaceId = a.workspaces[0]!.id;
+      const store = (await a.browser.put(path(workspaceId), FACTS).expect(200)).body.data;
+      await writePolicies(t.prisma, store.id as string);
+      expect((await a.browser.get(path(workspaceId, "/preview")).expect(200)).body.data.url).toMatch(/^https:\/\/preview\.stores\.test\//);
+      expect((await read(a.browser, workspaceId)).publish).toEqual({ allowed: false, refusal: "plan_required" });
+      await give(a.accountId, workspaceId, true).expect(200);
+      expect((await read(a.browser, workspaceId)).publish).toEqual({ allowed: false, refusal: "plan_required" });
+      expect((await a.browser.post(path(workspaceId, "/publish"), {}).expect(403)).body.errorCode).toBe("plan_required");
+      expect(await t.prisma.store.findFirstOrThrow({ where: { workspaceId } })).toMatchObject({ publishedAt: null });
     });
 
     it("on a plan: staff give one workspace its website; it may publish and the other may not", async () => {
