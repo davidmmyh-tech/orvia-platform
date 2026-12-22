@@ -1,4 +1,7 @@
 import { createRoute, redirect } from "@tanstack/react-router";
+import { ROLE_IDS } from "@/lib/roles/role-ids";
+import type { RoleId } from "./shared/team.service";
+import { TasksPage } from "./features/tasks/tasks.page";
 import { FlagClosed } from "@/lib/flag-gate";
 import { workspaceLeftBytes } from "@/lib/limits";
 import { signedInRoute, useMe } from "@/root-route";
@@ -68,6 +71,30 @@ const historyRoute = createRoute({
   },
 });
 
+/** Every task of the team (plan-and-tasks.md, Tasks), behind the same flag. The filters are in the address. */
+const GROUPS = ["needs_you", "working", "done"] as const;
+const tasksRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/team/tasks",
+  validateSearch: (search: Record<string, unknown>): { group?: (typeof GROUPS)[number]; role?: RoleId } => ({
+    ...(GROUPS.includes(search.group as never) ? { group: search.group as (typeof GROUPS)[number] } : {}),
+    ...(typeof search.role === "string" && (ROLE_IDS as readonly string[]).includes(search.role) ? { role: search.role as RoleId } : {}),
+  }),
+  beforeLoad: ({ context, params }) => {
+    if (!context.me.workspaces.some((w) => w.id === params.workspaceId)) throw redirect({ to: "/" });
+  },
+  component: function TasksRoute() {
+    const { workspaceId } = tasksRoute.useParams();
+    const { group, role } = tasksRoute.useSearch();
+    const navigate = tasksRoute.useNavigate();
+    return (
+      <FlagClosed flag="agents">
+        <TasksPage key={workspaceId} workspaceId={workspaceId} group={group} role={role} onFilter={(next) => void navigate({ search: next, replace: true })} />
+      </FlagClosed>
+    );
+  },
+});
+
 /** A campaign's plan (plan-and-tasks.md, Routes), behind the same flag. */
 const planRoute = createRoute({
   getParentRoute: () => signedInRoute,
@@ -85,4 +112,4 @@ const planRoute = createRoute({
   },
 });
 
-export const teamRoutes = [teamRoute, productRoute, historyRoute, planRoute] as const;
+export const teamRoutes = [teamRoute, productRoute, tasksRoute, historyRoute, planRoute] as const;

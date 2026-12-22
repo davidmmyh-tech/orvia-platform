@@ -455,6 +455,35 @@ describe("Running a campaign's tasks (integration)", () => {
     });
   });
 
+  /** docs/features/plan-and-tasks.md, Tasks (plan 15, stage 7) */
+  describe("the tasks list", () => {
+    const list = async (a: { browser: Browser; workspaceId: string }, query = "") => (await a.browser.get(`/v1/workspaces/${a.workspaceId}/team/tasks${query}`).expect(200)).body.data as { items: Array<{ taskId: string; role: string; status: string; chatId: string | null; approvedAutomatically: boolean }>; needsYou: number };
+
+    it("shows what needs you first, then what is being made, then what is done; filtered by group, role, campaign and chat", async () => {
+      const a = await setUp();
+      await runner().runWorkspace(a.workspaceId);
+      // Two drafts in review, one waiting.
+      let all = await list(a);
+      expect(all.items.map((task) => task.status)).toEqual(["in_review", "in_review", "waiting"]);
+      expect(all.needsYou).toBe(2);
+      await a.browser.post(`/v1/workspaces/${a.workspaceId}/team/tasks/${a.ids[2]}/approve`, {}).expect(200);
+      all = await list(a);
+      expect(all.items.map((task) => [task.role, task.status])).toEqual([["copywriter", "in_review"], ["designer", "waiting"], ["social", "approved"]]);
+      expect((await list(a, "?group=needs_you")).items.map((task) => task.role)).toEqual(["copywriter"]);
+      expect((await list(a, "?group=done")).items.map((task) => task.role)).toEqual(["social"]);
+      expect((await list(a, "?role=designer")).items.map((task) => task.status)).toEqual(["waiting"]);
+      expect((await list(a, `?campaignId=${a.campaignId}`)).items).toHaveLength(3);
+      const chatId = all.items[0]!.chatId!;
+      expect(chatId).toEqual(expect.any(String));
+      expect((await list(a, `?chatId=${chatId}`)).items).toHaveLength(3);
+      expect(all.items.every((task) => task.approvedAutomatically === false)).toBe(true);
+      await a.browser.get(`/v1/workspaces/${a.workspaceId}/team/tasks?group=later`).expect(400);
+      // Another workspace's tasks are never in it.
+      const b = await setUp(TASKS, 2_000, "owner-2@example.test");
+      expect((await list(b, `?campaignId=${a.campaignId}`)).items).toEqual([]);
+    });
+  });
+
   /** docs/features/team-roles.md, Auto-approve (plan 15, stage 5) */
   describe("auto-approve", () => {
     const team = (a: { workspaceId: string }) => `/v1/workspaces/${a.workspaceId}/team`;

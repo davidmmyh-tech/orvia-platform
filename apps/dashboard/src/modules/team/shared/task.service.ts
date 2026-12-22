@@ -32,3 +32,11 @@ export const discardTask = (workspaceId: string, taskId: string) => post(workspa
 export async function askTaskChanges(workspaceId: string, taskId: string, note: string, picture?: number): Promise<TaskWork> {
   return unwrap(await api.POST("/v1/workspaces/{workspaceId}/team/tasks/{taskId}/changes", { ...forTask(workspaceId, taskId), body: { note, picture } }));
 }
+
+export type TaskList = components["schemas"]["TaskListDto"];
+export type TaskGroup = components["schemas"]["TaskGroup"];
+
+/** Every task of the workspace: what needs you first, then what is being made, then done (plan-and-tasks.md, Tasks). */
+export async function listTasks(workspaceId: string, query: { group?: TaskGroup; role?: components["schemas"]["RoleId"]; campaignId?: string; chatId?: string }, signal?: AbortSignal): Promise<TaskList> {
+  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/team/tasks", { params: { path: { workspaceId }, query }, signal }));
+}

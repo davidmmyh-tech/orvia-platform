@@ -4046,6 +4046,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/team/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The team's tasks
+         * @description What needs you first, then what is being made, then the latest done; filtered by group, role, campaign or chat. Each opens its review (`task_get`).
+         */
+        get: operations["task_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/team/tasks/{taskId}": {
         parameters: {
             query?: never;
@@ -12508,6 +12528,13 @@ export interface components {
              * @example Sell the winter gift sets
              */
             campaignTitle: string | null;
+            /**
+             * Format: uuid
+             * @description The chat the campaign was started from, or is talked about in. Null for work asked for directly.
+             */
+            chatId: string | null;
+            /** @description Approved by its role's auto-approve, not by a person (team-roles.md, Auto-approve). */
+            approvedAutomatically: boolean;
             /** @description Asked of the Product designer: product shots, or a 3D model. Null for a plan's task. */
             make: components["schemas"]["ProductMake"] | null;
             /** @description Asked of the Product designer: the photos of the product, workspace files, the main one first; for a 3D model asked for in words, the picture it was drawn as, once drawn. Empty for a plan's task. A file may have been deleted since. */
@@ -12575,6 +12602,14 @@ export interface components {
              */
             note?: string;
         };
+        TaskListDto: {
+            /** @description What needs you first (a draft to review, then failed), then what is being made, then the latest done; up to 50 each. */
+            items: components["schemas"]["TaskWorkDto"][];
+            /** @description How many need you, in all the filters' tasks. */
+            needsYou: number;
+        };
+        /** @enum {string} */
+        TaskGroup: "needs_you" | "working" | "done";
         ApproveTaskDto: {
             /**
              * @description How far the person's clock is behind UTC, in minutes: what a browser's `getTimezoneOffset` gives (-120 for UTC+2). When this approval creates the campaign, its posts are scheduled on this clock. Left out: UTC.
@@ -29280,6 +29315,77 @@ export interface operations {
             };
             /** @description `role_not_hired`: the Product designer was let go. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    task_list: {
+        parameters: {
+            query?: {
+                /** @description `needs_you`: a draft to review, or failed. `working`: queued, being made, waiting or sent back. `done`: approved. Left out: all three. */
+                group?: components["schemas"]["TaskGroup"];
+                role?: components["schemas"]["RoleId"];
+                campaignId?: string;
+                /** @description The chat: the tasks of its campaign. */
+                chatId?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TaskListDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `team_closed` (flag `agents` off), or the workspace refusals.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

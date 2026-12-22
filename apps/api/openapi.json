@@ -18566,6 +18566,128 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/team/tasks": {
+      "get": {
+        "description": "What needs you first, then what is being made, then the latest done; filtered by group, role, campaign or chat. Each opens its review (`task_get`).",
+        "operationId": "task_list",
+        "parameters": [
+          {
+            "name": "group",
+            "required": false,
+            "in": "query",
+            "description": "`needs_you`: a draft to review, or failed. `working`: queued, being made, waiting or sent back. `done`: approved. Left out: all three.",
+            "schema": {
+              "$ref": "#/components/schemas/TaskGroup"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/RoleId"
+            }
+          },
+          {
+            "name": "campaignId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "chatId",
+            "required": false,
+            "in": "query",
+            "description": "The chat: the tasks of its campaign.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TaskListDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`team_closed` (flag `agents` off), or the workspace refusals.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The team's tasks",
+        "tags": [
+          "team"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/team/tasks/{taskId}": {
       "get": {
         "description": "What a person reads before approving. A picture is read from the workspace's files by `draft.fileId`.",
@@ -47830,6 +47952,16 @@
             "description": "The campaign's name in lists. Null for work asked for directly.",
             "example": "Sell the winter gift sets"
           },
+          "chatId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The chat the campaign was started from, or is talked about in. Null for work asked for directly."
+          },
+          "approvedAutomatically": {
+            "type": "boolean",
+            "description": "Approved by its role's auto-approve, not by a person (team-roles.md, Auto-approve)."
+          },
           "make": {
             "nullable": true,
             "description": "Asked of the Product designer: product shots, or a 3D model. Null for a plan's task.",
@@ -47913,6 +48045,8 @@
           "role",
           "campaignId",
           "campaignTitle",
+          "chatId",
+          "approvedAutomatically",
           "make",
           "sourceFileIds",
           "cleanFileIds",
@@ -48014,6 +48148,34 @@
         },
         "required": [
           "make"
+        ]
+      },
+      "TaskListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "What needs you first (a draft to review, then failed), then what is being made, then the latest done; up to 50 each.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskWorkDto"
+            }
+          },
+          "needsYou": {
+            "type": "number",
+            "description": "How many need you, in all the filters' tasks."
+          }
+        },
+        "required": [
+          "items",
+          "needsYou"
+        ]
+      },
+      "TaskGroup": {
+        "type": "string",
+        "enum": [
+          "needs_you",
+          "working",
+          "done"
         ]
       },
       "ApproveTaskDto": {

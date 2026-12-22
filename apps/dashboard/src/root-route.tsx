@@ -16,7 +16,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { BarChart3, CalendarDays, Coins, Contact, Files, Globe, House, Megaphone, MessagesSquare, Package, Palette, Percent, Receipt, Share2, Store, TrendingUp, Users } from "lucide-react";
+import { BarChart3, CalendarDays, Coins, Contact, Files, Globe, House, ListChecks, Megaphone, MessagesSquare, Package, Palette, Percent, Receipt, Share2, Store, TrendingUp, Users } from "lucide-react";
 import { useEffect } from "react";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
 import { CreditsIndicator } from "./lib/credits-indicator";
@@ -143,6 +143,12 @@ function AppShell() {
             >
               <Users aria-hidden />
               {t("nav.team")}
+            </Link>
+          )}
+          {workspaceId && teamOpen && (
+            <Link to="/w/$workspaceId/team/tasks" params={{ workspaceId }} className={sideNavLinkClassName}>
+              <ListChecks aria-hidden />
+              {t("nav.tasks")}
             </Link>
           )}
           {workspaceId && teamOpen && (

@@ -62,6 +62,12 @@ export class TaskWorkDto {
   @ApiProperty({ type: String, nullable: true, description: "The campaign's name in lists. Null for work asked for directly.", example: "Sell the winter gift sets" })
   campaignTitle: string | null;
 
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "The chat the campaign was started from, or is talked about in. Null for work asked for directly." })
+  chatId: string | null;
+
+  @ApiProperty({ description: "Approved by its role's auto-approve, not by a person (team-roles.md, Auto-approve)." })
+  approvedAutomatically: boolean;
+
   @ApiProperty({ enum: PRODUCT_MAKES, enumName: "ProductMake", nullable: true, description: "Asked of the Product designer: product shots, or a 3D model. Null for a plan's task." })
   make: ProductMake | null;
 
@@ -176,4 +182,37 @@ export class AskChangesDto {
   @Min(1)
   @Max(DESIGN_PICTURES_MAX)
   picture?: number;
+}
+
+export const TASK_GROUPS = ["needs_you", "working", "done"] as const;
+export type TaskGroup = (typeof TASK_GROUPS)[number];
+
+export class TaskListQueryDto {
+  @ApiPropertyOptional({ enum: TASK_GROUPS, enumName: "TaskGroup", description: "`needs_you`: a draft to review, or failed. `working`: queued, being made, waiting or sent back. `done`: approved. Left out: all three." })
+  @IsOptional()
+  @IsIn(TASK_GROUPS)
+  group?: TaskGroup;
+
+  @ApiPropertyOptional({ enum: ROLE_IDS, enumName: "RoleId" })
+  @IsOptional()
+  @IsIn(ROLE_IDS)
+  role?: RoleId;
+
+  @ApiPropertyOptional({ format: "uuid" })
+  @IsOptional()
+  @IsUUID()
+  campaignId?: string;
+
+  @ApiPropertyOptional({ format: "uuid", description: "The chat: the tasks of its campaign." })
+  @IsOptional()
+  @IsUUID()
+  chatId?: string;
+}
+
+export class TaskListDto {
+  @ApiProperty({ type: [TaskWorkDto], description: "What needs you first (a draft to review, then failed), then what is being made, then the latest done; up to 50 each." })
+  items: TaskWorkDto[];
+
+  @ApiProperty({ description: "How many need you, in all the filters' tasks." })
+  needsYou: number;
 }

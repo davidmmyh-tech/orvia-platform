@@ -25,7 +25,7 @@ export { WORK_KINDS, type WorkKind, workKindOf } from "./domain/role-work-rules"
 export { RoleTasksDto, TeamDto, SetAutoApproveDto, TeamRoleDto } from "./domain/team.dto";
 export { RoleChats } from "./domain/role-chats";
 export { AskRoleDto, RoleChatDto, RoleChatExchangeDto, RoleChatFailedEventDto, RoleChatMessageDto } from "./domain/role-chat.dto";
-export { ApproveTaskDto, AskChangesDto, AskProductDto, PreviewAgainDto, ProductMakeOptionsDto, ProductOptionsDto, TaskPictureDto, RoleOutputsDto, TaskDraftDto, TaskWorkDto } from "./domain/task-work.dto";
+export { ApproveTaskDto, AskChangesDto, AskProductDto, PreviewAgainDto, ProductMakeOptionsDto, ProductOptionsDto, TaskPictureDto, RoleOutputsDto, TaskDraftDto, TaskListDto, TaskListQueryDto, TaskWorkDto } from "./domain/task-work.dto";
 export { ProductWork } from "./domain/product-work";
 export { PRODUCT_MAKES, type ProductMake } from "./domain/product-rules";
 export { TALK_ACTION } from "./domain/role-chat-rules";

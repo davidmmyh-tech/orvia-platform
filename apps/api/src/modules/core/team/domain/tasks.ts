@@ -34,13 +34,15 @@ const OPEN = ["queued", "waiting", "working", "changes_requested", "failed"] as 
 /** The most tasks listed for a role. */
 const WORK_SHOWN = 50;
 
-const workSelect = { id: true, role: true, campaignId: true, make: true, sourceFileIds: true, cleanFileIds: true, full: true, what: true, status: true, error: true, changeNote: true, changePicture: true, updatedAt: true, campaign: { select: { title: true } }, drafts: { orderBy: { version: "desc" }, take: 1, select: { id: true, version: true, text: true, fileId: true, preview: true, pageId: true, createdAt: true, pictures: { orderBy: { position: "asc" }, select: { id: true, fileId: true, format: true, forPosts: true } } } } } as const;
+const workSelect = { id: true, role: true, campaignId: true, make: true, sourceFileIds: true, cleanFileIds: true, full: true, what: true, status: true, error: true, changeNote: true, changePicture: true, updatedAt: true, approvedAutomatically: true, campaign: { select: { title: true, conversation: { select: { id: true } } } }, drafts: { orderBy: { version: "desc" }, take: 1, select: { id: true, version: true, text: true, fileId: true, preview: true, pageId: true, createdAt: true, pictures: { orderBy: { position: "asc" }, select: { id: true, fileId: true, format: true, forPosts: true } } } } } as const;
 type WorkRow = Prisma.CampaignTaskGetPayload<{ select: typeof workSelect }>;
 const toWork = (task: WorkRow): TaskWorkDto => ({
   taskId: task.id,
   role: task.role as RoleId,
   campaignId: task.campaignId,
   campaignTitle: task.campaign?.title ?? null,
+  chatId: task.campaign?.conversation?.id ?? null,
+  approvedAutomatically: task.approvedAutomatically,
   make: task.make,
   sourceFileIds: task.sourceFileIds,
   cleanFileIds: task.cleanFileIds,
@@ -53,6 +55,9 @@ const toWork = (task: WorkRow): TaskWorkDto => ({
   draft: task.drafts[0] ?? null,
   updatedAt: task.updatedAt,
 });
+
+/** Which group of the tasks list a status is in. */
+const groupOf = (status: string): "needs_you" | "working" | "done" => (status === "in_review" || status === "failed" ? "needs_you" : status === "approved" ? "done" : "working");
 
 /** A seed for a 3D model's task: the same for its preview and its full model. */
 export const newSeed = (): number => randomInt(1, PRODUCT_SEED_MAX + 1);
@@ -113,6 +118,22 @@ export class Tasks {
     const tasks = await this.prisma.campaignTask.findMany({ where: { workspaceId, role, status: status ?? { not: "cancelled" } }, orderBy: { updatedAt: "desc" }, take: WORK_SHOWN, select: workSelect });
     const first = (task: WorkRow) => (task.status === "in_review" ? 0 : 1);
     return { outputs: [...tasks].sort((a, b) => first(a) - first(b)).map(toWork) };
+  }
+
+  /**
+   * Every task of the workspace in one list (docs/features/plan-and-tasks.md, Tasks; plan 15, stage 7):
+   * what needs a person first, then what is being made, then the latest done. Filtered by group,
+   * role, campaign or chat. Cancelled tasks are left out.
+   */
+  async list(workspaceId: string, query: { group?: "needs_you" | "working" | "done"; role?: RoleId; campaignId?: string; chatId?: string }): Promise<{ items: TaskWorkDto[]; needsYou: number }> {
+    const where: Prisma.CampaignTaskWhereInput = { workspaceId, ...(query.role ? { role: query.role } : {}), ...(query.campaignId ? { campaignId: query.campaignId } : {}), ...(query.chatId ? { campaign: { conversation: { id: query.chatId } } } : {}) };
+    const groups = { needs_you: ["in_review", "failed"], working: ["queued", "working", "waiting", "changes_requested"], done: ["approved"] } as const;
+    const read = (statuses: readonly string[]) => this.prisma.campaignTask.findMany({ where: { ...where, status: { in: [...statuses] as never } }, orderBy: { updatedAt: "desc" }, take: WORK_SHOWN, select: workSelect });
+    const wanted = query.group ? [query.group] : (["needs_you", "working", "done"] as const);
+    const [rows, needsYou] = await Promise.all([Promise.all(wanted.map((group) => read(groups[group]))), this.prisma.campaignTask.count({ where: { ...where, status: { in: ["in_review", "failed"] } } })]);
+    // In review before failed: a draft waits for an answer, a failure for a retry.
+    const items = rows.flat().sort((a, b) => wanted.indexOf(groupOf(a.status)) - wanted.indexOf(groupOf(b.status)) || (a.status === "in_review" ? 0 : 1) - (b.status === "in_review" ? 0 : 1));
+    return { items: items.map(toWork), needsYou };
   }
 
   /**
