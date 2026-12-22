@@ -26,6 +26,7 @@ How each Orvistra feature works: its purpose, flow and rules. One file per featu
 | Customer accounts (parts A to D built) | api, dashboard, admin | [customer-accounts/](customer-accounts/README.md) |
 | Billing: packages, subscriptions and payments, the free account and limits, add-ons and AI credits, gifts, renewing lines (parts A to F built) | api, admin, dashboard, landing | [billing/](billing/README.md) |
 | AI and chat | api, dashboard, admin | [ai-and-chat.md](ai-and-chat.md) |
+| Command search | dashboard, admin | [command-search.md](command-search.md) |
 | Staff alerts | api, admin | [staff-alerts.md](staff-alerts.md) |
 | Feedback on outputs | api, dashboard, admin | [output-feedback.md](output-feedback.md) |
 | Workspace brief | api, dashboard, admin | [workspace-brief.md](workspace-brief.md) |

@@ -1,7 +1,7 @@
 import type { SharedKey } from "@orvistra/i18n";
 import { useI18n } from "@orvistra/i18n/react";
 import { Moon, Sun } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 
 export type Theme = "light" | "dark";
@@ -16,10 +16,18 @@ export function currentTheme(): Theme {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
+/** Said on the window when the theme changes, so every switch shows it (the command search changes it too). */
+export const THEME_EVENT = "orvistra:theme";
+
 /** Shows `theme` (`<html data-theme>`, the brand tokens' switch) and saves it. */
 export function setTheme(theme: Theme): void {
   document.documentElement.dataset.theme = theme;
-  window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Remembering is a convenience: the page shows it either way.
+  }
+  window.dispatchEvent(new Event(THEME_EVENT));
 }
 
 /**
@@ -29,6 +37,11 @@ export function setTheme(theme: Theme): void {
 export function ThemeSwitch({ className }: { className?: string }) {
   const { t } = useI18n<SharedKey>();
   const [theme, setState] = useState<Theme>(currentTheme);
+  useEffect(() => {
+    const follow = () => setState(currentTheme());
+    window.addEventListener(THEME_EVENT, follow);
+    return () => window.removeEventListener(THEME_EVENT, follow);
+  }, []);
   const next: Theme = theme === "dark" ? "light" : "dark";
   return (
     <Button

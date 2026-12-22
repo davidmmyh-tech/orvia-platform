@@ -4,24 +4,6 @@ import {
   brandLinkClassName,
   sideNavLinkClassName,
 } from "@orvistra/ui/app/app-shell";
-import {
-  Activity,
-  Building2,
-  CalendarClock,
-  HardDrive,
-  CreditCard,
-  FileText,
-  KeyRound,
-  MailX,
-  Package,
-  ToggleRight,
-  Sparkles,
-  Flag,
-  Store,
-  Undo2,
-  UserCheck,
-  Users,
-} from "lucide-react";
 import { FullPageError } from "@orvistra/ui/app/full-page-error";
 import { ThemeSwitch } from "@orvistra/ui/app/theme-switch";
 import { Button } from "@orvistra/ui/ui/button";
@@ -36,6 +18,8 @@ import {
 import { queryClient } from "./lib/api";
 import { sessionQuery, signOut } from "./lib/session";
 import { AlertBanner } from "./modules/alerts";
+import { pagesFor } from "./lib/admin-pages";
+import { AdminSearch } from "./lib/admin-search";
 
 /** The root renders pages only. Signed-in pages sit under signedInRoute, sign-in under the root. */
 export const rootRoute = createRootRoute({ component: Outlet });
@@ -43,6 +27,10 @@ export const rootRoute = createRootRoute({ component: Outlet });
 function AppShell() {
   const router = useRouter();
   const { staff } = signedInRoute.useRouteContext();
+  const leave = async () => {
+    await signOut();
+    await router.navigate({ to: "/login", search: { redirect: undefined } });
+  };
 
   return (
     <Shell
@@ -53,108 +41,20 @@ function AppShell() {
           <BrandMark name="Orvistra" subtitle="Super admin" />
         </Link>
       }
+      topBar={
+        <div className="ms-auto">
+          <AdminSearch role={staff.role} staffId={staff.id} onSignOut={() => void leave()} />
+        </div>
+      }
       nav={
         <>
-          <Link to="/cms" className={sideNavLinkClassName}>
-            <FileText aria-hidden />
-            Content
-          </Link>
-          {staff.role === "admin" && (
-            <Link to="/monitoring" className={sideNavLinkClassName}>
-              <Activity aria-hidden />
-              Monitoring
+          {/* From the one list the command search reads too (lib/admin-pages.ts). */}
+          {pagesFor(staff.role).map((page) => (
+            <Link key={page.id} to={page.to as "/cms"} {...(page.search ? { search: page.search as never } : {})} className={sideNavLinkClassName}>
+              <page.icon aria-hidden />
+              {page.label}
             </Link>
-          )}
-          {staff.role === "admin" && (
-            <Link to="/staff" className={sideNavLinkClassName}>
-              <Users aria-hidden />
-              Staff
-            </Link>
-          )}
-          {staff.role === "admin" && (
-            <Link
-              to="/users/pending"
-              search={{ email: undefined }}
-              className={sideNavLinkClassName}
-            >
-              <UserCheck aria-hidden />
-              Sign-ups
-            </Link>
-          )}
-          {staff.role === "admin" && (
-            <Link to="/accounts" search={{ q: undefined }} className={sideNavLinkClassName}>
-              <Building2 aria-hidden />
-              Accounts
-            </Link>
-          )}
-          {staff.role === "admin" && (
-            <Link to="/stores" search={{ filter: undefined, q: undefined }} className={sideNavLinkClassName}>
-              <Store aria-hidden />
-              Stores
-            </Link>
-          )}
-          {staff.role === "admin" && (
-            <Link to="/store-reports" search={{ status: undefined }} className={sideNavLinkClassName}>
-              <Flag aria-hidden />
-              Store reports
-            </Link>
-          )}
-          {staff.role === "admin" && (
-            <Link to="/packages" className={sideNavLinkClassName}>
-              <Package aria-hidden />
-              Packages
-            </Link>
-          )}
-          {staff.role === "admin" && (
-            <Link to="/ai" className={sideNavLinkClassName}>
-              <Sparkles aria-hidden />
-              AI
-            </Link>
-          )}
-          {staff.role === "admin" && (
-            <Link to="/billing/payments" search={{}} className={sideNavLinkClassName}>
-              <CreditCard aria-hidden />
-              Payments
-            </Link>
-          )}
-          {staff.role === "admin" && (
-            <Link to="/billing/refunds" className={sideNavLinkClassName}>
-              <Undo2 aria-hidden />
-              Refunds
-            </Link>
-          )}
-          <Link to="/recovery" search={{ status: undefined }} className={sideNavLinkClassName}>
-            <KeyRound aria-hidden />
-            Recovery
-          </Link>
-          {staff.role === "admin" && (
-            <Link
-              to="/emails/suppressions"
-              search={{ email: undefined }}
-              className={sideNavLinkClassName}
-            >
-              <MailX aria-hidden />
-              Suppressions
-            </Link>
-          )}
-          {staff.role === "admin" && (
-            <Link to="/flags" className={sideNavLinkClassName}>
-              <ToggleRight aria-hidden />
-              Feature flags
-            </Link>
-          )}
-          {staff.role === "admin" && (
-            <Link to="/storage" className={sideNavLinkClassName}>
-              <HardDrive aria-hidden />
-              File storage
-            </Link>
-          )}
-          {staff.role === "admin" && (
-            <Link to="/retention" className={sideNavLinkClassName}>
-              <CalendarClock aria-hidden />
-              Data retention
-            </Link>
-          )}
+          ))}
         </>
       }
       actions={
@@ -165,10 +65,7 @@ function AppShell() {
               variant="outline"
               size="sm"
               className="flex-1"
-              onClick={async () => {
-                await signOut();
-                await router.navigate({ to: "/login", search: { redirect: undefined } });
-              }}
+              onClick={() => void leave()}
             >
               Sign out
             </Button>

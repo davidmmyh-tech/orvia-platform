@@ -16,8 +16,9 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { BarChart3, CalendarDays, Coins, Contact, Files, Globe, House, ListChecks, Megaphone, MessagesSquare, Package, Palette, Percent, Receipt, Share2, Store, TrendingUp, Users } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { AppSearch } from "./lib/nav/app-search";
+import { type NavContext, pagesFor } from "./lib/nav/workspace-pages";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
 import { CreditsIndicator } from "./lib/credits-indicator";
 import { GiftNotice } from "./lib/gift-notice";
@@ -67,6 +68,8 @@ function AppShell() {
   // The brand, the files and the storage bar (brand-assets.md) go with their flag too.
   const brandOpen = useFlag("brand_assets");
   const sitesOpen = useFlag("sites");
+  // What decides the workspace's pages, for the side menu and the search alike.
+  const nav: NavContext = useMemo(() => ({ role, flags: { team: teamOpen, publishing: publishingOpen, brief: briefOpen, brand: brandOpen, sites: sitesOpen } }), [role, teamOpen, publishingOpen, briefOpen, brandOpen, sitesOpen]);
   // A campaign's page is a workspace of its own: its chat fills the space beside the side bar, edge to edge.
   // So is the team room, and the chat with the Team lead: its list beside the open chat.
   // And a site's editors: its settings beside the store's own page, and a custom page on its canvas.
@@ -100,6 +103,7 @@ function AppShell() {
             )}
             {/* The account's state: a chip, not a banner over every page (owner, 2026-12-21). On the go-live pages the marketing notice says it instead. */}
             {current && !(isGoLivePage(pathname) && !current.usage.includesMarketing) && <PlanStatus account={current} />}
+            <AppSearch me={me} workspaceId={workspaceId ?? null} account={current} nav={nav} onSignOut={() => void leave()} />
             {current && <CreditsIndicator account={current} />}
             <ThemeSwitch />
           </div>
@@ -107,149 +111,22 @@ function AppShell() {
       }
       nav={
         <>
-          {workspaceId && (
-            // Home is the start of every workspace page's path: it is current only on the page itself.
-            <Link
-              to="/w/$workspaceId"
-              params={{ workspaceId }}
-              activeOptions={{ exact: true }}
-              className={sideNavLinkClassName}
-            >
-              <House aria-hidden />
-              {t("nav.home")}
-            </Link>
-          )}
-          {workspaceId && (
-            <Link to="/w/$workspaceId/chat" params={{ workspaceId }} className={sideNavLinkClassName}>
-              <MessagesSquare aria-hidden />
-              {t("nav.chat")}
-            </Link>
-          )}
-          {workspaceId && (
-            <Link
-              to="/w/$workspaceId/campaigns"
-              params={{ workspaceId }}
-              className={sideNavLinkClassName}
-            >
-              <Megaphone aria-hidden />
-              {t("nav.campaigns")}
-            </Link>
-          )}
-          {workspaceId && teamOpen && (
-            <Link
-              to="/w/$workspaceId/team"
-              params={{ workspaceId }}
-              className={sideNavLinkClassName}
-            >
-              <Users aria-hidden />
-              {t("nav.team")}
-            </Link>
-          )}
-          {workspaceId && teamOpen && (
-            <Link to="/w/$workspaceId/team/tasks" params={{ workspaceId }} className={sideNavLinkClassName}>
-              <ListChecks aria-hidden />
-              {t("nav.tasks")}
-            </Link>
-          )}
-          {workspaceId && teamOpen && (
-            <Link to="/w/$workspaceId/calendar" params={{ workspaceId }} className={sideNavLinkClassName}>
-              <CalendarDays aria-hidden />
-              {t("nav.calendar")}
-            </Link>
-          )}
-          {workspaceId && teamOpen && publishingOpen && (
-            <Link to="/w/$workspaceId/channels" params={{ workspaceId }} className={sideNavLinkClassName}>
-              <Share2 aria-hidden />
-              {t("nav.channels")}
-            </Link>
-          )}
-          {workspaceId && teamOpen && publishingOpen && (
-            <Link to="/w/$workspaceId/analytics" params={{ workspaceId }} search={{}} className={sideNavLinkClassName}>
-              <BarChart3 aria-hidden />
-              {t("nav.analytics")}
-            </Link>
-          )}
-          {workspaceId && briefOpen && (
-            <Link
-              to="/w/$workspaceId/brief"
-              params={{ workspaceId }}
-              className={sideNavLinkClassName}
-            >
-              <Store aria-hidden />
-              {t("nav.brief")}
-            </Link>
-          )}
-          {workspaceId && brandOpen && (
-            <Link
-              to="/w/$workspaceId/brand"
-              params={{ workspaceId }}
-              className={sideNavLinkClassName}
-            >
-              <Palette aria-hidden />
-              {t("nav.brand")}
-            </Link>
-          )}
-          {workspaceId && sitesOpen && (
-            <Link
-              to="/w/$workspaceId/website"
-              params={{ workspaceId }}
-              className={sideNavLinkClassName}
-            >
-              <Globe aria-hidden />
-              {t("nav.website")}
-            </Link>
-          )}
-          {workspaceId && sitesOpen && (
-            <Link
-              to="/w/$workspaceId/products"
-              params={{ workspaceId }}
-              className={sideNavLinkClassName}
-            >
-              <Package aria-hidden />
-              {t("nav.products")}
-            </Link>
-          )}
-          {workspaceId && sitesOpen && (
-            <Link to="/w/$workspaceId/orders" params={{ workspaceId }} className={sideNavLinkClassName}>
-              <Receipt aria-hidden />
-              {t("nav.orders")}
-              <OrdersBadge workspaceId={workspaceId} />
-            </Link>
-          )}
-          {workspaceId && sitesOpen && (
-            <Link to="/w/$workspaceId/sales" params={{ workspaceId }} className={sideNavLinkClassName}>
-              <TrendingUp aria-hidden />
-              {t("nav.sales")}
-            </Link>
-          )}
-          {workspaceId && sitesOpen && (role === "owner" || role === "admin") && (
-            <Link to="/w/$workspaceId/revenue" params={{ workspaceId }} className={sideNavLinkClassName}>
-              <Coins aria-hidden />
-              {t("nav.revenue")}
-            </Link>
-          )}
-          {workspaceId && sitesOpen && (
-            <Link to="/w/$workspaceId/discounts" params={{ workspaceId }} className={sideNavLinkClassName}>
-              <Percent aria-hidden />
-              {t("nav.discounts")}
-            </Link>
-          )}
-          {workspaceId && sitesOpen && (role === "owner" || role === "admin") && (
-            <Link to="/w/$workspaceId/shoppers" params={{ workspaceId }} className={sideNavLinkClassName}>
-              <Contact aria-hidden />
-              {t("nav.shoppers")}
-            </Link>
-          )}
-          {workspaceId && brandOpen && (
-            <Link
-              to="/w/$workspaceId/files"
-              params={{ workspaceId }}
-              className={sideNavLinkClassName}
-            >
-              <Files aria-hidden />
-              {t("nav.files")}
-            </Link>
-          )}
+          {/* The workspace's pages, from the one list the command search reads too (lib/nav/workspace-pages.ts). */}
+          {workspaceId &&
+            pagesFor(nav).map((page) => (
+              <Link
+                key={page.id}
+                to={page.to as "/w/$workspaceId"}
+                params={{ workspaceId }}
+                {...(page.search ? { search: page.search as never } : {})}
+                activeOptions={{ exact: page.exact === true }}
+                className={sideNavLinkClassName}
+              >
+                <page.icon aria-hidden />
+                {t(page.label)}
+                {page.id === "orders" && <OrdersBadge workspaceId={workspaceId} />}
+              </Link>
+            ))}
         </>
       }
       user={(placement) => (
