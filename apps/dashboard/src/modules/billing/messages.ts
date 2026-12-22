@@ -118,6 +118,8 @@ export const billingMessages = defineMessages("billing", {
       "You're on the free account: everything works. Going live needs a plan: publishing your store, connecting accounts and posting.",
     "banner.ended":
       "Your plan has ended. Everything still works except going live: your store isn't public, and connecting accounts and posting wait for a plan.",
+    "status.free": "Free account",
+    "status.ended": "Plan ended",
     "banner.ownerChooses": "The account's owner chooses the plan.",
     "banner.ask": "Ask the owner",
     "banner.asked": "Done. We emailed the owner.",
@@ -365,6 +367,8 @@ export const billingMessages = defineMessages("billing", {
     "usage.base": "منها {size} موجودة لكل حساب",
     "usage.none":
       "مفيش باقة: الأشخاص ومساحات العمل هيفضلوا زي ما هم. رصيد الذكاء الاصطناعي الشهري ومساحة التخزين الزيادة بييجوا مع الباقة.",
+    "status.free": "حساب مجاني",
+    "status.ended": "الباقة انتهت",
     "banner.free":
       "حسابك مجاني: كل حاجة شغالة. النشر بس هو اللي محتاج باقة: نشر متجرك، وربط الحسابات، ونشر المنشورات.",
     "banner.ended":

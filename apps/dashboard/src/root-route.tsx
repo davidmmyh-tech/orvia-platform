@@ -29,7 +29,7 @@ import { useT } from "./lib/i18n";
 import { homeWorkspace, type Me, meQuery, signOut } from "./lib/session";
 import { LockedBanner } from "./lib/locked-banner";
 import { isGoLivePage, MarketingBanner } from "./lib/marketing-banner";
-import { PlanBanner } from "./lib/plan-banner";
+import { PlanStatus } from "./lib/plan-banner";
 import { UserMenu } from "./lib/user-menu";
 import { WorkspaceMenu } from "./lib/workspace-menu";
 import { OrdersBadge } from "./modules/catalog";
@@ -98,6 +98,8 @@ function AppShell() {
             {current && workspaceId && brandOpen && (
               <StorageIndicator account={current} workspaceId={workspaceId} />
             )}
+            {/* The account's state: a chip, not a banner over every page (owner, 2026-12-21). On the go-live pages the marketing notice says it instead. */}
+            {current && !(isGoLivePage(pathname) && !current.usage.includesMarketing) && <PlanStatus account={current} />}
             {current && <CreditsIndicator account={current} />}
             <ThemeSwitch />
           </div>
@@ -262,7 +264,6 @@ function AppShell() {
           <GiftNotice key={accountId} accountId={accountId} />
         )}
         {/* Where the account goes live on social, the marketing notice says what a plan unlocks there instead. */}
-        {current && !(isGoLivePage(pathname) && !current.usage.includesMarketing) && <PlanBanner account={current} />}
         {current && isGoLivePage(pathname) && <MarketingBanner account={current} />}
         {lockedWorkspace && <LockedBanner workspace={lockedWorkspace} role={role ?? null} />}
       </div>

@@ -94,3 +94,17 @@ export async function renameChat(workspaceId: string, conversationId: string, ti
 export async function deleteChat(workspaceId: string, conversationId: string): Promise<void> {
   unwrap(await api.DELETE("/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}", inConversation(workspaceId, conversationId)));
 }
+
+export type ChatProposal = components["schemas"]["ChatProposalDto"];
+
+const inProposal = (workspaceId: string, proposalId: string) => ({ params: { path: { workspaceId, proposalId } } });
+
+/** The team does the proposed work, through the module whose work it is. */
+export async function confirmProposal(workspaceId: string, proposalId: string): Promise<ChatProposal> {
+  return unwrap(await api.POST("/v1/workspaces/{workspaceId}/chat/proposals/{proposalId}/confirm", inProposal(workspaceId, proposalId)));
+}
+
+/** Not now: nothing is made. */
+export async function dismissProposal(workspaceId: string, proposalId: string): Promise<ChatProposal> {
+  return unwrap(await api.POST("/v1/workspaces/{workspaceId}/chat/proposals/{proposalId}/dismiss", inProposal(workspaceId, proposalId)));
+}

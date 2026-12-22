@@ -1,0 +1,103 @@
+import { HttpStatus, Injectable } from "@nestjs/common";
+import { PinoLogger } from "nestjs-pino";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import type { Prisma } from "@/generated/prisma/client";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { manages, type Membership } from "@/modules/core/accounts/accounts.module";
+import { ChatEvent } from "./ai.events";
+import type { ChatProposalDto, ProposalStatus } from "./chat.dto";
+import { ProposalKinds } from "./proposal-kinds";
+import type { WrittenProposal } from "./proposal-rules";
+
+const notFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "No such proposal in this workspace");
+const decided = () => new AppException(ErrorCode.proposal_decided, HttpStatus.CONFLICT, "The proposal was already confirmed or dismissed");
+const refused = () => new AppException(ErrorCode.forbidden, HttpStatus.FORBIDDEN, "Only the owner and admins confirm this work");
+
+const select = { id: true, kind: true, payload: true, status: true, errorCode: true, result: true, message: { select: { conversationId: true } } } as const;
+type Row = Prisma.ChatProposalGetPayload<{ select: typeof select }>;
+
+/**
+ * Work the Team lead proposed (docs/features/ai-and-chat.md, Proposals): kept with its reply,
+ * checked by its kind's schema, and done only when a person confirms it, by the module whose work
+ * it is (ProposalKinds).
+ */
+@Injectable()
+export class Proposals {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly kinds: ProposalKinds,
+    private readonly clock: Clock,
+    private readonly logger: PinoLogger,
+  ) {
+    this.logger.setContext(Proposals.name);
+  }
+
+  /** The proposals worth keeping from an answer: of a kind offered now, and that its schema reads. */
+  async read(written: readonly WrittenProposal[]): Promise<Array<{ kind: string; payload: unknown }>> {
+    const offered = new Map((await this.kinds.offered()).map((kind) => [kind.kind, kind]));
+    return written.flatMap(({ kind, payload }) => {
+      const parsed = offered.get(kind)?.schema.safeParse(payload);
+      return parsed?.success ? [{ kind, payload: parsed.data }] : [];
+    });
+  }
+
+  /** The proposals of these replies, by reply id, as the caller sees them. */
+  async ofMessages(caller: Membership, messageIds: readonly string[]): Promise<Map<string, ChatProposalDto[]>> {
+    if (messageIds.length === 0) return new Map();
+    const rows = await this.prisma.chatProposal.findMany({ where: { messageId: { in: [...messageIds] } }, orderBy: { createdAt: "asc" }, select: { ...select, messageId: true } });
+    const out = new Map<string, ChatProposalDto[]>();
+    for (const { messageId, ...row } of rows) out.set(messageId, [...(out.get(messageId) ?? []), this.toDto(row, caller)]);
+    return out;
+  }
+
+  /** Does the work, through its kind's module. A refusal is kept on the card (`failed`) and can be tried again. */
+  async confirm(caller: Membership, userId: string, proposalId: string): Promise<ChatProposalDto> {
+    const workspaceId = caller.workspaceId!;
+    const row = await this.find(workspaceId, proposalId);
+    if (row.status === "confirmed" || row.status === "dismissed") throw decided();
+    const kind = this.kinds.of(row.kind);
+    if (!kind) throw notFound();
+    if (kind.managersOnly && !manages(caller.role)) throw refused();
+    // Read again: the kind's rules may have changed since it was proposed.
+    const parsed = kind.schema.safeParse(row.payload);
+    if (!parsed.success) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "The proposal no longer reads as its kind");
+    // One confirmation at a time: a second click finds it taken.
+    const taken = await this.prisma.chatProposal.updateMany({ where: { id: row.id, status: { in: ["open", "failed"] } }, data: { status: "confirming" } });
+    if (taken.count === 0) throw decided();
+    const now = this.clock.now();
+    try {
+      const result = await kind.confirm({ caller, userId, workspaceId, conversationId: row.message.conversationId }, parsed.data);
+      const saved = await this.prisma.chatProposal.update({ where: { id: row.id }, data: { status: "confirmed", errorCode: null, result: { ...result }, decidedById: userId, decidedAt: now }, select });
+      this.logger.info({ event: ChatEvent.proposalConfirmed, workspaceId, proposalId: row.id, kind: row.kind, actorId: userId }, "Proposal confirmed");
+      return this.toDto(saved, caller);
+    } catch (error) {
+      const code = error instanceof AppException ? error.errorCode : "failed";
+      await this.prisma.chatProposal.update({ where: { id: row.id }, data: { status: "failed", errorCode: code }, select: { id: true } });
+      this.logger.warn({ event: ChatEvent.proposalFailed, workspaceId, proposalId: row.id, kind: row.kind, errorCode: code, ...(error instanceof AppException ? {} : { err: error }) }, "Proposal not done");
+      throw error;
+    }
+  }
+
+  async dismiss(caller: Membership, userId: string, proposalId: string): Promise<ChatProposalDto> {
+    const workspaceId = caller.workspaceId!;
+    const row = await this.find(workspaceId, proposalId);
+    const taken = await this.prisma.chatProposal.updateMany({ where: { id: row.id, status: { in: ["open", "failed"] } }, data: { status: "dismissed", decidedById: userId, decidedAt: this.clock.now() } });
+    if (taken.count === 0) throw decided();
+    return this.toDto({ ...row, status: "dismissed" }, caller);
+  }
+
+  private async find(workspaceId: string, proposalId: string): Promise<Row> {
+    const row = await this.prisma.chatProposal.findFirst({ where: { id: proposalId, workspaceId }, select });
+    if (!row) throw notFound();
+    return row;
+  }
+
+  private toDto(row: Row, caller: Membership): ChatProposalDto {
+    const kind = this.kinds.of(row.kind);
+    // A confirmation cut short by a restart shows as open again: it can be tried again.
+    const status = (row.status === "confirming" ? "open" : row.status) as ProposalStatus;
+    return { id: row.id, kind: row.kind, payload: row.payload as Record<string, unknown>, status, errorCode: row.errorCode, result: (row.result as ChatProposalDto["result"]) ?? null, canConfirm: !!kind && (!kind.managersOnly || manages(caller.role)) };
+  }
+}

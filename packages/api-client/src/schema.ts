@@ -3573,6 +3573,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/chat/proposals/{proposalId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a proposal: the team does the work
+         * @description Done by the module whose work it is, with all its own rules: a campaign is started from this chat with its tasks, products are drafted, a product shot or 3D model is asked for, the site is drafted, a page is written. A refusal from that work (no credits, a flag off, no store yet…) comes back as its own error, and the proposal shows as `failed` with that code: it can be confirmed again. Nothing is estimated beforehand.
+         */
+        post: operations["chat_confirmProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/chat/proposals/{proposalId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Not now: nothing is made
+         * @description Anyone in the workspace.
+         */
+        post: operations["chat_dismissProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/brief/draft": {
         parameters: {
             query?: never;
@@ -11653,6 +11693,45 @@ export interface components {
             /** @description The caller's own notes on their report. */
             notes: string | null;
         };
+        /**
+         * @description `open`: waiting for the person. `failed`: confirming was refused (`errorCode`); it can be confirmed again.
+         * @enum {string}
+         */
+        ProposalStatus: "open" | "confirmed" | "dismissed" | "failed";
+        /**
+         * @description What confirming made: the apps link there.
+         * @enum {string}
+         */
+        ProposalTarget: "campaign" | "product_drafts" | "product_work" | "site_fill" | "page";
+        ProposalResultDto: {
+            /** @description What confirming made: the apps link there. */
+            target: components["schemas"]["ProposalTarget"];
+            /**
+             * Format: uuid
+             * @description Its id, when it has one (a campaign, a task, a page).
+             */
+            id: string | null;
+        };
+        ChatProposalDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description The kind of work, which says the payload's shape: `campaign`, `product_drafts`, `product_work`, `site_fill`, `page`.
+             * @example campaign
+             */
+            kind: string;
+            /** @description What it proposes, as its kind's schema read it. */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** @description `open`: waiting for the person. `failed`: confirming was refused (`errorCode`); it can be confirmed again. */
+            status: components["schemas"]["ProposalStatus"];
+            /** @description Why confirming was refused, when it was. */
+            errorCode: string | null;
+            result: components["schemas"]["ProposalResultDto"] | null;
+            /** @description Whether the caller may confirm it: some work is the owner's and admins' (the site, a page). */
+            canConfirm: boolean;
+        };
         ChatMessageDto: {
             /** Format: uuid */
             id: string;
@@ -11686,6 +11765,8 @@ export interface components {
             credits: number | null;
             /** @description Replies: the caller's own rating of it, if they gave one (`feedback_rate`, kind `chat_reply`). Null on the reply stream's `done` event. */
             feedback: components["schemas"]["OutputFeedbackDto"] | null;
+            /** @description Replies: the work proposed in it, as cards. Empty for everything else. */
+            proposals: components["schemas"]["ChatProposalDto"][];
             /** Format: date-time */
             createdAt: string;
         };
@@ -27318,6 +27399,149 @@ export interface operations {
             };
             /** @description `not_found`: no such workspace, or the caller cannot open it. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chat_confirmProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposalId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChatProposalDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: the proposal no longer reads as its kind. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (the site and pages are the owner's and admins' work), the work's own refusals, or the workspace refusals.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `proposal_decided`: already confirmed or dismissed; or the work's own conflicts. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chat_dismissProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposalId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChatProposalDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `proposal_decided` */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -32,6 +32,8 @@ export const ChatEvent = {
   started: "chat.started",
   deleted: "chat.deleted",
   compacted: "chat.compacted",
+  proposalConfirmed: "chat.proposal_confirmed",
+  proposalFailed: "chat.proposal_failed",
   replied: "chat.replied",
   summarised: "chat.summarised",
   summarySkipped: "chat.summary_skipped",

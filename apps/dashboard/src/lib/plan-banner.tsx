@@ -1,38 +1,36 @@
-import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@orvistra/ui/ui/popover";
 import { Link } from "@tanstack/react-router";
+import { CircleDot } from "lucide-react";
 import { ApiError } from "./api";
 import { type MessageKey, useT } from "./i18n";
 import type { Me } from "./session";
 import { useAskOwner } from "./use-ask-owner";
 
 /**
- * Above the pages of an account with no plan (billing/free-account.md). On the free account (never
- * paid) a quiet line: everything works, and going live needs a plan. After a paid plan ended: that
- * it ended and what still works. The owner gets the way to choose a plan; everyone else can ask
- * the owner. Text from the billing module's messages (`billing.banner.*`). UI only.
+ * The account's state in the top bar, for an account with no plan (billing/free-account.md): a
+ * small chip, "Free account" or "Plan ended", whose popover says what works and what going live
+ * needs, with the owner's way to the plans or anyone else's way to ask the owner. It replaced the
+ * banner above every page (owner, 2026-12-21: it took the pages' room). Text from the billing
+ * module's messages (`billing.banner.*`, `billing.status.*`). UI only.
  */
-export function PlanBanner({ account }: { account: Me["accounts"][number] }) {
+export function PlanStatus({ account }: { account: Me["accounts"][number] }) {
   const { t } = useT();
   if (account.deletionScheduledFor || account.plan !== "none") return null;
-  const action =
-    account.role === "owner" ? <ChoosePlan accountId={account.id} /> : <AskOwner accountId={account.id} />;
-  if (!account.planEnded) {
-    // The free account is a normal state, not a problem: no tone, no alert.
-    return (
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
-        <span>{t("billing.banner.free")}</span>
-        {action}
-      </div>
-    );
-  }
+  const ended = account.planEnded;
   return (
-    <Alert className="mb-6">
-      <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-        <span>{t("billing.banner.ended")}</span>
-        {action}
-      </AlertDescription>
-    </Alert>
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="sm" className={ended ? "bg-tone-warn text-tone-warn-foreground hover:bg-tone-warn" : "text-muted-foreground"}>
+          <CircleDot aria-hidden />
+          {t(ended ? "billing.status.ended" : "billing.status.free")}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 space-y-3 text-sm">
+        <p>{t(ended ? "billing.banner.ended" : "billing.banner.free")}</p>
+        {account.role === "owner" ? <ChoosePlan accountId={account.id} /> : <AskOwner accountId={account.id} />}
+      </PopoverContent>
+    </Popover>
   );
 }
 

@@ -47,6 +47,42 @@ export class ChatPictureDto {
   name: string | null;
 }
 
+export const PROPOSAL_STATUSES = ["open", "confirmed", "dismissed", "failed"] as const;
+export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
+export const PROPOSAL_TARGETS = ["campaign", "product_drafts", "product_work", "site_fill", "page"] as const;
+
+export class ProposalResultDto {
+  @ApiProperty({ enum: PROPOSAL_TARGETS, enumName: "ProposalTarget", description: "What confirming made: the apps link there." })
+  target: (typeof PROPOSAL_TARGETS)[number];
+
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "Its id, when it has one (a campaign, a task, a page)." })
+  id: string | null;
+}
+
+/** Work the Team lead proposed in a reply (ai-and-chat.md, Proposals): a card the person confirms. */
+export class ChatProposalDto {
+  @ApiProperty({ format: "uuid" })
+  id: string;
+
+  @ApiProperty({ example: "campaign", description: "The kind of work, which says the payload's shape: `campaign`, `product_drafts`, `product_work`, `site_fill`, `page`." })
+  kind: string;
+
+  @ApiProperty({ type: Object, additionalProperties: true, description: "What it proposes, as its kind's schema read it." })
+  payload: Record<string, unknown>;
+
+  @ApiProperty({ enum: PROPOSAL_STATUSES, enumName: "ProposalStatus", description: "`open`: waiting for the person. `failed`: confirming was refused (`errorCode`); it can be confirmed again." })
+  status: ProposalStatus;
+
+  @ApiProperty({ type: String, nullable: true, description: "Why confirming was refused, when it was." })
+  errorCode: string | null;
+
+  @ApiProperty({ type: ProposalResultDto, nullable: true })
+  result: ProposalResultDto | null;
+
+  @ApiProperty({ description: "Whether the caller may confirm it: some work is the owner's and admins' (the site, a page)." })
+  canConfirm: boolean;
+}
+
 export class ChatMessageDto {
   @ApiProperty({ format: "uuid" })
   id: string;
@@ -74,6 +110,9 @@ export class ChatMessageDto {
 
   @ApiProperty({ type: OutputFeedbackDto, nullable: true, description: "Replies: the caller's own rating of it, if they gave one (`feedback_rate`, kind `chat_reply`). Null on the reply stream's `done` event." })
   feedback: OutputFeedbackDto | null;
+
+  @ApiProperty({ type: [ChatProposalDto], description: "Replies: the work proposed in it, as cards. Empty for everything else." })
+  proposals: ChatProposalDto[];
 
   @ApiProperty({ type: String, format: "date-time" })
   createdAt: Date;

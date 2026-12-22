@@ -15897,6 +15897,204 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/chat/proposals/{proposalId}/confirm": {
+      "post": {
+        "description": "Done by the module whose work it is, with all its own rules: a campaign is started from this chat with its tasks, products are drafted, a product shot or 3D model is asked for, the site is drafted, a page is written. A refusal from that work (no credits, a flag off, no store yet…) comes back as its own error, and the proposal shows as `failed` with that code: it can be confirmed again. Nothing is estimated beforehand.",
+        "operationId": "chat_confirmProposal",
+        "parameters": [
+          {
+            "name": "proposalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ChatProposalDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: the proposal no longer reads as its kind.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (the site and pages are the owner's and admins' work), the work's own refusals, or the workspace refusals.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`proposal_decided`: already confirmed or dismissed; or the work's own conflicts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Confirm a proposal: the team does the work",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/chat/proposals/{proposalId}/dismiss": {
+      "post": {
+        "description": "Anyone in the workspace.",
+        "operationId": "chat_dismissProposal",
+        "parameters": [
+          {
+            "name": "proposalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ChatProposalDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`proposal_decided`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Not now: nothing is made",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/brief/draft": {
       "post": {
         "description": "One AI action reads the description and returns what it could fill, within the brief's lists and caps. Nothing is saved: the person checks and saves each section. It uses credits, also when nothing usable comes back.",
@@ -45480,6 +45678,104 @@
           "notes"
         ]
       },
+      "ProposalStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "confirmed",
+          "dismissed",
+          "failed"
+        ],
+        "description": "`open`: waiting for the person. `failed`: confirming was refused (`errorCode`); it can be confirmed again."
+      },
+      "ProposalTarget": {
+        "type": "string",
+        "enum": [
+          "campaign",
+          "product_drafts",
+          "product_work",
+          "site_fill",
+          "page"
+        ],
+        "description": "What confirming made: the apps link there."
+      },
+      "ProposalResultDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "description": "What confirming made: the apps link there.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalTarget"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Its id, when it has one (a campaign, a task, a page)."
+          }
+        },
+        "required": [
+          "target",
+          "id"
+        ]
+      },
+      "ChatProposalDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "example": "campaign",
+            "description": "The kind of work, which says the payload's shape: `campaign`, `product_drafts`, `product_work`, `site_fill`, `page`."
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "What it proposes, as its kind's schema read it."
+          },
+          "status": {
+            "description": "`open`: waiting for the person. `failed`: confirming was refused (`errorCode`); it can be confirmed again.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalStatus"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why confirming was refused, when it was."
+          },
+          "result": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalResultDto"
+              }
+            ]
+          },
+          "canConfirm": {
+            "type": "boolean",
+            "description": "Whether the caller may confirm it: some work is the owner's and admins' (the site, a page)."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "payload",
+          "status",
+          "errorCode",
+          "result",
+          "canConfirm"
+        ]
+      },
       "ChatMessageDto": {
         "type": "object",
         "properties": {
@@ -45547,6 +45843,13 @@
               }
             ]
           },
+          "proposals": {
+            "description": "Replies: the work proposed in it, as cards. Empty for everything else.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatProposalDto"
+            }
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -45562,6 +45865,7 @@
           "authorName",
           "credits",
           "feedback",
+          "proposals",
           "createdAt"
         ]
       },

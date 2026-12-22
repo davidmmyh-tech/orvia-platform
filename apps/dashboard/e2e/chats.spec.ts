@@ -32,4 +32,25 @@ test.describe("the chat with your Team lead", () => {
     await chats.getByRole("button", { name: /^Spring plans/ }).click();
     await expect(page.getByText("Test reply: Ideas for a spring sale")).toBeVisible();
   });
+
+  test("the Team lead proposes a campaign as a card; confirming it starts the campaign and its plan (docs/features/ai-and-chat.md, Proposals)", async ({ page }, testInfo) => {
+    await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 94");
+    await prepareWorkspace(page);
+    await page.getByRole("link", { name: "Team lead", exact: true }).click();
+    // The simulated model repeats the message, so a message holding a block comes back with it.
+    const block = "```proposal campaign {\"goal\": \"Spring sale\", \"tasks\": [{\"role\": \"copywriter\", \"what\": \"A page for the sale\"}, {\"role\": \"social\", \"what\": \"Three posts\", \"waitsFor\": 1}]} ```";
+    await page.getByRole("textbox", { name: "Message" }).fill(`Plan our spring sale ${block}`);
+    await page.getByRole("textbox", { name: "Message" }).press("Enter");
+    const card = page.getByRole("region", { name: "A campaign for your team" });
+    await expect(card).toBeVisible();
+    await expect(card.getByRole("listitem")).toHaveText(["1.Copywriter: A page for the sale", "2.Social manager: Three posts (after task 1)"]);
+    // The reply shows its words only: the block is the card.
+    await expect(page.getByText("Test reply: Plan our spring sale", { exact: true })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("proposal.png") });
+    await card.getByRole("button", { name: "Confirm" }).click();
+    await expect(card.getByText("With your team")).toBeVisible();
+    await card.getByRole("link", { name: "Open the campaign's plan" }).click();
+    await expect(page).toHaveURL(/\/campaigns\/[0-9a-f-]{36}\/plan$/);
+    await expect(page.getByText("A page for the sale")).toBeVisible();
+  });
 });

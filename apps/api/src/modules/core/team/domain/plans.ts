@@ -138,6 +138,29 @@ export class Plans {
   }
 
   /**
+   * A plan given whole (plan 15): the tasks the Team lead proposed in a chat, read by the same
+   * rules as a written plan (`parsePlan`), saved and approved at once, since the person confirmed
+   * them there. No AI is asked. Refused with `plan_approved` when the campaign's plan already is,
+   * and `validation_failed` when the tasks are not a plan this workspace can run.
+   */
+  async adopt(caller: Membership, userId: string, campaignId: string, tasks: unknown): Promise<PlanDto> {
+    const workspaceId = caller.workspaceId!;
+    await this.campaigns.assertIn(workspaceId, campaignId);
+    if ((await this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: { status: true } }))?.status === "approved") throw alreadyApproved();
+    const pages = await this.landingPages.offered(workspaceId);
+    const makers = PLAN_MAKERS.filter((role) => ROLES[role].output !== "site" || pages);
+    const { products } = await this.briefs.get(workspaceId);
+    const lines = parsePlan(JSON.stringify({ tasks }), makers, products, randomUUID);
+    if (!lines) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "The proposed tasks are not a plan this workspace can run", [{ field: "tasks", rule: "plan" }]);
+    const now = this.clock.now();
+    const data = { lines: lines as object[], credits: 0, createdAt: now, createdById: userId };
+    const { count } = await this.prisma.campaignPlan.updateMany({ where: { campaignId, status: "draft" }, data });
+    if (count === 0) await this.prisma.campaignPlan.create({ data: { campaignId, workspaceId, ...data } });
+    this.logger.info({ event: PlanEvent.drafted, accountId: caller.accountId, workspaceId, campaignId, tasks: lines.length, credits: 0, from: "chat" }, "Plan given from a chat");
+    return this.approve(caller, userId, campaignId);
+  }
+
+  /**
    * The person approves the plan: each line becomes a task, queued, or waiting when it starts
    * from another task's approved draft.
    * Approving an approved plan changes nothing.

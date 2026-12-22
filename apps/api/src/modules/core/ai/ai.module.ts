@@ -1,4 +1,6 @@
 import { Module } from "@nestjs/common";
+import { ProposalKinds } from "./domain/proposal-kinds";
+import { Proposals } from "./domain/proposals";
 import { ChatCompaction } from "./domain/chat-compaction";
 import { CampaignReaders } from "./domain/campaign-readers";
 import { FlagsModule } from "@/modules/core/flags/flags.module";
@@ -38,13 +40,15 @@ export { Campaigns } from "./domain/campaigns";
 export { FeedbackEvent } from "./domain/ai.events";
 
 // For this module's features in the caller groups.
-export { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, ListChatsQueryDto, RenameChatDto, ChatPictureDto, ChatReadingEventDto, ChatTextEventDto, SendChatMessageDto } from "./domain/chat.dto";
+export { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, ListChatsQueryDto, RenameChatDto, ChatPictureDto, ChatProposalDto, ChatReadingEventDto, ChatTextEventDto, SendChatMessageDto } from "./domain/chat.dto";
 export { CampaignDto, CampaignListDto, CorrectSummaryDto, StartCampaignDto } from "./domain/campaign.dto";
 export { GiveOutputFeedbackDto, MineQueryDto, MyOutputFeedbackListDto, OutputFeedbackDto } from "./domain/output-feedback.dto";
 export { MINE_MAX, OutputFeedbacks } from "./domain/output-feedback";
 export { type FeedbackTarget, FeedbackTargets, type RatedOutput, type ShownOutput } from "./domain/feedback-targets";
 export { type MadeBy, madeBy } from "./domain/made-by";
 export { ChatCompaction } from "./domain/chat-compaction";
+export { type ProposalAsk, type ProposalKind, ProposalKinds, type ProposalResult } from "./domain/proposal-kinds";
+export { Proposals } from "./domain/proposals";
 export { type Asker, asText, type WorkspaceReader, WorkspaceReaders } from "./domain/workspace-readers";
 
 /**
@@ -54,7 +58,7 @@ export { type Asker, asText, type WorkspaceReader, WorkspaceReaders } from "./do
  */
 @Module({
   imports: [FlagsModule, AccountsModule, CustomerAuthModule, EntitlementsModule, FilesModule, BriefModule],
-  providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, ChatSummaries, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, CampaignReaders, ChatCompaction],
-  exports: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, ChatCompaction],
+  providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, ChatSummaries, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, CampaignReaders, ChatCompaction, ProposalKinds, Proposals],
+  exports: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, ChatCompaction, ProposalKinds, Proposals],
 })
 export class AiModule {}

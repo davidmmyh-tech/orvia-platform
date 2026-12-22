@@ -1,0 +1,55 @@
+import { Injectable } from "@nestjs/common";
+import type { z } from "zod";
+import type { Membership } from "@/modules/core/accounts/accounts.module";
+import type { ProposalKindInfo } from "./proposal-rules";
+
+/** Who confirms, and where: the chat it was proposed in. */
+export interface ProposalAsk {
+  caller: Membership;
+  userId: string;
+  workspaceId: string;
+  conversationId: string;
+}
+
+/** What confirming made, for the way there: the kind of thing, and its id when it has one. */
+export interface ProposalResult {
+  target: "campaign" | "product_drafts" | "product_work" | "site_fill" | "page";
+  id: string | null;
+}
+
+/**
+ * One kind of work the Team lead can propose (docs/features/ai-and-chat.md, Proposals). Registered
+ * by the module that does the work: its schema says what a proposal holds, and confirming goes
+ * through that module's own services, so every rule, gate and charge stays theirs. The AI module
+ * knows no other module's work.
+ */
+export interface ProposalKind<T = unknown> extends ProposalKindInfo {
+  schema: z.ZodType<T>;
+  /** Only the account's owner and admins confirm it (the same rule as the page it is asked from). */
+  managersOnly?: boolean;
+  /** Whether it can be proposed now (its flags are on). Off, the model is not told of it. */
+  offered(): Promise<boolean>;
+  /** Does the work. Throws the service's own refusals (`AppException`), which the card shows. */
+  confirm(ask: ProposalAsk, payload: T): Promise<ProposalResult>;
+}
+
+/** Every kind of work that can be proposed, by its kind. */
+@Injectable()
+export class ProposalKinds {
+  private readonly kinds = new Map<string, ProposalKind>();
+
+  register<T>(kind: ProposalKind<T>): void {
+    this.kinds.set(kind.kind, kind as ProposalKind);
+  }
+
+  of(kind: string): ProposalKind | null {
+    return this.kinds.get(kind) ?? null;
+  }
+
+  /** The kinds that can be proposed now, in the order they were registered. */
+  async offered(): Promise<ProposalKind[]> {
+    const all = [...this.kinds.values()];
+    const open = await Promise.all(all.map((kind) => kind.offered()));
+    return all.filter((_, index) => open[index]);
+  }
+}

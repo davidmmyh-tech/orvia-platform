@@ -143,6 +143,23 @@ export class Campaigns {
     return toDto(row, { caller, userId });
   }
 
+  /**
+   * The campaign of a chat (plan 15): the one it already belongs to, or a new one from `goal` that
+   * takes this chat as its own. Refused like a campaign started from its list.
+   */
+  async fromChat(caller: Membership, userId: string, conversationId: string, goal: string): Promise<string> {
+    const workspaceId = caller.workspaceId!;
+    const chat = await this.prisma.chatConversation.findFirst({ where: { id: conversationId, workspaceId }, select: { campaignId: true } });
+    if (!chat) throw notFound();
+    if (chat.campaignId) return chat.campaignId;
+    if (!(await this.flags.isEnabled("ai_chat"))) throw closed();
+    await this.briefs.compiled(workspaceId);
+    const now = this.clock.now();
+    const row = await this.prisma.campaign.create({ data: { workspaceId, goal, title: titleOf(goal), createdById: userId, createdAt: now, updatedAt: now, conversation: { connect: { id: conversationId } } }, select: { id: true } });
+    this.logger.info({ event: ChatEvent.campaignStarted, accountId: caller.accountId, workspaceId, campaignId: row.id, conversationId }, "Campaign started from a chat");
+    return row.id;
+  }
+
   /** A person corrects the working summary: the team reads it as they left it. */
   async correctSummary(reader: Reader, campaignId: string, summary: string): Promise<CampaignDto> {
     if (wordCount(summary) > SUMMARY_MAX_WORDS) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field: "summary", rule: "maxWords" }]);

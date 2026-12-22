@@ -6,11 +6,12 @@ import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.mod
 import { FlagsModule } from "@/modules/core/flags/flags.module";
 import { CampaignsController } from "./features/campaigns/campaigns.controller";
 import { ChatController } from "./features/chat/chat.controller";
+import { ProposalsController } from "./features/proposals/proposals.controller";
 import { OutputFeedbackController } from "./features/output-feedback/output-feedback.controller";
 
 /** Dashboard routes for campaigns, their chats and feedback on outputs. */
 @Module({
   imports: [AiModule, FlagsModule, AccountsModule, CustomerAuthModule, EntitlementsModule],
-  controllers: [CampaignsController, ChatController, OutputFeedbackController],
+  controllers: [CampaignsController, ChatController, OutputFeedbackController, ProposalsController],
 })
 export class CustomerAiModule {}

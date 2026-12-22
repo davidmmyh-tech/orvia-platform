@@ -18,6 +18,9 @@ import { campaignContext, CHAT_PAGE, PICTURE_ACTION, PICTURE_WORDS_TOKENS, pictu
 import { Campaigns } from "./campaigns";
 import { ChatSummaries } from "./chat-summaries";
 import { OutputFeedbacks } from "./output-feedback";
+import { proposalNote, showable, splitProposals } from "./proposal-rules";
+import { ProposalKinds } from "./proposal-kinds";
+import { Proposals } from "./proposals";
 import { foundTurn, mayBeRead, READ_ROUNDS, readingNote, readsIn, withoutReads } from "./reading-rules";
 import { splitChoices } from "./reply-choices";
 import { WorkspaceReaders } from "./workspace-readers";
@@ -62,6 +65,7 @@ const toMessage = (row: MessageRow): ChatMessageDto => ({
   authorName: row.author?.name ?? null,
   credits: row.credits,
   feedback: null,
+  proposals: [],
   createdAt: row.createdAt,
 });
 
@@ -113,6 +117,8 @@ export class Chats {
     private readonly summaries: ChatSummaries,
     private readonly campaigns: Campaigns,
     private readonly readers: WorkspaceReaders,
+    private readonly kinds: ProposalKinds,
+    private readonly proposals: Proposals,
     private readonly flags: FeatureFlags,
     private readonly clock: Clock,
     @Inject(REDIS) private readonly redis: Redis,
@@ -186,7 +192,8 @@ export class Chats {
     if (!conversation) throw notFound();
     const { messages, ...rest } = conversation;
     const mine = await this.feedback.mine(workspaceId, userId, "chat_reply", messages.filter((message) => message.role === "assistant").map((message) => message.id));
-    return { conversation: toConversation(rest, caller, userId), messages: messages.map((row) => ({ ...toMessage(row), feedback: mine.get(row.id) ?? null })) };
+    const proposed = await this.proposals.ofMessages(caller, messages.filter((message) => message.role === "assistant").map((message) => message.id));
+    return { conversation: toConversation(rest, caller, userId), messages: messages.map((row) => ({ ...toMessage(row), feedback: mine.get(row.id) ?? null, proposals: proposed.get(row.id) ?? [] })) };
   }
 
   /** A message in a conversation; the reply is asked for next. */
@@ -227,7 +234,9 @@ export class Chats {
       // What the person may read, the Team lead may read for them (reading-rules.ts): never more.
       const asker = { workspaceId, accountId: caller.accountId, managesMoney: manages(caller.role) };
       const readers = this.readers.for(asker);
-      const fitted = fitContext(chatSystemTurn(brief, readingNote(readers)), read, MAX_CONTEXT_TOKENS);
+      // What it may propose (proposal-rules.ts): the work the person confirms, done by the module whose it is.
+      const proposing = proposalNote(await this.kinds.offered());
+      const fitted = fitContext(chatSystemTurn(brief, [readingNote(readers), proposing].filter(Boolean).join("\n")), read, MAX_CONTEXT_TOKENS);
       // What is read starts at a message the person wrote, also when the oldest dropped off to fit.
       while (fitted[1]?.role === "assistant" && fitted.length > 2) fitted.splice(1, 1);
       const [system, ...kept] = fitted;
@@ -244,12 +253,16 @@ export class Chats {
           try {
             const outcome = await this.answer({ spentBefore: readCredits, first, ask, turns, signal, onText, onReading: onReading ?? (() => undefined), read: (asks) => this.readers.read(asker, asks) });
             const now = this.clock.now();
+            // The proposal blocks are taken off what is shown, and kept as cards when their kind reads them.
+            const { text: said, proposals: written } = splitProposals(outcome.text);
+            const kept = outcome.status === "complete" ? await this.proposals.read(written) : [];
             const [message] = await this.prisma.$transaction([
               this.prisma.chatMessage.create({
                 data: {
                   conversationId,
                   role: "assistant",
-                  content: outcome.text,
+                  content: said,
+                  proposals: { create: kept.map(({ kind, payload }) => ({ workspaceId, kind, payload: payload as Prisma.InputJsonObject, createdAt: now })) },
                   status: outcome.status,
                   credits: outcome.credits,
                   costMicroUsd: outcome.costMicroUsd,
@@ -264,8 +277,8 @@ export class Chats {
               this.prisma.chatConversation.update({ where: { id: conversationId }, data: { updatedAt: now }, select: { id: true } }),
               ...(campaign ? [this.prisma.campaign.update({ where: { id: campaign.id }, data: { updatedAt: now, creditsUsed: { increment: outcome.credits } }, select: { id: true } })] : []),
             ]);
-            this.logger.info({ event: ChatEvent.replied, accountId: caller.accountId, conversationId, status: outcome.status, credits: outcome.credits }, "Chat replied");
-            return toMessage(message);
+            this.logger.info({ event: ChatEvent.replied, accountId: caller.accountId, conversationId, status: outcome.status, credits: outcome.credits, proposals: kept.length }, "Chat replied");
+            return { ...toMessage(message), proposals: (await this.proposals.ofMessages(caller, [message.id])).get(message.id) ?? [] };
           } finally {
             await this.redis.del(lock);
           }
@@ -303,13 +316,15 @@ export class Chats {
     for (let round = 1; ; round += 1) {
       // Held back while it could still be a read line; once it cannot, what was held goes out and the rest streams.
       let held = "";
-      let streaming = false;
+      let sent = 0;
       const outcome = await started.run(work.signal, (piece) => {
-        if (streaming) return work.onText(piece);
         held += piece;
-        if (!mayBeRead(held)) {
-          streaming = true;
-          work.onText(held);
+        if (mayBeRead(held)) return;
+        // Shown up to a proposal block, and nothing that could still start one.
+        const upTo = showable(held);
+        if (upTo > sent) {
+          work.onText(held.slice(sent, upTo));
+          sent = upTo;
         }
       });
       spent.credits += outcome.credits;
@@ -320,7 +335,7 @@ export class Chats {
       if (!asks || asks.length === 0 || work.signal.aborted) {
         const text = withoutReads(outcome.text);
         // A short answer never reached the point where it could not be a read line.
-        if (!streaming && text) work.onText(text);
+        if (sent === 0 && text) work.onText(splitProposals(text).text);
         return { ...outcome, ...spent, text };
       }
       work.onReading(asks.map((one) => one.name));

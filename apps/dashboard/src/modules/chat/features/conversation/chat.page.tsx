@@ -1,4 +1,5 @@
 import { errorKeyOf } from "@orvistra/api-client/form";
+import { ProposalCard } from "./proposal-card";
 import { LogoTile } from "@orvistra/brand";
 import { AgentAvatar } from "@orvistra/ui/app/agent-avatar";
 import { Loader } from "@orvistra/ui/app/loader";
@@ -169,6 +170,7 @@ export function ChatPage({
                 lead={access.lead}
                 workspaceId={workspaceId}
                 message={m}
+                conversationId={conversationId}
                 actions={conversationId !== null ? replyActions?.(m, conversationId) : undefined}
               />
             ))}
@@ -277,11 +279,13 @@ export function ChatPage({
 function Message({
   lead,
   workspaceId,
+  conversationId,
   message,
   actions,
 }: {
   lead: ChatLead | undefined;
   workspaceId: string;
+  conversationId: string | null;
   message: ChatMessage;
   actions?: ReactNode;
 }) {
@@ -311,6 +315,14 @@ function Message({
       }
     >
       {message.content ? <RichText>{message.content}</RichText> : null}
+      {/* The work it proposes, each a card to confirm (ai-and-chat.md, Proposals). */}
+      {conversationId !== null && message.proposals.length > 0 && (
+        <div className="mt-3 space-y-3">
+          {message.proposals.map((proposal) => (
+            <ProposalCard key={proposal.id} workspaceId={workspaceId} conversationId={conversationId} proposal={proposal} />
+          ))}
+        </div>
+      )}
     </Reply>
   );
 }

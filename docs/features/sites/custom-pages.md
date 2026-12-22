@@ -117,6 +117,7 @@ The admin's Stores page counts pages kept and public, and the last 30 days' runs
 <!-- code-map
 start: apps/api/src/modules/core/pages/domain/store-pages.ts
 files:
+  !apps/api/src/modules/core/pages/domain/page-proposals.ts
   !apps/api/src/modules/core/pages/domain/page-run-feedback.ts
   apps/api/src/modules/core/pages/**
   apps/api/src/modules/customer/site/features/store-pages/**

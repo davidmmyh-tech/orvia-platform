@@ -222,6 +222,7 @@ model ChatMessage {
   conversation ChatConversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   author       User?             @relation("ChatAuthor", fields: [authorId], references: [id], onDelete: SetNull)
   files        ChatMessageFile[]
+  proposals    ChatProposal[]
 
   @@index([conversationId, createdAt])
   @@map("chat_messages")
@@ -346,4 +347,33 @@ model OutputFeedback {
   @@index([workspaceId])
   @@index([model, createdAt])
   @@map("output_feedback")
+}
+
+/// Work the Team lead proposed in a reply, shown as a card the person confirms (plan 15, stage 4;
+/// docs/features/ai-and-chat.md, Proposals). Nothing is made before it is confirmed.
+model ChatProposal {
+  id          String    @id @default(uuid()) @db.Uuid
+  messageId   String    @map("message_id") @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  /// What it is: a kind a module registered (ProposalKinds), such as `campaign` or `product_drafts`.
+  kind        String
+  /// What the Team lead proposed, as the kind's schema read it.
+  payload     Json
+  /// `open`, `confirmed`, `dismissed`, or `failed` (confirming was refused; it may be tried again).
+  status      String    @default("open")
+  /// Why confirming was refused: the error code the kind's service answered.
+  errorCode   String?   @map("error_code")
+  /// What confirming made: the kind of thing and its id, for the way there.
+  result      Json?
+  decidedById String?   @map("decided_by_id") @db.Uuid
+  decidedAt   DateTime? @map("decided_at")
+  createdAt   DateTime  @map("created_at")
+
+  message   ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  workspace Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  decidedBy User?       @relation("ProposalDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([messageId])
+  @@index([workspaceId])
+  @@map("chat_proposals")
 }

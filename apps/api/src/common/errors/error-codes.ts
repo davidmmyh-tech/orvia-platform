@@ -90,6 +90,8 @@ export const ErrorCode = {
   chat_reply_running: "chat_reply_running",
   talk_in_campaign_chat: "talk_in_campaign_chat",
   chat_nothing_to_answer: "chat_nothing_to_answer",
+  /** A proposal in a chat was already confirmed or dismissed (plan 15). */
+  proposal_decided: "proposal_decided",
   chat_pictures_unsupported: "chat_pictures_unsupported",
   // Feedback on outputs (docs/features/output-feedback.md)
   ai_feedback_closed: "ai_feedback_closed",

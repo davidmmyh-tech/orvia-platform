@@ -10,7 +10,7 @@ const base = "/v1/workspaces/w1/chat/conversations";
 const access = { replies: "open", lead: "lead", briefReady: true, pictures: false, maxPictures: 4 };
 const chat = (id: string, title: string, extra: object = {}) => ({ id, title, campaignId: null, summary: "", compactedAt: null, canEdit: true, createdAt: "2026-01-10T09:00:00.000Z", updatedAt: "2026-01-10T09:00:00.000Z", ...extra });
 const list = (items: object[], nextCursor: string | null = null) => ok({ ...access, items, nextCursor });
-const userMessage = (id: string, content: string) => ({ id, role: "user", content, status: "complete", authorName: "Test Owner", pictures: [], choices: [], credits: null, feedback: null, createdAt: "2026-01-10T09:00:00.000Z" });
+const userMessage = (id: string, content: string) => ({ id, role: "user", content, status: "complete", authorName: "Test Owner", pictures: [], choices: [], credits: null, feedback: null, proposals: [], createdAt: "2026-01-10T09:00:00.000Z" });
 
 /** The page as the route gives it: the open chat is the one last asked for. */
 function page(first: string | null = null) {

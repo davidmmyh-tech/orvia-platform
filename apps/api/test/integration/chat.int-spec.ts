@@ -183,6 +183,85 @@ describe("AI and chat (integration)", () => {
     });
   });
 
+  /** docs/features/ai-and-chat.md, Proposals (plan 15, stage 4) */
+  describe("proposals", () => {
+    const base = (a: { workspaceId: string }) => `/v1/workspaces/${a.workspaceId}/chat`;
+    // The simulated model repeats what it is asked, so a message that holds a block comes back with it.
+    const campaignBlock = '```proposal campaign {"goal": "Spring sale", "tasks": [{"role": "copywriter", "what": "A page for the sale"}, {"role": "social", "what": "Three posts", "waitsFor": 1}]} ```';
+
+    beforeEach(async () => {
+      for (const flag of ["agents", "sites", "site_pages"]) await t.setFlag(flag, true);
+    });
+
+    async function proposed(a: Awaited<ReturnType<typeof account>>, block: string, browser = a.browser) {
+      const chat = (await browser.post(`${base(a)}/conversations`, { content: `Plan it ${block}` }).expect(201)).body.data.conversation;
+      const done = (await reply(browser, `${base(a)}/conversations/${chat.id}`)).at(-1)!;
+      return { chat, done, events: done };
+    }
+
+    it("keeps the work a reply proposes as a card, off what is shown, and drops what its kind does not read", async () => {
+      await saveSettings();
+      const a = await account();
+      const { done } = await proposed(a, `${campaignBlock} \`\`\`proposal campaign {"goal": ""} \`\`\` \`\`\`proposal poem {"lines": 3} \`\`\``);
+      expect(done.data.content).toBe("Test reply: Plan it");
+      expect(done.data.proposals).toEqual([
+        { id: expect.any(String), kind: "campaign", payload: { goal: "Spring sale", tasks: [{ role: "copywriter", what: "A page for the sale" }, { role: "social", what: "Three posts", waitsFor: 1 }] }, status: "open", errorCode: null, result: null, canConfirm: true },
+      ]);
+      expect(await t.prisma.chatProposal.count()).toBe(1);
+      // Nothing is made before it is confirmed.
+      expect(await t.prisma.campaign.count()).toBe(0);
+    });
+
+    it("confirming a campaign starts it from this chat with the proposed tasks, approved; it cannot be confirmed twice", async () => {
+      await saveSettings();
+      const a = await account();
+      const { chat, done } = await proposed(a, campaignBlock);
+      const id = (done.data.proposals as Array<{ id: string }>)[0]!.id;
+      const confirmed = (await a.browser.post(`${base(a)}/proposals/${id}/confirm`).expect(200)).body.data;
+      expect(confirmed).toMatchObject({ status: "confirmed", result: { target: "campaign", id: expect.any(String) } });
+      const campaign = await t.prisma.campaign.findUniqueOrThrow({ where: { id: confirmed.result.id }, select: { goal: true, conversation: { select: { id: true } }, plan: { select: { status: true } }, tasks: { orderBy: { position: "asc" }, select: { role: true, what: true, status: true } } } });
+      expect(campaign).toEqual({ goal: "Spring sale", conversation: { id: chat.id }, plan: { status: "approved" }, tasks: [{ role: "copywriter", what: "A page for the sale", status: "queued" }, { role: "social", what: "Three posts", status: "waiting" }] });
+      expect((await a.browser.post(`${base(a)}/proposals/${id}/confirm`).expect(409)).body.errorCode).toBe("proposal_decided");
+      expect((await a.browser.post(`${base(a)}/proposals/${id}/dismiss`).expect(409)).body.errorCode).toBe("proposal_decided");
+      // The chat shows the card as it ended.
+      const read = (await a.browser.get(`${base(a)}/conversations/${chat.id}`).expect(200)).body.data;
+      expect(read.conversation.campaignId).toBe(confirmed.result.id);
+      expect(read.messages[1].proposals[0]).toMatchObject({ status: "confirmed" });
+    });
+
+    it("is dismissed by anyone; the site and pages are confirmed only by the owner and admins; a refusal is kept and can be tried again", async () => {
+      await saveSettings();
+      const a = await account();
+      const member = await fx.member(a.accountId, [a.workspaceId]);
+      const { done } = await proposed(a, '```proposal page {"title": "Gifts", "note": "A page for our gift sets"} ```');
+      const id = (done.data.proposals as Array<{ id: string }>)[0]!.id;
+      const seen = (await member.browser.get(`${base(a)}/conversations/${(await t.prisma.chatProposal.findUniqueOrThrow({ where: { id }, select: { message: { select: { conversationId: true } } } })).message.conversationId}`).expect(200)).body.data;
+      expect(seen.messages[1].proposals[0]).toMatchObject({ kind: "page", canConfirm: false });
+      expect((await member.browser.post(`${base(a)}/proposals/${id}/confirm`).expect(403)).body.errorCode).toBe("forbidden");
+      // The workspace has no store yet: the page's own refusal, kept on the card.
+      expect((await a.browser.post(`${base(a)}/proposals/${id}/confirm`).expect(409)).body.errorCode).toBe("store_not_set_up");
+      expect(await t.prisma.chatProposal.findUniqueOrThrow({ where: { id } })).toMatchObject({ status: "failed", errorCode: "store_not_set_up" });
+      // Not now: nothing is made.
+      expect((await member.browser.post(`${base(a)}/proposals/${id}/dismiss`).expect(200)).body.data).toMatchObject({ status: "dismissed" });
+      expect(await t.prisma.storePage.count()).toBe(0);
+      // Another workspace's proposal is not found.
+      const other = await fx.account("owner-2@example.test");
+      await other.browser.post(`/v1/workspaces/${other.workspaces[0]!.id}/chat/proposals/${id}/confirm`).expect(404);
+    });
+
+    it("tells the model only the kinds that are on", async () => {
+      await saveSettings();
+      const a = await account();
+      await t.setFlag("site_pages", false);
+      const model = t.app.get<SimulatedTextModel>(TEXT_MODEL);
+      await proposed(a, "");
+      const system = model.requests.at(-1)!.turns[0]!.content;
+      expect(system).toContain("- campaign:");
+      expect(system).toContain("- site_fill:");
+      expect(system).not.toContain("- page:");
+    });
+  });
+
   describe("a campaign's chat", () => {
     it("takes a message, streams the reply, saves both and charges what the reply cost", async () => {
       await saveSettings();

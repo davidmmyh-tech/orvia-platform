@@ -64,6 +64,8 @@ model User {
   orderEvents          OrderEvent[]
   exportsAsked         AccountExport[]
 
+  decidedProposals ChatProposal[] @relation("ProposalDecidedBy")
+
   @@map("users")
 }
 
@@ -153,6 +155,8 @@ model Workspace {
   files          WorkspaceFile[]
   brand          WorkspaceBrand?
   brandColors    BrandColor[]
+
+  chatProposals ChatProposal[]
 
   @@index([accountId])
   @@map("workspaces")

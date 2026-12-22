@@ -123,6 +123,7 @@ stateDiagram-v2
 <!-- code-map
 start: apps/api/src/modules/core/sites/domain/stores.ts
 files:
+  !apps/api/src/modules/core/sites/domain/site-proposals.ts
   !apps/api/src/modules/core/sites/domain/store-site-readers.ts
   apps/api/src/modules/core/sites/**
   !apps/api/src/modules/core/sites/domain/store-scope.ts

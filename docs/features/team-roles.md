@@ -208,6 +208,7 @@ Ship with `agents` off. Turn it on when drafts can be reviewed (plan-and-tasks.m
 <!-- code-map
 start: apps/api/src/modules/core/team/domain/team.ts
 files:
+  !apps/api/src/modules/core/team/domain/team-proposals.ts
   !apps/api/src/modules/core/team/domain/team-readers.ts
   !apps/api/src/modules/core/team/domain/team-feedback.ts
   apps/api/prisma/schema/team.prisma
