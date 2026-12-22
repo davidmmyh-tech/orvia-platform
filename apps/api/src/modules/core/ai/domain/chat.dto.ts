@@ -1,7 +1,7 @@
 /** What the chat routes take and answer (docs/features/ai-and-chat.md, Routes): a campaign's chat, its messages, and the events of a streamed reply. */
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
-import { ArrayMaxSize, ArrayUnique, IsArray, IsOptional, IsString, IsUUID, MaxLength, MinLength } from "class-validator";
+import { ArrayMaxSize, ArrayUnique, IsArray, IsOptional, IsString, IsUUID, MaxLength, MinLength, IsObject } from "class-validator";
 import { ChatMessageStatus, ChatRole } from "@/generated/prisma/enums";
 import { AI_IMAGE_MAX_COUNT } from "./ai-image-rules";
 import { CHAT_COMPACT_DAYS, CHAT_ROLE, CHAT_TITLE_MAX } from "./campaign-rules";
@@ -212,4 +212,10 @@ export class ChatReadingEventDto {
 export class ChatTextEventDto {
   @ApiProperty({ example: "Three ideas" })
   text: string;
+}
+
+export class EditProposalDto {
+  @ApiProperty({ type: Object, additionalProperties: true, description: "What the proposal holds now, in its kind's shape (the same as `payload` answers)." })
+  @IsObject()
+  payload: Record<string, unknown>;
 }

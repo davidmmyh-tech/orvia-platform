@@ -3593,6 +3593,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/chat/proposals/{proposalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a proposal before confirming it
+         * @description What it holds, in its kind's shape, checked as the Team lead's own was. Only an open or failed proposal, by whoever may confirm it.
+         */
+        put: operations["chat_editProposal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/chat/proposals/{proposalId}/dismiss": {
         parameters: {
             query?: never;
@@ -3852,7 +3872,7 @@ export interface paths {
         put?: never;
         /**
          * Ask the Team lead for a plan
-         * @description One AI action writes a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles that take a plan's work; an answer that is not a valid plan is asked for once more. It replaces a draft plan. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.
+         * @description One AI action writes a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles that take a plan's work; an answer that is not a valid plan is asked for once more. It replaces a draft plan; with a `note`, the draft as it is is changed by it. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.
          */
         post: operations["plan_draft"];
         delete?: never;
@@ -11877,6 +11897,12 @@ export interface components {
             /** @description Only the outputs the caller rated. */
             items: components["schemas"]["MyOutputFeedbackDto"][];
         };
+        EditProposalDto: {
+            /** @description What the proposal holds now, in its kind's shape (the same as `payload` answers). */
+            payload: {
+                [key: string]: unknown;
+            };
+        };
         /** @enum {string} */
         BriefCategory: "fashion" | "beauty" | "food_drink" | "home_decor" | "electronics" | "health_fitness" | "education" | "services" | "real_estate" | "travel" | "kids" | "handmade" | "other";
         /**
@@ -12335,6 +12361,13 @@ export interface components {
             approvedAt: string | null;
             /** @example Test Owner */
             approvedByName: string | null;
+        };
+        DraftPlanDto: {
+            /**
+             * @description Asked again: what to change in the plan as it is. Left out: a new plan.
+             * @example Fewer posts, and a page for the gift sets first.
+             */
+            note?: string;
         };
         EditPlanTaskDto: {
             /** @example A landing page for the gift sets, with the winter offer first */
@@ -27512,6 +27545,88 @@ export interface operations {
             };
         };
     };
+    chat_editProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposalId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditProposalDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChatProposalDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name the field. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden`: the site and pages are the owner's and admins' work.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `proposal_decided` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     chat_dismissProposal: {
         parameters: {
             query?: never;
@@ -28455,7 +28570,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftPlanDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {

@@ -44,12 +44,14 @@ const PLAN_SHAPE = [
 export const planSystemTurn = (brief: string): TextTurn => ({ role: "system", content: `${ROLES[CHAT_LEAD].instructions}\n\n${PLAN_SHAPE}\n\n${brief}` });
 
 /** What the Team lead plans from: the campaign, what was said lately, the roles it may use and the products. */
-export function planRequest(input: { goal: string; summary: string; messages: readonly { role: "user" | "assistant"; content: string }[]; makers: readonly RoleId[]; products: readonly string[] }): TextTurn {
+export function planRequest(input: { goal: string; summary: string; messages: readonly { role: "user" | "assistant"; content: string }[]; makers: readonly RoleId[]; products: readonly string[]; note?: string | null; before?: string | null }): TextTurn {
   const parts = [`[Campaign goal]\n${input.goal}`];
   if (input.summary) parts.push(`[Summary of the conversation so far]\n${input.summary}`);
   if (input.messages.length > 0) parts.push(`[Latest messages]\n${input.messages.map((message) => `${message.role === "user" ? "Business" : "Team"}: ${message.content}`).join("\n\n")}`);
   parts.push(`[Roles you may give work to]\n${input.makers.join(", ")}`);
   if (input.products.length > 0) parts.push(`[Products]\n${input.products.join("\n")}`);
+  // Asked again with a note (plan 15): the plan as it is, and what to change in it.
+  if (input.note) parts.push(`${input.before ? `[The plan as it is now]\n${input.before}\n\n` : ""}[What to change, from the person]\n${input.note}`);
   return { role: "user", content: parts.join("\n\n") };
 }
 

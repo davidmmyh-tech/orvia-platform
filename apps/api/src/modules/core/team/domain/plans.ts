@@ -69,7 +69,7 @@ export class Plans {
    * `plan_approved`, `brief_incomplete`, `plan_running`, `ai_unavailable`,
    * `plan_required`, `credits_exhausted`. `plan_failed` when no valid plan came back.
    */
-  async draft(caller: Membership, userId: string, campaignId: string, signal: AbortSignal): Promise<PlanDto> {
+  async draft(caller: Membership, userId: string, campaignId: string, signal: AbortSignal, note: string | null = null): Promise<PlanDto> {
     const workspaceId = caller.workspaceId!;
     const context = await this.campaigns.forPlanning(workspaceId, campaignId);
     if ((await this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: { status: true } }))?.status === "approved") throw alreadyApproved();
@@ -83,7 +83,10 @@ export class Plans {
     if ((await this.redis.set(lock, "1", "PX", LOCK_MS, "NX")) !== "OK") throw running();
     const base = { accountId: caller.accountId, workspaceId, campaignId };
     try {
-      const turns = [planSystemTurn(brief), planRequest({ ...context, makers, products: products.map((product) => product.name) })];
+      // Asked again with a note: the draft as it is goes with it, so the change is made to it.
+      const draft = note ? await this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: { lines: true } }) : null;
+      const before = draft ? JSON.stringify({ tasks: (draft.lines as unknown as PlanLine[]).map(({ role, what }) => ({ role, what })) }) : null;
+      const turns = [planSystemTurn(brief), planRequest({ ...context, makers, products: products.map((product) => product.name), note, before })];
       let credits = 0;
       let lines: PlanLine[] | null = null;
       let by: MadeBy | null = null;

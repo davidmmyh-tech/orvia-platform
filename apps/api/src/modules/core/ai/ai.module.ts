@@ -41,7 +41,7 @@ export { Campaigns } from "./domain/campaigns";
 export { FeedbackEvent } from "./domain/ai.events";
 
 // For this module's features in the caller groups.
-export { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, ListChatsQueryDto, RenameChatDto, ChatPictureDto, ChatProposalDto, ChatReadingEventDto, ChatTextEventDto, SendChatMessageDto } from "./domain/chat.dto";
+export { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, ListChatsQueryDto, RenameChatDto, ChatPictureDto, ChatProposalDto, EditProposalDto, ChatReadingEventDto, ChatTextEventDto, SendChatMessageDto } from "./domain/chat.dto";
 export { CampaignDto, CampaignListDto, CorrectSummaryDto, StartCampaignDto } from "./domain/campaign.dto";
 export { GiveOutputFeedbackDto, MineQueryDto, MyOutputFeedbackListDto, OutputFeedbackDto } from "./domain/output-feedback.dto";
 export { MINE_MAX, OutputFeedbacks } from "./domain/output-feedback";

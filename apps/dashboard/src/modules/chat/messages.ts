@@ -3,6 +3,14 @@ import { defineMessages } from "@orvistra/i18n";
 /** Chat module strings (`chat.*`). Arabic copy needs native review before launch. */
 export const chatMessages = defineMessages("chat", {
   en: {
+    "proposal.change": "Change",
+    "proposal.edit.title": "Change before confirming",
+    "proposal.edit.goal": "The campaign's goal",
+    "proposal.edit.remove": "Remove task {n}",
+    "proposal.edit.product": "Product {n}",
+    "proposal.edit.note": "What to keep in mind",
+    "proposal.edit.pageTitle": "The page's title",
+    "proposal.edit.save": "Save",
     "proposal.kind.campaign": "A campaign for your team",
     "proposal.kind.product_drafts": "Products for your store",
     "proposal.kind.product_work": "For your Product designer",
@@ -86,6 +94,14 @@ export const chatMessages = defineMessages("chat", {
     buy: "Buy more",
   },
   ar: {
+    "proposal.change": "غيّر",
+    "proposal.edit.title": "غيّر قبل ما تأكّد",
+    "proposal.edit.goal": "هدف الحملة",
+    "proposal.edit.remove": "شيل المهمة {n}",
+    "proposal.edit.product": "المنتج {n}",
+    "proposal.edit.note": "خلّي بالك من",
+    "proposal.edit.pageTitle": "عنوان الصفحة",
+    "proposal.edit.save": "احفظ",
     "proposal.kind.campaign": "حملة لفريقك",
     "proposal.kind.product_drafts": "منتجات لمتجرك",
     "proposal.kind.product_work": "لمصمم المنتجات بتاعك",

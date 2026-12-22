@@ -1,7 +1,7 @@
 /** What the plan routes take and answer (docs/features/plan-and-tasks.md). */
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
-import { IsString, MaxLength, MinLength } from "class-validator";
+import { IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 import { TASK_WHAT_MAX } from "./plan-rules";
 import { ROLE_IDS, type RoleId } from "./roles";
 import { TASK_ERRORS, type TaskError } from "./task-rules";
@@ -82,4 +82,12 @@ export class EditPlanTaskDto {
   @MinLength(1)
   @MaxLength(TASK_WHAT_MAX)
   what: string;
+}
+
+export class DraftPlanDto {
+  @ApiPropertyOptional({ maxLength: 1_000, description: "Asked again: what to change in the plan as it is. Left out: a new plan.", example: "Fewer posts, and a page for the gift sets first." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1_000)
+  note?: string;
 }

@@ -93,6 +93,16 @@ describe("A campaign's plan (integration)", () => {
       expect(request!.maxOutputTokens).toBe(1_500);
     });
 
+    it("asked again with a note, is given the draft as it is and what to change (plan 15)", async () => {
+      const a = await setUp(planOf([TASKS[0]]));
+      await a.browser.post(a.plan).expect(200);
+      await a.browser.post(a.plan, { note: "  A page for the gift sets first  " }).expect(200);
+      const turn = (t.app.get(TEXT_MODEL) as SimulatedTextModel).requests.at(-1)!.turns[1]!.content;
+      expect(turn).toContain('[The plan as it is now]\n{"tasks":[{"role":"copywriter"');
+      expect(turn).toContain("[What to change, from the person]\nA page for the gift sets first");
+      expect((await a.browser.post(a.plan, { note: "x".repeat(1_001) }).expect(400)).body.errorCode).toBe("validation_failed");
+    });
+
     it("reads the chat's latest messages, and offers the roles a plan is for", async () => {
       const a = await setUp(planOf([TASKS[0]]));
       const { conversationId } = (await a.browser.get(a.campaign).expect(200)).body.data;

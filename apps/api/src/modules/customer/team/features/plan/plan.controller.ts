@@ -6,7 +6,7 @@ import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
-import { EditPlanTaskDto, PlanDto, Plans, Tasks, Team } from "@/modules/core/team/team.module";
+import { EditPlanTaskDto, DraftPlanDto, PlanDto, Plans, Tasks, Team } from "@/modules/core/team/team.module";
 
 const refusals = "`team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.";
 const notFound = "`not_found`: no such campaign in this workspace, no draft plan, or no such task in it.";
@@ -45,7 +45,7 @@ export class PlanController {
     operationId: "plan_draft",
     summary: "Ask the Team lead for a plan",
     description:
-      "One AI action writes a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles that take a plan's work; an answer that is not a valid plan is asked for once more. It replaces a draft plan. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.",
+      "One AI action writes a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles that take a plan's work; an answer that is not a valid plan is asked for once more. It replaces a draft plan; with a `note`, the draft as it is is changed by it. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.",
   })
   @ApiDataResponse(PlanDto)
   @ApiForbiddenResponse({ type: ErrorResponse, description: `\`plan_required\`, \`credits_exhausted\`, ${refusals}` })
@@ -53,14 +53,14 @@ export class PlanController {
   @ApiConflictResponse({ type: ErrorResponse, description: "`plan_approved`, `plan_running`, `brief_incomplete`." })
   @ApiUnprocessableEntityResponse({ type: ErrorResponse, description: "`plan_failed`: no valid plan came back." })
   @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`ai_unavailable`" })
-  async draft(@Req() req: Request, @CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("campaignId", ParseUUIDPipe) campaignId: string): Promise<PlanDto> {
+  async draft(@Req() req: Request, @CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("campaignId", ParseUUIDPipe) campaignId: string, @Body() body: DraftPlanDto): Promise<PlanDto> {
     await this.team.assertOpen();
     // A closed connection stops the action; what was written until then is still charged.
     const abort = new AbortController();
     req.on("close", () => {
       if (!req.complete || req.destroyed) abort.abort();
     });
-    return this.plans.draft(caller, user.id, campaignId, abort.signal);
+    return this.plans.draft(caller, user.id, campaignId, abort.signal, body.note?.trim() || null);
   }
 
   @Put("tasks/:taskId")

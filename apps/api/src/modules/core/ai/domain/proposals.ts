@@ -80,6 +80,22 @@ export class Proposals {
     }
   }
 
+  /**
+   * Changes what a proposal holds before it is confirmed (plan 15, stage 6): checked by its kind's
+   * schema, as the Team lead's own was. Only an open or failed proposal; by anyone who may confirm it.
+   */
+  async edit(caller: Membership, proposalId: string, payload: unknown): Promise<ChatProposalDto> {
+    const row = await this.find(caller.workspaceId!, proposalId);
+    if (row.status === "confirmed" || row.status === "dismissed") throw decided();
+    const kind = this.kinds.of(row.kind);
+    if (!kind) throw notFound();
+    if (kind.managersOnly && !manages(caller.role)) throw refused();
+    const parsed = kind.schema.safeParse(payload);
+    if (!parsed.success) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "The proposal does not read as its kind", parsed.error.issues.slice(0, 10).map((issue) => ({ field: issue.path.join(".") || "payload", rule: issue.code })));
+    const saved = await this.prisma.chatProposal.update({ where: { id: row.id }, data: { payload: parsed.data as Prisma.InputJsonObject, status: "open", errorCode: null }, select });
+    return this.toDto(saved, caller);
+  }
+
   async dismiss(caller: Membership, userId: string, proposalId: string): Promise<ChatProposalDto> {
     const workspaceId = caller.workspaceId!;
     const row = await this.find(workspaceId, proposalId);

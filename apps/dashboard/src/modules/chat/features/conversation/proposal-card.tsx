@@ -2,9 +2,11 @@ import { errorKeyOf } from "@orvistra/api-client/form";
 import { Badge } from "@orvistra/ui/ui/badge";
 import { Button } from "@orvistra/ui/ui/button";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Check } from "lucide-react";
+import { ArrowUpRight, Check, Pencil } from "lucide-react";
+import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import type { ChatProposal } from "../../shared/chat.service";
+import { EditProposalDialog } from "./edit-proposal.dialog";
 import { useProposal } from "./use-proposal";
 
 /** The kinds this page draws; another one shows its kind's name only, and still confirms. */
@@ -25,6 +27,7 @@ interface Task {
 export function ProposalCard({ workspaceId, conversationId, proposal }: { workspaceId: string; conversationId: string; proposal: ChatProposal }) {
   const { t } = useT();
   const act = useProposal(workspaceId, conversationId, proposal.id);
+  const [editing, setEditing] = useState(false);
   const kind = isKind(proposal.kind) ? proposal.kind : null;
   const p = proposal.payload as Record<string, unknown>;
   const text = (key: string) => (typeof p[key] === "string" ? (p[key] as string) : "");
@@ -113,12 +116,19 @@ export function ProposalCard({ workspaceId, conversationId, proposal }: { worksp
           ) : (
             <p className="text-[13px] text-muted-foreground">{t("chat.proposal.managers")}</p>
           )}
+          {proposal.canConfirm && kind && (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => setEditing(true)}>
+              <Pencil aria-hidden />
+              {t("chat.proposal.change")}
+            </Button>
+          )}
           <Button size="sm" variant="ghost" loading={act.dismiss.isPending} disabled={busy && !act.dismiss.isPending} onClick={() => act.dismiss.mutate()}>
             {t("chat.proposal.dismiss")}
           </Button>
         </div>
       )}
       {proposal.status === "confirmed" && proposal.result && <ResultLink workspaceId={workspaceId} result={proposal.result} />}
+      {editing && <EditProposalDialog workspaceId={workspaceId} conversationId={conversationId} proposal={proposal} onClose={() => setEditing(false)} />}
     </section>
   );
 }

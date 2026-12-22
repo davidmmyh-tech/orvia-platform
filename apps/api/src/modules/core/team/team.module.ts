@@ -34,7 +34,7 @@ export { ListPostsDto, PostDto, PostsDto, SavePostDto } from "./domain/post.dto"
 export { type LandingPageAsk, type LandingPageMade, type LandingPageMaker, LandingPages } from "./domain/landing-pages";
 export { Plans } from "./domain/plans";
 export { PLAN_ACTION } from "./domain/plan-rules";
-export { EditPlanTaskDto, PlanDto, PlanTaskDto } from "./domain/plan.dto";
+export { EditPlanTaskDto, DraftPlanDto, PlanDto, PlanTaskDto } from "./domain/plan.dto";
 export { RUN_TASKS_QUEUE, type TaskChange, Tasks } from "./domain/tasks";
 export { TaskRunner } from "./domain/task-runner";
 export { DESIGN_ACTION, TASK_ACTION, TASK_ERRORS, TASK_STUCK_MINUTES, type TaskError, taskSystemTurn } from "./domain/task-rules";

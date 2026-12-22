@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { conversationQuery } from "../../shared/chat-queries";
-import { type ChatProposal, confirmProposal, dismissProposal } from "../../shared/chat.service";
+import { type ChatProposal, confirmProposal, dismissProposal, editProposal } from "../../shared/chat.service";
 
 /**
  * Confirming or dismissing a proposal (ai-and-chat.md, Proposals). Each waits for the API: confirming
@@ -16,5 +16,6 @@ export function useProposal(workspaceId: string, conversationId: string, proposa
   return {
     confirm: useMutation({ mutationFn: () => confirmProposal(workspaceId, proposalId), onSuccess: show, onError: reread }),
     dismiss: useMutation({ mutationFn: () => dismissProposal(workspaceId, proposalId), onSuccess: show, onError: reread }),
+    edit: useMutation({ mutationFn: (payload: Record<string, unknown>) => editProposal(workspaceId, proposalId, payload), onSuccess: show }),
   };
 }

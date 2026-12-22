@@ -3,6 +3,8 @@ import { defineMessages } from "@orvistra/i18n";
 /** Team module strings (`team.*`); the roles' names and summaries are `roles.*`. Arabic copy needs native review before launch. */
 export const teamMessages = defineMessages("team", {
   en: {
+    "plan.note": "What to change when it is asked again",
+    "plan.note.hint": "Optional: what to change in this plan, then Ask again",
     "auto.label": "Approve drafts by itself",
     "auto.hint": "Each draft is approved as soon as it is ready, in your name, without waiting for a review. You can still open and change it.",
     "auto.hint.social": "Each draft is approved as soon as it is ready: its posts go on your calendar and out at their time, with no one looking first.",
@@ -209,6 +211,8 @@ export const teamMessages = defineMessages("team", {
     "product.discard.named": "Discard: {task}",
   },
   ar: {
+    "plan.note": "إيه اللي يتغيّر لما يتطلب تاني",
+    "plan.note.hint": "اختياري: إيه اللي يتغيّر في الخطة دي، وبعدها اطلب تاني",
     "auto.label": "يوافق على مسوداته لوحده",
     "auto.hint": "كل مسودة بتتوافق عليها أول ما تخلص، باسمك، من غير ما تستنى مراجعة. لسه تقدر تفتحها وتغيّرها.",
     "auto.hint.social": "كل مسودة بتتوافق عليها أول ما تخلص: منشوراتها بتنزل على التقويم وبتتنشر في ميعادها، من غير ما حد يبص عليها الأول.",

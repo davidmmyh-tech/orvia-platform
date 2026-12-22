@@ -108,3 +108,8 @@ export async function confirmProposal(workspaceId: string, proposalId: string): 
 export async function dismissProposal(workspaceId: string, proposalId: string): Promise<ChatProposal> {
   return unwrap(await api.POST("/v1/workspaces/{workspaceId}/chat/proposals/{proposalId}/dismiss", inProposal(workspaceId, proposalId)));
 }
+
+/** Changes what a proposal holds before it is confirmed. */
+export async function editProposal(workspaceId: string, proposalId: string, payload: Record<string, unknown>): Promise<ChatProposal> {
+  return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/chat/proposals/{proposalId}", { ...inProposal(workspaceId, proposalId), body: { payload } }));
+}

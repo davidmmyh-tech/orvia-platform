@@ -7,6 +7,8 @@
 
 A campaign's work starts from a plan the person approved, so nothing runs and nothing is charged that they did not agree to. The Team lead writes the plan in one AI action; the person changes or removes tasks and approves it; each line then becomes a task for one hired role.
 
+
+- **Ask again with a note** (plan 15, stage 6): `plan_draft` takes an optional `note` (up to 1,000 characters). With it the Team lead is given the draft as it is and what to change, and writes the plan again from both. Without it, a new plan. Every review screen now has the same three answers: rate it, approve it, or ask again with a note (a task's draft and one picture of a set, a product draft's part, a site's group, a page, a 3D preview, the plan).
 ## Main flow
 
 ```mermaid

@@ -1,10 +1,10 @@
-import { Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post } from "@nestjs/common";
+import { Body, Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
-import { ChatProposalDto, Proposals } from "@/modules/core/ai/ai.module";
+import { ChatProposalDto, EditProposalDto, Proposals } from "@/modules/core/ai/ai.module";
 
 /**
  * Work the Team lead proposed in a chat (docs/features/ai-and-chat.md, Proposals): the person
@@ -34,6 +34,18 @@ export class ProposalsController {
   @ApiConflictResponse({ type: ErrorResponse, description: "`proposal_decided`: already confirmed or dismissed; or the work's own conflicts." })
   confirm(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("proposalId", ParseUUIDPipe) proposalId: string): Promise<ChatProposalDto> {
     return this.proposals.confirm(caller, user.id, proposalId);
+  }
+
+  @Put(":proposalId")
+  @WorkspaceAccess("member")
+  @ApiOperation({ operationId: "chat_editProposal", summary: "Change a proposal before confirming it", description: "What it holds, in its kind's shape, checked as the Team lead's own was. Only an open or failed proposal, by whoever may confirm it." })
+  @ApiDataResponse(ChatProposalDto)
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: details name the field." })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden`: the site and pages are the owner's and admins' work." })
+  @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`proposal_decided`" })
+  edit(@CurrentMember() caller: Membership, @Param("proposalId", ParseUUIDPipe) proposalId: string, @Body() body: EditProposalDto): Promise<ChatProposalDto> {
+    return this.proposals.edit(caller, proposalId, body.payload);
   }
 
   @Post(":proposalId/dismiss")

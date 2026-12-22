@@ -23,9 +23,10 @@ export async function getPlan(workspaceId: string, campaignId: string, signal?: 
 }
 
 /** Asks the Team lead for a plan: one AI action, which can take a minute. */
-export async function draftPlan(workspaceId: string, campaignId: string): Promise<Plan> {
+/** A new plan, or with `note` the draft as it is changed by it. */
+export async function draftPlan(workspaceId: string, campaignId: string, note = ""): Promise<Plan> {
   return unwrap(
-    await api.POST("/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan", at(workspaceId, campaignId)),
+    await api.POST("/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan", { ...at(workspaceId, campaignId), body: note.trim() ? { note: note.trim() } : {} }),
   );
 }
 

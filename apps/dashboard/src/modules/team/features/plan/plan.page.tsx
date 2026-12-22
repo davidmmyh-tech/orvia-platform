@@ -3,6 +3,7 @@ import { RateOutput } from "@/lib/feedback/rate-output";
 import { PageLoader } from "@orvistra/ui/app/loader";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
+import { Textarea } from "@orvistra/ui/ui/textarea";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, ListChecks, RefreshCw } from "lucide-react";
 import { useState } from "react";
@@ -21,6 +22,8 @@ export function PlanPage({ workspaceId, campaignId }: { workspaceId: string; cam
   const [open, setOpen] = useState<string | null>(null);
   /** The task whose draft is open for review. */
   const [reviewing, setReviewing] = useState<string | null>(null);
+  // What to change when the plan is asked again; empty asks for a new one.
+  const [note, setNote] = useState("");
 
   const back = (
     <Button asChild variant="ghost" size="sm" className="-ms-2">
@@ -79,7 +82,7 @@ export function PlanPage({ workspaceId, campaignId }: { workspaceId: string; cam
         <div className="rounded-2xl border bg-card px-6 py-10 text-center">
           <h2 className="text-lg font-semibold">{t("team.plan.empty.title")}</h2>
           <p className="mx-auto mt-1 max-w-md text-muted-foreground">{t("team.plan.empty.body")}</p>
-          <Button className="mt-5" loading={drafting} onClick={ask}>
+          <Button className="mt-5" loading={drafting} onClick={() => ask()}>
             <ListChecks aria-hidden />
             {t("team.plan.ask")}
           </Button>
@@ -141,11 +144,13 @@ export function PlanPage({ workspaceId, campaignId }: { workspaceId: string; cam
                   <Check aria-hidden />
                   {t("team.plan.approve")}
                 </Button>
-                <Button variant="outline" loading={drafting} disabled={open !== null || (busy && !drafting)} onClick={ask}>
+                <Button variant="outline" loading={drafting} disabled={open !== null || (busy && !drafting)} onClick={() => ask(note)}>
                   <RefreshCw aria-hidden />
                   {t("team.plan.askAgain")}
                 </Button>
               </div>
+              {/* Regenerate with a note (plan 15): what to change in the plan as it is. */}
+              <Textarea aria-label={t("team.plan.note")} placeholder={t("team.plan.note.hint")} rows={2} maxLength={1000} value={note} disabled={drafting} onChange={(event) => setNote(event.target.value)} />
               <p role="status" className="min-h-5 text-[13px] text-muted-foreground">
                 {drafting ? t("team.plan.drafting") : t("team.plan.approve.hint")}
               </p>

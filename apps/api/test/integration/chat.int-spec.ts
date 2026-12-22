@@ -249,6 +249,20 @@ describe("AI and chat (integration)", () => {
       await other.browser.post(`/v1/workspaces/${other.workspaces[0]!.id}/chat/proposals/${id}/confirm`).expect(404);
     });
 
+    it("is changed before it is confirmed, checked by its kind; a decided one cannot be changed", async () => {
+      await saveSettings();
+      const a = await account();
+      const { done } = await proposed(a, campaignBlock);
+      const id = (done.data.proposals as Array<{ id: string }>)[0]!.id;
+      const changed = (await a.browser.put(`${base(a)}/proposals/${id}`, { payload: { goal: "Summer sale", tasks: [{ role: "social", what: "Five posts" }] } }).expect(200)).body.data;
+      expect(changed).toMatchObject({ status: "open", payload: { goal: "Summer sale", tasks: [{ role: "social", what: "Five posts" }] } });
+      expect((await a.browser.put(`${base(a)}/proposals/${id}`, { payload: { goal: "", tasks: [] } }).expect(400)).body.errorCode).toBe("validation_failed");
+      await a.browser.put(`${base(a)}/proposals/${id}`, { payload: { goal: "x", tasks: [{ role: "lead", what: "Plan" }] } }).expect(400);
+      const confirmed = (await a.browser.post(`${base(a)}/proposals/${id}/confirm`).expect(200)).body.data;
+      expect(await t.prisma.campaign.findUniqueOrThrow({ where: { id: confirmed.result.id }, select: { goal: true } })).toEqual({ goal: "Summer sale" });
+      expect((await a.browser.put(`${base(a)}/proposals/${id}`, { payload: { goal: "Late", tasks: [{ role: "social", what: "x" }] } }).expect(409)).body.errorCode).toBe("proposal_decided");
+    });
+
     it("tells the model only the kinds that are on", async () => {
       await saveSettings();
       const a = await account();

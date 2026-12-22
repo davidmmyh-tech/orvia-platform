@@ -20,7 +20,7 @@ export function usePlan(workspaceId: string, campaignId: string) {
     // The campaign's credits and state follow its plan.
     void queryClient.invalidateQueries({ queryKey: ["workspaces", workspaceId, "campaigns"], exact: false, predicate: (query) => query.queryKey.at(-1) !== "plan" });
   };
-  const draft = useMutation({ mutationFn: () => draftPlan(workspaceId, campaignId), onSuccess: show });
+  const draft = useMutation({ mutationFn: (note: string) => draftPlan(workspaceId, campaignId, note), onSuccess: show });
   const remove = useMutation({ mutationFn: (taskId: string) => removePlanTask(workspaceId, campaignId, taskId), onSuccess: show });
   const approve = useMutation({ mutationFn: () => approvePlan(workspaceId, campaignId), onSuccess: show });
   const retry = useMutation({ mutationFn: (taskId: string) => retryPlanTask(workspaceId, campaignId, taskId), onSuccess: show });
@@ -35,9 +35,10 @@ export function usePlan(workspaceId: string, campaignId: string) {
     notFound: plan.error instanceof ApiError && plan.error.status === 404,
     /** The Team lead is writing: it can take a minute. */
     drafting: draft.isPending,
-    ask: () => {
+    /** Asks again; with a note, the draft as it is is changed by it. */
+    ask: (note = "") => {
       reset();
-      draft.mutate();
+      draft.mutate(note);
     },
     /** The task being removed now. */
     removing: remove.isPending ? remove.variables : null,

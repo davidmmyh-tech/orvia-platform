@@ -65,4 +65,16 @@ describe("ProposalCard", () => {
     expect(screen.getByRole("region", { name: "صفحة جديدة لمتجرك" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "أكّد" })).toBeInTheDocument();
   });
+
+  it("is changed before confirming: a task's words, or a task taken out", async () => {
+    let sent: unknown;
+    mockApi({ [`PUT ${base}`]: async (request) => { sent = await request.json(); return ok(campaign({ payload: (sent as { payload: Record<string, unknown> }).payload })); } });
+    await card(campaign());
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    const dialog = await screen.findByRole("dialog", { name: "Change before confirming" });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "1. Copywriter" }), { target: { value: "A page for the gift sets" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove task 2" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent).toEqual({ payload: { goal: "Spring sale", tasks: [{ role: "copywriter", what: "A page for the gift sets", waitsFor: null }] } }));
+  });
 });
