@@ -7,14 +7,14 @@ import type { Plan } from "../../shared/plan.service";
 import { PlanPage } from "./plan.page";
 
 const base = "/v1/workspaces/w1/campaigns/k1/plan";
-const none = { status: "none", tasks: [], credits: 0, askedByName: null, approvedAt: null, approvedByName: null };
+const none = { id: null, status: "none", tasks: [], credits: 0, askedByName: null, approvedAt: null, approvedByName: null };
 const task = (id: string, role: string, what: string, extra: object = {}) => ({ id, role, what, products: [], waitsForId: null, status: null, error: null, credits: 0, ...extra });
 const tasks = [
   task("t1", "copywriter", "A landing page for the gift sets", { products: [{ id: "p1", name: "Classic tote" }] }),
   task("t2", "designer", "A banner for the page", { waitsForId: "t1" }),
   task("t3", "social", "Three posts announcing it"),
 ];
-const draft = { ...none, status: "draft", tasks, credits: 3, askedByName: "Test Owner" };
+const draft = { ...none, id: "plan-1", status: "draft", tasks, credits: 3, askedByName: "Test Owner" };
 const approved = {
   ...draft,
   status: "approved",
@@ -44,6 +44,8 @@ describe("PlanPage", () => {
     expect(within(row("1. Copywriter")).getByText("Products: Classic tote")).toBeInTheDocument();
     expect(within(row("2. Designer")).getByText("Starts after 1. Copywriter is approved")).toBeInTheDocument();
     expect(screen.getByText("Credits used for the plan: 3")).toBeInTheDocument();
+    // The plan itself can be rated, like everything the team makes.
+    expect(screen.getByRole("button", { name: "Good plan" })).toBeInTheDocument();
     // Nothing runs before approval: a draft's tasks have no status.
     expect(screen.queryByText("Queued")).not.toBeInTheDocument();
   });
@@ -122,10 +124,12 @@ describe("PlanPage", () => {
   it("opens a task's draft from its row, and approves it there", async () => {
     let status = "in_review";
     const plan = () => ({ ...approved, tasks: [{ ...tasks[0], status }, { ...tasks[1], status: "waiting" }] });
-    const work = () => ({ taskId: "t1", role: "copywriter", campaignId: "k1", campaignTitle: "Winter launch", what: tasks[0]!.what, status, error: null, changeNote: null, make: null, sourceFileIds: [], cleanFileIds: [], full: false, changePicture: null, draft: { version: 1, text: "Give warmth this winter.", fileId: null, preview: false, pictures: [], createdAt: "2026-01-12T09:00:00.000Z" }, updatedAt: "2026-01-12T09:00:00.000Z" });
+    const work = () => ({ taskId: "t1", role: "copywriter", campaignId: "k1", campaignTitle: "Winter launch", what: tasks[0]!.what, status, error: null, changeNote: null, make: null, sourceFileIds: [], cleanFileIds: [], full: false, changePicture: null, draft: { id: "d1", version: 1, text: "Give warmth this winter.", fileId: null, preview: false, pictures: [], createdAt: "2026-01-12T09:00:00.000Z" }, updatedAt: "2026-01-12T09:00:00.000Z" });
     mockApi({
       [`GET ${base}`]: () => ok(plan()),
       "GET /v1/workspaces/w1/team/tasks/t1": () => ok(work()),
+      "GET /v1/workspaces/w1/feedback/task_draft": () => ok({ items: [] }),
+      "PUT /v1/workspaces/w1/feedback/task_draft/d1": () => ok({ rating: "good", reportReason: null, notes: null }),
       "POST /v1/workspaces/w1/team/tasks/t1/approve": () => {
         status = "approved";
         return ok(work());
@@ -137,6 +141,9 @@ describe("PlanPage", () => {
     fireEvent.click(within(row("1. Copywriter")).getByRole("button", { name: "Review the draft of task 1. Copywriter" }));
     const dialog = await screen.findByRole("dialog", { name: "The Copywriter's draft" });
     expect(await within(dialog).findByText("Give warmth this winter.")).toBeInTheDocument();
+    // The person rates the draft where they review it.
+    fireEvent.click(within(dialog).getByRole("button", { name: "Good draft" }));
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Good draft" })).toHaveAttribute("aria-pressed", "true"));
     fireEvent.click(within(dialog).getByRole("button", { name: /^Approve/ }));
     expect(await within(dialog).findByText("Approved")).toBeInTheDocument();
     // The plan behind it follows.

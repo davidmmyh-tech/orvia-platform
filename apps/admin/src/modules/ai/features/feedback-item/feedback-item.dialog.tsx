@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Textarea } from "@orvistra/ui/ui/textarea";
 import { type ReactNode, useState } from "react";
 import { errorText } from "@/lib/error-text";
-import { RATING, REASON, STATUS, when } from "../../shared/feedback-labels";
+import { KIND, RATING, REASON, STATUS, when } from "../../shared/feedback-labels";
 import { MAX_STAFF_NOTE } from "./feedback-item.schema";
 import { useFeedbackItem } from "./use-feedback-item";
 
@@ -44,6 +44,7 @@ export function FeedbackItemDialog({ feedbackId, canDelete, onClose }: { feedbac
             <dl className="space-y-2">
               <Row label="Given">{`${when(item.createdAt)}, by ${item.givenBy ?? "a deleted person"}`}</Row>
               <Row label="Workspace">{item.workspaceName}</Row>
+              <Row label="What">{KIND[item.outputKind]}</Row>
               <Row label="Rating">
                 <Badge variant={RATING[item.rating].tone}>{RATING[item.rating].label}</Badge>
               </Row>

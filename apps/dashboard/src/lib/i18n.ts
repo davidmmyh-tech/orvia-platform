@@ -17,6 +17,7 @@ import { chatMessages } from "@/modules/chat/messages";
 import { calendarMessages } from "@/modules/calendar/messages";
 import { channelsMessages } from "@/modules/channels/messages";
 import { teamMessages } from "@/modules/team/messages";
+import { feedbackMessages } from "./feedback/feedback-messages";
 import { roleMessages } from "./roles/role-messages";
 import { libraryMessages } from "./files/library-messages";
 import { modelMessages } from "./model/model-messages";
@@ -196,6 +197,7 @@ export const { I18nProvider, useT, messages } = createI18n(
   accountMessages,
   campaignsMessages,
   roleMessages,
+  feedbackMessages,
   teamMessages,
   calendarMessages,
   channelsMessages,

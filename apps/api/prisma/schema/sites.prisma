@@ -177,6 +177,9 @@ model StoreSiteFill {
   decidedAt     DateTime? @map("decided_at")
   /// Null once the person is deleted.
   requestedById String?   @map("requested_by_id") @db.Uuid
+  /// The model that made it, and the service it ran on: copied into a rating of it (docs/features/output-feedback.md). Null before 2026-12-21.
+  model         String?
+  provider      String?
   createdAt     DateTime  @map("created_at")
   startedAt     DateTime? @map("started_at")
   finishedAt    DateTime? @map("finished_at")
@@ -313,9 +316,9 @@ model StorePage {
   /// Null once the person is deleted.
   createdById      String?       @map("created_by_id") @db.Uuid
 
-  store     Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  campaign  Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
-  createdBy User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  store      Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  campaign   Campaign?      @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  createdBy  User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
   runs       StorePageRun[]
   taskDrafts TaskDraft[]
 
@@ -349,6 +352,9 @@ model StorePageRun {
   revision      Int?
   /// Null once the person is deleted.
   requestedById String?   @map("requested_by_id") @db.Uuid
+  /// The model that made it, and the service it ran on: copied into a rating of it (docs/features/output-feedback.md). Null before 2026-12-21.
+  model         String?
+  provider      String?
   createdAt     DateTime  @map("created_at")
   startedAt     DateTime? @map("started_at")
   finishedAt    DateTime? @map("finished_at")

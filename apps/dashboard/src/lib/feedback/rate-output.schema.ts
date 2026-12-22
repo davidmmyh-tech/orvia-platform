@@ -1,8 +1,8 @@
-/** The report form of a reply: the reasons offered and an optional note (output-feedback.md). Pure. */
+/** The report form of an output: the reasons offered and an optional note (output-feedback.md). Pure. */
 import { z } from "zod";
-import type { FeedbackReason } from "../../shared/chat.service";
+import type { FeedbackReason } from "./feedback.service";
 
-/** Why a reply is reported, in the order shown (output-feedback.md). */
+/** Why an output is reported, in the order shown (output-feedback.md). */
 export const REPORT_REASONS = [
   "wrong_language",
   "wrong_facts",

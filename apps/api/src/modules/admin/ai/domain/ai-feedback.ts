@@ -7,7 +7,7 @@ import type { FeedbackReason } from "@/generated/prisma/enums";
 import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/audit.module";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { FeedbackEvent } from "@/modules/core/ai/ai.module";
+import { FeedbackEvent, FeedbackTargets } from "@/modules/core/ai/ai.module";
 import type { AiFeedbackDetailDto, AiFeedbackItemDto, AiFeedbackNumbersDto, AiFeedbackNumbersRowDto, AiFeedbackPageDto, AiFeedbackQueryDto, AiFeedbackRequestDto } from "./ai-feedback.dto";
 
 const PAGE_SIZE = 50;
@@ -96,6 +96,7 @@ export class AiFeedback {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditLog,
+    private readonly targets: FeedbackTargets,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -108,6 +109,7 @@ export class AiFeedback {
     const where: Prisma.OutputFeedbackWhereInput = {
       rating: query.rating,
       reportReason: query.reportReason,
+      outputKind: query.kind,
       model: query.model,
       action: query.action,
       status: query.status,
@@ -128,24 +130,21 @@ export class AiFeedback {
     });
     if (!row) throw notFound();
     const { outputId, credits, staffNote, reviewedAt, createdBy, reviewedBy, ...item } = row;
-    const output = await this.prisma.chatMessage.findUnique({ where: { id: outputId }, select: { content: true, status: true, createdAt: true } });
+    const output = (await this.targets.of(item.outputKind)?.show(outputId)) ?? null;
     return { ...toItem(item), notes: item.notes, givenBy: createdBy?.name ?? null, credits, output, staffNote, reviewedAt, reviewedBy: reviewedBy?.displayName ?? null };
   }
 
   /**
-   * What the person asked: for a chat reply, the message it answered. A business's own words, so
-   * each opening is recorded.
+   * What the person asked: for a chat reply, the message it answered; for a draft, what the role was
+   * asked to make. A business's own words, so each opening is recorded.
    */
   async request(id: string, actorId: string): Promise<AiFeedbackRequestDto> {
-    const row = await this.prisma.outputFeedback.findUnique({ where: { id }, select: { outputId: true, workspaceId: true } });
+    const row = await this.prisma.outputFeedback.findUnique({ where: { id }, select: { outputId: true, outputKind: true, workspaceId: true } });
     if (!row) throw notFound();
-    const reply = await this.prisma.chatMessage.findUnique({ where: { id: row.outputId }, select: { conversationId: true, createdAt: true } });
-    const asked = reply
-      ? await this.prisma.chatMessage.findFirst({ where: { conversationId: reply.conversationId, role: "user", createdAt: { lte: reply.createdAt } }, orderBy: { createdAt: "desc" }, select: { content: true } })
-      : null;
+    const asked = (await this.targets.of(row.outputKind)?.asked(row.outputId)) ?? null;
     await this.audit.record({ actor: staffActor(actorId), action: AuditAction.feedbackRequestViewed, target: { type: AuditTarget.outputFeedback, id }, after: { workspaceId: row.workspaceId } });
     this.logger.info({ event: FeedbackEvent.requestViewed, feedbackId: id, workspaceId: row.workspaceId, actorId }, "Feedback request viewed");
-    return { request: asked?.content ?? null };
+    return { request: asked };
   }
 
   /** Marks it reviewed and sets the internal note. Doing it again changes the note and keeps the first review. */

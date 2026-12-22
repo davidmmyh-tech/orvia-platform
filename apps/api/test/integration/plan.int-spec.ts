@@ -16,7 +16,7 @@ const TASKS = [
 ];
 /** The simulated model repeats the request, so a working summary that is a plan in JSON comes back as the Strategist's answer. */
 const planOf = (tasks: unknown) => JSON.stringify({ tasks });
-const NONE = { status: "none", tasks: [], credits: 0, askedByName: null, approvedAt: null, approvedByName: null };
+const NONE = { id: null, status: "none", tasks: [], credits: 0, askedByName: null, approvedAt: null, approvedByName: null };
 
 /** docs/features/plan-and-tasks.md */
 describe("A campaign's plan (integration)", () => {
@@ -64,6 +64,7 @@ describe("A campaign's plan (integration)", () => {
       const [page, banner, posts] = plan.tasks;
       const tote = await t.prisma.briefProduct.findFirstOrThrow();
       expect(plan).toEqual({
+        id: expect.any(String),
         status: "draft",
         tasks: [
           { id: expect.any(String), role: "copywriter", what: "A landing page for the gift sets", products: [{ id: tote.id, name: "Classic tote" }], waitsForId: null, status: null, error: null, credits: 0 },

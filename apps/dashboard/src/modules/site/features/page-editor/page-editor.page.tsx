@@ -1,4 +1,5 @@
 import { ApiError } from "@orvistra/api-client";
+import { RateOutput } from "@/lib/feedback/rate-output";
 import { errorKeyOf } from "@orvistra/api-client/form";
 import { PageLoader } from "@orvistra/ui/app/loader";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
@@ -154,7 +155,7 @@ function Editor({ workspaceId, leftBytes, back, page, site, template, previewUrl
         </div>
       ) : status.canEdit ? (
         <>
-          <Notices editor={editor} run={run} onReload={onReload} />
+          <Notices workspaceId={workspaceId} editor={editor} run={run} onReload={onReload} />
           <Workspace key={editor.language} workspaceId={workspaceId} leftBytes={leftBytes} site={site} template={template} editor={editor} onAskDesigner={() => setAskOpen(true)} />
           {askOpen && <AskDesignerDialog again={Object.values(editor.sources).some((source) => Boolean(source?.html))} hasPictures={Object.values(editor.sources).some((source) => source?.html.includes("data-file=") ?? false)} run={run} flush={editor.flush} onClose={() => setAskOpen(false)} />}
           {settingsOpen && <PageSettingsDialog workspaceId={workspaceId} page={status} site={site} onSaved={editor.setStatus} onClose={() => setSettingsOpen(false)} />}
@@ -178,7 +179,7 @@ const RULE_TEXT = {
 } as const;
 
 /** What went wrong with a save or with publishing, and what the page could not keep. */
-function Notices({ editor, run, onReload }: { editor: PageEditorState; run: PageRunState; onReload: () => void }) {
+function Notices({ workspaceId, editor, run, onReload }: { workspaceId: string; editor: PageEditorState; run: PageRunState; onReload: () => void }) {
   const { t } = useT();
   const rule = editor.saveError instanceof ApiError ? editor.saveError.details.find(({ field }) => field === "html")?.rule : undefined;
   // A block or a picture still to be chosen is no loss: the canvas itself says it waits.
@@ -206,7 +207,7 @@ function Notices({ editor, run, onReload }: { editor: PageEditorState; run: Page
         </AlertDescription>
       </Alert>,
     );
-  if (run.ended) return box(<RunEnded run={run} ended={run.ended} touched={editor.touched} />);
+  if (run.ended) return box(<RunEnded workspaceId={workspaceId} run={run} ended={run.ended} touched={editor.touched} />);
   if (lost.length > 0)
     return box(
       <Alert variant="warning">
@@ -225,7 +226,7 @@ function Notices({ editor, run, onReload }: { editor: PageEditorState; run: Page
 }
 
 /** How the Web designer's run ended, what it took, and the way back to the page it replaced. */
-function RunEnded({ run, ended, touched }: { run: PageRunState; ended: NonNullable<PageRunState["ended"]>; touched: boolean }) {
+function RunEnded({ workspaceId, run, ended, touched }: { workspaceId: string; run: PageRunState; ended: NonNullable<PageRunState["ended"]>; touched: boolean }) {
   const { t } = useT();
   const done = ended.status === "done";
   return (
@@ -243,6 +244,7 @@ function RunEnded({ run, ended, touched }: { run: PageRunState; ended: NonNullab
             {t("pages.designer.undo")}
           </Button>
         )}
+        {done && <RateOutput workspaceId={workspaceId} kind="page_run" outputId={ended.id} />}
         <Button variant="ghost" size="sm" disabled={run.undo.isPending} onClick={run.dismiss}>
           {t("pages.designer.ok")}
         </Button>

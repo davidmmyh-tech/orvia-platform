@@ -10,6 +10,9 @@ import { ROLE_IDS, type RoleId } from "./roles";
 import { CHANGE_NOTE_MAX, TASK_ERRORS, type TaskError } from "./task-rules";
 
 export class TaskPictureDto {
+  @ApiProperty({ format: "uuid", description: "This picture of the set, to rate it (`feedback_rate`, kind `draft_picture`)." })
+  id: string;
+
   @ApiProperty({ type: String, format: "uuid", nullable: true, description: "The picture, a workspace file. Null once the file is gone." })
   fileId: string | null;
 
@@ -21,6 +24,9 @@ export class TaskPictureDto {
 }
 
 export class TaskDraftDto {
+  @ApiProperty({ format: "uuid", description: "This draft, to rate it (`feedback_rate`, kind `task_draft`)." })
+  id: string;
+
   @ApiProperty({ description: "1 for the first draft; each time changes are asked for, the next.", example: 1 })
   version: number;
 

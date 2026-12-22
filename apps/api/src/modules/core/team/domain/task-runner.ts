@@ -8,7 +8,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { REDIS } from "@/infra/redis/redis.module";
-import { AiRunner, Campaigns, MediaRunner } from "@/modules/core/ai/ai.module";
+import { AiRunner, Campaigns, MediaRunner, type MadeBy, madeBy } from "@/modules/core/ai/ai.module";
 import type { MediaInput } from "@/infra/providers/media/media.port";
 import { Briefs } from "@/modules/core/brief/brief.module";
 import { Files } from "@/modules/core/files/files.module";
@@ -39,7 +39,9 @@ type Task = Prisma.CampaignTaskGetPayload<{ select: typeof taskSelect }>;
 /** What a task made: its text and, for the Designer and the Product designer's shots, the set of pictures drawn from it; or a 3D model. */
 interface Made {
   text: string;
-  pictures: Array<SplitPicture & { fileId: string }>;
+  /** The model that wrote the text, or made the 3D model. */
+  by?: MadeBy;
+  pictures: Array<SplitPicture & { fileId: string; by?: MadeBy }>;
   /** The 3D model made, a workspace file; and whether it is the cheap preview. */
   model?: { fileId: string; preview: boolean };
   /** The Web designer's landing page, a draft of the store. */
@@ -163,8 +165,8 @@ export class TaskRunner {
       const last = await tx.taskDraft.aggregate({ where: { taskId: task.id }, _max: { version: true } });
       const next = (last._max.version ?? 0) + 1;
       const now = this.clock.now();
-      const saved = await tx.taskDraft.create({ data: { taskId: task.id, workspaceId: task.workspaceId, version: next, text: draft.text, fileId: draft.pictures[0]?.fileId ?? draft.model?.fileId ?? null, preview: draft.model?.preview ?? false, pageId: draft.pageId ?? null, credits: spent.credits, createdAt: now }, select: { id: true } });
-      if (draft.pictures.length > 0) await tx.taskDraftPicture.createMany({ data: draft.pictures.map((picture, position) => ({ draftId: saved.id, workspaceId: task.workspaceId, position, format: picture.format, forPosts: picture.forPosts, prompt: picture.prompt, fileId: picture.fileId, createdAt: now })) });
+      const saved = await tx.taskDraft.create({ data: { taskId: task.id, workspaceId: task.workspaceId, version: next, text: draft.text, fileId: draft.pictures[0]?.fileId ?? draft.model?.fileId ?? null, preview: draft.model?.preview ?? false, pageId: draft.pageId ?? null, ...draft.by, credits: spent.credits, createdAt: now }, select: { id: true } });
+      if (draft.pictures.length > 0) await tx.taskDraftPicture.createMany({ data: draft.pictures.map((picture, position) => ({ draftId: saved.id, workspaceId: task.workspaceId, position, format: picture.format, forPosts: picture.forPosts, prompt: picture.prompt, fileId: picture.fileId, ...picture.by, createdAt: now })) });
       return next;
     });
     if (version === null) {
@@ -198,7 +200,7 @@ export class TaskRunner {
     const startFrom = task.waitsForId ? await this.prisma.taskDraft.findFirst({ where: { taskId: task.waitsForId }, orderBy: { version: "desc" }, select: { text: true, task: { select: { role: true } } } }) : null;
     // The Designer after the Social manager makes a picture for each post: it is given the posts, numbered as they are stored.
     const posts = role === "designer" && startFrom?.task.role === "social" ? postsForDesign(splitPosts(startFrom.text)) : null;
-    const last = task.changeNote ? await this.prisma.taskDraft.findFirst({ where: { taskId: task.id }, orderBy: { version: "desc" }, select: { text: true, pictures: { orderBy: { position: "asc" }, select: { format: true, forPosts: true, prompt: true, fileId: true } } } }) : null;
+    const last = task.changeNote ? await this.prisma.taskDraft.findFirst({ where: { taskId: task.id }, orderBy: { version: "desc" }, select: { text: true, pictures: { orderBy: { position: "asc" }, select: { format: true, forPosts: true, prompt: true, fileId: true, model: true, provider: true } } } }) : null;
     // Changes for one picture of the set: only it is written and drawn again.
     const one = last && task.changePicture ? (last.pictures[task.changePicture - 1] ?? null) : null;
     const redo = last && task.changeNote ? (one ? { draft: one.prompt, note: task.changeNote, picture: task.changePicture } : { draft: last.text, note: task.changeNote }) : null;
@@ -219,7 +221,7 @@ export class TaskRunner {
     await charge(written.credits);
     const text = written.text.trim();
     if (written.status !== "complete" || text === "") return null;
-    if (ROLES[role].output !== "media") return { text, pictures: [] };
+    if (ROLES[role].output !== "media") return { text, pictures: [], by: madeBy(written) };
 
     if (last && one) {
       const again = redonePicture(one, text);
@@ -228,8 +230,8 @@ export class TaskRunner {
       await charge(drawn.credits);
       if (!drawn.file) return null;
       // The rest of the set is kept: the same pictures, in the new draft. One whose file is gone is left out.
-      const kept = last.pictures.map((picture, index) => (index === task.changePicture! - 1 ? { ...again, fileId: drawn.file!.id } : picture)).filter((picture): picture is Made["pictures"][number] => picture.fileId !== null);
-      return { text: joinPictures(kept), pictures: kept };
+      const kept = last.pictures.map(({ model, provider, ...picture }, index) => (index === task.changePicture! - 1 ? { ...again, fileId: drawn.file!.id, by: madeBy(drawn) } : { ...picture, ...(model && provider ? { by: { model, provider } } : {}) })).filter((picture): picture is Made["pictures"][number] => picture.fileId !== null);
+      return { text: joinPictures(kept), pictures: kept, by: madeBy(written) };
     }
 
     const pictures: Made["pictures"] = [];
@@ -238,7 +240,7 @@ export class TaskRunner {
       try {
         const drawn = await this.draw(who, picture, photos);
         await charge(drawn.credits);
-        if (drawn.file) pictures.push({ ...picture, fileId: drawn.file.id });
+        if (drawn.file) pictures.push({ ...picture, fileId: drawn.file.id, by: madeBy(drawn) });
       } catch (error) {
         // The first picture decides for the task (paused, or failed). After it, what is drawn is kept: it is paid for.
         if (pictures.length === 0) throw error;
@@ -246,7 +248,7 @@ export class TaskRunner {
         break;
       }
     }
-    return pictures.length > 0 ? { text, pictures } : null;
+    return pictures.length > 0 ? { text, pictures, by: madeBy(written) } : null;
   }
 
   /** A campaign's landing page, made by the store's pages. */
@@ -259,7 +261,7 @@ export class TaskRunner {
       task.waitsForId ? this.prisma.taskDraft.findFirst({ where: { taskId: task.waitsForId }, orderBy: { version: "desc" }, select: { text: true } }) : null,
     ]);
     const made = await this.landingPages.make({ ...who, campaignId: task.campaignId, title: campaign.title, what: task.what, startFrom: startFrom?.text ?? null, pageId: last?.pageId ?? null, note: task.changeNote }, charge);
-    return made ? { text: made.text, pictures: [], pageId: made.pageId } : null;
+    return made ? { text: made.text, pictures: [], pageId: made.pageId, by: made.by } : null;
   }
 
   /**
@@ -283,7 +285,7 @@ export class TaskRunner {
     const made = await (await this.media.start({ kind: "model3d", ...who, working: !task.full, action: task.full ? PRODUCT_MODEL_ACTION : PRODUCT_PREVIEW_ACTION, inputs: photos.slice(0, most), detail: task.full ? "full" : "preview", materials: task.full, ...(task.seed === null ? {} : { seed: task.seed }) })).run();
     await charge(made.credits);
     // A model is made from the photos alone: its draft has no text.
-    return made.file ? { text: "", pictures: [], model: { fileId: made.file.id, preview: !task.full } } : null;
+    return made.file ? { text: "", pictures: [], by: madeBy(made), model: { fileId: made.file.id, preview: !task.full } } : null;
   }
 
   /** The product's photos, as a model is sent them, the main one first. One deleted since is left out; the task stops when none is left. */

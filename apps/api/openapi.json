@@ -6283,6 +6283,15 @@
             }
           },
           {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "description": "Only this kind of output.",
+            "schema": {
+              "$ref": "#/components/schemas/OutputKind"
+            }
+          },
+          {
             "name": "status",
             "required": false,
             "in": "query",
@@ -15432,13 +15441,21 @@
         ]
       }
     },
-    "/v1/workspaces/{workspaceId}/chat/replies/{messageId}/feedback": {
+    "/v1/workspaces/{workspaceId}/feedback/{kind}/{outputId}": {
       "put": {
-        "description": "The caller's one feedback item on the reply: sending again replaces it. `rating` alone rates it; a `reportReason` (only with `not_good`) makes it a report, with optional `notes`. It changes neither the reply nor any later reply. A failed reply cannot be rated (`not_found`).",
-        "operationId": "feedback_rateChatReply",
+        "description": "The caller's one feedback item on the output: sending again replaces it. `rating` alone rates it; a `reportReason` (only with `not_good`) makes it a report, with optional `notes`. It changes neither the output nor anything made later. Only an output that came back can be rated: a failed reply or run is `not_found`.",
+        "operationId": "feedback_rate",
         "parameters": [
           {
-            "name": "messageId",
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/OutputKind"
+            }
+          },
+          {
+            "name": "outputId",
             "required": true,
             "in": "path",
             "schema": {
@@ -15485,7 +15502,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: details name `reportReason` (`only_with_not_good`) or `notes` (`needs_reason`, `too_long`).",
+            "description": "`validation_failed`: an unknown kind or id, or details name `reportReason` (`only_with_not_good`) or `notes` (`needs_reason`, `too_long`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -15505,7 +15522,7 @@
             }
           },
           "403": {
-            "description": "`ai_feedback_closed` (flag `ai_feedback` off), or the workspace refusals: `forbidden`, `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "description": "`ai_feedback_closed` (flag `ai_feedback` off), or the workspace refusals.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -15515,7 +15532,7 @@
             }
           },
           "404": {
-            "description": "`not_found`: no such reply in this workspace.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "description": "`not_found`: no such output in this workspace, or nothing in it to rate.\n\n`not_found`: no such workspace, or the caller cannot open it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15530,7 +15547,115 @@
             "orvistra_customer_session": []
           }
         ],
-        "summary": "Rate or report a chat reply",
+        "summary": "Rate or report something the team wrote or made",
+        "tags": [
+          "feedback"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/feedback/{kind}": {
+      "get": {
+        "description": "For a screen that shows several outputs: the caller's rating of each one they rated.",
+        "operationId": "feedback_mine",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/OutputKind"
+            }
+          },
+          {
+            "name": "ids",
+            "required": true,
+            "in": "query",
+            "description": "The outputs, comma separated.",
+            "schema": {
+              "maxItems": 100,
+              "example": "8b4c…,0e1f…",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/MyOutputFeedbackListDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: an unknown kind, or `ids` not a list of up to 100 ids.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The caller's own feedback on outputs of one kind",
         "tags": [
           "feedback"
         ]
@@ -39863,7 +39988,14 @@
       "OutputKind": {
         "type": "string",
         "enum": [
-          "chat_reply"
+          "chat_reply",
+          "role_reply",
+          "campaign_plan",
+          "task_draft",
+          "draft_picture",
+          "product_draft",
+          "site_fill",
+          "page_run"
         ]
       },
       "FeedbackRating": {
@@ -45315,7 +45447,7 @@
           },
           "feedback": {
             "nullable": true,
-            "description": "Replies: the caller's own rating of it, if they gave one (`feedback_rateChatReply`). Null on the reply stream's `done` event.",
+            "description": "Replies: the caller's own rating of it, if they gave one (`feedback_rate`, kind `chat_reply`). Null on the reply stream's `done` event.",
             "type": "object",
             "allOf": [
               {
@@ -45441,6 +45573,57 @@
         },
         "required": [
           "rating"
+        ]
+      },
+      "MyOutputFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackRating"
+              }
+            ]
+          },
+          "reportReason": {
+            "nullable": true,
+            "description": "Set when the output was reported.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackReason"
+              }
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "description": "The caller's own notes on their report."
+          },
+          "outputId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "rating",
+          "reportReason",
+          "notes",
+          "outputId"
+        ]
+      },
+      "MyOutputFeedbackListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Only the outputs the caller rated.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyOutputFeedbackDto"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "BriefCategory": {
@@ -46556,6 +46739,12 @@
       "PlanDto": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The plan, to rate it (`feedback_rate`, kind `campaign_plan`). Null without one."
+          },
           "status": {
             "description": "`none`: no plan was asked for yet. `draft`: the person can edit it, ask again or approve it. `approved`: its lines are tasks.",
             "allOf": [
@@ -46594,6 +46783,7 @@
           }
         },
         "required": [
+          "id",
           "status",
           "tasks",
           "credits",
@@ -46760,6 +46950,11 @@
       "TaskPictureDto": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "This picture of the set, to rate it (`feedback_rate`, kind `draft_picture`)."
+          },
           "fileId": {
             "type": "string",
             "format": "uuid",
@@ -46787,6 +46982,7 @@
           }
         },
         "required": [
+          "id",
           "fileId",
           "format",
           "forPosts"
@@ -46795,6 +46991,11 @@
       "TaskDraftDto": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "This draft, to rate it (`feedback_rate`, kind `task_draft`)."
+          },
           "version": {
             "type": "number",
             "description": "1 for the first draft; each time changes are asked for, the next.",
@@ -46834,6 +47035,7 @@
           }
         },
         "required": [
+          "id",
           "version",
           "text",
           "fileId",

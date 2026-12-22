@@ -9,7 +9,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
-import { AiRunner } from "@/modules/core/ai/ai.module";
+import { AiRunner, type MadeBy, madeBy } from "@/modules/core/ai/ai.module";
 import { ROLES } from "@/modules/core/team/team.module";
 import { briefIncomplete, Briefs, firstJsonObject } from "@/modules/core/brief/brief.module";
 import { ErrorCode } from "@/common/errors/error-codes";
@@ -73,6 +73,14 @@ interface FillWork {
   proposes: boolean;
 }
 type Changes = Record<string, unknown>;
+/** What the Web designer wrote, and the model that wrote it (null when no call came back). */
+interface Wrote {
+  changes: Changes;
+  credits: number;
+  error: FillError | null;
+  by?: MadeBy | null;
+}
+
 const NO_TEXTS = { changes: {} as Changes, credits: 0, error: null } as const;
 const NO_PICTURES = { changes: {} as Changes, credits: 0, error: null } as const;
 
@@ -184,7 +192,7 @@ export class SiteFills {
       const pictures = pictureSlots(template, group).map((slot) => ({ path: slot.path, state: slots.includes(slot) ? ("coming" as const) : has(slot.path) ? ("there" as const) : ("none" as const) }));
       const job: FillWork = { fillId, template, site, brief, note: fill.note, group: fill.groupKey, accountId: store.workspace.accountId, workspaceId: store.workspaceId, userId: fill.requestedById, proposes: store.publishedAt !== null };
 
-      const [wrote, drew] = await Promise.all([targets.length > 0 ? this.write(job, targets, pictures) : NO_TEXTS, slots.length > 0 ? this.draw(job, slots) : NO_PICTURES]);
+      const [wrote, drew]: [Wrote, Awaited<ReturnType<SiteFills["draw"]>>] = await Promise.all([targets.length > 0 ? this.write(job, targets, pictures) : NO_TEXTS, slots.length > 0 ? this.draw(job, slots) : NO_PICTURES]);
       const credits = wrote.credits + drew.credits;
       const filled = Object.keys(wrote.changes).length;
       const drawn = Object.keys(drew.changes).length;
@@ -198,7 +206,7 @@ export class SiteFills {
         return;
       }
       // Done with pictures alone still says why the Web designer wrote nothing.
-      await this.end(fillId, "done", { ...made, error: wrote.error, ...(job.proposes ? { proposal: "open", changes: { ...wrote.changes, ...drew.changes } as Prisma.InputJsonObject } : {}) });
+      await this.end(fillId, "done", { ...made, ...wrote.by, error: wrote.error, ...(job.proposes ? { proposal: "open", changes: { ...wrote.changes, ...drew.changes } as Prisma.InputJsonObject } : {}) });
       await this.counters.add("site_fills_used");
       this.logger.info({ event: SitesEvent.fillDone, ...base, filled, pictures: drawn, picturesAsked: slots.length, errorCode: wrote.error, pictureError, credits, proposal: job.proposes }, "Site fill done");
     } catch (error) {
@@ -210,7 +218,7 @@ export class SiteFills {
    * The Web designer's part: one call for the texts and its choices of sections and layout, read
    * by the template's rules and saved. Never throws.
    */
-  private async write(job: FillWork, targets: FillTarget[], pictures: Array<{ path: string; state: "there" | "coming" | "none" }>): Promise<{ changes: Changes; credits: number; error: FillError | null }> {
+  private async write(job: FillWork, targets: FillTarget[], pictures: Array<{ path: string; state: "there" | "coming" | "none" }>): Promise<Wrote> {
     let credits = 0;
     try {
       const { languages } = job.site.facts;
@@ -228,11 +236,12 @@ export class SiteFills {
       });
       const outcome = await started.run(new AbortController().signal, () => undefined);
       credits = outcome.credits;
+      const by = madeBy(outcome);
       if (outcome.status !== "complete") return { changes: {}, credits, error: "failed" };
       const changes = readFill(job.template, targets, firstJsonObject(outcome.text), job.site.settings, languages);
-      if (Object.keys(changes).length === 0) return { changes: {}, credits, error: "nothing_usable" };
+      if (Object.keys(changes).length === 0) return { changes: {}, credits, error: "nothing_usable", by };
       if (!job.proposes) await this.sites.save(job.workspaceId, { template: job.template.key, version: job.template.version, changes }, job.userId);
-      return { changes, credits, error: null };
+      return { changes, credits, error: null, by };
     } catch (error) {
       if (!(error instanceof AppException)) this.logger.warn({ event: SitesEvent.fillFailed, fillId: job.fillId, part: "texts", err: error }, "Site fill: the draft failed");
       return { changes: {}, credits, error: fillErrorOf(error instanceof AppException ? error.errorCode : null) };

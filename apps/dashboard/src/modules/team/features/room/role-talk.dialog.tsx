@@ -10,6 +10,7 @@ import { MessagesSquare, SendHorizontal } from "lucide-react";
 import { type KeyboardEvent, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { RICH_TEXT_CLASS, RichText } from "@/lib/rich-text";
+import { RateOutput } from "@/lib/feedback/rate-output";
 import { ReplyChoices } from "@/lib/reply-choices";
 import { useStickToBottom } from "@/lib/use-stick-to-bottom";
 import type { RoleId } from "../../shared/team.service";
@@ -116,8 +117,11 @@ export function RoleTalkDialog({ workspaceId, roleId, leadsChat, onClose }: { wo
               ) : (
                 <div key={message.id} className="flex items-start gap-2.5">
                   <AgentAvatar id={roleId} size={28} />
-                  <div dir="auto" className={`min-w-0 flex-1 ${RICH_TEXT_CLASS}`}>
-                    <RichText>{message.content}</RichText>
+                  <div className="min-w-0 flex-1">
+                    <div dir="auto" className={RICH_TEXT_CLASS}>
+                      <RichText>{message.content}</RichText>
+                    </div>
+                    <RateOutput workspaceId={workspaceId} kind="role_reply" outputId={message.id} className="mt-1" />
                   </div>
                 </div>
               ),

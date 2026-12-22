@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableL
 import type { ReactNode } from "react";
 import { errorText } from "@/lib/error-text";
 import type { FeedbackFilter, FeedbackItem } from "../../shared/ai-feedback.service";
-import { RATING, REASON, REASONS, STATUS, when } from "../../shared/feedback-labels";
+import { KIND, KINDS, RATING, REASON, REASONS, STATUS, when } from "../../shared/feedback-labels";
 import { goodShare } from "./ai-feedback.schema";
 import { useAiFeedback } from "./use-ai-feedback";
 
@@ -114,6 +114,7 @@ export function AiFeedbackPage({ filter, onFilter, onOpen }: Props) {
         <div className="flex flex-wrap items-end gap-4">
           {choice("rating", "Rating", "All ratings", [["good", RATING.good.label], ["not_good", RATING.not_good.label]])}
           {choice("reportReason", "Report reason", "All reasons", REASONS.map((reason) => [reason, REASON[reason]]))}
+          {choice("kind", "What was rated", "Everything", KINDS.map((kind) => [kind, KIND[kind]]))}
           {choice("status", "Status", "All statuses", [["new", STATUS.new.label], ["reviewed", STATUS.reviewed.label]])}
           {choice("model", "Model", "All models", withCurrent(page.options.models, filter.model).map((model) => [model, model]))}
           {choice("action", "Action", "All actions", withCurrent(page.options.actions, filter.action).map((action) => [action, action]))}
@@ -133,6 +134,7 @@ export function AiFeedbackPage({ filter, onFilter, onOpen }: Props) {
             <TableRow>
               <TableHead>Given</TableHead>
               <TableHead>Workspace</TableHead>
+              <TableHead>What</TableHead>
               <TableHead>Model</TableHead>
               <TableHead>Action</TableHead>
               <TableHead>Rating</TableHead>
@@ -145,8 +147,8 @@ export function AiFeedbackPage({ filter, onFilter, onOpen }: Props) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {page.list.isPending && <TableLoadingRows columns={9} />}
-            {data?.items.length === 0 && <TableEmpty colSpan={9} title="No feedback matches." />}
+            {page.list.isPending && <TableLoadingRows columns={10} />}
+            {data?.items.length === 0 && <TableEmpty colSpan={10} title="No feedback matches." />}
             {data?.items.map((item) => (
               <TableRow key={item.id}>
                 <TableRowHeader>{when(item.createdAt)}</TableRowHeader>
@@ -159,6 +161,7 @@ export function AiFeedbackPage({ filter, onFilter, onOpen }: Props) {
                     </Button>
                   )}
                 </TableCell>
+                <TableCell>{KIND[item.outputKind]}</TableCell>
                 <TableCell>{item.model ?? "Unknown"}</TableCell>
                 <TableCell>{item.role ? `${item.action}, ${item.role}` : item.action}</TableCell>
                 <TableCell>

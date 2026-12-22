@@ -1,4 +1,5 @@
 import { BullModule } from "@nestjs/bullmq";
+import { ProductDraftFeedback } from "./domain/product-draft-feedback";
 import { Module } from "@nestjs/common";
 import { AiModule } from "@/modules/core/ai/ai.module";
 import { BriefModule } from "@/modules/core/brief/brief.module";
@@ -131,7 +132,7 @@ export {
  */
 @Module({
   imports: [BullModule.registerQueue({ name: DRAFT_PRODUCT_QUEUE }), BriefModule, FilesModule, AiModule, SitesModule, NotificationsModule, OutboxModule, FlagsModule, SocialModule],
-  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, MissedSearches, Sales, Revenue, Discounts, ShopperSessionStore, ShopperAccounts, GatewayAccounts, OnlinePayments],
+  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, MissedSearches, Sales, Revenue, Discounts, ShopperSessionStore, ShopperAccounts, GatewayAccounts, OnlinePayments, ProductDraftFeedback],
   exports: [GatewayAccounts, OnlinePayments, Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, MissedSearches, Sales, Revenue, Discounts, ShopperAccounts],
 })
 export class CommerceModule {}

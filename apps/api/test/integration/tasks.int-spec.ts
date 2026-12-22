@@ -217,7 +217,10 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(again).toMatchObject({ status: "in_review", changeNote: null, changePicture: null, draft: { version: 2 } });
       // The first picture is the same file; the second is a new one, for the same post and in the same shape.
       expect(again.draft.pictures).toHaveLength(2);
-      expect(again.draft.pictures[0]).toEqual({ fileId: first.fileId, format: "square", forPosts: [] });
+      expect(again.draft.pictures[0]).toEqual({ id: expect.any(String), fileId: first.fileId, format: "square", forPosts: [] });
+      // Each picture keeps the model that drew it, for a rating of it (output-feedback.md).
+      expect(await t.prisma.taskDraftPicture.findUniqueOrThrow({ where: { id: again.draft.pictures[0].id } })).toMatchObject({ provider: "simulated", model: expect.any(String) });
+      expect(await t.prisma.taskDraft.findUniqueOrThrow({ where: { id: again.draft.id } })).toMatchObject({ provider: "simulated", model: expect.any(String) });
       expect(again.draft.pictures[1]).toMatchObject({ format: "tall", forPosts: [2] });
       expect(again.draft.pictures[1].fileId).not.toBe(first.fileId);
       const made = await t.prisma.workspaceFile.findUniqueOrThrow({ where: { id: again.draft.pictures[1].fileId } });
@@ -308,7 +311,7 @@ describe("Running a campaign's tasks (integration)", () => {
       // The Designer was given the posts, numbered, and its draft is a set: here its one picture is for post 2.
       const a = await created(DRAFT, undefined, async (made) => {
         const work = (await made.browser.get(`/v1/workspaces/${made.workspaceId}/team/tasks/${made.ids[1]!}`).expect(200)).body.data;
-        expect(work.draft.pictures).toEqual([{ fileId: work.draft.fileId, format: "square", forPosts: [] }]);
+        expect(work.draft.pictures).toEqual([{ id: expect.any(String), fileId: work.draft.fileId, format: "square", forPosts: [] }]);
         await t.prisma.taskDraftPicture.updateMany({ where: { draft: { taskId: made.ids[1]! } }, data: { forPosts: [2], format: "tall" } });
       });
       const picture = (await t.prisma.taskDraft.findFirstOrThrow({ where: { taskId: a.ids[1]! } })).fileId;

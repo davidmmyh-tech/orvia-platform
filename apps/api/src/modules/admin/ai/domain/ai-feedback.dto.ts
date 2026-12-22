@@ -32,6 +32,11 @@ export class AiFeedbackQueryDto {
   @MaxLength(40)
   action?: string;
 
+  @ApiPropertyOptional({ enum: OutputKind, enumName: "OutputKind", description: "Only this kind of output." })
+  @IsOptional()
+  @IsIn(Object.values(OutputKind))
+  kind?: OutputKind;
+
   @ApiPropertyOptional({ enum: FeedbackStatus, enumName: "FeedbackStatus" })
   @IsOptional()
   @IsIn(Object.values(FeedbackStatus))

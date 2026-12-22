@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import type { MadeBy } from "@/modules/core/ai/ai.module";
 
 /** What a campaign's task asks of the store's pages. */
 export interface LandingPageAsk {
@@ -19,6 +20,8 @@ export interface LandingPageAsk {
 export interface LandingPageMade {
   pageId: string;
   text: string;
+  /** The model that wrote it. */
+  by: MadeBy;
 }
 export interface LandingPageMaker {
   offered(workspaceId: string): Promise<boolean>;

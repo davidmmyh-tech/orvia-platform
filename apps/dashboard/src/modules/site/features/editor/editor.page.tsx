@@ -1,4 +1,5 @@
 import { ApiError } from "@orvistra/api-client";
+import { RateOutput } from "@/lib/feedback/rate-output";
 import { errorKeyOf } from "@orvistra/api-client/form";
 import { Loader, PageLoader } from "@orvistra/ui/app/loader";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@orvistra/ui/ui/accordion";
@@ -187,6 +188,7 @@ function Editor({
                 <Button size="sm" variant="ghost" aria-pressed={showLive} onClick={() => setShowLive((live) => !live)}>
                   {t(showLive ? "site.proposal.showProposal" : "site.proposal.showLive")}
                 </Button>
+                <RateOutput workspaceId={workspaceId} kind="site_fill" outputId={proposal.id} className="ms-auto" />
               </div>
             </AlertDescription>
           </Alert>
@@ -203,6 +205,7 @@ function Editor({
             <Alert variant={fill.ended.status === "done" ? "default" : "destructive"}>
               <AlertDescription className="flex flex-wrap items-center gap-3">
                 <span>{endedText(fill.ended, t)}</span>
+                {fill.ended.status === "done" && <RateOutput workspaceId={workspaceId} kind="site_fill" outputId={fill.ended.id} />}
                 <Button variant="outline" size="sm" onClick={fill.dismiss}>
                   {t("site.fill.dismiss")}
                 </Button>

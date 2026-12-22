@@ -102,11 +102,11 @@ model PackagePrice {
 
 /// What prices include ("Prices include VAT"). A note, never a rate. One row, id "product".
 model VatNote {
-  id          String      @id @default("product")
+  id          String   @id @default("product")
   /// { en, ar }
   note        Json
-  updatedAt   DateTime    @map("updated_at")
-  updatedById String?     @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @map("updated_at")
+  updatedById String?  @map("updated_by_id") @db.Uuid
 
   @@map("vat_notes")
 }

@@ -1,4 +1,5 @@
 import { Field, fieldAria, FormError } from "@orvistra/ui/app/form-field";
+import { RateOutput } from "@/lib/feedback/rate-output";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Badge } from "@orvistra/ui/ui/badge";
 import { Button } from "@orvistra/ui/ui/button";
@@ -160,6 +161,7 @@ export function TaskWorkCard({ workspaceId, work }: { workspaceId: string; work:
                       onOpen={() => setViewing(viewed.findIndex((each) => each.fileId === picture.fileId))}
                     />
                     <p className="text-[13px] text-muted-foreground">{[forPosts, t(`team.work.format.${picture.format}`)].filter(Boolean).join(" · ")}</p>
+                    {several && <RateOutput workspaceId={workspaceId} kind="draft_picture" outputId={picture.id} />}
                     {several && work.status === "in_review" && (
                       <Button variant="outline" size="sm" className="w-full" disabled={busy} aria-label={t("team.review.redo.named", { n: String(index + 1) })} onClick={() => setAsking(index + 1)}>
                         <PenLine aria-hidden />
@@ -189,6 +191,8 @@ export function TaskWorkCard({ workspaceId, work }: { workspaceId: string; work:
             </div>
           )}
           {work.make === "shots" && work.status === "approved" && <p className="rounded-lg bg-subtle px-3 py-2 text-[13px]">{t("team.product.note.kept")}</p>}
+          {/* The draft as a whole; each picture of a set is rated on its own as well. */}
+          <RateOutput workspaceId={workspaceId} kind="task_draft" outputId={draft.id} />
           <PictureViewerDialog workspaceId={workspaceId} pictures={viewed} at={viewing} onAt={setViewing} />
         </>
       ) : (

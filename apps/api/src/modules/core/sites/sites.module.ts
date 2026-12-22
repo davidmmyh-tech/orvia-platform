@@ -1,4 +1,5 @@
 import { BullModule } from "@nestjs/bullmq";
+import { SiteFillFeedback } from "./domain/site-fill-feedback";
 import { Module } from "@nestjs/common";
 import { AiModule } from "@/modules/core/ai/ai.module";
 import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.module";
@@ -78,7 +79,7 @@ export { sitesRules } from "./retention";
  */
 @Module({
   imports: [BullModule.registerQueue({ name: FILL_SITE_QUEUE }, { name: SYNC_PICTURES_QUEUE }), EntitlementsModule, FlagsModule, NotificationsModule, BriefModule, BrandModule, FilesModule, AiModule, OutboxModule],
-  providers: [Stores, StoreAddresses, OwnDomains, StoreChanges, SitesCache, StoreBriefLink, StorePictureRequests, StorePictureSources, StorePictures, StoreModeration, StoreReports, StoreSites, SiteTemplates, DrawnPictures, SiteFills],
+  providers: [Stores, StoreAddresses, OwnDomains, StoreChanges, SitesCache, StoreBriefLink, StorePictureRequests, StorePictureSources, StorePictures, StoreModeration, StoreReports, StoreSites, SiteTemplates, DrawnPictures, SiteFills, SiteFillFeedback],
   exports: [Stores, StoreAddresses, OwnDomains, StoreChanges, StoreModeration, StoreReports, StoreSites, SiteTemplates, DrawnPictures, SiteFills, StorePictures, StorePictureSources, StorePictureRequests, SitesCache],
 })
 export class SitesModule {}

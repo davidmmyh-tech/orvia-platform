@@ -266,6 +266,8 @@ Ship with `ai_chat` off. Set `AI_PROVIDER_API_KEY` on the server, then what one 
 <!-- code-map
 start: apps/api/src/modules/core/ai/domain/ai-runner.ts
 files:
+  !apps/api/src/modules/core/ai/domain/feedback-targets.ts
+  !apps/api/src/modules/core/ai/domain/made-by.ts
   apps/api/prisma/schema/ai.prisma
   apps/api/src/infra/providers/ai/**
   apps/api/src/infra/providers/ai-account/**

@@ -14,12 +14,14 @@ export type FeedbackNumbers = Schemas["AiFeedbackNumbersDto"];
 export type FeedbackRating = Schemas["FeedbackRating"];
 export type FeedbackReason = Schemas["FeedbackReason"];
 export type FeedbackStatus = Schemas["FeedbackStatus"];
+export type OutputKind = Schemas["OutputKind"];
 
 /** The list's filters, as the address keeps them. Days are `YYYY-MM-DD` (UTC). */
 export interface FeedbackFilter {
   rating?: FeedbackRating;
   reportReason?: FeedbackReason;
   status?: FeedbackStatus;
+  kind?: OutputKind;
   model?: string;
   action?: string;
   workspaceId?: string;

@@ -3521,7 +3521,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/workspaces/{workspaceId}/chat/replies/{messageId}/feedback": {
+    "/v1/workspaces/{workspaceId}/feedback/{kind}/{outputId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -3530,10 +3530,30 @@ export interface paths {
         };
         get?: never;
         /**
-         * Rate or report a chat reply
-         * @description The caller's one feedback item on the reply: sending again replaces it. `rating` alone rates it; a `reportReason` (only with `not_good`) makes it a report, with optional `notes`. It changes neither the reply nor any later reply. A failed reply cannot be rated (`not_found`).
+         * Rate or report something the team wrote or made
+         * @description The caller's one feedback item on the output: sending again replaces it. `rating` alone rates it; a `reportReason` (only with `not_good`) makes it a report, with optional `notes`. It changes neither the output nor anything made later. Only an output that came back can be rated: a failed reply or run is `not_found`.
          */
-        put: operations["feedback_rateChatReply"];
+        put: operations["feedback_rate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/feedback/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's own feedback on outputs of one kind
+         * @description For a screen that shows several outputs: the caller's rating of each one they rated.
+         */
+        get: operations["feedback_mine"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -9345,7 +9365,7 @@ export interface components {
             state: components["schemas"]["AiSettingsStateDto"];
         };
         /** @enum {string} */
-        OutputKind: "chat_reply";
+        OutputKind: "chat_reply" | "role_reply" | "campaign_plan" | "task_draft" | "draft_picture" | "product_draft" | "site_fill" | "page_run";
         /** @enum {string} */
         FeedbackRating: "good" | "not_good";
         /** @enum {string} */
@@ -11706,7 +11726,7 @@ export interface components {
              * @example 3
              */
             credits: number | null;
-            /** @description Replies: the caller's own rating of it, if they gave one (`feedback_rateChatReply`). Null on the reply stream's `done` event. */
+            /** @description Replies: the caller's own rating of it, if they gave one (`feedback_rate`, kind `chat_reply`). Null on the reply stream's `done` event. */
             feedback: components["schemas"]["OutputFeedbackDto"] | null;
             /** Format: date-time */
             createdAt: string;
@@ -11747,6 +11767,19 @@ export interface components {
              * @example The price in the second line is not ours.
              */
             notes?: string | null;
+        };
+        MyOutputFeedbackDto: {
+            rating: components["schemas"]["FeedbackRating"];
+            /** @description Set when the output was reported. */
+            reportReason: components["schemas"]["FeedbackReason"] | null;
+            /** @description The caller's own notes on their report. */
+            notes: string | null;
+            /** Format: uuid */
+            outputId: string;
+        };
+        MyOutputFeedbackListDto: {
+            /** @description Only the outputs the caller rated. */
+            items: components["schemas"]["MyOutputFeedbackDto"][];
         };
         /** @enum {string} */
         BriefCategory: "fashion" | "beauty" | "food_drink" | "home_decor" | "electronics" | "health_fitness" | "education" | "services" | "real_estate" | "travel" | "kids" | "handmade" | "other";
@@ -12181,6 +12214,11 @@ export interface components {
             credits: number;
         };
         PlanDto: {
+            /**
+             * Format: uuid
+             * @description The plan, to rate it (`feedback_rate`, kind `campaign_plan`). Null without one.
+             */
+            id: string | null;
             /** @description `none`: no plan was asked for yet. `draft`: the person can edit it, ask again or approve it. `approved`: its lines are tasks. */
             status: components["schemas"]["PlanState"];
             /** @description In the plan's order. */
@@ -12268,6 +12306,11 @@ export interface components {
         TaskPictureDto: {
             /**
              * Format: uuid
+             * @description This picture of the set, to rate it (`feedback_rate`, kind `draft_picture`).
+             */
+            id: string;
+            /**
+             * Format: uuid
              * @description The picture, a workspace file. Null once the file is gone.
              */
             fileId: string | null;
@@ -12283,6 +12326,11 @@ export interface components {
             forPosts: number[];
         };
         TaskDraftDto: {
+            /**
+             * Format: uuid
+             * @description This draft, to rate it (`feedback_rate`, kind `task_draft`).
+             */
+            id: string;
             /**
              * @description 1 for the first draft; each time changes are asked for, the next.
              * @example 1
@@ -20571,6 +20619,8 @@ export interface operations {
                 model?: string;
                 /** @description Only this AI action. */
                 action?: string;
+                /** @description Only this kind of output. */
+                kind?: components["schemas"]["OutputKind"];
                 status?: components["schemas"]["FeedbackStatus"];
                 /** @description Only this workspace. */
                 workspaceId?: string;
@@ -26975,12 +27025,13 @@ export interface operations {
             };
         };
     };
-    feedback_rateChatReply: {
+    feedback_rate: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                messageId: string;
+                kind: components["schemas"]["OutputKind"];
+                outputId: string;
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };
@@ -27002,7 +27053,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed`: details name `reportReason` (`only_with_not_good`) or `notes` (`needs_reason`, `too_long`). */
+            /** @description `validation_failed`: an unknown kind or id, or details name `reportReason` (`only_with_not_good`) or `notes` (`needs_reason`, `too_long`). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -27021,7 +27072,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `ai_feedback_closed` (flag `ai_feedback` off), or the workspace refusals: `forbidden`, `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             * @description `ai_feedback_closed` (flag `ai_feedback` off), or the workspace refusals.
              *
              *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
@@ -27034,10 +27085,74 @@ export interface operations {
                 };
             };
             /**
-             * @description `not_found`: no such reply in this workspace.
+             * @description `not_found`: no such output in this workspace, or nothing in it to rate.
              *
              *     `not_found`: no such workspace, or the caller cannot open it.
              */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    feedback_mine: {
+        parameters: {
+            query: {
+                /** @description The outputs, comma separated. */
+                ids: string[];
+            };
+            header?: never;
+            path: {
+                kind: components["schemas"]["OutputKind"];
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MyOutputFeedbackListDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: an unknown kind, or `ids` not a list of up to 100 ids. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -9,7 +9,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
-import { AiRunner } from "@/modules/core/ai/ai.module";
+import { AiRunner, madeBy } from "@/modules/core/ai/ai.module";
 import { briefIncomplete, Briefs, firstJsonObject } from "@/modules/core/brief/brief.module";
 import { Files } from "@/modules/core/files/files.module";
 import { ROLES } from "@/modules/core/team/team.module";
@@ -247,7 +247,7 @@ export class ProductDrafts {
       const proposal = before && group ? withGroup(before, fresh, group) : fresh;
       // A product that exists has its name already; a new one needs one.
       if (!isUsable(proposal) && !product) return await failed("nothing_usable");
-      await this.end(draftId, "done", { credits, proposal: proposal as unknown as Prisma.InputJsonObject, decision: "open" });
+      await this.end(draftId, "done", { ...madeBy(outcome), credits, proposal: proposal as unknown as Prisma.InputJsonObject, decision: "open" });
       await this.counters.add("product_drafts_made");
       this.logger.info({ event: CommerceEvent.draftDone, ...base, credits, pictures: images.length, hasPrice: proposal.price !== null, hasStock: proposal.stock !== null }, "Product draft made");
     } catch (error) {
@@ -393,7 +393,7 @@ export class ProductDrafts {
     }
   }
 
-  private async end(draftId: string, status: "done" | "failed", data: { error?: DraftError; credits: number; proposal?: Prisma.InputJsonObject; decision?: "open" }): Promise<void> {
+  private async end(draftId: string, status: "done" | "failed", data: { error?: DraftError; credits: number; proposal?: Prisma.InputJsonObject; decision?: "open"; model?: string; provider?: string }): Promise<void> {
     const { credits, ...rest } = data;
     await this.prisma.productDraft.update({ where: { id: draftId }, data: { status, finishedAt: this.clock.now(), error: null, ...rest, credits: { increment: credits } } });
   }

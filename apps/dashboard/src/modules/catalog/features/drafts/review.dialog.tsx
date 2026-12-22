@@ -1,4 +1,5 @@
 import { Field, fieldAria } from "@orvistra/ui/app/form-field";
+import { RateOutput } from "@/lib/feedback/rate-output";
 import { Loader } from "@orvistra/ui/app/loader";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Badge } from "@orvistra/ui/ui/badge";
@@ -189,7 +190,10 @@ export function ReviewDraftDialog({ workspaceId, draft, catalog, onClose, onAppr
               ),
             )}
 
-            <p className="border-t border-border pt-4 text-sm text-muted-foreground tabular-nums">{t("catalog.draft.review.credits", { credits: number(draft.credits) })}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+              <p className="text-sm text-muted-foreground tabular-nums">{t("catalog.draft.review.credits", { credits: number(draft.credits) })}</p>
+              <RateOutput workspaceId={workspaceId} kind="product_draft" outputId={draft.id} />
+            </div>
           </div>
         )}
         <ChangeError error={review.approve.error ?? review.discard.error} />

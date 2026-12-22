@@ -1,11 +1,11 @@
 # Feedback on outputs
 
 **Apps:** api, dashboard, admin
-**Status:** built 2026-12-14 (plan 08, section 19), behind `ai_feedback`. Chat replies only: drafts and media files join when those features exist.
+**Status:** built 2026-12-14 (plan 08, section 19), behind `ai_feedback`, for chat replies. Since 2026-12-21 (plan 15, stage 1) for everything the team writes or makes, the same way.
 
 ## Purpose
 
-People rate what their team writes, and report what is wrong. Staff read it to judge the models in real use, next to the owner's own tests. Feedback changes nothing by itself: not the output, not later replies, not a setting. It is never sent to a model.
+People rate what their team writes or makes, and report what is wrong. Staff read it to judge the models in real use, next to the owner's own tests. Feedback changes nothing by itself: not the output, not later replies, not a setting. It is never sent to a model.
 
 ## Main flow
 
@@ -14,8 +14,9 @@ sequenceDiagram
     participant D as dashboard
     participant A as API
     participant S as admin
-    D->>A: feedback_rateChatReply (rating, or a report)
-    A->>A: one item per person per reply, with the model, provider and credits copied
+    D->>A: feedback_rate (kind, output, rating or a report)
+    A->>A: the module that owns the kind finds the output in the workspace
+    A->>A: one item per person per output, with the model, provider, action, role and credits copied
     S->>A: aiFeedback_list, aiFeedback_numbers
     S->>A: aiFeedback_get (the output, the notes)
     S->>A: aiFeedback_viewRequest
@@ -26,24 +27,39 @@ sequenceDiagram
 
 - **Rate:** good or not good, in one tap. Sending again replaces it.
 - **Report:** a reason from a short list on a not-good rating, with optional notes (up to 1,000 characters, any language). Notes need a reason. A rating turned good drops the report.
-- **Who:** anyone who can open the workspace, on its replies. A failed reply cannot be rated: nothing was written.
+- **Who:** anyone who can open the workspace, on its outputs. Only what came back can be rated: a failed reply or a run that made nothing is `not_found`.
+- **What can be rated** (`OutputKind`), each the same way, with one control in the dashboard (`RateOutput`):
+
+| Kind | What | Where in the dashboard |
+| --- | --- | --- |
+| `chat_reply` | A reply in a campaign's chat | under the reply |
+| `role_reply` | A role's answer when the person talks to it | under the answer |
+| `campaign_plan` | A campaign's plan | the plan page |
+| `task_draft` | A task's draft: text, a picture set as a whole, a 3D model, a landing page | the draft's review window |
+| `draft_picture` | One picture of a set | under the picture, in the review window |
+| `product_draft` | The Store manager's draft of a product | its review window |
+| `site_fill` | The Web designer's draft of the site | when a run ends, and on a proposal |
+| `page_run` | The Web designer's draft of a custom page | when a run ends, in the page editor |
+
+- **Each draft keeps the model that made it** (`model`, `provider` on the draft's own row, from 2026-12-21), so a rating copies it as a chat reply's does. Older drafts show none.
 - **One item per person per output.** Each person sees only their own.
 - **Copied when given:** the model, the provider, the action and the credits the output used. A later change of model does not rewrite it.
 - **The output is not tied to the feedback.** Deleting the conversation leaves the item, without its output.
 - **Staff read, they decide.** A default changes only by a setting, audited.
 
-To rate a new kind of output: add its value to `OutputKind`, a method like `rateChatReply` that checks the output belongs to the workspace, and the way staff see it in `AiFeedback.get` and `request`.
+To rate a new kind of output: add its value to `OutputKind`, keep the model on the output's row, and register a `FeedbackTarget` from the module that owns it (`FeedbackTargets.register`): how to find it in a workspace, what staff see of it and what was asked. The AI module knows no other module's data. Then put `RateOutput` where the output is shown.
 
 ## Routes
 
 | Page | Path | Who may open it |
 | --- | --- | --- |
-| Chat (the buttons under each reply) | dashboard `/w/{workspaceId}/campaigns/{campaignId}` | whoever can open the workspace |
+| Every place in the table above | dashboard | whoever can open the workspace |
 | AI feedback | admin `/ai/feedback` (`?item=` opens one) | staff; reached from the AI page, which is for `admin` |
 
 | Endpoint | operationId | Who may call it |
 | --- | --- | --- |
-| `PUT /v1/workspaces/{workspaceId}/chat/replies/{messageId}/feedback` | `feedback_rateChatReply` | whoever can open the workspace |
+| `PUT /v1/workspaces/{workspaceId}/feedback/{kind}/{outputId}` | `feedback_rate` | whoever can open the workspace |
+| `GET /v1/workspaces/{workspaceId}/feedback/{kind}?ids=` | `feedback_mine` | whoever can open the workspace |
 | `GET /v1/admin/ai-feedback` | `aiFeedback_list` | staff |
 | `GET /v1/admin/ai-feedback/numbers` | `aiFeedback_numbers` | staff |
 | `GET /v1/admin/ai-feedback/{feedbackId}` | `aiFeedback_get` | staff |
@@ -51,14 +67,14 @@ To rate a new kind of output: add its value to `OutputKind`, a method like `rate
 | `POST /v1/admin/ai-feedback/{feedbackId}/review` | `aiFeedback_review` | staff |
 | `DELETE /v1/admin/ai-feedback/{feedbackId}` | `aiFeedback_delete` | staff, `admin` |
 
-The caller's own rating comes with each reply in `chat_get`.
+The caller's own rating comes with each reply in `chat_get`; elsewhere the control reads it with `feedback_mine` (up to 100 ids).
 
 ## Actions
 
 | Action | Where, who | Calls | While waiting | Result, errors |
 | --- | --- | --- | --- | --- |
-| Rate a reply | chat, the two buttons under a reply | `feedback_rateChatReply` | buttons disabled | the chosen one is filled; a line says when it was not saved. `ai_feedback_closed`, `not_found` |
-| Report a reply | chat, **Report**, a dialog | `feedback_rateChatReply` | **Send report** disabled | the dialog closes and the button reads **Reported**; errors show in the dialog. `validation_failed` |
+| Rate an output | the two buttons under it | `feedback_rate` | buttons disabled | the chosen one is filled; a line says when it was not saved. `ai_feedback_closed`, `not_found` |
+| Report an output | **Report**, a dialog | `feedback_rate` | **Send report** disabled | the dialog closes and the button reads **Reported**; errors show in the dialog. `validation_failed` |
 | Filter the list | admin, the selects and the two days | `aiFeedback_list`, `aiFeedback_numbers` | loading rows | the filters stay in the address |
 | Open an item | admin, **Open** | `aiFeedback_get` | "Loading" | the rating, report, notes and output |
 | Show what was asked | item, **Show request** | `aiFeedback_viewRequest` | button disabled | the message the reply answered; audited each time |
@@ -67,7 +83,7 @@ The caller's own rating comes with each reply in `chat_get`.
 
 ## Data
 
-`OutputFeedback`: the workspace, the output's kind and id, the action, model, provider, role and credits copied from it, the rating, the report reason, the notes, who gave it and when, the status (`new`, `reviewed`), who reviewed it and when, and staff's internal note.
+`OutputFeedback`: the workspace, the output's kind (any in the table above) and id, the action, model, provider, role and credits copied from it, the rating, the report reason, the notes, who gave it and when, the status (`new`, `reviewed`), who reviewed it and when, and staff's internal note.
 
 - Deleted with its workspace. A deleted person leaves the item without the person.
 - **Notes are removed 12 months after the feedback was given** (rule `ai.feedback_notes`); the rating and reason stay.
@@ -95,6 +111,13 @@ files:
   apps/api/src/modules/admin/ai/features/ai-feedback/**
   apps/api/src/modules/admin/ai/retention.ts
   apps/dashboard/src/modules/chat/features/reply-feedback/**
+  apps/dashboard/src/lib/feedback/**
+  apps/api/src/modules/core/ai/domain/feedback-targets.ts
+  apps/api/src/modules/core/ai/domain/made-by.ts
+  apps/api/src/modules/core/team/domain/team-feedback.ts
+  apps/api/src/modules/core/commerce/domain/product-draft-feedback.ts
+  apps/api/src/modules/core/sites/domain/site-fill-feedback.ts
+  apps/api/src/modules/core/pages/domain/page-run-feedback.ts
   apps/admin/src/modules/ai/features/ai-feedback/**
   apps/admin/src/modules/ai/features/feedback-item/**
   apps/admin/src/modules/ai/shared/ai-feedback.service.ts
@@ -108,7 +131,7 @@ uses:
 -->
 _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Change the comment, then run `pnpm docs:code-map`._
 
-**Start here:** `apps/api/src/modules/core/ai/domain/output-feedback.ts`. Feedback on outputs (docs/features/output-feedback.md): a person rates, and can report, an output they can open. One item per person per output.
+**Start here:** `apps/api/src/modules/core/ai/domain/output-feedback.ts`. Feedback on outputs (docs/features/output-feedback.md): a person rates, and can report, an output they can open, of any kind the team makes. One item per person per output.
 
 **`apps/admin/src/modules/ai/features/`**
 
@@ -151,23 +174,59 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 | File | What it is for | Writes |
 | --- | --- | --- |
+| `feedback-targets.ts` | Every kind of output that can be rated, by its kind. |  |
+| `made-by.ts` | The model that made an output and the service it ran on, kept with the output so a rating of it can copy them (docs/features/output-feedback.md). |  |
 | `output-feedback-rules.ts` | The rules of one feedback item (docs/features/output-feedback.md): a rating alone is enough; a report is a reason on a not-good rating; notes belong to a report and are optional. |  |
 | `output-feedback.dto.ts` | The caller's own feedback on an output. |  |
-| `output-feedback.ts` | Feedback on outputs (docs/features/output-feedback.md): a person rates, and can report, an output they can open. One item per person per output. | `OutputFeedback` |
+| `output-feedback.ts` | Feedback on outputs (docs/features/output-feedback.md): a person rates, and can report, an output they can open, of any kind the team makes. One item per person per output. | `OutputFeedback` |
+
+**`apps/api/src/modules/core/commerce/domain/`**
+
+| File | What it is for |
+| --- | --- |
+| `product-draft-feedback.ts` | The Store manager's drafts, rated like a chat reply (docs/features/output-feedback.md). Only one that came back can be rated. |
+
+**`apps/api/src/modules/core/pages/domain/`**
+
+| File | What it is for |
+| --- | --- |
+| `page-run-feedback.ts` | The Web designer's draft of a custom page, rated like a chat reply (docs/features/output-feedback.md). Only a run that wrote the page can be rated. |
+
+**`apps/api/src/modules/core/sites/domain/`**
+
+| File | What it is for |
+| --- | --- |
+| `site-fill-feedback.ts` | The Web designer's draft of a site, rated like a chat reply (docs/features/output-feedback.md). Only a run that made something can be rated. |
+
+**`apps/api/src/modules/core/team/domain/`**
+
+| File | What it is for |
+| --- | --- |
+| `team-feedback.ts` | What the team makes, rated like a chat reply (docs/features/output-feedback.md): a role's answer in a talk, a campaign's plan, a task's draft and each picture of a set. |
 
 **`apps/api/src/modules/customer/ai/features/`**
 
 | File | What it is for |
 | --- | --- |
-| `output-feedback/output-feedback.controller.ts` | Feedback on outputs (docs/features/output-feedback.md). Everyone who can open the workspace. |
+| `output-feedback/kind.pipe.ts` | A path's kind of output, or `validation_failed`. |
+| `output-feedback/output-feedback.controller.ts` | Feedback on outputs (docs/features/output-feedback.md): anything the team writes or makes, of every kind. Everyone who can open the workspace. |
+
+**`apps/dashboard/src/lib/feedback/`**
+
+| File | What it is for |
+| --- | --- |
+| `feedback-messages.ts` | Rating what the team writes or makes (`feedback.*`, output-feedback.md): the same buttons and report under a chat reply, a draft, a picture, a plan or a page. Each kind names its thing. |
+| `feedback-queries.ts` | The caller's own rating of one output, read when the output is shown. It changes only by the caller's own rating, which writes it here. |
+| `feedback.service.ts` | Rating what the team writes or makes (output-feedback.md): the API calls. |
+| `rate-output.schema.ts` | The report form of an output: the reasons offered and an optional note (output-feedback.md). Pure. |
+| `rate-output.tsx` | Under anything the team wrote or made: rate it in one tap, or report it with a reason (output-feedback.md). The person's own rating stays marked. |
+| `use-rate-output.ts` | A person's rating and report of one output (output-feedback.md). `given` is the rating the screen already has (a chat's replies carry it); without it, it is read here. |
 
 **`apps/dashboard/src/modules/chat/features/`**
 
 | File | What it is for |
 | --- | --- |
-| `reply-feedback/reply-feedback.schema.ts` | The report form of a reply: the reasons offered and an optional note (output-feedback.md). Pure. |
-| `reply-feedback/reply-feedback.tsx` | Under a reply: rate it in one tap, or report it with a reason (output-feedback.md). The person's own rating stays marked. |
-| `reply-feedback/use-reply-feedback.ts` | A person's rating and report of one reply (output-feedback.md). The saved feedback is written into the conversation already loaded, so the buttons show it at once. |
+| `reply-feedback/reply-feedback.tsx` | Under a reply: the shared rating (output-feedback.md), with the rating the conversation already holds; a saved one is written into the loaded conversation so it shows at once. |
 
 **Uses**
 
@@ -185,5 +244,6 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 - `apps/api/src/modules/admin/ai/domain/ai-feedback.spec.ts`
 - `apps/api/src/modules/core/ai/domain/output-feedback-rules.spec.ts`
 - `apps/api/test/integration/output-feedback.int-spec.ts`
+- `apps/dashboard/src/lib/feedback/rate-output.test.tsx`
 - `apps/dashboard/src/modules/chat/features/reply-feedback/reply-feedback.test.tsx`
 <!-- /code-map -->

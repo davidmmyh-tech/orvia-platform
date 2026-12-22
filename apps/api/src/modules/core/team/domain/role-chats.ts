@@ -9,7 +9,7 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
 import { REDIS } from "@/infra/redis/redis.module";
 import type { Membership } from "@/modules/core/accounts/accounts.module";
-import { AiRunner, Campaigns, CHOICES_NOTE, MAKES_NOTE, splitChoices } from "@/modules/core/ai/ai.module";
+import { AiRunner, Campaigns, CHOICES_NOTE, MAKES_NOTE, splitChoices, madeBy } from "@/modules/core/ai/ai.module";
 import { Briefs } from "@/modules/core/brief/brief.module";
 import type { RoleChatDto, RoleChatExchangeDto, RoleChatMessageDto } from "./role-chat.dto";
 import { aboutCampaign, scopeOf, TALK_ACTION, TALK_MAX_TOKENS, TALK_SHOWN, talkSystemTurn, talkWindow } from "./role-chat-rules";
@@ -114,7 +114,7 @@ export class RoleChats {
           const chat = await tx.roleChat.upsert({ where: { workspaceId_role_scope: { workspaceId, role, scope } }, create: { workspaceId, role, scope, campaignId, createdAt: now, updatedAt: now }, update: { updatedAt: now }, select: { id: true } });
           const message = await tx.roleChatMessage.create({ data: { chatId: chat.id, role: "user", content, createdAt: now }, select: messageSelect });
           // A millisecond later, so the answer always reads after its question.
-          const reply = await tx.roleChatMessage.create({ data: { chatId: chat.id, role: "assistant", content: text, credits: outcome.credits, createdAt: new Date(now.getTime() + 1) }, select: messageSelect });
+          const reply = await tx.roleChatMessage.create({ data: { chatId: chat.id, role: "assistant", content: text, credits: outcome.credits, ...madeBy(outcome), createdAt: new Date(now.getTime() + 1) }, select: messageSelect });
           return { message: toMessage(message), reply: toMessage(reply) };
         });
         this.logger.info({ event: RoleChatEvent.answered, ...base }, "Role answered");

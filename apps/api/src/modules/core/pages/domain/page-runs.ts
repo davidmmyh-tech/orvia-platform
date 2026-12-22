@@ -9,7 +9,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
-import { AiRunner, Campaigns } from "@/modules/core/ai/ai.module";
+import { AiRunner, Campaigns, type MadeBy, madeBy } from "@/modules/core/ai/ai.module";
 import { briefIncomplete, Briefs } from "@/modules/core/brief/brief.module";
 import { Catalogs, textOf } from "@/modules/core/commerce/commerce.module";
 import { Files } from "@/modules/core/files/files.module";
@@ -66,6 +66,8 @@ interface PicturesMade {
   pictureError: PictureError | null;
 }
 interface Wrote extends PicturesMade {
+  /** The model that wrote it. */
+  by: MadeBy;
   before: unknown;
   revision: number;
   languages: string[];
@@ -153,7 +155,7 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
       });
       if (wrote === null) return await this.failed(base, "nothing_usable", spent.credits);
       const { picturesAsked, pictures, pictureError } = wrote;
-      await this.end(runId, "done", { credits: spent.credits, picturesAsked, pictures, pictureError, before: wrote.before as Prisma.InputJsonObject, revision: wrote.revision });
+      await this.end(runId, "done", { ...wrote.by, credits: spent.credits, picturesAsked, pictures, pictureError, before: wrote.before as Prisma.InputJsonObject, revision: wrote.revision });
       await this.counters.add("page_runs_done");
       this.logger.info({ event: PagesEvent.written, ...base, credits: spent.credits, languages: wrote.languages, picturesAsked, pictures, pictureError }, "Page written by the Web designer");
     } catch (error) {
@@ -183,10 +185,10 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
     const kept = ask.pageId ? await this.prisma.storePage.findFirst({ where: { id: ask.pageId, store: { workspaceId: ask.workspaceId } }, select: { id: true } }) : null;
     const pageId = kept?.id ?? (await this.newPage(ask));
     const note = [ask.what, ask.startFrom ? `Start from these approved words:\n${ask.startFrom}` : "", ask.note ? `Changes asked for on the page as it is now:\n${ask.note}` : ""].filter(Boolean).join("\n\n");
-    let wrote: { text: string } | null = null;
+    let wrote: { text: string; by: MadeBy } | null = null;
     try {
       wrote = await this.write({ accountId: ask.accountId, workspaceId: ask.workspaceId, pageId, userId: ask.userId, note, withPictures: true }, charge);
-      return wrote ? { pageId, text: wrote.text } : null;
+      return wrote ? { pageId, text: wrote.text, by: wrote.by } : null;
     } finally {
       // Nothing was written: no empty page is left in the store.
       if (!wrote && !kept) await this.pages.remove(ask.workspaceId, pageId, ask.userId);
@@ -260,7 +262,7 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
     const pictures = [...drew.files.values()].filter(Boolean).length;
     const made: PicturesMade = { picturesAsked: places.length, pictures, pictureError: asked.withPictures && !canDraw ? "ai_unavailable" : pictures < places.length ? (drew.error ?? "failed") : null };
     const saved = await this.pages.putDraft(workspaceId, pageId, (old) => ({ ...old, ...written }));
-    return { ...saved, ...made, languages: Object.keys(written), text: wordsOf(written[store.defaultLanguage]!.tree) };
+    return { ...saved, ...made, by: madeBy(outcome), languages: Object.keys(written), text: wordsOf(written[store.defaultLanguage]!.tree) };
   }
 
   /** The Designer's part: each picture made and kept in the workspace's files, as the page will show it. Null for one that was not made, or that the account has no room for. */

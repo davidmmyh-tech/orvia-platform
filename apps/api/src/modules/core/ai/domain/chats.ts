@@ -110,7 +110,7 @@ export class Chats {
     const conversation = await this.prisma.chatConversation.findFirst({ where: { id: conversationId, workspaceId }, select: { ...conversationSelect, messages: { orderBy: { createdAt: "asc" }, select: messageSelect } } });
     if (!conversation) throw notFound();
     const { messages, ...rest } = conversation;
-    const mine = await this.feedback.mineOnChatReplies(userId, messages.filter((message) => message.role === "assistant").map((message) => message.id));
+    const mine = await this.feedback.mine(workspaceId, userId, "chat_reply", messages.filter((message) => message.role === "assistant").map((message) => message.id));
     return { conversation: rest, messages: messages.map((row) => ({ ...toMessage(row), feedback: mine.get(row.id) ?? null })) };
   }
 

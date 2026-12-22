@@ -49,20 +49,6 @@ export async function sendMessage(
   );
 }
 
-/** The caller's one rating of a reply; sending again replaces it. */
-export async function rateReply(
-  workspaceId: string,
-  messageId: string,
-  body: ReplyFeedbackBody,
-): Promise<ReplyFeedback> {
-  return unwrap(
-    await api.PUT("/v1/workspaces/{workspaceId}/chat/replies/{messageId}/feedback", {
-      params: { path: { workspaceId, messageId } },
-      body,
-    }),
-  );
-}
-
 /**
  * Asks for the reply to the last message and reads it as it is written: `onText` gets each piece,
  * and the saved reply comes back at the end. Aborting `signal` stops it (the API saves what was

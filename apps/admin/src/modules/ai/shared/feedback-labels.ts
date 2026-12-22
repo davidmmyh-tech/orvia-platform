@@ -1,4 +1,4 @@
-import type { FeedbackRating, FeedbackReason, FeedbackStatus } from "./ai-feedback.service";
+import type { FeedbackRating, FeedbackReason, FeedbackStatus, OutputKind } from "./ai-feedback.service";
 
 /** Words and badge tones for feedback, shared by the list and the item. English only: the admin has no catalogs. */
 export const RATING: Record<FeedbackRating, { label: string; tone: "ok" | "bad" }> = {
@@ -16,6 +16,19 @@ export const REASON: Record<FeedbackReason, string> = {
   other: "Other",
 };
 export const REASONS = Object.keys(REASON) as FeedbackReason[];
+
+/** What was rated. */
+export const KIND: Record<OutputKind, string> = {
+  chat_reply: "Chat reply",
+  role_reply: "A role's answer in a talk",
+  campaign_plan: "Campaign plan",
+  task_draft: "Task draft",
+  draft_picture: "Picture of a draft",
+  product_draft: "Product draft",
+  site_fill: "Site draft",
+  page_run: "Custom page draft",
+};
+export const KINDS = Object.keys(KIND) as OutputKind[];
 
 export const STATUS: Record<FeedbackStatus, { label: string; tone: "warn" | "off" }> = {
   new: { label: "New", tone: "warn" },

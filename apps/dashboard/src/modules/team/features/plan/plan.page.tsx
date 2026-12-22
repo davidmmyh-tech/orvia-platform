@@ -1,4 +1,5 @@
 import { formatNumber } from "@orvistra/content";
+import { RateOutput } from "@/lib/feedback/rate-output";
 import { PageLoader } from "@orvistra/ui/app/loader";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
@@ -120,6 +121,7 @@ export function PlanPage({ workspaceId, campaignId }: { workspaceId: string; cam
             <TaskReviewDialog workspaceId={workspaceId} taskId={reviewing} roleId={tasks.find((task) => task.id === reviewing)!.role} onClose={() => setReviewing(null)} />
           )}
 
+          {plan.data.id && <RateOutput workspaceId={workspaceId} kind="campaign_plan" outputId={plan.data.id} />}
           <p className="text-[13px] text-muted-foreground">
             {[
               t("team.plan.credits", { count: formatNumber(credits, locale) }),

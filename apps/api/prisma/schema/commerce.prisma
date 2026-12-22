@@ -309,6 +309,9 @@ model ProductDraft {
   credits       Int       @default(0)
   /// Null once the person is deleted.
   requestedById String?   @map("requested_by_id") @db.Uuid
+  /// The model that made it, and the service it ran on: copied into a rating of it (docs/features/output-feedback.md). Null before 2026-12-21.
+  model         String?
+  provider      String?
   createdAt     DateTime  @map("created_at")
   /// When the run now waiting or working was asked for.
   queuedAt      DateTime  @map("queued_at")

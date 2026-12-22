@@ -3,7 +3,7 @@
  * (output-feedback.md). Pure.
  */
 import type { FeedbackFilter, FeedbackNumbers } from "../../shared/ai-feedback.service";
-import { REASONS } from "../../shared/feedback-labels";
+import { KINDS, REASONS } from "../../shared/feedback-labels";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const oneOf = <T extends string>(value: unknown, options: readonly T[]): T | undefined => (options.includes(value as T) ? (value as T) : undefined);
@@ -16,6 +16,7 @@ export function parseFilter(search: Record<string, unknown>): FeedbackFilter {
     rating: oneOf(search.rating, ["good", "not_good"] as const),
     reportReason: oneOf(search.reportReason, REASONS),
     status: oneOf(search.status, ["new", "reviewed"] as const),
+    kind: oneOf(search.kind, KINDS),
     model: text(search.model, 120),
     action: text(search.action, 40),
     workspaceId: text(search.workspaceId, 36),

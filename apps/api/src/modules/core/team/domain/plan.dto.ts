@@ -51,6 +51,9 @@ export class PlanTaskDto {
 }
 
 export class PlanDto {
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "The plan, to rate it (`feedback_rate`, kind `campaign_plan`). Null without one." })
+  id: string | null;
+
   @ApiProperty({ enum: PLAN_STATES, enumName: "PlanState", description: "`none`: no plan was asked for yet. `draft`: the person can edit it, ask again or approve it. `approved`: its lines are tasks." })
   status: PlanState;
 

@@ -1,4 +1,5 @@
 import { BullModule } from "@nestjs/bullmq";
+import { PageRunFeedback } from "./domain/page-run-feedback";
 import { Module } from "@nestjs/common";
 import { AiModule } from "@/modules/core/ai/ai.module";
 import { BriefModule } from "@/modules/core/brief/brief.module";
@@ -28,7 +29,7 @@ export { pagesRules } from "./retention";
  */
 @Module({
   imports: [BullModule.registerQueue({ name: WRITE_PAGE_QUEUE }), SitesModule, CommerceModule, FilesModule, FlagsModule, AiModule, BriefModule, TeamModule],
-  providers: [StorePages, PublicPages, PageRuns],
+  providers: [StorePages, PublicPages, PageRuns, PageRunFeedback],
   exports: [StorePages, PublicPages, PageRuns],
 })
 export class PagesModule {}

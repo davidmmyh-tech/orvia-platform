@@ -1,4 +1,5 @@
 import { BullModule } from "@nestjs/bullmq";
+import { TeamFeedback } from "./domain/team-feedback";
 import { Module } from "@nestjs/common";
 import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.module";
 import { FlagsModule } from "@/modules/core/flags/flags.module";
@@ -46,7 +47,7 @@ export { teamRules } from "./retention";
  */
 @Module({
   imports: [BullModule.registerQueue({ name: RUN_TASKS_QUEUE }), FlagsModule, AiModule, BriefModule, FilesModule, SocialModule, EntitlementsModule],
-  providers: [LandingPages, Team, Plans, Posts, Tasks, TaskRunner, RoleChats, ProductWork],
+  providers: [LandingPages, Team, Plans, Posts, Tasks, TaskRunner, RoleChats, ProductWork, TeamFeedback],
   exports: [LandingPages, Team, Plans, Posts, Tasks, TaskRunner, RoleChats, ProductWork],
 })
 export class TeamModule {}

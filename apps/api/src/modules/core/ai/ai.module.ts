@@ -15,6 +15,7 @@ import { BriefModule } from "@/modules/core/brief/brief.module";
 import { CampaignSummaries } from "./domain/campaign-summaries";
 import { Campaigns } from "./domain/campaigns";
 import { Chats } from "./domain/chats";
+import { FeedbackTargets } from "./domain/feedback-targets";
 import { OutputFeedbacks } from "./domain/output-feedback";
 
 /** Public surface for other modules (they import only this file). */
@@ -36,8 +37,10 @@ export { FeedbackEvent } from "./domain/ai.events";
 // For this module's features in the caller groups.
 export { ChatConversationDetailDto, ChatConversationDto, ChatMessageDto, ChatPictureDto, ChatTextEventDto, SendChatMessageDto } from "./domain/chat.dto";
 export { CampaignDto, CampaignListDto, CorrectSummaryDto, StartCampaignDto } from "./domain/campaign.dto";
-export { GiveOutputFeedbackDto, OutputFeedbackDto } from "./domain/output-feedback.dto";
-export { OutputFeedbacks } from "./domain/output-feedback";
+export { GiveOutputFeedbackDto, MineQueryDto, MyOutputFeedbackListDto, OutputFeedbackDto } from "./domain/output-feedback.dto";
+export { MINE_MAX, OutputFeedbacks } from "./domain/output-feedback";
+export { type FeedbackTarget, FeedbackTargets, type RatedOutput, type ShownOutput } from "./domain/feedback-targets";
+export { type MadeBy, madeBy } from "./domain/made-by";
 
 /**
  * AI actions and the workspace chat (docs/features/ai-and-chat.md). Every AI action runs through
@@ -46,7 +49,7 @@ export { OutputFeedbacks } from "./domain/output-feedback";
  */
 @Module({
   imports: [FlagsModule, AccountsModule, CustomerAuthModule, EntitlementsModule, FilesModule, BriefModule],
-  providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, CampaignSummaries, OutputFeedbacks],
-  exports: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, OutputFeedbacks],
+  providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, CampaignSummaries, OutputFeedbacks, FeedbackTargets],
+  exports: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, OutputFeedbacks, FeedbackTargets],
 })
 export class AiModule {}

@@ -9,7 +9,7 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { REDIS } from "@/infra/redis/redis.module";
 import type { Membership } from "@/modules/core/accounts/accounts.module";
-import { AiRunner, Campaigns } from "@/modules/core/ai/ai.module";
+import { AiRunner, Campaigns, type MadeBy, madeBy } from "@/modules/core/ai/ai.module";
 import { Briefs } from "@/modules/core/brief/brief.module";
 import type { PlanDto, PlanTaskDto } from "./plan.dto";
 import { parsePlan, PLAN_ACTION, PLAN_MAKERS, PLAN_RETRY_NOTE, type PlanLine, planRequest, planSystemTurn, startingStatus, withoutLine, withWhat } from "./plan-rules";
@@ -89,6 +89,7 @@ export class Plans {
       const turns = [planSystemTurn(brief), planRequest({ ...context, makers, products: products.map((product) => product.name) })];
       let credits = 0;
       let lines: PlanLine[] | null = null;
+      let by: MadeBy | null = null;
       for (const attempt of [1, 2] as const) {
         const started = await this.runner.start({
           accountId: caller.accountId,
@@ -101,6 +102,7 @@ export class Plans {
         });
         const outcome = await started.run(signal, () => undefined);
         credits += outcome.credits;
+        by = madeBy(outcome);
         await this.campaigns.charged(campaignId, outcome.credits);
         lines = outcome.status === "complete" ? parsePlan(outcome.text, makers, products, randomUUID) : null;
         // A stopped or failed call is not asked again: only an answer that is not a plan is.
@@ -111,7 +113,7 @@ export class Plans {
         throw failed();
       }
       const now = this.clock.now();
-      const data = { lines: lines as object[], credits, createdAt: now, createdById: userId };
+      const data = { lines: lines as object[], credits, ...by, createdAt: now, createdById: userId };
       // Approved meanwhile by someone else: their tasks stand.
       const { count } = await this.prisma.campaignPlan.updateMany({ where: { campaignId, status: "draft" }, data });
       if (count === 0) {
@@ -189,13 +191,13 @@ export class Plans {
 
   private async read(workspaceId: string, campaignId: string): Promise<PlanDto> {
     const [plan, { products }] = await Promise.all([this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: planSelect }), this.briefs.get(workspaceId)]);
-    if (!plan) return { status: "none", tasks: [], credits: 0, askedByName: null, approvedAt: null, approvedByName: null };
+    if (!plan) return { id: null, status: "none", tasks: [], credits: 0, askedByName: null, approvedAt: null, approvedByName: null };
     const names = new Map(products.map((product) => [product.id, product.name]));
     const productsOf = (ids: readonly string[]) => ids.filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id)! }));
     const tasks: PlanTaskDto[] =
       plan.status === "approved"
         ? plan.tasks.map((task) => ({ id: task.id, role: task.role as RoleId, what: task.what, products: productsOf(task.productIds), waitsForId: task.waitsForId, status: task.status, error: task.error as TaskError | null, credits: task.credits }))
         : (plan.lines as unknown as PlanLine[]).map((line) => ({ id: line.id, role: line.role, what: line.what, products: productsOf(line.productIds), waitsForId: line.waitsForId, status: null, error: null, credits: 0 }));
-    return { status: plan.status, tasks, credits: plan.credits, askedByName: plan.createdBy?.name ?? null, approvedAt: plan.approvedAt, approvedByName: plan.approvedBy?.name ?? null };
+    return { id: plan.id, status: plan.status, tasks, credits: plan.credits, askedByName: plan.createdBy?.name ?? null, approvedAt: plan.approvedAt, approvedByName: plan.approvedBy?.name ?? null };
   }
 }

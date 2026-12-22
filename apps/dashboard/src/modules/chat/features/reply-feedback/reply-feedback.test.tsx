@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, ok, renderWithApp } from "@/test/render";
 import { conversationQuery } from "../../shared/chat-queries";
 import { ReplyFeedback } from "./reply-feedback";
-import { reportSchema, toReport } from "./reply-feedback.schema";
 
 const conversation = {
   id: "c1",
@@ -24,7 +23,7 @@ const reply = (feedback: object | null = null) => ({
   createdAt: "2026-01-10T09:00:00.000Z",
 });
 const GET = "GET /v1/workspaces/w1/chat/conversations/c1";
-const PUT = "PUT /v1/workspaces/w1/chat/replies/m2/feedback";
+const PUT = "PUT /v1/workspaces/w1/feedback/chat_reply/m2";
 
 /** The reply as the conversation holds it, so a saved rating shows as it does on the page. */
 function Harness() {
@@ -32,21 +31,6 @@ function Harness() {
   const message = loaded.data?.messages[0];
   return message ? <ReplyFeedback workspaceId="w1" conversationId="c1" message={message} /> : null;
 }
-
-describe("report rules", () => {
-  it("needs a reason; notes are optional, trimmed, and at most 1,000 characters", () => {
-    expect(reportSchema.safeParse({ notes: "" }).success).toBe(false);
-    expect(reportSchema.safeParse({ reason: "nonsense", notes: "" }).success).toBe(false);
-    expect(reportSchema.safeParse({ reason: "other", notes: "x".repeat(1001) }).success).toBe(false);
-    const parsed = reportSchema.parse({ reason: "wrong_facts", notes: "  Not our price.  " });
-    expect(toReport(parsed)).toEqual({
-      rating: "not_good",
-      reportReason: "wrong_facts",
-      notes: "Not our price.",
-    });
-    expect(toReport(reportSchema.parse({ reason: "unsafe", notes: " " })).notes).toBeNull();
-  });
-});
 
 describe("ReplyFeedback", () => {
   afterEach(() => {

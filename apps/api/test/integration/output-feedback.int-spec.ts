@@ -48,7 +48,7 @@ describe("Feedback on outputs (integration)", () => {
     await a.browser.post(`${chat}/${conversation.id}/reply`).buffer(true).expect(200);
     const reply = await t.prisma.chatMessage.findFirstOrThrow({ where: { conversationId: conversation.id, role: "assistant" } });
     const asked = await t.prisma.chatMessage.findFirstOrThrow({ where: { conversationId: conversation.id, role: "user" } });
-    return { ...a, workspaceId, chat, conversationId: conversation.id, campaignId: conversation.campaignId, reply, asked, feedback: `/v1/workspaces/${workspaceId}/chat/replies/${reply.id}/feedback` };
+    return { ...a, workspaceId, chat, conversationId: conversation.id, campaignId: conversation.campaignId, reply, asked, feedback: `/v1/workspaces/${workspaceId}/feedback/chat_reply/${reply.id}` };
   }
 
   const rows = () => t.prisma.outputFeedback.findMany({ orderBy: { createdAt: "asc" } });
@@ -103,12 +103,12 @@ describe("Feedback on outputs (integration)", () => {
       const a = await withReply();
       const b = await withReply("owner-2@example.test");
       // Another account's reply through one's own workspace, and another account's workspace.
-      expect((await a.browser.put(`/v1/workspaces/${a.workspaceId}/chat/replies/${b.reply.id}/feedback`, { rating: "good" }).expect(404)).body.errorCode).toBe("not_found");
+      expect((await a.browser.put(`/v1/workspaces/${a.workspaceId}/feedback/chat_reply/${b.reply.id}`, { rating: "good" }).expect(404)).body.errorCode).toBe("not_found");
       await a.browser.put(b.feedback, { rating: "good" }).expect(404);
       // A member without access to the workspace.
       const outsider = await fx.member(a.accountId, [a.workspaces[1]!.id]);
       await outsider.browser.put(a.feedback, { rating: "good" }).expect(404);
-      await a.browser.put(`/v1/workspaces/${a.workspaceId}/chat/replies/${a.asked.id}/feedback`, { rating: "good" }).expect(404);
+      await a.browser.put(`/v1/workspaces/${a.workspaceId}/feedback/chat_reply/${a.asked.id}`, { rating: "good" }).expect(404);
       await t.prisma.chatMessage.update({ where: { id: a.reply.id }, data: { status: "failed" } });
       await a.browser.put(a.feedback, { rating: "good" }).expect(404);
       expect(await rows()).toEqual([]);
@@ -121,6 +121,70 @@ describe("Feedback on outputs (integration)", () => {
       expect((await a.browser.put(a.feedback, { rating: "not_good" }).expect(403)).body.errorCode).toBe("ai_feedback_closed");
       expect((await rows())[0]).toMatchObject({ rating: "good" });
       expect((await admin.get("/v1/admin/ai-feedback").expect(200)).body.data.total).toBe(1);
+    });
+  });
+
+  /** Everything else the team writes or makes, as the worker leaves it: each with the model that made it. */
+  async function made(workspaceId: string) {
+    const now = t.clock.now();
+    const by = { model: "simulated-chat", provider: "simulated" };
+    const chat = await t.prisma.roleChat.create({ data: { workspaceId, role: "copywriter", scope: "general", createdAt: now, updatedAt: now } });
+    await t.prisma.roleChatMessage.create({ data: { chatId: chat.id, role: "user", content: "A line for the spring sale?", createdAt: now } });
+    const talk = await t.prisma.roleChatMessage.create({ data: { chatId: chat.id, role: "assistant", content: "Spring, at last.", credits: 2, ...by, createdAt: new Date(now.getTime() + 1) } });
+    const campaign = await t.prisma.campaign.create({ data: { workspaceId, goal: "Sell the spring bags", title: "Spring", createdAt: now, updatedAt: now } });
+    const plan = await t.prisma.campaignPlan.create({ data: { campaignId: campaign.id, workspaceId, lines: [{ role: "social", what: "Three posts" }], credits: 4, ...by, createdAt: now } });
+    const task = await t.prisma.campaignTask.create({ data: { workspaceId, campaignId: campaign.id, role: "designer", what: "Pictures for the posts", position: 0, status: "in_review", createdAt: now, updatedAt: now } });
+    const draft = await t.prisma.taskDraft.create({ data: { taskId: task.id, workspaceId, version: 1, text: "### Picture: | square\nA bag in the sun", credits: 9, ...by, createdAt: now } });
+    const picture = await t.prisma.taskDraftPicture.create({ data: { draftId: draft.id, workspaceId, position: 0, format: "square", prompt: "A bag in the sun", model: "simulated-image", provider: "simulated", createdAt: now } });
+    const store = await t.prisma.store.create({ data: { workspaceId, slug: `test-store-${workspaceId.slice(0, 8)}`, languages: ["en"], defaultLanguage: "en", setUpAt: now, createdAt: now, updatedAt: now } });
+    const product = await t.prisma.productDraft.create({ data: { storeId: store.id, words: "A canvas tote, 450 pounds", fileIds: [], status: "done", decision: "open", proposal: { title: { en: "Canvas tote" } }, credits: 3, ...by, createdAt: now, queuedAt: now, finishedAt: now } });
+    const fill = await t.prisma.storeSiteFill.create({ data: { storeId: store.id, templateKey: "essential", version: 1, status: "done", filled: 4, credits: 5, ...by, createdAt: now } });
+    const page = await t.prisma.storePage.create({ data: { storeId: store.id, kind: "extra", title: { en: "Winter" }, description: {}, slug: "winter", draft: {}, createdAt: now, updatedAt: now } });
+    const run = await t.prisma.storePageRun.create({ data: { pageId: page.id, note: "A page for the winter sale", status: "done", credits: 6, ...by, createdAt: now } });
+    const failedRun = await t.prisma.storePageRun.create({ data: { pageId: page.id, status: "failed", error: "failed", createdAt: now } });
+    return { talk, plan, draft, picture, product, fill, run, failedRun };
+  }
+
+  describe("everything else the team writes or makes", () => {
+    it("is rated the same way, copying what made it; staff read each with what was asked", async () => {
+      const a = await withReply();
+      const m = await made(a.workspaceId);
+      const kinds = [
+        ["role_reply", m.talk.id, { action: "team.talk", role: "copywriter", credits: 2, model: "simulated-chat" }, "A line for the spring sale?"],
+        ["campaign_plan", m.plan.id, { action: "team.plan", credits: 4 }, "Sell the spring bags"],
+        ["task_draft", m.draft.id, { action: "team.task", role: "designer", credits: 9 }, "Pictures for the posts"],
+        ["draft_picture", m.picture.id, { action: "team.design", role: "designer", credits: null, model: "simulated-image" }, "Pictures for the posts"],
+        ["product_draft", m.product.id, { action: "store.product", role: "store", credits: 3 }, "A canvas tote, 450 pounds"],
+        ["site_fill", m.fill.id, { action: "site.fill", role: "web", credits: 5 }, "The whole site"],
+        ["page_run", m.run.id, { action: "site.page", role: "web", credits: 6 }, "A page for the winter sale"],
+      ] as const;
+      for (const [kind, id, copied] of kinds) {
+        const path = `/v1/workspaces/${a.workspaceId}/feedback/${kind}/${id}`;
+        expect((await a.browser.put(path, { rating: "not_good", reportReason: "off_brand" }).expect(200)).body.data).toEqual({ rating: "not_good", reportReason: "off_brand", notes: null });
+        expect(await t.prisma.outputFeedback.findFirstOrThrow({ where: { outputKind: kind, outputId: id } })).toMatchObject({ workspaceId: a.workspaceId, provider: "simulated", ...copied });
+        // The person's own rating, for a screen that shows several.
+        expect((await a.browser.get(`/v1/workspaces/${a.workspaceId}/feedback/${kind}?ids=${id},${a.reply.id}`).expect(200)).body.data.items).toEqual([{ outputId: id, rating: "not_good", reportReason: "off_brand", notes: null }]);
+      }
+      for (const [kind, , , asked] of kinds) {
+        const item = (await admin.get(`/v1/admin/ai-feedback?kind=${kind}`).expect(200)).body.data.items[0];
+        expect((await admin.get(`/v1/admin/ai-feedback/${item.id}`).expect(200)).body.data.output).toEqual(expect.objectContaining({ content: expect.any(String) }));
+        expect((await admin.post(`/v1/admin/ai-feedback/${item.id}/request-view`).expect(200)).body.data.request).toContain(asked);
+      }
+    });
+
+    it("is never another workspace's, never a run that made nothing, and an unknown kind is refused", async () => {
+      const a = await withReply();
+      const b = await withReply("owner-2@example.test");
+      const m = await made(b.workspaceId);
+      for (const [kind, id] of [["role_reply", m.talk.id], ["task_draft", m.draft.id], ["draft_picture", m.picture.id], ["product_draft", m.product.id], ["site_fill", m.fill.id], ["page_run", m.run.id], ["campaign_plan", m.plan.id]])
+        expect((await a.browser.put(`/v1/workspaces/${a.workspaceId}/feedback/${kind}/${id}`, { rating: "good" }).expect(404)).body.errorCode).toBe("not_found");
+      await b.browser.put(`/v1/workspaces/${b.workspaceId}/feedback/page_run/${m.failedRun.id}`, { rating: "good" }).expect(404);
+      expect((await b.browser.put(`/v1/workspaces/${b.workspaceId}/feedback/poem/${m.run.id}`, { rating: "good" }).expect(400)).body.errorCode).toBe("validation_failed");
+      expect((await b.browser.get(`/v1/workspaces/${b.workspaceId}/feedback/page_run?ids=not-an-id`).expect(400)).body.errorCode).toBe("validation_failed");
+      // Another workspace's ratings are never in one's own list.
+      await b.browser.put(`/v1/workspaces/${b.workspaceId}/feedback/page_run/${m.run.id}`, { rating: "good" }).expect(200);
+      expect((await a.browser.get(`/v1/workspaces/${a.workspaceId}/feedback/page_run?ids=${m.run.id}`).expect(200)).body.data.items).toEqual([]);
+      expect(await rows()).toHaveLength(1);
     });
   });
 
