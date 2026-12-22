@@ -2,17 +2,17 @@ import { EDITOR_SOURCE, isTemplateKey, type Localized, templates } from "@orvist
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { queryClient } from "@/lib/api";
-import { previewLinkKey, previewLinkQuery, siteTemplatesKey, siteTemplatesQuery, storeKey } from "../../shared/site-queries";
-import { chooseSiteTemplate, type SiteTemplates, type TemplateKey } from "../../shared/site.service";
+import { previewLinkKey, previewLinkQuery, siteFillKey, siteTemplatesKey, siteTemplatesQuery, storeKey } from "../../shared/site-queries";
+import { chooseSiteTemplate, type SiteTemplates, startSiteFill, type TemplateKey } from "../../shared/site.service";
 import { usePreviewFrame } from "../../shared/use-preview-frame";
 
 /** Choosing the store's template (sites/templates.md, "Changing template"). No markup. */
 
-export type OfferedTemplate = SiteTemplates["templates"][number] & { key: TemplateKey; name: Localized; summary: Localized };
+export type OfferedTemplate = SiteTemplates["templates"][number] & { key: TemplateKey; name: Localized; summary: Localized; productTypes: Localized[] };
 
-/** What the API offers with each one's name and summary, or null when it offers one this page is too old to know. */
+/** What the API offers with each one's name, summary and the products it is made for, or null when it offers one this page is too old to know. */
 export function offeredTemplates(data: SiteTemplates): OfferedTemplate[] | null {
-  const known = data.templates.flatMap((item) => (isTemplateKey(item.key) && templates[item.key].version === item.version ? [{ ...item, key: item.key, name: templates[item.key].name, summary: templates[item.key].summary }] : []));
+  const known = data.templates.flatMap((item) => (isTemplateKey(item.key) && templates[item.key].version === item.version ? [{ ...item, key: item.key, name: templates[item.key].name, summary: templates[item.key].summary, productTypes: templates[item.key].productTypes }] : []));
   return known.length === data.templates.length ? known : null;
 }
 
@@ -34,9 +34,22 @@ export function useTemplatePreview(offered: readonly OfferedTemplate[], current:
     useCallback(() => setLoads((count) => count + 1), []),
   );
   useEffect(() => {
-    if (loads > 0) send({ source: EDITOR_SOURCE, type: "settings", template: looked.key, version: looked.version, settings: looked.settings, pictures: looked.pictures });
+    if (loads > 0) send({ source: EDITOR_SOURCE, type: "settings", template: looked.key, version: looked.version, settings: looked.settings, pictures: looked.pictures, models: looked.models });
   }, [loads, looked, send]);
   return { looked, look: setKey, setFrame };
+}
+
+/**
+ * After a change of template: the Web designer writes the store's texts in the new one, reusing
+ * what it said in the one before (fill.md, "After changing template"). The run is the editor's
+ * like any other: its answer is kept where the editor reads it.
+ */
+export function useAdaptTexts(workspaceId: string) {
+  const adapt = useMutation({
+    mutationFn: ({ to, from }: { to: OfferedTemplate; from: TemplateKey }) => startSiteFill(workspaceId, { template: to.key, version: to.version, from, pictures: false }),
+    onSuccess: (run) => queryClient.setQueryData(siteFillKey(workspaceId), run),
+  });
+  return { adapt: (to: OfferedTemplate, from: TemplateKey) => adapt.mutate({ to, from }), pending: adapt.isPending, started: adapt.isSuccess, error: adapt.error };
 }
 
 /** The change itself. It decides what the public sees, so it waits for the API. */

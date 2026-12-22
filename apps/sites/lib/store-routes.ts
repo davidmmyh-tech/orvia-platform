@@ -23,8 +23,12 @@ export const MISSING_PATH = "/-/missing";
  * (docs/features/commerce/storefront-catalog.md). Never an address a visitor can ask for.
  */
 export const CATALOG_PREFIX = "/-/catalog";
+/** Where a store's page asks for one of its lists in the browser (`app/[store]/api/products`, docs/features/commerce/storefront-catalog.md). */
+export const LIST_API = "/api/products";
+/** How many items the shopper's cart holds, asked by the browser for the mark on the cart's link (`app/[store]/api/cart/count`). */
+export const CART_COUNT_API = "/api/cart/count";
 /** The calls a store's page makes to its own host (`app/[store]/api`). A new route is added here. */
-const API_PATHS = new Set(["/api/reports", "/api/store", "/api/cart", "/api/orders", "/api/account"]);
+const API_PATHS = new Set(["/api/reports", "/api/store", "/api/cart", "/api/orders", "/api/account", LIST_API, CART_COUNT_API]);
 /** What a search engine asks a store's host for (docs/features/sites/seo.md): one of each per host, whatever the language. */
 export const SITEMAP_PATH = "/sitemap.xml";
 export const ROBOTS_PATH = "/robots.txt";
@@ -38,12 +42,14 @@ const CRAWLER_PATHS = new Set([SITEMAP_PATH, ROBOTS_PATH]);
  * `page`: a document, which exists in each of the store's languages (one of the pages every
  * store has, or the platform's report page on a public store). `catalog`: a document too, one of
  * the catalog's or a custom page, drawn for each visit; whether its product, category or page exists is the page's to find out. `plain`: a picture or a call the
- * page makes, which has one address whatever the language.
+ * page makes, which has one address whatever the language. `demo`: the sample store (docs/features/sites/demo.md).
  */
-export function routeOf(pathname: string, where: "public" | "preview"): "page" | "catalog" | "plain" | null {
+export function routeOf(pathname: string, where: "public" | "preview" | "demo"): "page" | "catalog" | "plain" | null {
   if (pageOfPath(pathname || "/") !== null) return "page";
   if (catalogRouteOf(pathname) !== null || customSlugOf(pathname) !== null) return "catalog";
-  if (pathname.startsWith(MEDIA_PREFIX)) return "plain";
-  if (where !== "public") return null;
+  if (pathname.startsWith(MEDIA_PREFIX)) return where === "demo" ? null : "plain";
+  // The demo store (demo.md) has a sample cart and checkout to look at, and nothing else of the platform's.
+  // So does a store's preview (editor.md, "Every page"): a sample cart that acts on nothing.
+  if (where === "demo" || where === "preview") return pathname === CART_PATH || pathname === CHECKOUT_PATH ? "page" : null;
   return pathname === REPORT_PATH || ORDER_PAGES.has(pathname) ? "page" : API_PATHS.has(pathname) || CRAWLER_PATHS.has(pathname) ? "plain" : null;
 }

@@ -31893,7 +31893,7 @@
     },
     "/v1/storefront/store/pictures/{fileId}": {
       "get": {
-        "description": "The sites app only. The bytes of a picture the store's pages show: one of the ids in the site's `pictures`. Any other file of the workspace answers `not_found`. Until object storage serves public pictures (plan 10, stage 10), the sites app keeps what it reads here.",
+        "description": "The sites app only. The bytes of a picture the store's pages show (one of the ids in the site's `pictures`), or of a 3D model they show (one of its `models`, a GLB file). Any other file of the workspace answers `not_found`. Until object storage serves public pictures (plan 10, stage 10), the sites app keeps what it reads here.",
         "operationId": "storefront_storePicture",
         "parameters": [
           {
@@ -31916,9 +31916,15 @@
         ],
         "responses": {
           "200": {
-            "description": "The picture.",
+            "description": "The picture, or the model.",
             "content": {
               "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "model/gltf-binary": {
                 "schema": {
                   "type": "string",
                   "format": "binary"
@@ -50938,6 +50944,14 @@
             },
             "description": "The pictures this store's pages may show, by file id: its logos and the pictures its settings name, where the file still exists. Only these can be asked for."
           },
+          "models": {
+            "description": "The 3D models this store's pages may show, by file id: those its settings name (a template's model settings) that are still ready GLB files of the workspace. Only these can be asked for.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           "updatedAt": {
             "type": "string",
             "format": "date-time",
@@ -50961,6 +50975,7 @@
           "settings",
           "facts",
           "pictures",
+          "models",
           "updatedAt",
           "canEdit",
           "fontChoices"
@@ -51186,6 +51201,11 @@
             "maxLength": 1000,
             "description": "What the person asks for in their own words (shorter, warmer, about the new collection). Never logged."
           },
+          "from": {
+            "type": "string",
+            "example": "essential",
+            "description": "After a change of template: the template the store used before, whose texts the Web designer reuses where they fit (fill.md, \"After changing template\"). Refused with `nothing_to_adapt` when it is the one the store uses or the store has nothing saved in it."
+          },
           "pictures": {
             "type": "boolean",
             "description": "Also ask the Designer for pictures. For the whole site: only where a picture setting is empty. With `group`: that group's pictures, replacing what is there. Each picture uses credits of its own.",
@@ -51202,7 +51222,7 @@
         "properties": {
           "key": {
             "type": "string",
-            "example": "shelf",
+            "example": "showcase",
             "description": "The template's key in `@orvistra/templates`, where its name is."
           },
           "version": {
@@ -51220,13 +51240,29 @@
               "$ref": "#/components/schemas/StorePictureDto"
             },
             "description": "The pictures its pages would show, by file id."
+          },
+          "models": {
+            "description": "The 3D models its pages would show, by file id.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "demo": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://demo.stores.example/showcase",
+            "description": "Its sample store (docs/features/sites/demo.md), in its default language; add `/ar` for Arabic. Null where the stores' address is not set."
           }
         },
         "required": [
           "key",
           "version",
           "settings",
-          "pictures"
+          "pictures",
+          "models",
+          "demo"
         ]
       },
       "SiteTemplatesDto": {
@@ -51267,9 +51303,10 @@
             "type": "string",
             "enum": [
               "essential",
-              "shelf"
+              "showcase",
+              "horizon"
             ],
-            "example": "shelf"
+            "example": "showcase"
           }
         },
         "required": [
@@ -56949,6 +56986,14 @@
             },
             "description": "The pictures this store's pages may show, by file id: its logos and the pictures its settings name, where the file still exists. Only these can be asked for."
           },
+          "models": {
+            "description": "The 3D models this store's pages may show, by file id: those its settings name (a template's model settings) that are still ready GLB files of the workspace. Only these can be asked for.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           "updatedAt": {
             "type": "string",
             "format": "date-time",
@@ -56961,6 +57006,7 @@
           "settings",
           "facts",
           "pictures",
+          "models",
           "updatedAt"
         ]
       },

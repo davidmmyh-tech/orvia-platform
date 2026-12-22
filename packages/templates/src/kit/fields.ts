@@ -1,12 +1,13 @@
 import type { Localized } from "./localized.ts";
 import type { PageKey } from "./pages.ts";
+import type { PreviewPlace } from "./preview-messages.ts";
 
 /**
  * What the dashboard's editor needs to draw one setting (plan 10, stage 5, "The editor is
  * generic"): the editor knows this fixed list of input kinds and nothing about any template. A
  * template that needs a new kind adds it here, never in its own folder.
  */
-export const FIELD_KINDS = ["text", "longText", "picture", "color", "font", "choice", "toggle", "link", "url", "list"] as const;
+export const FIELD_KINDS = ["text", "longText", "picture", "model", "color", "font", "choice", "toggle", "link", "url", "list", "menu"] as const;
 export type FieldKind = (typeof FIELD_KINDS)[number];
 
 export interface Field {
@@ -23,7 +24,7 @@ export interface Field {
   max?: number;
   /** `list`: the item's field (by its path's last part) whose value names the item's summary row. */
   itemTitle?: string;
-  /** `picture`: the shape the template draws it in, as width to height. A picture made for the setting is made in it. */
+  /** `picture`: the shape the template draws it in, as width to height. A picture made for the setting is made in it. `model`: a 3D model of the workspace (a GLB file the team made), drawn by the kit's viewer. */
   ratio?: readonly [number, number];
   /**
    * The setting is what a page says of itself to a search engine and to whoever its link is
@@ -39,7 +40,7 @@ export interface FieldGroup {
   key: string;
   label: Localized;
   /** The page this group's settings show on, so the preview can go there when the group is opened. None: every page. */
-  page?: PageKey;
+  page?: PreviewPlace;
 }
 
 /**

@@ -2,10 +2,10 @@ import { formatMoney, storeTimeZone, textIn } from "@orvistra/templates";
 import { notFound } from "next/navigation";
 import { checkOrderPayment, readOrder } from "@/lib/cart";
 import { chatLink, discountLine, orderMessage, orderPaymentNote } from "@/lib/cart-rules";
-import { catalogAddress } from "@/lib/catalog-view";
 import { readSite, readStore } from "@/lib/page-data";
-import { inLanguage } from "@/lib/site";
+import { inLanguage, productsAddress } from "@/lib/site";
 import { storefrontText } from "@/lib/storefront-text";
+import { PlatformFrame } from "@/components/platform-frame";
 
 /** One shopper's: drawn for each visit, never kept. */
 export const dynamic = "force-dynamic";
@@ -30,7 +30,11 @@ export default async function OrderPage({ params, searchParams }: Props) {
   // Back from the gateway's page: the API asks the gateway where the payment stands. Its own read stands if that fails.
   const checked = read && read !== "failed" && read.status === "awaiting_payment" ? await checkOrderPayment(store.id, read.reference, one(asked.token)) : null;
   const order = checked && checked !== "failed" ? checked : read;
-  const shell = (children: React.ReactNode) => <main id="main" className="platform-page mx-auto w-full max-w-2xl flex-1 px-5 py-14 sm:px-8">{children}</main>;
+  const shell = (children: React.ReactNode) => (
+    <PlatformFrame storeId={store.id} how="kept" lang={lang} base="" site={site} page="order">
+      <main id="main" className="platform-page mx-auto w-full max-w-2xl flex-1 px-5 py-14 sm:px-8">{children}</main>
+    </PlatformFrame>
+  );
   if (order === null || order === "failed")
     return shell(
       <p role="alert">{t(order === null ? "storefront.order.missing" : "storefront.cart.loadFailed")}</p>,
@@ -169,7 +173,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
       <p className="mt-4 text-sm text-s-muted">{t(pay === "cash" ? "storefront.checkout.cash" : pay === "paid" ? "storefront.order.pay.paid" : pay === "refund" ? "storefront.order.pay.refund" : pay === "refunded" ? "storefront.order.pay.refunded" : "storefront.checkout.pay.online.note")}</p>
       <p className="mt-6 text-sm text-s-muted">{t("storefront.order.keep")}</p>
       <p className="mt-6">
-        <a href={catalogAddress({ base: "", site }, { page: "products" })} className="underline underline-offset-4">
+        <a href={productsAddress("", site)} className="underline underline-offset-4">
           {t("storefront.cart.continue")}
         </a>
       </p>

@@ -1,20 +1,25 @@
 import { ApiError } from "@orvistra/api-client";
 import { errorKeyOf } from "@orvistra/api-client/form";
-import { Loader, PageLoader } from "@orvistra/ui/app/loader";
-import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { PageLoader } from "@orvistra/ui/app/loader";
+import { Alert, AlertDescription, AlertTitle } from "@orvistra/ui/ui/alert";
 import { Badge } from "@orvistra/ui/ui/badge";
 import { Button } from "@orvistra/ui/ui/button";
+import { Eye, Sparkles } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { ChooseTemplateDialog } from "./choose-template.dialog";
-import { type OfferedTemplate, offeredTemplates, useTemplatePreview, useTemplates } from "./use-templates";
+import { TemplatePreviewDialog } from "./template-preview.dialog";
+import { THUMBNAILS } from "./thumbnails";
+import type { TemplateKey } from "../../shared/site.service";
+import { type OfferedTemplate, offeredTemplates, useAdaptTexts, useTemplates } from "./use-templates";
 
 /**
- * The store's templates (sites/templates.md, "Changing template"): each one's name and whom it
- * suits, and beside them the store itself drawn in the one being looked at. UI only; see
+ * The store's templates (sites/templates.md, "Changing template"): each one as its sample store
+ * looks, its name and the products it is made for; "View" opens the store itself drawn in it, in
+ * a dialog. UI only; see
  * use-templates.
  */
-export function TemplatesPage({ workspaceId, back }: { workspaceId: string; back: (label: string) => ReactNode }) {
+export function TemplatesPage({ workspaceId, back, editor }: { workspaceId: string; back: (label: string) => ReactNode; editor: (label: string) => ReactNode }) {
   const { t } = useT();
   const { offer, link } = useTemplates(workspaceId);
 
@@ -45,7 +50,7 @@ export function TemplatesPage({ workspaceId, back }: { workspaceId: string; back
         <p className="max-w-prose text-muted-foreground">{t(offer.data.canEdit ? "template.intro" : "template.intro.member")}</p>
       </header>
       {offered ? (
-        <Chooser workspaceId={workspaceId} offered={offered} current={offer.data.current} isPublic={offer.data.public} canEdit={offer.data.canEdit} link={link} />
+        <Chooser editor={editor} workspaceId={workspaceId} offered={offered} current={offer.data.current} isPublic={offer.data.public} canEdit={offer.data.canEdit} link={link} />
       ) : (
         <Alert>
           <AlertDescription className="flex flex-wrap items-center gap-3">
@@ -60,66 +65,107 @@ export function TemplatesPage({ workspaceId, back }: { workspaceId: string; back
   );
 }
 
-function Chooser({ workspaceId, offered, current, isPublic, canEdit, link }: { workspaceId: string; offered: OfferedTemplate[]; current: string; isPublic: boolean; canEdit: boolean; link: ReturnType<typeof useTemplates>["link"] }) {
+function Chooser({ editor, workspaceId, offered, current, isPublic, canEdit, link }: { editor: (label: string) => ReactNode; workspaceId: string; offered: OfferedTemplate[]; current: string; isPublic: boolean; canEdit: boolean; link: ReturnType<typeof useTemplates>["link"] }) {
   const { t, locale } = useT();
-  const previewUrl = link.data;
-  const { looked, look, setFrame } = useTemplatePreview(offered, current, previewUrl);
-  const [changed, setChanged] = useState(false);
-  const name = looked.name[locale];
+  const [viewing, setViewing] = useState<OfferedTemplate | null>(null);
+  // The template the store left, once it changed here: what the Web designer may adapt from.
+  const [left, setLeft] = useState<TemplateKey | null>(null);
+  const inUse = offered.find((item) => item.key === current);
+  const changed = left !== null;
+  const changeTo = () => setLeft(current as TemplateKey);
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
-      <div className="space-y-5">
-        <ul aria-label={t("template.list")} className="space-y-3">
-          {offered.map((item) => (
-            <li key={item.key}>
-              <button
-                type="button"
-                aria-pressed={item.key === looked.key}
-                onClick={() => {
-                  look(item.key);
-                  setChanged(false);
-                }}
-                className="w-full space-y-1.5 rounded-2xl border border-border bg-card p-5 text-start transition hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary"
-              >
-                <span className="flex min-h-7 flex-wrap items-center justify-between gap-2">
-                  <span className="font-display text-lg font-semibold">{item.name[locale]}</span>
-                  {item.key === current && <Badge variant="ok">{t("template.current")}</Badge>}
-                </span>
-                <span className="block text-sm text-muted-foreground">{item.summary[locale]}</span>
+    <div className="space-y-6">
+      <ul aria-label={t("template.list")} className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {offered.map((item) => {
+          const name = item.name[locale];
+          const view = () => setViewing(item);
+          return (
+            <li key={item.key} aria-label={name} className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
+              {/* The picture opens the same view as the button: one stop for the keyboard and for a screen reader. */}
+              <button type="button" tabIndex={-1} aria-hidden onClick={view} className="block border-b border-border bg-subtle px-5 pt-5 transition hover:bg-muted">
+                <img src={THUMBNAILS[item.key][locale]} alt="" width={640} height={400} loading="lazy" className="block aspect-[16/10] w-full rounded-t-xl border border-b-0 border-border bg-white object-cover object-top" />
               </button>
+              <div className="flex flex-1 flex-col gap-2 p-5">
+                <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-lg font-semibold">{name}</h2>
+                  {item.key === current && <Badge variant="ok">{t("template.current")}</Badge>}
+                </div>
+                <p className="text-sm text-muted-foreground">{item.summary[locale]}</p>
+                <p className="sr-only">{t("template.productTypes")}</p>
+                <ul className="flex flex-wrap gap-1.5 pt-1">
+                  {item.productTypes.map((type) => (
+                    <li key={type.en}>
+                      <Badge variant="off">{type[locale]}</Badge>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-auto flex flex-wrap gap-2 pt-4">
+                  <Button variant="outline" onClick={view} aria-label={t("template.view.label", { name })}>
+                    <Eye aria-hidden />
+                    {t("template.view")}
+                  </Button>
+                  {item.key !== current && canEdit && <ChooseTemplateDialog workspaceId={workspaceId} templateKey={item.key} name={name} isPublic={isPublic} onDone={changeTo} />}
+                </div>
+              </div>
             </li>
-          ))}
-        </ul>
-        {/* The same room in every state, so nothing under it moves. */}
-        <div className="flex min-h-11 items-center">
-          <p role="status" className="text-sm text-muted-foreground empty:hidden">
-            {looked.key === current ? t(changed ? "template.done" : "template.using", { name }) : null}
-          </p>
-          {looked.key !== current && canEdit && <ChooseTemplateDialog workspaceId={workspaceId} templateKey={looked.key} name={name} isPublic={isPublic} onDone={() => setChanged(true)} />}
-        </div>
-        <p className="text-sm text-muted-foreground">{t("template.kept")}</p>
-      </div>
-
-      <div className="flex h-[70vh] min-h-96 flex-col overflow-hidden rounded-2xl border border-border bg-card lg:sticky lg:top-6">
-        {previewUrl ? (
-          // The store's real page. It may run its own scripts and nothing more: it cannot move this window.
-          <iframe ref={setFrame} src={previewUrl} title={t("template.preview.title", { name })} sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" className="min-h-0 w-full flex-1 border-0 bg-white" />
-        ) : link.isError ? (
-          <div className="m-auto flex max-w-sm flex-col items-center gap-3 p-6 text-center text-sm text-muted-foreground">
-            <p>
-              {t("template.preview.failed")} {t(errorKeyOf(link.error))}
-            </p>
-            <Button variant="outline" size="sm" onClick={() => void link.refetch()}>
-              {t("common.retry")}
-            </Button>
-          </div>
-        ) : (
-          <div className="m-auto p-6">
-            <Loader label={t("template.preview.loading")} />
-          </div>
-        )}
-      </div>
+          );
+        })}
+      </ul>
+      <div role="status">{changed && inUse && left && <Adapt workspaceId={workspaceId} to={inUse} from={left} fromName={offered.find((item) => item.key === left)?.name[locale] ?? left} canEdit={canEdit} editor={editor} />}</div>
+      <p className="max-w-prose text-sm text-muted-foreground">{t("template.kept")}</p>
+      {viewing && (
+        <TemplatePreviewDialog
+          key={viewing.key}
+          workspaceId={workspaceId}
+          offered={offered}
+          viewing={viewing}
+          current={current}
+          isPublic={isPublic}
+          canEdit={canEdit}
+          link={link}
+          onClose={() => setViewing(null)}
+          onChanged={() => {
+            setViewing(null);
+            changeTo();
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/** Said once the template changed: the change is done, and the Web designer can adapt the texts to it. UI only; see useAdaptTexts. */
+function Adapt({ workspaceId, to, from, fromName, canEdit, editor }: { workspaceId: string; to: OfferedTemplate; from: TemplateKey; fromName: string; canEdit: boolean; editor: (label: string) => ReactNode }) {
+  const { t, locale } = useT();
+  const { adapt, pending, started, error } = useAdaptTexts(workspaceId);
+  const name = to.name[locale];
+  return (
+    <Alert variant="success">
+      <AlertTitle>{t("template.done", { name })}</AlertTitle>
+      <AlertDescription className="space-y-3">
+        {started ? (
+          <>
+            <p>{t("template.adapt.started")}</p>
+            {editor(t("template.adapt.editor"))}
+          </>
+        ) : (
+          canEdit && (
+            <>
+              <p>{t("template.adapt.text", { name, from: fromName })}</p>
+              {error != null && (
+                <p className="font-semibold text-error">
+                  {t("template.adapt.failed")} {t(errorKeyOf(error))}
+                </p>
+              )}
+              <Button loading={pending} onClick={() => adapt(to, from)}>
+                <Sparkles aria-hidden />
+                {t("template.adapt.action")}
+              </Button>
+            </>
+          )
+        )}
+      </AlertDescription>
+    </Alert>
   );
 }

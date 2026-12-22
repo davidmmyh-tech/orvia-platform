@@ -1,6 +1,6 @@
-import { defaultSettings, essential, type StoreFacts } from "@orvistra/templates";
+import { defaultSettings, essential, showcase, type StoreFacts } from "@orvistra/templates";
 import { describe, expect, it } from "vitest";
-import { inLanguage, pageAt, pageMeta, pageTitle, reportAddress, type SiteData, siteOf, storeMetadata, viewProps } from "./site";
+import { inLanguage, pageAt, pageMeta, pageTitle, reportAddress, sampleModelOf, type SiteData, siteOf, storeMetadata, viewProps } from "./site";
 
 const PHOTO = "00000000-0000-4000-8000-0000000000f2";
 const facts: StoreFacts = {
@@ -56,6 +56,24 @@ describe("a page's props", () => {
     expect(preview.href("home")).toBe("/a-token");
     expect(preview.href("about")).toBe("/a-token/about");
     expect(preview.picture(PHOTO)?.src).toBe(`/a-token/media/${PHOTO}`);
+  });
+
+  it("shows a model the settings name, and in a preview only, the template's sample model, marked, where none is chosen", () => {
+    const MODEL = "00000000-0000-4000-8000-0000000000f3";
+    const site = siteOf(data({ template: "showcase", version: showcase.version, settings: defaultSettings(showcase), models: [MODEL] }));
+    const sample = sampleModelOf("showcase")!;
+    expect(sample).toBeTruthy();
+    expect(sampleModelOf("essential")).toBeNull();
+
+    expect(viewProps(site, "home", "").model(MODEL)).toEqual({ src: `/media/${MODEL}` });
+    expect(viewProps(site, "home", "").model("")).toBeNull();
+    expect(viewProps(site, "home", "").model("00000000-0000-4000-8000-0000000000f9")).toBeNull();
+
+    const preview = { ...site, sampleModels: true };
+    expect(viewProps(preview, "home", "/a-token").model("")).toEqual({ src: `/a-token/media/${sample}`, sample: true });
+    expect(viewProps(preview, "home", "/a-token").model(MODEL)).toEqual({ src: `/a-token/media/${MODEL}` });
+    // A model chosen and since gone is not replaced: the editor says it is gone.
+    expect(viewProps(preview, "home", "/a-token").model("00000000-0000-4000-8000-0000000000f9")).toBeNull();
   });
 
   it("puts a language that is not the default under its code, in every address but a picture's", () => {
@@ -157,5 +175,19 @@ describe("a page's props", () => {
     expect(pageTitle(en, "shipping")).toBe("Shipping and delivery | Test Business 1");
     expect(pageTitle(en, "notFound")).toBe("This page doesn't exist | Test Business 1");
     expect(pageTitle(ar, "contact")).toBe("كلمنا | Test Business 1");
+  });
+  it("hands the template the whole menu in the store's order: its pages, its products once it shows some, and its custom pages in the menu", () => {
+    const pages = [
+      { slug: "sale", title: { en: "Sale", ar: "" }, inMenu: true, listed: true, updatedAt: "2026-12-01T00:00:00.000Z" },
+      { slug: "hidden", title: { en: "Hidden", ar: "" }, inMenu: false, listed: true, updatedAt: "2026-12-01T00:00:00.000Z" },
+    ];
+    const catalog = { open: true, productsHref: "/products", cartHref: null, accountHref: null, searchHref: "/search", featured: [], categories: [], list: null, product: null };
+    const keys = (settings: object, open = true) => viewProps(siteOf(data({ settings: { ...defaultSettings(essential), ...settings } }), false, pages), "products", "", { catalog: { ...catalog, open } }).menu.map((item) => item.key);
+    expect(keys({})).toEqual(["home", "products", "about", "contact", "page:sale"]);
+    expect(keys({ site: { ...defaultSettings(essential).site, menu: ["page:sale", "products", "contact"] } })).toEqual(["page:sale", "products", "contact", "home", "about"]);
+    expect(keys({}, false)).toEqual(["home", "about", "contact", "page:sale"]);
+    const menu = viewProps(siteOf(data(), false, pages), "product", "/a-token", { catalog }).menu;
+    expect(menu.find((item) => item.key === "products")).toEqual({ key: "products", label: "Products", href: "/products", current: true });
+    expect(menu.find((item) => item.key === "page:sale")?.href).toBe("/a-token/pages/sale");
   });
 });

@@ -62,6 +62,8 @@ export const noteOf = ({ note }: Pick<FillText, "note">): string => [note.purpos
 /** One target as the model reads it: its name, its shape and bound, and the template's note for it. */
 function describe(target: FillTarget): string {
   if (target.kind === "toggle") return `"${target.path}": true or false. ${noteOf(target)}`;
+  if (target.kind === "color") return `"${target.path}": a colour as "#RRGGBB", or null. ${noteOf(target)}`;
+  if (target.kind === "font") return `"${target.path}": one of ${target.options.map((option) => `"${option}"`).join(", ")}, or null. ${noteOf(target)}`;
   if (target.kind === "choice") return `"${target.path}": one of ${target.options.map((option) => `"${option}"`).join(", ")}. ${noteOf(target)}`;
   if (target.kind !== "list") return `"${target.path}": a text${lengthOf(target)}. ${noteOf(target)}`;
   const parts = target.items.map((part) => `"${part.key}": a text${lengthOf(part)} (${noteOf(part)})`).join(", ");
@@ -80,12 +82,24 @@ export function fillRequest(input: {
   now: Readonly<Record<string, unknown>> | null;
   /** Each picture setting the targets sit beside, and whether it has a picture, will have one (the Designer is making it) or has none. */
   pictures?: ReadonlyArray<{ path: string; state: "there" | "coming" | "none" }>;
+  /** The template the site is drawn with, as it describes itself to the Web designer (`forDesigner`). */
+  template?: string;
+  /** What the store has with that template (`describeUses`): facts, so no text points at a page it does not have. */
+  has?: string;
+  /** After a change of template: the texts the store had in the one it used before, by setting. */
+  before?: { template: string; texts: Readonly<Record<string, unknown>> } | null;
 }): TextTurn {
   const parts: string[] = [];
+  if (input.template) parts.push(`[The template]\n${input.template}`);
+  if (input.has) parts.push(`[What the store has]\n${input.has}`);
   if (input.note) parts.push(`[What the person asked for]\n${input.note}`);
   const example = `{ ${input.languages.map((language) => `"${language}": "…"`).join(", ")} }`;
   parts.push(`[Languages]\nWrite every text in ${input.languages.map((language) => `${LANGUAGE_NAMES[language]} ("${language}")`).join(" and ")}. A text is an object with one entry per language: ${example}.`);
   parts.push(`[Settings to write]\n${input.targets.map(describe).join("\n")}`);
+  if (input.before)
+    parts.push(
+      `[What the store said in its previous template, ${input.before.template}]\nThe store just changed template. These are its own texts there. Reuse their words and facts wherever a setting here has the same purpose, shortened or reshaped to fit; write from the brief only what they do not cover.\n${Object.entries(input.before.texts).map(([path, value]) => `"${path}": ${JSON.stringify(value)}`).join("\n")}`,
+    );
   if (input.pictures?.length) parts.push(`[Pictures]\n${input.pictures.map((picture) => `"${picture.path}": ${PICTURE_STATES[picture.state]}`).join("\n")}`);
   if (input.now) parts.push(`[What they say now]\n${Object.entries(input.now).map(([path, value]) => `"${path}": ${JSON.stringify(value)}`).join("\n")}`);
   return { role: "user", content: parts.join("\n\n") };
@@ -97,7 +111,7 @@ export const FILL_MIN_TOKENS = 400;
 export const FILL_MAX_TOKENS = 8000;
 /** Texts whose field names no bound. */
 const UNBOUNDED_CHARS: Record<FillText["kind"], number> = { text: 200, longText: 1500 };
-const isChoice = (target: FillTarget): boolean => target.kind === "toggle" || target.kind === "choice";
+const isChoice = (target: FillTarget): boolean => target.kind === "toggle" || target.kind === "choice" || target.kind === "color" || target.kind === "font";
 /** Arabic takes about a token for every two characters; the keys and quotes around each text a few more. */
 const CHARS_PER_TOKEN = 2;
 const TOKENS_AROUND_A_TEXT = 20;

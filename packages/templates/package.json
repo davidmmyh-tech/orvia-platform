@@ -11,7 +11,9 @@
       "default": "./src/index.ts"
     },
     "./view": "./src/view.ts",
-    "./theme.css": "./src/theme.css"
+    "./theme.css": "./src/theme.css",
+    "./motion.css": "./src/motion.css",
+    "./thumbnails/*": "./thumbnails/*"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -19,6 +21,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "three": "^0.187.0",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
@@ -26,9 +29,10 @@
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.187.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2"
   }

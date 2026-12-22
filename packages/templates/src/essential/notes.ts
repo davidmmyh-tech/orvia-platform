@@ -14,7 +14,7 @@ const buttonTo = (where: string): SettingNote => ({ purpose: `Where the button i
 export const essentialNotes: Record<string, SettingNote> = {
   ...siteNotes,
   ...themeNotes,
-  "header.showName": { purpose: "Whether the store's name is written beside its logo.", source: "merchant", style: "Off when the logo already spells the name." },
+  "header.showName": { purpose: "Whether the store's name is written beside its logo.", source: "designer", style: "On, unless the brief says the logo already spells the name." },
   "footer.note": { purpose: "One line at the foot of every page.", source: "brief", style: "A short promise or the place the business works from. Under 100 characters. May stay empty." },
 
   "home.hero.title": { purpose: "The first words a visitor reads.", source: "brief", style: "What the business offers, in the brief's voice. Under 60 characters, no full stop. Empty shows the store's name." },
@@ -24,7 +24,7 @@ export const essentialNotes: Record<string, SettingNote> = {
   "home.hero.picture": { purpose: "The picture beside the opening words.", source: "brand", style: "A lifestyle or product photo: the product in use, in the brand's colours and light. Never the logo." },
   "home.hero.layout": { purpose: "Whether the opening's text sits beside the picture or above it.", source: "designer", style: "Centered when there is no picture." },
 
-  "home.products.show": { purpose: "Whether the first of the store's products are on the home page.", source: "merchant", style: "On: what the store sells is what its home page is for." },
+  "home.products.show": { purpose: "Whether the first of the store's products are on the home page.", source: "designer", style: "On: what the store sells is what its home page is for. Off only when the brief says the store sells nothing online." },
   "home.products.title": { purpose: "The title above the products on the home page.", source: "brief", style: "Two or three words. Under 40 characters." },
 
   "home.highlights.show": sectionSwitch("highlights"),

@@ -15,11 +15,12 @@ function render(tree: PageNode[], change: Partial<CustomPageView> = {}): string 
       page="custom"
       catalog={null}
       custom={{ title: "Winter", tree, css: "", language: "en", blocks: {}, ...change }}
-      menu={[{ label: "Size guide", href: "/pages/size-guide", current: false }, { label: "Winter", href: "/pages/winter", current: true }]}
+      menu={[{ key: "page:size-guide", label: "Size guide", href: "/pages/size-guide", current: false }, { key: "page:winter", label: "Winter", href: "/pages/winter", current: true }]}
       address={(path: string) => `/t${path}`}
       alternates={[]}
       href={() => "/"}
       picture={(id: string | null) => (id === FILE ? { src: `/media/${FILE}`, width: 800, height: 600 } : null)}
+      model={() => null}
       text={(key: string) => `[${key}]`}
     />,
   );

@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { LivePreview } from "@/components/live-preview";
+import { previewExtras } from "@/lib/preview-extras";
 import { readShop } from "@/lib/catalog-page";
 import { readSite, readStoreNow } from "@/lib/page-data";
 import { settings } from "@/lib/settings";
 import { inLanguage, pageAt, pageMeta, storeMetadata } from "@/lib/site";
+import { storeOrigin } from "@/lib/seo";
 import { STORE_ID_HEADER } from "@/lib/storefront-api";
 
 /** A preview is rendered for each visit and never kept: it shows the store as it is now. */
@@ -35,5 +37,6 @@ export default async function PreviewPage({ params }: Props) {
   const store = storeId ? await readStoreNow(storeId) : null;
   if (!store) notFound();
   const page = pageAt(path);
-  return <LivePreview site={inLanguage(await readSite(store.id, "now"), lang)} slug={store.slug} page={page} base={`/${token}`} editorOrigins={settings().editorOrigins} catalog={await readShop(store.id, "now", lang, `/${token}`, page === "home")} />;
+  const site = inLanguage(await readSite(store.id, "now"), lang);
+  return <LivePreview site={site} slug={store.slug} page={page} base={`/${token}`} editorOrigins={settings().editorOrigins} {...await previewExtras(store.id, site)} catalog={await readShop(store.id, "now", lang, `/${token}`, page === "home", storeOrigin(store, settings().storesDomain))} />;
 }

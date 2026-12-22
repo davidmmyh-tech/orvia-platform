@@ -156,6 +156,8 @@ model StoreSiteFill {
   groupKey      String?   @map("group_key")
   /// What the person asked for in their own words, if anything.
   note          String?
+  /// After a change of template: the template whose texts it reuses. Null: from the brief alone.
+  adaptFrom     String?   @map("adapt_from")
   /// queued, working, done or failed.
   status        String
   /// Why it failed: a key (`credits_exhausted`, `failed`…). Null otherwise.

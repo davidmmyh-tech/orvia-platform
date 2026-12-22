@@ -34,9 +34,9 @@ export class StoreSiteController {
     operationId: "storefront_storePicture",
     summary: "One picture of the request's store",
     description:
-      "The sites app only. The bytes of a picture the store's pages show: one of the ids in the site's `pictures`. Any other file of the workspace answers `not_found`. Until object storage serves public pictures (plan 10, stage 10), the sites app keeps what it reads here.",
+      "The sites app only. The bytes of a picture the store's pages show (one of the ids in the site's `pictures`), or of a 3D model they show (one of its `models`, a GLB file). Any other file of the workspace answers `not_found`. Until object storage serves public pictures (plan 10, stage 10), the sites app keeps what it reads here.",
   })
-  @ApiOkResponse({ description: "The picture.", content: { "image/*": { schema: { type: "string", format: "binary" } } } })
+  @ApiOkResponse({ description: "The picture, or the model.", content: { "image/*": { schema: { type: "string", format: "binary" } }, "model/gltf-binary": { schema: { type: "string", format: "binary" } } } })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: the store's pages show no such picture." })
   @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`storage_unavailable`" })
   async picture(@CurrentStore() scope: StoreScope, @Param("fileId", ParseUUIDPipe) fileId: string): Promise<StreamableFile> {

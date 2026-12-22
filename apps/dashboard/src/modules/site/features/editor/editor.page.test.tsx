@@ -181,6 +181,28 @@ describe("EditorPage", () => {
     expect(preview.last()).toMatchObject({ type: "settings", settings: DEFAULTS });
   });
 
+  it("offers every page the preview says it has, sends it there, and opens the group that edits it", async () => {
+    mock({ [`GET ${SITE}`]: () => ok(site()), [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }) });
+    page();
+    const preview = await frame();
+    await screen.findByRole("form", { name: "Your site's settings" });
+    // No switcher before the preview says which pages it has.
+    expect(screen.queryByRole("combobox", { name: "Page shown" })).not.toBeInTheDocument();
+    const ready = (page: string) => window.dispatchEvent(new MessageEvent("message", { data: { source: PREVIEW_SOURCE, type: "ready", page, language: "en", places: ["home", "about", "contact", "products", "cart", "notFound"] }, origin: ORIGIN, source: preview.element.contentWindow }));
+    ready("cart");
+    const picker = await screen.findByRole("combobox", { name: "Page shown" });
+    expect(picker).toHaveTextContent("Cart");
+    fireEvent.click(picker);
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Home page", "About page", "Contact page", "All products", "Cart", "Page not found"]);
+    fireEvent.click(screen.getByRole("option", { name: "Page not found" }));
+    expect(preview.last()).toEqual({ source: "orvistra-editor", type: "show", page: "notFound" });
+    // The group whose settings show there opens.
+    expect(await screen.findByLabelText("Text")).toBeInTheDocument();
+    // A page with no place of its own (a custom page) is "Another page".
+    ready("custom");
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Page shown" })).toHaveTextContent("Another page"));
+  });
+
   it("marks a value the template does not take, keeps it out of the preview and the save, and counts it on its group", async () => {
     const requests = mock({ [`GET ${SITE}`]: () => ok(site()), [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }), [`PATCH ${SITE}`]: () => ok(site()) });
     page();

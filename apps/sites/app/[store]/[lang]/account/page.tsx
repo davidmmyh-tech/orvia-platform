@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { ACCOUNT_PROBLEMS, type AccountProblem, addressText, readAccountStep } from "@/lib/account-rules";
 import { readAccount } from "@/lib/cart";
 import { readSite, readStore } from "@/lib/page-data";
-import { accountAddress, accountPrivacyAddress, inLanguage, orderAddress } from "@/lib/site";
+import { accountAddress, accountPrivacyAddress, inLanguage, orderAddress, usesOf } from "@/lib/site";
 import { storefrontText } from "@/lib/storefront-text";
+import { PlatformFrame } from "@/components/platform-frame";
 
 /** One shopper's: drawn for each visit, never kept. */
 export const dynamic = "force-dynamic";
@@ -26,6 +27,8 @@ export default async function AccountPage({ params, searchParams }: Props) {
   const store = await readStore(slug);
   if (!store) notFound();
   const site = inLanguage(await readSite(store.id, "kept"), lang);
+  // A template with no shoppers' accounts has none of their pages.
+  if (!usesOf(site).accounts) notFound();
   const { t } = storefrontText(site.language);
   const say = (text: { en: string; ar: string }) => textIn(text, site.language, site.facts.defaultLanguage);
   const asked = await searchParams;
@@ -55,7 +58,11 @@ export default async function AccountPage({ params, searchParams }: Props) {
       </a>
     </p>
   );
-  const shell = (children: React.ReactNode) => <main id="main" className="platform-page mx-auto w-full max-w-2xl flex-1 px-5 py-14 sm:px-8">{children}</main>;
+  const shell = (children: React.ReactNode) => (
+    <PlatformFrame storeId={store.id} how="kept" lang={lang} base="" site={site} page="account">
+      <main id="main" className="platform-page mx-auto w-full max-w-2xl flex-1 px-5 py-14 sm:px-8">{children}</main>
+    </PlatformFrame>
+  );
 
   if (account === "failed")
     return shell(

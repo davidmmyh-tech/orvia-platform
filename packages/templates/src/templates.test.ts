@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultSettings, FIELD_KINDS, isTemplateKey, LANGUAGES, pageOfPath, pagePath, PAGE_KEYS, picturesIn, readSettings, settingPaths, type TemplateDefinition, templates, textIn } from "./index.ts";
+import { defaultSettings, FIELD_KINDS, isTemplateKey, LANGUAGES, modelsIn, pageOfPath, pagePath, PAGE_KEYS, picturesIn, readSettings, settingPaths, type TemplateDefinition, templates, textIn } from "./index.ts";
 import { missingPolicies, readSiteContent, siteSchema, socialOffers } from "./kit/site-content.ts";
 import { languagePrefix, splitLanguage } from "./kit/localized.ts";
 import { contrast, readableOn, resolveTheme, themeChecks, themeSchema, themeVars } from "./kit/theme.ts";
@@ -53,6 +53,20 @@ describe.each(all)("template $key", (template) => {
 
   it("has a migration for every version before its own", () => {
     for (let version = 1; version < template.version; version += 1) expect(template.migrations[version], `from version ${String(version)}`).toBeTypeOf("function");
+  });
+});
+
+describe("showcase", () => {
+  it("names its 3D model apart from its pictures, so each is checked as what it is", () => {
+    const MODEL = "22222222-2222-4222-8222-222222222222";
+    const read = readSettings(templates.showcase, { home: { hero: { picture: FILE, model: MODEL } } }, 1);
+    expect(picturesIn(templates.showcase, read)).toEqual([FILE]);
+    expect(modelsIn(templates.showcase, read)).toEqual([MODEL]);
+    expect(modelsIn(templates.essential, defaultSettings(templates.essential))).toEqual([]);
+  });
+
+  it("takes a file's id for its model, never an address", () => {
+    expect(readSettings(templates.showcase, { home: { hero: { model: "https://example.test/model.glb" } } }, 1)).toBeNull();
   });
 });
 
@@ -198,7 +212,8 @@ describe("what every store's site has", () => {
 describe("the registry", () => {
   it("knows its templates by key", () => {
     for (const [key, template] of Object.entries(templates)) expect(template.key).toBe(key);
-    expect(isTemplateKey("shelf")).toBe(true);
+    expect(isTemplateKey("showcase")).toBe(true);
+    expect(isTemplateKey("shelf")).toBe(false);
     expect(isTemplateKey("toString")).toBe(false);
     expect(isTemplateKey("nothing")).toBe(false);
   });

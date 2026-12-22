@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { getQueueToken } from "@nestjs/bullmq";
-import { defaultSettings, essential, shelf } from "@orvistra/templates";
+import { defaultSettings, essential, showcase } from "@orvistra/templates";
 import type { Queue } from "bullmq";
 import type { SimulatedMediaModel } from "@/infra/providers/media/adapters/simulated-media.adapter";
 import { MEDIA_MODEL } from "@/infra/providers/media/media.port";
@@ -75,12 +75,13 @@ describe("Stores: the fill action (integration)", () => {
   /** docs/features/sites/templates.md: a second template needs no change to the fill action. */
   it("writes the template the store has, whichever it is: its texts and the choices its notes leave to the Web designer", async () => {
     const s = await store();
-    await s.browser.put(`${s.base}/store/site/templates/current`, { template: "shelf" }).expect(200);
-    const note = answer({ "home.hero.title": { en: "Bags for every day", ar: "شنط لكل يوم" }, "cards.size": "small", "home.highlights.title": { en: "Not in this template" } });
-    const asked = (await s.browser.post(s.fill, body({ template: shelf.key, version: shelf.version, note })).expect(201)).body.data;
+    await s.browser.put(`${s.base}/store/site/templates/current`, { template: "showcase" }).expect(200);
+    // A 3D model is the merchant's to choose: never written, whatever the answer says.
+    const note = answer({ "home.hero.title": { en: "Bags for every day", ar: "شنط لكل يوم" }, "home.hero.turn": false, "home.hero.model": "00000000-0000-4000-8000-00000000abcd", "home.closing.title": { en: "Not in this template" } });
+    const asked = (await s.browser.post(s.fill, body({ template: showcase.key, version: showcase.version, note })).expect(201)).body.data;
     await runFill(asked.id);
     expect(await latest(s)).toMatchObject({ status: "done", filled: 2, error: null });
-    expect(await settings(s)).toMatchObject({ home: { hero: { title: { en: "Bags for every day", ar: "شنط لكل يوم" } } }, cards: { size: "small" } });
+    expect(await settings(s)).toMatchObject({ home: { hero: { title: { en: "Bags for every day", ar: "شنط لكل يوم" }, turn: false, model: null } } });
   });
 
   it("writes the site's texts from one run, in the store's languages, charged at what it took", async () => {

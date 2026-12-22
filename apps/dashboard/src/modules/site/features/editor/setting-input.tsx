@@ -12,6 +12,8 @@ import { type ReactNode, useState } from "react";
 import { FileLibraryDialog } from "@/lib/files/file-library.dialog";
 import { PictureTile } from "@/lib/files/picture-tile";
 import { useT } from "@/lib/i18n";
+import { ModelInput } from "./model-input";
+import { PAGE_LABEL } from "./place-labels";
 import { isUntranslated } from "./editor.schema";
 import { LANGUAGE_NAME } from "../../shared/template";
 
@@ -47,15 +49,6 @@ interface InputProps {
 /** No choice of its own: the brand kit's value is used. A `Select` needs a value that is not empty. */
 const FROM_BRAND = "__brand__";
 const OTHER_ADDRESS = "__url__";
-const PAGE_LABEL = {
-  home: "site.editor.page.home",
-  about: "site.editor.page.about",
-  contact: "site.editor.page.contact",
-  returns: "site.editor.page.returns",
-  shipping: "site.editor.page.shipping",
-  privacy: "site.editor.page.privacy",
-  terms: "site.editor.page.terms",
-} as const satisfies Record<PageKey, string>;
 
 /**
  * One setting's input, by its kind (sites/editor.md): the editor knows these kinds and nothing
@@ -160,8 +153,11 @@ export function SettingInput({ id, field, value, onChange, error, warning, conte
       return wrap(<LinkInput aria={aria} label={label} value={value as Link | undefined} onChange={onChange} commit={context.commit} />);
     case "picture":
       return wrap(<PictureInput id={id} label={label} value={typeof value === "string" ? value : null} onChange={onChange} context={context} />);
+    case "model":
+      return wrap(<ModelInput id={id} label={label} value={typeof value === "string" ? value : null} onChange={onChange} context={context} />);
     case "list":
-      // A list is never an item of a list, and a group draws its lists with ListInput.
+    case "menu":
+      // A list is never an item of a list, and a group draws its lists with ListInput and the menu's order with MenuInput.
       return null;
   }
 }

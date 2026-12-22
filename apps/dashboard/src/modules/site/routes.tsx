@@ -150,6 +150,13 @@ const templatesRoute = createRoute({
               </Link>
             </Button>
           )}
+          editor={(label) => (
+            <Button asChild variant="outline">
+              <Link to="/w/$workspaceId/website/editor" params={{ workspaceId }}>
+                {label}
+              </Link>
+            </Button>
+          )}
         />
       </FlagClosed>
     );

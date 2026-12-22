@@ -6,8 +6,9 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@o
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Badge } from "@orvistra/ui/ui/badge";
 import { Button } from "@orvistra/ui/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@orvistra/ui/ui/tabs";
-import { type FieldGroup, fillTargets, LANGUAGES, type Language, pictureSlots, valueAt } from "@orvistra/templates";
+import { type FieldGroup, fillTargets, LANGUAGES, type Language, pictureSlots, type PreviewPlace, valueAt } from "@orvistra/templates";
 import { ExternalLink, PenLine } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
@@ -17,6 +18,8 @@ import { fieldsOf, problemCount, problemsIn, untranslatedCount, warningsIn } fro
 import { FillDialog } from "./fill.dialog";
 import { fillErrorKey, pictureOffer, proposedByGroup } from "./fill.schema";
 import { ListInput } from "./list-input";
+import { MenuInput } from "./menu-input";
+import { PLACE_LABEL } from "./place-labels";
 import { type InputContext, SettingInput } from "./setting-input";
 import { useSite, useSiteEditor } from "./use-site-editor";
 import { type SiteFillState, useSiteFill } from "./use-site-fill";
@@ -109,6 +112,8 @@ function Editor({
   /** An open proposal, for those who decide on it. The preview shows the site with it, or the store as it is. */
   const proposal = site.canEdit ? fill.proposal : null;
   const [showLive, setShowLive] = useState(false);
+  /** The group open in the form. Picking a page of the preview opens the first group whose settings show there. */
+  const [openGroup, setOpenGroup] = useState("");
   const editor = useSiteEditor(workspaceId, site, template, previewUrl, proposal && !showLive ? proposal.proposed : null);
   const values = useWatch({ control: editor.form.control });
   const problems = problemsIn(template, values);
@@ -253,7 +258,8 @@ function Editor({
               </div>
             )}
             <div inert={locked} className={locked ? "opacity-40" : undefined}>
-            <Accordion type="single" collapsible onValueChange={(key) => {
+            <Accordion type="single" collapsible value={openGroup} onValueChange={(key) => {
+              setOpenGroup(key);
               const page = template.groups.find((group) => group.key === key)?.page;
               if (page) editor.showPage(page);
             }}>
@@ -283,6 +289,8 @@ function Editor({
                           render={({ field: bound, fieldState }) =>
                             field.kind === "list" ? (
                               <ListInput template={template} field={field} value={bound.value} onChange={bound.onChange} error={fieldState.error} context={context} />
+                            ) : field.kind === "menu" ? (
+                              <MenuInput field={field} value={bound.value} onChange={bound.onChange} context={context} />
                             ) : (
                               <SettingInput
                                 id={`${id}-${field.path}`}
@@ -309,7 +317,16 @@ function Editor({
         <section aria-label={t("site.editor.preview.title")} className="relative flex min-h-0 flex-col bg-subtle">
           {previewUrl ? (
             <>
-              <div className="flex justify-end px-3 py-1.5">
+              <div className="flex items-center justify-between gap-2 px-3 py-1.5">
+                <PlacePicker
+                  shown={editor.shownPage}
+                  places={editor.places}
+                  onPick={(place) => {
+                    editor.showPage(place);
+                    const group = template.groups.find((item) => item.page === place);
+                    if (group) setOpenGroup(group.key);
+                  }}
+                />
                 <Button asChild variant="ghost" size="xs">
                   <a href={previewUrl} target="_blank" rel="noopener noreferrer">
                     <ExternalLink aria-hidden />
@@ -355,4 +372,29 @@ function endedText(run: SiteFill, t: ReturnType<typeof useT>["t"]): string {
   }
   if (run.credits > 0) parts.push(t("site.fill.creditsUsed", { credits: run.credits }));
   return parts.join(" ");
+}
+
+/**
+ * Which page of the store the preview shows, and a way to any other (sites/editor.md, "Every
+ * page"): the pages are the ones the preview says it has, as the editor knows no template. A page
+ * with no place of its own (a custom page, one reached by a link) shows as "Another page".
+ */
+function PlacePicker({ shown, places, onPick }: { shown: string | null; places: PreviewPlace[]; onPick: (place: PreviewPlace) => void }) {
+  const { t } = useT();
+  if (places.length === 0) return <span />;
+  const current = places.find((place) => place === shown) ?? "";
+  return (
+    <Select value={current} onValueChange={(value) => onPick(value as PreviewPlace)}>
+      <SelectTrigger size="sm" aria-label={t("site.editor.place.label")} className="w-56">
+        <SelectValue placeholder={t("site.editor.place.other")} />
+      </SelectTrigger>
+      <SelectContent>
+        {places.map((place) => (
+          <SelectItem key={place} value={place}>
+            {t(PLACE_LABEL[place])}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 }

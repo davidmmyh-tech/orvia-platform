@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { LivePreview } from "@/components/live-preview";
+import { previewExtras } from "@/lib/preview-extras";
 import { readShop } from "@/lib/catalog-page";
 import { readSite, readStoreNow } from "@/lib/page-data";
 import { settings } from "@/lib/settings";
@@ -14,5 +15,5 @@ export default async function PreviewCatalogMissing() {
   const store = storeId ? await readStoreNow(storeId) : null;
   if (!store) return null;
   const site = inLanguage(await readSite(store.id, "now"), lang);
-  return <LivePreview site={site} slug={store.slug} page="notFound" base={`/${token}`} editorOrigins={settings().editorOrigins} catalog={await readShop(store.id, "now", lang, `/${token}`, false)} />;
+  return <LivePreview site={site} slug={store.slug} page="notFound" base={`/${token}`} editorOrigins={settings().editorOrigins} {...await previewExtras(store.id, site)} catalog={await readShop(store.id, "now", lang, `/${token}`, false)} />;
 }

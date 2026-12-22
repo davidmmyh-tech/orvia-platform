@@ -2,18 +2,19 @@ import { z } from "zod";
 import type { StoreFacts } from "./facts.ts";
 import type { Field, FieldGroup, SettingNote } from "./fields.ts";
 import { type Language, type Localized, localized } from "./localized.ts";
+import { isMenuKey } from "./menu.ts";
 import { type PageKey, POLICY_KEYS, type PolicyKey } from "./pages.ts";
 
 /**
  * What every store's site has whatever its template (plan 10, stage 5c): the announcement line,
- * the links to its social pages, its four policies, and what its main pages say of themselves in
- * a search result (stage 7). Every template's settings carry it under
+ * the links to its social pages, its four policies, what its main pages say of themselves in
+ * a search result (stage 7), and the order of its menu (`menu.ts`). Every template's settings carry it under
  * `site`, with these fields, groups and notes, so the editor edits it like any other setting; the
  * API keeps it with the store, apart from the template's own settings, so it stays when a store
  * changes its template.
  */
 export const SITE_KEY = "site";
-export const SITE_BOUNDS = { announcement: 160, policy: 10_000, social: 8, url: 300, seoTitle: 60, seoDescription: 160 } as const;
+export const SITE_BOUNDS = { announcement: 160, policy: 10_000, social: 8, url: 300, seoTitle: 60, seoDescription: 160, menu: 20 } as const;
 /** The pages whose title and description in a search result the merchant may write. A policy's are its name and the store's. */
 export const SEO_PAGES = ["home", "about", "contact"] as const satisfies readonly PageKey[];
 export type SeoPage = (typeof SEO_PAGES)[number];
@@ -51,6 +52,8 @@ export const siteSchema = z
     policies: z.object({ returns: policy(), shipping: policy(), privacy: policy(), terms: policy() }).prefault({}),
     /** Empty: the page's name and the store's, and what the store sells from its brief. */
     seo: z.object({ home: seoPage(), about: seoPage(), contact: seoPage() }).prefault({}),
+    /** The menu's entries in the merchant's order (`orderMenu`). Empty: the menu's own order. */
+    menu: z.array(z.string().refine(isMenuKey)).max(SITE_BOUNDS.menu).default([]),
   })
   .prefault({});
 export type SiteContent = z.infer<typeof siteSchema>;
@@ -108,6 +111,7 @@ const POLICY_LABELS: Record<PolicyKey, Localized> = {
 
 /** The groups these settings are edited in, after a template's own. */
 export const siteGroups: FieldGroup[] = [
+  { key: "menu", label: { en: "Menu", ar: "القايمة" } },
   { key: "announcement", label: { en: "Announcement and social links", ar: "الإعلان وروابط التواصل" } },
   { key: "policies", label: { en: "Policies", ar: "السياسات" }, page: "returns" },
   { key: "search", label: { en: "Search results and shared links", ar: "نتايج البحث والروابط اللي بتتشارك" } },
@@ -140,6 +144,13 @@ const seoFields = (page: SeoPage): Field[] => [
 ];
 
 export const siteFields: Field[] = [
+  {
+    path: "site.menu",
+    kind: "menu",
+    group: "menu",
+    label: { en: "Order of the menu", ar: "ترتيب القايمة" },
+    hint: { en: "Products show once you publish one. A page you put in the menu joins at the end.", ar: "المنتجات بتظهر أول ما تنشر منتج. الصفحة اللي تحطها في القايمة بتيجي في الآخر." },
+  },
   { path: "site.announcement.show", kind: "toggle", group: "announcement", label: { en: "Show a line above the header", ar: "اعرض سطر فوق أول الصفحة" } },
   { path: "site.announcement.text", kind: "text", group: "announcement", label: { en: "The line", ar: "السطر" }, max: SITE_BOUNDS.announcement },
   { path: "site.social", kind: "list", group: "announcement", label: { en: "Social links", ar: "روابط التواصل" }, max: SITE_BOUNDS.social, itemTitle: "network", offers: "social" },
@@ -171,8 +182,9 @@ const policyNote = (what: string): SettingNote => ({
 });
 
 export const siteNotes: Record<string, SettingNote> = {
-  "site.announcement.show": { purpose: "Whether a line is shown above the header on every page.", source: "merchant", style: "Leave as it is." },
-  "site.announcement.text": { purpose: "One line above the header: an offer, a delivery note, a sale's dates.", source: "merchant", style: "Under 100 characters. Never invent an offer, a price or a date." },
+  "site.menu": { purpose: "The order of the store's top menu.", source: "merchant", style: "Leave as it is." },
+  "site.announcement.show": { purpose: "Whether a line is shown above the header on every page.", source: "designer", style: "On only when the brief gives something worth saying on every page (where the store delivers, how people pay, a promise it makes); off otherwise." },
+  "site.announcement.text": { purpose: "One line above the header: an offer, a delivery note, a sale's dates.", source: "brief", style: "Under 100 characters. Never invent an offer, a price or a date." },
   "site.social": { purpose: "Links to the store's social pages, shown in the footer.", source: "brief", style: "Only the channels the brief lists, each once." },
   "site.social[].network": { purpose: "Which social network the link leads to.", source: "brief", style: "As the brief names it." },
   "site.social[].url": { purpose: "The page's full address.", source: "brief", style: "An https address taken from the brief. Never guess one." },

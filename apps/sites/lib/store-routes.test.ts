@@ -26,6 +26,9 @@ describe("routeOf", () => {
       expect(routeOf(path, "preview")).toBeNull();
     }
     expect(routeOf("/api/account", "public")).toBe("plain");
+    // A preview shows a sample cart and checkout (editor.md, "Every page"); nothing of an order.
+    for (const path of ["/cart", "/checkout"]) expect(routeOf(path, "preview")).toBe("page");
+    expect(routeOf("/order", "preview")).toBeNull();
     expect(routeOf("/report", "preview")).toBeNull();
     expect(routeOf("/api/reports", "preview")).toBeNull();
     // The app's own routes are no store's.

@@ -12,6 +12,7 @@
   "dependencies": {
     "@orvistra/brand": "workspace:*",
     "@orvistra/content": "workspace:*",
+    "@orvistra/templates": "workspace:*",
     "@orvistra/ui": "workspace:*",
     "lucide-react": "^0.539.0",
     "next": "16.5.1",

@@ -116,6 +116,9 @@ export class StoreSiteDto {
   })
   pictures!: Record<string, StorePictureDto>;
 
+  @ApiProperty({ type: [String], format: "uuid", description: "The 3D models this store's pages may show, by file id: those its settings name (a template's model settings) that are still ready GLB files of the workspace. Only these can be asked for." })
+  models!: string[];
+
   @ApiProperty({ format: "date-time", description: "When the store or its site's settings last changed: what its sitemap says of every page." })
   updatedAt!: string;
 }

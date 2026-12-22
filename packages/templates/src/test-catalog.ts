@@ -5,7 +5,7 @@ export const LOGO = "00000000-0000-4000-8000-0000000000f1";
 export const PHOTO = "00000000-0000-4000-8000-0000000000f2";
 
 export const card = { href: "/products/test-bag-0a1b2c3d", title: "Test bag", picture: null, alt: "", price: "$49.50", compareAt: "$60", from: true, available: false };
-export const shop: CatalogView = { open: true, productsHref: "/products", cartHref: null, featured: [card], categories: [], list: null, product: null };
+export const shop: CatalogView = { open: true, productsHref: "/products", cartHref: null, accountHref: null, searchHref: "/search", featured: [card], categories: [], list: null, product: null };
 export const list: NonNullable<CatalogView["list"]> = {
   kind: "category",
   title: "Bags",

@@ -5,7 +5,7 @@ import { StoreFooter } from "@/components/store-footer";
 import { StoreRoot } from "@/components/store-root";
 import { StoreShell } from "@/components/store-shell";
 import { readSite, readStore } from "@/lib/page-data";
-import { accountAddress, inLanguage, reportAddress } from "@/lib/site";
+import { inLanguage, reportAddress, shopperAccountAddress } from "@/lib/site";
 import "../../fonts";
 import "../../globals.css";
 
@@ -28,7 +28,7 @@ export default async function StoreLayout({ children, params }: { children: Reac
     <StoreShell site={site}>
       <StoreRoot site={site} slug={store.slug}>
         {children}
-        <StoreFooter language={site.language} reportHref={reportAddress(site)} accountHref={accountAddress(site)} />
+        <StoreFooter language={site.language} reportHref={reportAddress(site)} accountHref={shopperAccountAddress(site)} />
       </StoreRoot>
     </StoreShell>
   );

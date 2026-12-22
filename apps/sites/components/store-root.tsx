@@ -4,6 +4,8 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Site } from "@/lib/site";
 import { storefrontText } from "@/lib/storefront-text";
 import { CopyLinks } from "./copy-links";
+import { QueryProvider } from "./query-provider";
+import { SoftNavigation } from "./soft-navigation";
 
 /**
  * What wraps every page of a store inside its document (docs/features/sites/templates.md): the
@@ -20,7 +22,10 @@ export function StoreRoot({ site, slug, banner, children }: { site: Site; slug: 
         {t("storefront.skip")}
       </a>
       {banner}
-      {children}
+      <QueryProvider>
+        {children}
+        <SoftNavigation />
+      </QueryProvider>
       <CopyLinks copied={t("storefront.product.share.copied")} />
     </div>
   );

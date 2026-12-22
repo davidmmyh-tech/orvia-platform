@@ -6360,7 +6360,7 @@ export interface paths {
         };
         /**
          * One picture of the request's store
-         * @description The sites app only. The bytes of a picture the store's pages show: one of the ids in the site's `pictures`. Any other file of the workspace answers `not_found`. Until object storage serves public pictures (plan 10, stage 10), the sites app keeps what it reads here.
+         * @description The sites app only. The bytes of a picture the store's pages show (one of the ids in the site's `pictures`), or of a 3D model they show (one of its `models`, a GLB file). Any other file of the workspace answers `not_found`. Until object storage serves public pictures (plan 10, stage 10), the sites app keeps what it reads here.
          */
         get: operations["storefront_storePicture"];
         put?: never;
@@ -13978,6 +13978,8 @@ export interface components {
             pictures: {
                 [key: string]: components["schemas"]["StorePictureDto"];
             };
+            /** @description The 3D models this store's pages may show, by file id: those its settings name (a template's model settings) that are still ready GLB files of the workspace. Only these can be asked for. */
+            models: string[];
             /**
              * Format: date-time
              * @description When the store or its site's settings last changed: what its sitemap says of every page.
@@ -14087,6 +14089,11 @@ export interface components {
             /** @description What the person asks for in their own words (shorter, warmer, about the new collection). Never logged. */
             note?: string;
             /**
+             * @description After a change of template: the template the store used before, whose texts the Web designer reuses where they fit (fill.md, "After changing template"). Refused with `nothing_to_adapt` when it is the one the store uses or the store has nothing saved in it.
+             * @example essential
+             */
+            from?: string;
+            /**
              * @description Also ask the Designer for pictures. For the whole site: only where a picture setting is empty. With `group`: that group's pictures, replacing what is there. Each picture uses credits of its own.
              * @default false
              */
@@ -14095,7 +14102,7 @@ export interface components {
         SiteTemplateDto: {
             /**
              * @description The template's key in `@orvistra/templates`, where its name is.
-             * @example shelf
+             * @example showcase
              */
             key: string;
             /** @description The version of its settings' schema these settings are in. */
@@ -14108,6 +14115,13 @@ export interface components {
             pictures: {
                 [key: string]: components["schemas"]["StorePictureDto"];
             };
+            /** @description The 3D models its pages would show, by file id. */
+            models: string[];
+            /**
+             * @description Its sample store (docs/features/sites/demo.md), in its default language; add `/ar` for Arabic. Null where the stores' address is not set.
+             * @example https://demo.stores.example/showcase
+             */
+            demo: string | null;
         };
         SiteTemplatesDto: {
             /**
@@ -14124,10 +14138,10 @@ export interface components {
         };
         ChooseTemplateDto: {
             /**
-             * @example shelf
+             * @example showcase
              * @enum {string}
              */
-            template: "essential" | "shelf";
+            template: "essential" | "showcase" | "horizon";
         };
         /** @enum {string} */
         StorePageKind: "campaign" | "extra";
@@ -15946,6 +15960,8 @@ export interface components {
             pictures: {
                 [key: string]: components["schemas"]["StorePictureDto"];
             };
+            /** @description The 3D models this store's pages may show, by file id: those its settings name (a template's model settings) that are still ready GLB files of the workspace. Only these can be asked for. */
+            models: string[];
             /**
              * Format: date-time
              * @description When the store or its site's settings last changed: what its sitemap says of every page.
@@ -38739,13 +38755,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The picture. */
+            /** @description The picture, or the model. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "image/*": string;
+                    "model/gltf-binary": string;
                 };
             };
             /** @description `unauthorized`: the internal key is missing or wrong. */

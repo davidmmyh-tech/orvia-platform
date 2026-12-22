@@ -1,3 +1,4 @@
+import { isPlatformPage } from "../../kit/catalog.ts";
 import { isPolicy, PAGE_KEYS, type PageKey } from "../../kit/pages.ts";
 import type { TemplateView, ViewProps } from "../../kit/view-types.ts";
 import { essential } from "../index.ts";
@@ -21,6 +22,10 @@ function Page(props: ViewProps<EssentialSettings>) {
   return (
     <>
       <Header {...props} />
+      {/* One of the platform's pages (the cart, the checkout…) comes whole, with its own main. */}
+      {isPlatformPage(page) ? (
+        props.platform
+      ) : (
       <main id="main" className="flex-1">
         {page === "home" && <Home {...props} />}
         {page === "about" && <About {...props} />}
@@ -31,6 +36,7 @@ function Page(props: ViewProps<EssentialSettings>) {
         {page === "custom" && <Custom {...props} />}
         {page === "notFound" && <NotFound {...props} />}
       </main>
+      )}
       <Footer {...props} />
     </>
   );

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
+import { LiveList } from "@/components/live-list";
 import { StorePage } from "@/components/store-page";
 import { loadCatalogPage, searchText } from "@/lib/catalog-page";
 import { loadCustomPage } from "@/lib/custom-page";
 import { readStore } from "@/lib/page-data";
 import { jsonLd, storeOrigin } from "@/lib/seo";
 import { settings } from "@/lib/settings";
+import { LIST_API } from "@/lib/store-routes";
 import { pageTitle, storeMetadata } from "@/lib/site";
 
 /**
@@ -45,7 +47,11 @@ export default async function CatalogPage(props: Props) {
       {answer.data.map((item, index) => (
         <script key={index} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(item) }} />
       ))}
-      <StorePage site={answer.site} page={answer.page} base="" catalog={answer.catalog} path={answer.path} pictures={answer.pictures} custom={answer.custom} />
+      {answer.live ? (
+        <LiveList seed={answer.live} api={LIST_API} page={answer.page} base="" shop={answer.catalog} path={answer.path} pictures={answer.pictures} />
+      ) : (
+        <StorePage site={answer.site} page={answer.page} base="" catalog={answer.catalog} path={answer.path} pictures={answer.pictures} custom={answer.custom} />
+      )}
     </>
   );
 }

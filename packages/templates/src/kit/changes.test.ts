@@ -73,8 +73,15 @@ describe("messages between the editor and the preview", () => {
     }
   });
 
+  it("reads an editor asking for any page a preview can show", () => {
+    expect(readEditorMessage({ source: "orvistra-editor", type: "show", page: "checkout" })).toEqual({ source: "orvistra-editor", type: "show", page: "checkout" });
+    expect(readEditorMessage({ source: "orvistra-editor", type: "show", page: "order" })).toBeNull();
+  });
+
   it("reads a preview saying it is ready", () => {
-    expect(readPreviewMessage({ source: "orvistra-preview", type: "ready", page: "notFound", language: "ar" })).toEqual({ source: "orvistra-preview", type: "ready", page: "notFound", language: "ar" });
+    expect(readPreviewMessage({ source: "orvistra-preview", type: "ready", page: "notFound", language: "ar" })).toEqual({ source: "orvistra-preview", type: "ready", page: "notFound", language: "ar", places: [] });
+    // The pages it can show: only places, in their own order, whatever else is sent.
+    expect(readPreviewMessage({ source: "orvistra-preview", type: "ready", page: "cart", language: "en", places: ["cart", "x", "home", 3] })).toEqual({ source: "orvistra-preview", type: "ready", page: "cart", language: "en", places: ["home", "cart"] });
     expect(readPreviewMessage({ source: "orvistra-preview", type: "ready", page: "x", language: "en" })).toBeNull();
     expect(readPreviewMessage({ source: "orvistra-preview", type: "ready", page: "home" })).toBeNull();
     expect(readPreviewMessage({ source: "orvistra-editor", type: "ready", page: "home", language: "en" })).toBeNull();

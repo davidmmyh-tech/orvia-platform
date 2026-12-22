@@ -11,8 +11,17 @@ import type { ShownPicture } from "./view-types.ts";
 export const CATALOG_PAGES = ["products", "category", "product", "search"] as const;
 export type CatalogPage = (typeof CATALOG_PAGES)[number];
 /** Every kind of page a store shows through its template: its own, the catalog's, a custom one (sites/custom-pages.md), and "not found". */
-export type ShownPage = PageKey | CatalogPage | "custom" | "notFound";
+/**
+ * The platform's own pages (the cart, the checkout, a shopper's account, an order): drawn whole
+ * by the platform, and placed by the template between its header and footer
+ * (`ViewProps.platform`), so they have the store's top bar. The report form is not one: it stays
+ * the platform's alone (docs/features/sites/abuse-controls.md).
+ */
+export const PLATFORM_PAGES = ["cart", "checkout", "account", "order"] as const;
+export type PlatformPage = (typeof PLATFORM_PAGES)[number];
+export type ShownPage = PageKey | CatalogPage | PlatformPage | "custom" | "notFound";
 export const isCatalogPage = (value: unknown): value is CatalogPage => (CATALOG_PAGES as readonly unknown[]).includes(value);
+export const isPlatformPage = (value: unknown): value is PlatformPage => (PLATFORM_PAGES as readonly unknown[]).includes(value);
 
 export type CatalogRoute = { page: "products" } | { page: "search" } | { page: "category"; slug: string } | { page: "product"; slug: string; key: string };
 
@@ -108,8 +117,8 @@ export interface CatalogListView {
   /** The same list with nothing narrowing it; null when nothing does. */
   clear: string | null;
   pages: { summary: string; previous: string | null; next: string | null } | null;
-  /** Where the search form sends its words (`q`). */
-  searchAction: string;
+  /** Where the search form sends its words (`q`); null where the template has no search (`uses.search`). */
+  searchAction: string | null;
 }
 
 export interface ProductOptionView {
@@ -169,6 +178,17 @@ export interface CatalogView {
   productsHref: string;
   /** The shopper's cart, where the store takes orders; null elsewhere (a preview, a store not taking orders). */
   cartHref: string | null;
+  /**
+   * How many items the shopper's cart holds, for a mark on its link: `known` where every visitor's
+   * page shows the same cart (the demo's sample), else `from`, where the browser asks for it (one
+   * shopper's, so never drawn into a kept page). Absent or null with no cart. Drawn by the kit's
+   * `CartCount`.
+   */
+  cartCount?: { known: number } | { from: string } | null;
+  /** The shopper's account in this store, on the same pages as the cart; null elsewhere. */
+  accountHref: string | null;
+  /** The store's search, a page of its own; null where the template has none (`uses.search`). */
+  searchHref: string | null;
   /** For the home page: the first of the store's list. */
   featured: ProductCardView[];
   /** For the home page: the whole store, then every category that has something to show. */

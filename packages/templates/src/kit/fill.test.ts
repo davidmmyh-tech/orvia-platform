@@ -5,7 +5,8 @@ import { fillTargets, pictureSlots, readFill } from "./fill.ts";
 import { defaultSettings } from "./template.ts";
 
 const defaults = defaultSettings(essential);
-const targets = fillTargets(essential);
+const FONTS = ["Cairo", "Almarai"];
+const targets = fillTargets(essential, undefined, { fonts: FONTS });
 const paths = targets.map((target) => target.path);
 
 describe("what the fill action writes", () => {
@@ -17,19 +18,27 @@ describe("what the fill action writes", () => {
     expect(paths.some((path) => path.includes("[]"))).toBe(false);
   });
 
-  it("is never a switch, a link, a colour, a picture, or what is the merchant's to say", () => {
-    for (const path of ["home.hero.button.to", "theme.colors.main", "home.hero.picture", "site.announcement.text", "site.social", "site.policies.returns", "site.policies.terms"]) expect(paths, path).not.toContain(path);
+  it("is never a link, a picture, or what is the merchant's to say: the policies, the social links, the menu", () => {
+    for (const path of ["home.hero.button.to", "home.hero.picture", "site.social", "site.menu", "site.policies.returns", "site.policies.terms"]) expect(paths, path).not.toContain(path);
     for (const target of targets) expect(["brief", "designer"], target.path).toContain(essential.notes[target.path]?.source);
   });
 
   it("is also the layout choices a note leaves to the Web designer: which sections show and how one is laid out", () => {
     expect(targets.find((target) => target.path === "home.story.show")).toMatchObject({ kind: "toggle", group: "story" });
     expect(targets.find((target) => target.path === "home.hero.layout")).toMatchObject({ kind: "choice", options: ["split", "centered"] });
-    // The look is the brand kit's, and what only the merchant knows stays theirs.
-    for (const path of ["theme.corners", "header.showName"]) expect(paths).not.toContain(path);
+    for (const path of ["theme.corners", "header.showName", "home.products.show", "site.announcement.show", "site.announcement.text"]) expect(paths).toContain(path);
     const answer = { "home.story.show": false, "home.closing.show": "no", "home.hero.layout": "centered", "theme.corners": "round" };
-    expect(readFill(essential, targets, answer, defaults, ["en"])).toEqual({ "home.story.show": false, "home.hero.layout": "centered" });
+    expect(readFill(essential, targets, answer, defaults, ["en"])).toEqual({ "home.story.show": false, "home.hero.layout": "centered", "theme.corners": "round" });
     expect(readFill(essential, targets, { "home.hero.layout": "sideways" }, defaults, ["en"])).toEqual({});
+  });
+
+  it("is the store's look, worked out from the brand kit: its colours, and its fonts from the list it is given (2026-12-22)", () => {
+    expect(targets.find((target) => target.path === "theme.colors.main")).toMatchObject({ kind: "color", group: "look" });
+    expect(targets.find((target) => target.path === "theme.headingFont")).toMatchObject({ kind: "font", options: FONTS });
+    // With no list of fonts, no font is written.
+    expect(fillTargets(essential).map((target) => target.path)).not.toContain("theme.headingFont");
+    const answer = { "theme.colors.main": " #1f3b4d ", "theme.colors.accent": null, "theme.colors.background": "white", "theme.headingFont": "Cairo", "theme.bodyFont": "Comic Sans" };
+    expect(readFill(essential, targets, answer, defaults, ["en"])).toEqual({ "theme.colors.main": "#1F3B4D", "theme.colors.accent": null, "theme.headingFont": "Cairo" });
   });
 
   it("says where a picture may be made, in the shape the template draws it", () => {
@@ -42,7 +51,7 @@ describe("what the fill action writes", () => {
     const hero = fillTargets(essential, "hero").map((target) => target.path);
     expect(hero).toContain("home.hero.title");
     expect(hero.every((path) => path.startsWith("home.hero."))).toBe(true);
-    expect(fillTargets(essential, "look")).toEqual([]);
+    expect(fillTargets(essential, "look").every((target) => target.path.startsWith("theme."))).toBe(true);
     expect(fillTargets(essential, "policies")).toEqual([]);
     expect(fillTargets(essential, "no-such-group")).toEqual([]);
   });
@@ -76,7 +85,7 @@ describe("a model's answer", () => {
       "home.story.title": { en: "" },
       "home.closing.title": { en: "Come by" },
       "home.highlights.items": { title: "not a list" },
-      "theme.colors.main": "#000000",
+      "theme.colors.main": "#00000",
       "site.policies.returns": { en: "Thirty days, no questions." },
       "home.hero.button.to": { kind: "url", url: "https://example.test" },
       "no.such.setting": { en: "Anything" },

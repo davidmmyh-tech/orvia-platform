@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { readSite, readStore } from "@/lib/page-data";
-import { accountAddress, inLanguage } from "@/lib/site";
+import { accountAddress, inLanguage, usesOf } from "@/lib/site";
 import { storefrontText } from "@/lib/storefront-text";
+import { PlatformFrame } from "@/components/platform-frame";
 
 /** The same words for every store; drawn for each visit, as the account's other pages. */
 export const dynamic = "force-dynamic";
@@ -18,8 +19,11 @@ export default async function AccountPrivacyPage({ params }: { params: Promise<{
   const store = await readStore(slug);
   if (!store) notFound();
   const site = inLanguage(await readSite(store.id, "kept"), lang);
+  // A template with no shoppers' accounts has none of their pages.
+  if (!usesOf(site).accounts) notFound();
   const { t } = storefrontText(site.language);
   return (
+    <PlatformFrame storeId={store.id} how="kept" lang={lang} base="" site={site} page="account">
     <main id="main" className="platform-page mx-auto w-full max-w-2xl flex-1 px-5 py-14 sm:px-8">
       <p>
         <a href={accountAddress(site)} className="underline underline-offset-4">
@@ -33,5 +37,6 @@ export default async function AccountPrivacyPage({ params }: { params: Promise<{
         ))}
       </div>
     </main>
+    </PlatformFrame>
   );
 }

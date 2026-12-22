@@ -1,4 +1,6 @@
 import type { z } from "zod";
+import type { TemplateUses } from "./uses.ts";
+import type { TemplateDemo } from "./demo.ts";
 import type { StoreFacts } from "./facts.ts";
 import type { Field, FieldGroup, SettingNote } from "./fields.ts";
 import type { Localized } from "./localized.ts";
@@ -23,6 +25,19 @@ export interface TemplateDefinition<S = unknown> {
   name: Localized;
   /** Who it suits, in a sentence, for the person choosing a template. */
   summary: Localized;
+  /** The kinds of products it is made for, a few words each, for the person choosing a template. Its sample store sells one of them. */
+  productTypes: Localized[];
+  /**
+   * Which of the platform's store features its pages use, and how (`uses.ts`): the platform hands
+   * it only those, and tells the Web designer what the store has.
+   */
+  uses: TemplateUses;
+  /**
+   * What its pages draw, as the Web designer is told before it fills a site (docs/features/sites/fill.md),
+   * with `describeUses` after it. Facts about the layout, in English, for a model: never who the
+   * template is for or how the site should turn out. Each setting's own note says the rest.
+   */
+  forDesigner: string;
   schema: z.ZodType<S>;
   groups: FieldGroup[];
   fields: Field[];
@@ -35,6 +50,8 @@ export interface TemplateDefinition<S = unknown> {
     /** What the Web designer must keep to when it writes a page for a store with this template. English, never shown. */
     instructions: string;
   };
+  /** The sample store it is shown with before anyone has a store (docs/features/sites/demo.md): a business that suits it. */
+  demo: TemplateDemo;
   /** The store's look with these settings: its own colours and fonts, resolved. */
   theme: (settings: S, facts: StoreFacts) => ResolvedTheme;
   /** Stored settings of an older version, one step forward: `migrations[n]` takes version n to n + 1. */

@@ -1,4 +1,5 @@
 import "server-only";
+import { isTemplateKey, type TemplateKey } from "@orvistra/templates";
 import { headers } from "next/headers";
 import { cache } from "react";
 import { apiListSearch, type CatalogData, isKeptList, type ListQuery, type ProductData, type ProductsData } from "./catalog-view";
@@ -7,6 +8,8 @@ import { shopperIp } from "./shopper-request";
 import type { CustomPageData } from "./custom-page-view";
 import { type PageRef, type Site, type SiteData, siteOf } from "./site";
 import { callApi } from "./storefront-api";
+import { demoTemplateOf } from "./demo-rules";
+import { demoCatalog, demoProductByKey, demoProducts, demoSiteData } from "./demo/demo-reads";
 import { isPerson } from "./visit-rules";
 import { settings } from "./settings";
 import { findStore } from "./stores";
@@ -56,15 +59,22 @@ export async function readStore(slug: string): Promise<StoreRef | null> {
  * preview, asked on every visit. Asked once for one render: the layout and the page share the answer.
  */
 export const readSite = cache(async (storeId: string, how: "kept" | "now"): Promise<Site> => {
+  // The sample store (demo.md) is in code: never asked of the API.
+  const demo = demoTemplateOf(storeId);
+  if (demo) return siteOf(demoSiteData(demo), true);
   const [res, pages] = await Promise.all([callApi("/store/site", { storeId, ...keptFor(storeId, how) }), callApi("/pages", { storeId, ...keptFor(storeId, how) })]);
   if (!res.ok) throw new Error(`Reading the store's site answered ${String(res.status)}`);
   if (!pages.ok) throw new Error(`Reading the store's custom pages answered ${String(pages.status)}`);
   // A public page names its pictures' public copies when this server has the folder they are in; a preview never does.
-  return siteOf(((await res.json()) as { data: SiteData }).data, how === "kept" && settings().publicFilesDir !== null, ((await pages.json()) as { data: { items: PageRef[] } }).data.items);
+  const site = siteOf(((await res.json()) as { data: SiteData }).data, how === "kept" && settings().publicFilesDir !== null, ((await pages.json()) as { data: { items: PageRef[] } }).data.items);
+  // A preview shows the template's sample model where the store has chosen none, so the stage can be tried while editing.
+  return how === "now" ? { ...site, sampleModels: true } : site;
 });
 
 /** The store as it is now, for a preview: asked on every visit and never kept. Null when it is gone. */
 export async function readStoreNow(storeId: string): Promise<StoreRef | null> {
+  const demo = demoTemplateOf(storeId);
+  if (demo) return { id: storeId, slug: `demo-${demo}`, language: "en", languages: ["en", "ar"], host: null };
   const res = await callApi("/store", { storeId });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Reading the store answered ${String(res.status)}`);
@@ -76,9 +86,29 @@ const keptFor = (storeId: string, how: "kept" | "now") => (how === "kept" ? { pa
 
 /** The store's catalog in short (docs/features/commerce/storefront-catalog.md): its currency, its categories, what a list can be narrowed by. */
 export const readCatalog = cache(async (storeId: string, how: "kept" | "now"): Promise<CatalogData> => {
+  const demo = demoTemplateOf(storeId);
+  if (demo) return demoCatalog(demo);
+  const sample = await sampleOf(storeId, how);
+  return sample ? demoCatalog(sample) : askCatalog(storeId, how);
+});
+
+const askCatalog = cache(async (storeId: string, how: "kept" | "now"): Promise<CatalogData> => {
   const res = await callApi("/catalog", { storeId, ...keptFor(storeId, how) });
   if (!res.ok) throw new Error(`Reading the catalog answered ${String(res.status)}`);
   return ((await res.json()) as { data: CatalogData }).data;
+});
+
+/**
+ * A preview of a store that shows no product yet shows its template's sample products in their
+ * place (docs/features/sites/editor.md, "Every page"), so every page can be seen while editing.
+ * Only in a preview ("now"), never on a public page; the preview says so in its banner. The
+ * template's key when it does, else null.
+ */
+export const sampleOf = cache(async (storeId: string, how: "kept" | "now"): Promise<TemplateKey | null> => {
+  if (how !== "now" || demoTemplateOf(storeId)) return null;
+  if ((await askCatalog(storeId, how)).products > 0) return null;
+  const { template } = await readSite(storeId, how);
+  return isTemplateKey(template) ? template : null;
 });
 
 /** The address this visit came from, for a call made in its name. Only in a page drawn for each visit. */
@@ -99,6 +129,10 @@ export type ListAnswer = { kind: "found"; data: ProductsData } | { kind: "missin
  * nothing a visitor makes up is kept.
  */
 export async function readProducts(storeId: string, how: "kept" | "now", query: ListQuery, minorUnits: number, category: string | null): Promise<ListAnswer> {
+  const demo = demoTemplateOf(storeId);
+  if (demo) return { kind: "found", data: demoProducts(demo, query, category) };
+  const sample = await sampleOf(storeId, how);
+  if (sample) return { kind: "found", data: demoProducts(sample, query, category) };
   const kept = how === "kept" && isKeptList(query);
   const path = `/catalog/${query.q ? "search" : "products"}${apiListSearch(query, minorUnits, category)}`;
   const res = await callApi(path, { storeId, ...(kept ? keptFor(storeId, "kept") : { shopperIp: await visitor() }) });
@@ -111,6 +145,10 @@ export async function readProducts(storeId: string, how: "kept" | "now", query: 
 
 /** One product by the key in its address; null when the store shows none with it. */
 export async function readProduct(storeId: string, how: "kept" | "now", key: string): Promise<ProductData | null> {
+  const demo = demoTemplateOf(storeId);
+  if (demo) return demoProductByKey(demo, key);
+  const sample = await sampleOf(storeId, how);
+  if (sample) return demoProductByKey(sample, key);
   const res = await callApi(`/catalog/products/${key}`, { storeId, ...keptFor(storeId, how) });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Reading the product answered ${String(res.status)}`);
@@ -119,6 +157,8 @@ export async function readProduct(storeId: string, how: "kept" | "now", key: str
 
 /** One custom page (docs/features/sites/custom-pages.md): as it was published, or in a preview its draft, public or not. Null: the store has no such page. */
 export async function readCustomPage(storeId: string, how: "kept" | "now", slug: string): Promise<CustomPageData | null> {
+  // The sample store has no custom pages.
+  if (demoTemplateOf(storeId)) return null;
   const res = await callApi(`/pages/${slug}${how === "now" ? "?show=draft" : ""}`, { storeId, ...keptFor(storeId, how) });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Reading a custom page answered ${String(res.status)}`);

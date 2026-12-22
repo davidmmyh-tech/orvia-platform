@@ -1,6 +1,7 @@
 import { textIn } from "../../kit/localized.ts";
 import type { ViewProps } from "../../kit/view-types.ts";
 import type { EssentialSettings } from "../schema.ts";
+import { ListLinks } from "../../kit/catalog-parts.tsx";
 import { ProductGrid } from "./catalog.tsx";
 import { ButtonLink, linkTarget, Paragraphs, Picture, PicturePlaceholder } from "../../kit/parts.tsx";
 import { Container } from "./parts.tsx";
@@ -55,6 +56,8 @@ export function Home(props: Props) {
                 {text("catalog.seeAll")}
               </a>
             </div>
+            {/* The whole store and one category are the same list: nothing to choose between. */}
+            {catalog.categories.length > 2 && <ListLinks label={text("catalog.categories")} links={catalog.categories} />}
             <ProductGrid items={featured} name={facts.name} text={text} />
           </Container>
         </section>

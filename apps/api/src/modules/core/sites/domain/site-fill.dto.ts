@@ -84,6 +84,12 @@ export class StartSiteFillDto {
   @MaxLength(FILL_NOTE_MAX)
   note?: string;
 
+  @ApiPropertyOptional({ example: "essential", description: "After a change of template: the template the store used before, whose texts the Web designer reuses where they fit (fill.md, \"After changing template\"). Refused with `nothing_to_adapt` when it is the one the store uses or the store has nothing saved in it." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  from?: string;
+
   @ApiPropertyOptional({ description: "Also ask the Designer for pictures. For the whole site: only where a picture setting is empty. With `group`: that group's pictures, replacing what is there. Each picture uses credits of its own.", default: false })
   @IsOptional()
   @IsBoolean()

@@ -1,6 +1,6 @@
 import { COUNTRY } from "@orvistra/content";
 import { Injectable } from "@nestjs/common";
-import { applyChanges, NEUTRAL, picturesIn, resolveTheme, SITE_KEY, type StoreFacts, themeSchema, withValue } from "@orvistra/templates";
+import { applyChanges, modelsIn, NEUTRAL, picturesIn, resolveTheme, SITE_KEY, type StoreFacts, themeSchema, withValue } from "@orvistra/templates";
 import { Prisma } from "@/generated/prisma/client";
 import { PinoLogger } from "nestjs-pino";
 import { PrismaService } from "@/infra/database/prisma.service";
@@ -125,8 +125,13 @@ export class StoreSites {
     const named = Object.entries(input.changes).map(([path, value]) => ({ path, ids: picturesIn(template, withValue({}, path, value)) }));
     const ready = await this.files.picturesAmong(workspaceId, [...new Set(named.flatMap((change) => change.ids))]);
     const notPictures = named.filter((change) => change.ids.some((id) => !ready.has(id)));
-    if (notPictures.length > 0) throw settingsRefused(notPictures.map(({ path }) => ({ path, rule: "not_a_picture" })));
-    await this.files.keepAmong(workspaceId, [...ready], actorId);
+    // A model setting names a ready 3D model of this workspace, now.
+    const namedModels = Object.entries(input.changes).map(([path, value]) => ({ path, ids: modelsIn(template, withValue({}, path, value)) }));
+    const models = await this.files.modelsAmong(workspaceId, [...new Set(namedModels.flatMap((change) => change.ids))]);
+    const notModels = namedModels.filter((change) => change.ids.some((id) => !models.has(id)));
+    const refused = [...notPictures.map(({ path }) => ({ path, rule: "not_a_picture" })), ...notModels.map(({ path }) => ({ path, rule: "not_a_model" }))];
+    if (refused.length > 0) throw settingsRefused(refused);
+    await this.files.keepAmong(workspaceId, [...ready, ...models], actorId);
 
     const now = this.clock.now();
     const owed = await this.prisma.$transaction(async (tx) => {
@@ -176,9 +181,10 @@ export class StoreSites {
     const open = await this.prisma.storeSiteFill.findFirst({ where: { storeId: store.id, proposal: "open" }, select: { changes: true } });
     const proposed = open?.changes && typeof open.changes === "object" && !Array.isArray(open.changes) ? Object.entries(open.changes).flatMap(([path, value]) => picturesIn(template, withValue({}, path, value))) : [];
     const named = [...picturesIn(template, settings), ...proposed, facts.logo.main, facts.logo.dark].filter((id): id is string => id !== null);
-    const pictures = Object.fromEntries(await this.files.pictureSizes(store.workspaceId, named));
+    const [sizes, models] = await Promise.all([this.files.pictureSizes(store.workspaceId, named), this.files.modelsAmong(store.workspaceId, modelsIn(template, settings))]);
+    const pictures = Object.fromEntries(sizes);
     const updatedAt = saved && saved.updatedAt > store.updatedAt ? saved.updatedAt : store.updatedAt;
-    return { template: template.key, version: template.version, settings, facts, pictures, updatedAt: updatedAt.toISOString() };
+    return { template: template.key, version: template.version, settings, facts, pictures, models: [...models], updatedAt: updatedAt.toISOString() };
   }
 
   /**
@@ -190,7 +196,9 @@ export class StoreSites {
   async picture(scope: StoreScope, fileId: string): Promise<{ bytes: Buffer; mimeType: string } | null> {
     const store = await this.prisma.store.findUnique({ where: { id: scope.storeId }, select: { workspaceId: true } });
     if (!store) return null;
-    const { pictures } = await this.site(scope);
+    const { pictures, models } = await this.site(scope);
+    // A 3D model its settings name is served the same way, as what it is.
+    if (models.includes(fileId)) return this.files.modelBytes(store.workspaceId, fileId);
     if (!Object.hasOwn(pictures, fileId) && !(await this.sources.shows(scope.storeId, fileId)) && !(await this.inSavedTemplate(scope.storeId, fileId))) return null;
     return this.files.pictureBytes(store.workspaceId, fileId);
   }

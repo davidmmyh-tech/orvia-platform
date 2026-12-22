@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
   reactStrictMode: true,
   // Workspace packages ship TypeScript source, so Next compiles them.
-  transpilePackages: ["@orvistra/brand", "@orvistra/content", "@orvistra/ui"],
+  transpilePackages: ["@orvistra/brand", "@orvistra/content", "@orvistra/templates", "@orvistra/ui"],
 };
 
 export default nextConfig;

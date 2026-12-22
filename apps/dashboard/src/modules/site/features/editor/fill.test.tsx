@@ -141,7 +141,7 @@ describe("the fill action in the editor", () => {
   it("writes one group again, named in the dialog, and only where a group has texts to write", async () => {
     const requests = mockApi({ ...preview, [`GET ${SITE}`]: () => ok(site()), [`GET ${FILL}`]: () => ok({ latest: null }), [`POST ${FILL}`]: () => ok(run({ group: "hero" }), 201) });
     page();
-    fireEvent.click(await screen.findByRole("button", { name: "Look" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Policies" }));
     expect(screen.queryByRole("button", { name: "Draft this section again" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Home: opening" }));
     fireEvent.click(await screen.findByRole("button", { name: "Draft this section again" }));

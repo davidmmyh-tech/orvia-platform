@@ -1,6 +1,6 @@
 import { InjectQueue } from "@nestjs/bullmq";
 import { Injectable } from "@nestjs/common";
-import { type FillTarget, fillTargets, type PictureSlot, pictureSlots, readFill, valueAt } from "@orvistra/templates";
+import { describeUses, type FillTarget, fillTargets, type PictureSlot, pictureSlots, readFill, valueAt } from "@orvistra/templates";
 import type { Queue } from "bullmq";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";
@@ -11,11 +11,12 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
 import { AiRunner, type MadeBy, madeBy } from "@/modules/core/ai/ai.module";
 import { ROLES } from "@/modules/core/team/team.module";
+import { FONT_CHOICES } from "@/modules/core/brand/brand.module";
 import { briefIncomplete, Briefs, firstJsonObject } from "@/modules/core/brief/brief.module";
 import { ErrorCode } from "@/common/errors/error-codes";
 import { type PictureError, pictureErrorOf } from "./drawn-picture-rules";
 import { DrawnPictures } from "./drawn-pictures";
-import { fillRunning, noSuchProposal, nothingToFill, proposalOpen, siteOutOfDate, storeNotSetUp } from "./errors";
+import { fillRunning, noSuchProposal, nothingToAdapt, nothingToFill, proposalOpen, siteOutOfDate, storeNotSetUp } from "./errors";
 import type { StoreSiteEditorDto } from "./site-editor.dto";
 import type { SiteFillDto, StartSiteFillDto } from "./site-fill.dto";
 import {
@@ -35,7 +36,7 @@ import {
   SITE_FILL_ACTION,
   SITE_WRITER,
 } from "./site-fill-rules";
-import { templateOf } from "./site-rules";
+import { settingsOf, templateOf } from "./site-rules";
 import { SitesEvent } from "./sites.events";
 import { StoreSites } from "./store-sites";
 
@@ -71,6 +72,8 @@ interface FillWork {
   userId: string | null;
   /** The store is public: what is made is not saved, it is proposed. */
   proposes: boolean;
+  /** After a change of template: what the store's texts said in the one it used before. */
+  before: { template: string; texts: Record<string, unknown> } | null;
 }
 type Changes = Record<string, unknown>;
 /** What the Web designer wrote, and the model that wrote it (null when no call came back). */
@@ -133,15 +136,18 @@ export class SiteFills {
     const template = templateOf(store.templateKey);
     if (input.template !== template.key || input.version !== template.version) throw siteOutOfDate();
     const withPictures = input.pictures === true;
-    if (fillTargets(template, input.group).length === 0 && !(withPictures && pictureSlots(template, input.group).length > 0)) throw nothingToFill();
+    if (fillTargets(template, input.group, { fonts: FONT_CHOICES }).length === 0 && !(withPictures && pictureSlots(template, input.group).length > 0)) throw nothingToFill();
     if (!(await this.briefs.ready(workspaceId))) throw briefIncomplete();
+    // Adapting what the store had in another template: there must be something saved there.
+    const adaptFrom = input.from ?? null;
+    if (adaptFrom !== null && (adaptFrom === template.key || (await this.prisma.storeTemplateSettings.count({ where: { storeId: store.id, templateKey: adaptFrom } })) === 0)) throw nothingToAdapt();
 
     await this.endLost(store.id);
     const note = input.note?.trim() || null;
     let row: FillRow;
     try {
       row = await this.prisma.storeSiteFill.create({
-        data: { storeId: store.id, templateKey: template.key, version: template.version, groupKey: input.group ?? null, note, withPictures, status: "queued", requestedById: userId, createdAt: this.clock.now() },
+        data: { storeId: store.id, templateKey: template.key, version: template.version, groupKey: input.group ?? null, note, adaptFrom, withPictures, status: "queued", requestedById: userId, createdAt: this.clock.now() },
         select: fillSelect,
       });
     } catch (error) {
@@ -155,7 +161,7 @@ export class SiteFills {
       await this.end(row.id, "failed", { error: "failed" });
       throw error;
     }
-    this.logger.info({ event: SitesEvent.fillAsked, workspaceId, storeId: store.id, fillId: row.id, actorId: userId, group: input.group ?? null, hasNote: note !== null, withPictures }, "Site fill asked for");
+    this.logger.info({ event: SitesEvent.fillAsked, workspaceId, storeId: store.id, fillId: row.id, actorId: userId, group: input.group ?? null, hasNote: note !== null, adaptFrom, withPictures }, "Site fill asked for");
     return toDto(row);
   }
 
@@ -171,7 +177,7 @@ export class SiteFills {
     if (claimed.count === 0) return;
     const fill = await this.prisma.storeSiteFill.findUniqueOrThrow({
       where: { id: fillId },
-      select: { templateKey: true, version: true, groupKey: true, note: true, withPictures: true, requestedById: true, store: { select: { id: true, workspaceId: true, templateKey: true, publishedAt: true, workspace: { select: { accountId: true } } } } },
+      select: { templateKey: true, version: true, groupKey: true, note: true, adaptFrom: true, withPictures: true, requestedById: true, store: { select: { id: true, workspaceId: true, templateKey: true, publishedAt: true, workspace: { select: { accountId: true } } } } },
     });
     const { store } = fill;
     const base = { workspaceId: store.workspaceId, storeId: store.id, fillId, group: fill.groupKey };
@@ -185,12 +191,13 @@ export class SiteFills {
       if (template.key !== fill.templateKey || template.version !== fill.version) return await failed("site_out_of_date");
       const group = fill.groupKey ?? undefined;
       const [site, brief] = await Promise.all([this.sites.forEditor(store.workspaceId), this.briefs.compiled(store.workspaceId)]);
-      const targets = fillTargets(template, group);
+      const targets = fillTargets(template, group, { fonts: FONT_CHOICES });
       const has = (path: string): boolean => Boolean(valueAt(site.settings, path));
       // The whole site: a picture only where there is none, so a merchant's own photo is never replaced. One group: its pictures again.
       const slots = fill.withPictures ? pictureSlots(template, group).filter((slot) => group !== undefined || !has(slot.path)) : [];
       const pictures = pictureSlots(template, group).map((slot) => ({ path: slot.path, state: slots.includes(slot) ? ("coming" as const) : has(slot.path) ? ("there" as const) : ("none" as const) }));
-      const job: FillWork = { fillId, template, site, brief, note: fill.note, group: fill.groupKey, accountId: store.workspace.accountId, workspaceId: store.workspaceId, userId: fill.requestedById, proposes: store.publishedAt !== null };
+      const before = fill.adaptFrom ? await this.textsIn(store.id, fill.adaptFrom) : null;
+      const job: FillWork = { fillId, template, site, brief, note: fill.note, before, group: fill.groupKey, accountId: store.workspace.accountId, workspaceId: store.workspaceId, userId: fill.requestedById, proposes: store.publishedAt !== null };
 
       const [wrote, drew]: [Wrote, Awaited<ReturnType<SiteFills["draw"]>>] = await Promise.all([targets.length > 0 ? this.write(job, targets, pictures) : NO_TEXTS, slots.length > 0 ? this.draw(job, slots) : NO_PICTURES]);
       const credits = wrote.credits + drew.credits;
@@ -215,6 +222,19 @@ export class SiteFills {
   }
 
   /**
+   * What the store's texts say in another template it used: each text the Web designer would
+   * write there, with what is saved, so its words can be reused in the template it has now.
+   */
+  private async textsIn(storeId: string, key: string): Promise<FillWork["before"]> {
+    const saved = await this.prisma.storeTemplateSettings.findUnique({ where: { storeId_templateKey: { storeId, templateKey: key } }, select: { settings: true, version: true } });
+    if (!saved) return null;
+    const other = templateOf(key);
+    const { settings } = settingsOf(other, saved);
+    const texts = Object.fromEntries(fillTargets(other).flatMap((target) => (target.kind === "text" || target.kind === "longText" || target.kind === "list" ? [[target.path, valueAt(settings, target.path)]] : [])));
+    return { template: other.name.en, texts };
+  }
+
+  /**
    * The Web designer's part: one call for the texts and its choices of sections and layout, read
    * by the template's rules and saved. Never throws.
    */
@@ -230,7 +250,7 @@ export class SiteFills {
         workspaceId: job.workspaceId,
         action: SITE_FILL_ACTION,
         role: SITE_WRITER,
-        turns: [fillSystemTurn(job.brief), fillRequest({ targets, languages, note: job.note, now: written, pictures })],
+        turns: [fillSystemTurn(job.brief), fillRequest({ targets, languages, note: job.note, now: written, pictures, template: job.template.forDesigner, has: describeUses(job.template.uses), before: job.before })],
         maxOutputTokens: Math.min(ROLES[SITE_WRITER].maxOutputTokens, fillMaxTokens(targets, languages)),
         cache: "5m",
       });

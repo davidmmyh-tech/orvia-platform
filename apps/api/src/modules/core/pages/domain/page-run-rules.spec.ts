@@ -1,4 +1,4 @@
-import { templates } from "@orvistra/templates";
+import { describeUses, templates } from "@orvistra/templates";
 import { ROLES } from "@/modules/core/team/team.module";
 import { isRunLost, PAGE_PICTURES_MAX, PAGE_RUN_STUCK_MINUTES, type PageChoices, pageRequest, pageRunErrorOf, pageSystemTurn, readPages } from "./page-run-rules";
 
@@ -8,9 +8,10 @@ const choices: PageChoices = { products: [{ id: ID, name: "Classic tote" }], cat
 
 /** docs/features/sites/custom-pages.md */
 describe("asking the Web designer for a page", () => {
-  it("always gives the store's own template's instructions, then the brief", () => {
-    for (const { customPage } of Object.values(templates)) {
-      const { role, content } = pageSystemTurn(customPage.instructions, "[Brief]\nHandmade bags");
+  it("always gives the store's own template's instructions, what the store has with it, then the brief", () => {
+    for (const { customPage, uses } of Object.values(templates)) {
+      const { role, content } = pageSystemTurn(customPage.instructions, "[Brief]\nHandmade bags", describeUses(uses));
+      expect(content).toContain(`[What the store has]\n${describeUses(uses)}`);
       expect(role).toBe("system");
       expect(content.startsWith(ROLES.web.instructions)).toBe(true);
       expect(content).toContain(customPage.instructions);

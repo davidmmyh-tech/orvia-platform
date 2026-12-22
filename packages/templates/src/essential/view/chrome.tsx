@@ -1,16 +1,13 @@
-import { POLICY_KEYS, type PageKey } from "../../kit/pages.ts";
+import { POLICY_KEYS } from "../../kit/pages.ts";
 import { textIn } from "../../kit/localized.ts";
+import { shopLinks } from "../../kit/shop-links.ts";
 import { SOCIAL_NAMES } from "../../kit/site-content.ts";
 import type { ViewProps } from "../../kit/view-types.ts";
 import type { EssentialSettings } from "../schema.ts";
 import { Container } from "./parts.tsx";
 
 type Props = ViewProps<EssentialSettings>;
-const NAV: Array<{ page: PageKey; key: "nav.home" | "nav.about" | "nav.contact" }> = [
-  { page: "home", key: "nav.home" },
-  { page: "about", key: "nav.about" },
-  { page: "contact", key: "nav.contact" },
-];
+const navLink = "inline-flex min-h-11 items-center border-b-2 border-transparent text-s-muted transition hover:text-s-ink aria-[current=page]:border-s-main aria-[current=page]:text-s-ink";
 
 /** The line above the header, when the store shows one and has written it. */
 function Announcement({ settings, facts, language, text }: Props) {
@@ -23,10 +20,10 @@ function Announcement({ settings, facts, language, text }: Props) {
   );
 }
 
-/** The store's name or logo, and the way to its pages. No script: the menu wraps on a narrow screen. */
+/** The store's name or logo, its menu in the store's order, then the search, the account, the cart and the other language. No script: the menu wraps on a narrow screen. */
 export function Header(props: Props) {
   const { settings, facts, page, href, picture, text, alternates, catalog, menu } = props;
-  const inCatalog = page === "products" || page === "category" || page === "product" || page === "search";
+  const shop = shopLinks({ catalog, page, text });
   const logo = picture(facts.logo.main);
   return (
     <>
@@ -39,53 +36,21 @@ export function Header(props: Props) {
         </a>
         <nav aria-label={text("nav.label")}>
           <ul className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm font-medium">
-            {NAV.map((item) => (
-              <li key={item.page}>
-                <a
-                  href={href(item.page)}
-                  aria-current={page === item.page ? "page" : undefined}
-                  className="inline-flex min-h-11 items-center border-b-2 border-transparent text-s-muted transition hover:text-s-ink aria-[current=page]:border-s-main aria-[current=page]:text-s-ink"
-                >
-                  {text(item.key)}
-                </a>
-              </li>
-            ))}
-            {/* The store's products, once it shows any. */}
-            {catalog?.open && (
-              <li>
-                <a
-                  href={catalog.productsHref}
-                  aria-current={inCatalog ? "page" : undefined}
-                  className="inline-flex min-h-11 items-center border-b-2 border-transparent text-s-muted transition hover:text-s-ink aria-[current=page]:border-s-main aria-[current=page]:text-s-ink"
-                >
-                  {text("nav.products")}
-                </a>
-              </li>
-            )}
-            {/* The pages the merchant made and put here. */}
             {menu.map((item) => (
-              <li key={item.href}>
-                <a
-                  href={item.href}
-                  aria-current={item.current ? "page" : undefined}
-                  className="inline-flex min-h-11 items-center border-b-2 border-transparent text-s-muted transition hover:text-s-ink aria-[current=page]:border-s-main aria-[current=page]:text-s-ink"
-                >
+              <li key={item.key}>
+                <a href={item.href} aria-current={item.current ? "page" : undefined} className={navLink}>
                   {item.label}
                 </a>
               </li>
             ))}
-            {/* The shopper's cart, where the store takes orders. */}
-            {catalog?.cartHref && (
-              <li>
-                <a
-                  href={catalog.cartHref}
-                  rel="nofollow"
-                  className="inline-flex min-h-11 items-center border-b-2 border-transparent text-s-muted transition hover:text-s-ink"
-                >
-                  {text("nav.cart")}
+            {/* The search, the shopper's account and the cart: where the store has them. */}
+            {shop.map((item) => (
+              <li key={item.key}>
+                <a href={item.href} rel={item.nofollow ? "nofollow" : undefined} aria-current={item.current ? "page" : undefined} className={navLink}>
+                  {item.label}
                 </a>
               </li>
-            )}
+            ))}
             {/* The same page in the store's other language. A real link: each language has its own address. */}
             {alternates.map((other) => (
               <li key={other.language}>
@@ -108,8 +73,8 @@ export function Header(props: Props) {
   );
 }
 
-/** The store's own footer: its name, its line, its pages and its policies. The platform's footer comes after it, outside the template. */
-export function Footer({ settings, facts, language, href, text }: Props) {
+/** The store's own footer: its name, its line, its menu and its policies. The platform's footer comes after it, outside the template. */
+export function Footer({ settings, facts, language, href, text, menu }: Props) {
   const note = textIn(settings.footer.note, language, facts.defaultLanguage);
   return (
     <footer className="mt-auto border-t border-s-line bg-s-soft">
@@ -133,10 +98,10 @@ export function Footer({ settings, facts, language, href, text }: Props) {
         </div>
         <nav aria-label={text("nav.label")}>
           <ul className="space-y-1 text-sm">
-            {NAV.map((item) => (
-              <li key={item.page}>
-                <a href={href(item.page)} className="inline-flex min-h-9 items-center text-s-muted hover:text-s-ink hover:underline">
-                  {text(item.key)}
+            {menu.map((item) => (
+              <li key={item.key}>
+                <a href={item.href} className="inline-flex min-h-9 items-center text-s-muted hover:text-s-ink hover:underline">
+                  {item.label}
                 </a>
               </li>
             ))}

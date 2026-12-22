@@ -64,7 +64,8 @@ const PAGE_SHAPE = [
 ].join("\n");
 
 /** The system turn: the Web designer, how a page is answered, the template's instructions, the brief. The same for every page of a store, so the provider's cache can hit. */
-export const pageSystemTurn = (instructions: string, brief: string): TextTurn => ({ role: "system", content: `${ROLES[PAGE_WRITER].instructions}\n\n${PAGE_SHAPE}\n\n[The store's design]\n${instructions}\n\n${brief}` });
+/** `has`: what the store has with its template (`describeUses`), so a page links to nothing the store does not have. */
+export const pageSystemTurn = (instructions: string, brief: string, has: string): TextTurn => ({ role: "system", content: `${ROLES[PAGE_WRITER].instructions}\n\n${PAGE_SHAPE}\n\n[The store's design]\n${instructions}\n\n[What the store has]\n${has}\n\n${brief}` });
 
 /** What a page may place, each under the short name the Web designer uses for it. */
 export interface PageChoices {

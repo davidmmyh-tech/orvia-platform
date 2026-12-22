@@ -32,6 +32,9 @@ export const HIDDEN_KINDS = ["variant", "channel_picture"] as const;
 /** The kinds that are pictures: what a model can read and a message can carry. A 3D model is not one. */
 export const PICTURE_KINDS = ["logo", "photo", "generated_design"] as const;
 
+/** The kinds that are 3D models: what a template's model setting names (a GLB file the team made). */
+export const MODEL_KINDS = ["generated_model"] as const;
+
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export type ImageType = (typeof IMAGE_TYPES)[number];
 

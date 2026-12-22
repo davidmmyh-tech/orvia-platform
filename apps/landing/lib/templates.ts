@@ -1,0 +1,58 @@
+/**
+ * The store's templates as the landing's home page shows them (docs/features/sites/demo.md): each
+ * one's own name and summary, its thumbnail and the address of its sample store.
+ */
+import type { Locale } from "@orvistra/content";
+import { type TemplateKey, templates } from "@orvistra/templates";
+import essentialAr from "@orvistra/templates/thumbnails/essential.ar.jpg";
+import essentialEn from "@orvistra/templates/thumbnails/essential.en.jpg";
+import horizonAr from "@orvistra/templates/thumbnails/horizon.ar.jpg";
+import horizonEn from "@orvistra/templates/thumbnails/horizon.en.jpg";
+import showcaseAr from "@orvistra/templates/thumbnails/showcase.ar.jpg";
+import showcaseEn from "@orvistra/templates/thumbnails/showcase.en.jpg";
+import type { StaticImageData } from "next/image";
+
+/**
+ * Every template's thumbnail, taken from its own sample store (docs/features/sites/demo.md,
+ * `pnpm --filter @orvistra/sites thumbnails`). Keyed by template, so a new one is refused here
+ * until its thumbnails are added.
+ */
+const THUMBNAILS: Record<TemplateKey, Record<Locale, StaticImageData>> = {
+  essential: { en: essentialEn, ar: essentialAr },
+  showcase: { en: showcaseEn, ar: showcaseAr },
+  horizon: { en: horizonEn, ar: horizonAr },
+};
+
+export interface TemplateCard {
+  key: TemplateKey;
+  name: string;
+  summary: string;
+  /** The kinds of products it is made for. */
+  productTypes: string[];
+  thumbnail: StaticImageData;
+  /** Its sample store, in the page's language; null where the demo's address is not set. */
+  demo: string | null;
+}
+
+/**
+ * The demo stores' address (the sites app's demo host), read per request. Locally the sites
+ * app's own; null in production without it, and the cards then have no link.
+ */
+function demoBase(): string | null {
+  const base = process.env.STORE_DEMO_URL || (process.env.NODE_ENV === "production" ? undefined : "http://demo.localhost:3001");
+  return base ? base.replace(/\/+$/, "") : null;
+}
+
+/** The templates as the landing shows them: their own names and summaries, in the page's language. */
+export function templateCards(locale: Locale): TemplateCard[] {
+  const base = demoBase();
+  return (Object.keys(templates) as TemplateKey[]).map((key) => ({
+    key,
+    name: templates[key].name[locale],
+    summary: templates[key].summary[locale],
+    productTypes: templates[key].productTypes.map((type) => type[locale]),
+    thumbnail: THUMBNAILS[key][locale],
+    // The sample store's own language is English at its root, Arabic under /ar.
+    demo: base ? `${base}/${key}${locale === "ar" ? "/ar" : ""}` : null,
+  }));
+}

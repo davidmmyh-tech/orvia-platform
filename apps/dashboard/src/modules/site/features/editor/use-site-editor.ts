@@ -1,6 +1,6 @@
 import { ApiError } from "@orvistra/api-client";
 import { useAppForm } from "@orvistra/api-client/form";
-import { EDITOR_SOURCE, type Language, type PageKey, withValue } from "@orvistra/templates";
+import { EDITOR_SOURCE, type Language, type PreviewPlace, type ReadyMessage, type ShownPage, withValue } from "@orvistra/templates";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FieldErrors, Resolver } from "react-hook-form";
@@ -50,6 +50,7 @@ export function useSiteEditor(workspaceId: string, site: StoreSite, template: Te
   const saved = useRef<Settings>(site.settings);
   const refused = useRef<Record<string, string>>({});
   const shownPictures = useRef(site.pictures);
+  const shownModels = useRef(site.models);
   /** Lists with an item open: shown in the preview as typed, saved when the item is done with. */
   const held = useRef(new Set<string>());
   const running = useRef(false);
@@ -58,9 +59,14 @@ export function useSiteEditor(workspaceId: string, site: StoreSite, template: Te
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** A page of the preview has loaded: it is sent what is being edited (set below, once there is something to send). */
   const ready = useRef<(shown: Language) => void>(() => undefined);
+  /** The page the preview shows, and the pages it can go to (sites/editor.md, "Every page"): the preview says, as the editor knows no template. */
+  const [at, setAt] = useState<{ page: ShownPage | null; places: PreviewPlace[] }>({ page: null, places: [] });
   const { setFrame, send } = usePreviewFrame(
     previewUrl,
-    useCallback((shown: Language) => ready.current(shown), []),
+    useCallback((message: ReadyMessage) => {
+      setAt({ page: message.page, places: message.places });
+      ready.current(message.language);
+    }, []),
   );
   /** A proposal being looked at (sites/fill.md): laid over the settings in the preview only, never in the form and never saved from here. */
   const overlay = useRef(proposed);
@@ -69,7 +75,7 @@ export function useSiteEditor(workspaceId: string, site: StoreSite, template: Te
     const values = getValues();
     let settings = settingsToShow(template, saved.current, values, problemsIn(template, values));
     for (const [path, value] of Object.entries(overlay.current ?? {})) settings = withValue(settings, path, value);
-    send({ source: EDITOR_SOURCE, type: "settings", template: template.key, version: template.version, settings, pictures: shownPictures.current });
+    send({ source: EDITOR_SOURCE, type: "settings", template: template.key, version: template.version, settings, pictures: shownPictures.current, models: shownModels.current });
   }, [getValues, template, send]);
 
   const save = useCallback(async () => {
@@ -88,6 +94,7 @@ export function useSiteEditor(workspaceId: string, site: StoreSite, template: Te
           for (const [path, value] of Object.entries(changes)) saved.current = withValue(saved.current, path, value);
           // A picture just chosen is the store's now: the preview may show it.
           shownPictures.current = answer.pictures;
+          shownModels.current = answer.models;
           setPictures(answer.pictures);
           setSaveError(null);
           show();
@@ -178,8 +185,11 @@ export function useSiteEditor(workspaceId: string, site: StoreSite, template: Te
       setSaveError(null);
       void save();
     },
-    /** The preview goes to the page a group's settings show on. */
-    showPage: (page: PageKey) => send({ source: EDITOR_SOURCE, type: "show", page }),
+    /** The preview goes to one of its pages: the one a group's settings show on, or the one picked. */
+    showPage: (page: PreviewPlace) => send({ source: EDITOR_SOURCE, type: "show", page }),
+    /** The page the preview shows (null until it says), and the pages it can go to. */
+    shownPage: at.page,
+    places: at.places,
   };
 }
 

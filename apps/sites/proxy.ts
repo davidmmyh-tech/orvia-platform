@@ -1,5 +1,6 @@
 import { LINK_PARAM } from "@orvistra/templates";
 import { type NextFetchEvent, type NextRequest, NextResponse } from "next/server";
+import { DEMO_HEADERS } from "./lib/demo-rules";
 import { movedLocation, removeTracking } from "./lib/host-rules";
 import { noticeLocale, noticePage } from "./lib/notice-page";
 import { PREVIEW_HEADERS, previewFraming } from "./lib/preview-rules";
@@ -23,7 +24,8 @@ const MOVED_CACHE_SECONDS = 3600;
  * in the address. On the preview host the token in the address says which store, and the request
  * goes to `/preview/<token>/…` (docs/features/sites/preview.md). A store that is not to be shown,
  * and a host that is no store's, get a page that says so with its real status
- * (docs/features/sites/publishing.md). The rules are in `lib/request-path.ts`.
+ * (docs/features/sites/publishing.md). On the demo host the template in the address says which
+ * sample store, read from code (docs/features/sites/demo.md). The rules are in `lib/request-path.ts`.
  */
 export async function proxy(request: NextRequest, event: NextFetchEvent): Promise<NextResponse> {
   const { storesDomain, trustedProxies, editorOrigins } = settings();
@@ -51,6 +53,8 @@ export async function proxy(request: NextRequest, event: NextFetchEvent): Promis
       : new NextResponse(null, { status: 302, headers: { location, "cache-control": "no-store" } });
   }
 
+  if (decision.kind === "seeOther") return new NextResponse(null, { status: 303, headers: { location: `${protocol}://${host ?? ""}${decision.to}`, "cache-control": "no-store" } });
+
   if (decision.kind === "redirect") {
     // The same page on the host that was asked, at its one address.
     const kept: Record<string, string> = decision.kept ? { "cache-control": `public, max-age=${String(MOVED_CACHE_SECONDS)}` } : PREVIEW_HEADERS;
@@ -76,6 +80,12 @@ export async function proxy(request: NextRequest, event: NextFetchEvent): Promis
       if (touch && changed) response.headers.append("set-cookie", touchCookie(touch, protocol === "https"));
       event.waitUntil(countVisit(decision.storeId, visit, touch, shopperIp(request.headers.get("x-forwarded-for"), trustedProxies)));
     }
+    return response;
+  }
+
+  if (decision.kind === "demo") {
+    const response = NextResponse.rewrite(url, { request: { headers }, ...status });
+    for (const [name, value] of Object.entries(DEMO_HEADERS)) response.headers.set(name, value);
     return response;
   }
 

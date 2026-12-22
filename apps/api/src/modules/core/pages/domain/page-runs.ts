@@ -1,6 +1,6 @@
 import { InjectQueue } from "@nestjs/bullmq";
 import { Injectable, type OnModuleInit } from "@nestjs/common";
-import { type PageNode, isPageBlock } from "@orvistra/templates";
+import { describeUses, isPageBlock, type PageNode } from "@orvistra/templates";
 import type { Queue } from "bullmq";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";
@@ -233,7 +233,7 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
       action: PAGE_ACTION,
       role: PAGE_WRITER,
       turns: [
-        pageSystemTurn(templateOf(look.templateKey).customPage.instructions, brief),
+        pageSystemTurn(templateOf(look.templateKey).customPage.instructions, brief, describeUses(templateOf(look.templateKey).uses)),
         pageRequest({ title: title[store.defaultLanguage] || title.en || title.ar, note: asked.note, languages: store.languages, campaign, choices, pictures: canDraw, now: now && showsAnything(now) ? { html: pageHtml(now.tree), css: now.css } : null }),
       ],
       maxOutputTokens: ROLES[PAGE_WRITER].maxOutputTokens,

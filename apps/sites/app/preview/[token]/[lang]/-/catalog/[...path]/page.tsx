@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
 import { LivePreview } from "@/components/live-preview";
+import { previewExtras } from "@/lib/preview-extras";
 import { loadCatalogPage, searchText } from "@/lib/catalog-page";
 import { loadCustomPage } from "@/lib/custom-page";
 import { readStoreNow } from "@/lib/page-data";
@@ -37,5 +38,5 @@ export default async function PreviewCatalogPage(props: Props) {
   if (!found || found.answer.kind === "missing") notFound();
   const { answer, store, base } = found;
   if (answer.kind === "redirect") permanentRedirect(answer.to);
-  return <LivePreview site={answer.site} slug={store.slug} page={answer.page} base={base} editorOrigins={settings().editorOrigins} catalog={answer.catalog} path={answer.path} pictures={answer.pictures} custom={answer.custom} />;
+  return <LivePreview site={answer.site} slug={store.slug} page={answer.page} base={base} editorOrigins={settings().editorOrigins} {...await previewExtras(store.id, answer.site)} catalog={answer.catalog} path={answer.path} pictures={answer.pictures} custom={answer.custom} />;
 }

@@ -2,7 +2,7 @@
 
 **Status:** stage 5 of plan 10 built 2026-12-19: the first template, its stored settings and a complete site from the store's facts (5a), the editor ([editor.md](editor.md), 5b), and both languages, the hosted fonts, theme checks, the tab icon and share picture, social links, the announcement line and the policies (5c). Stage 24, a second template and choosing one, built 2026-12-21.
 **Apps:** api, dashboard, sites (`@orvistra/templates`)
-**Flag:** none of its own. A store's site is shown where the store is ([publishing.md](publishing.md), [preview.md](preview.md)).
+**Flag:** none of its own. A store's site is shown where the store is ([publishing.md](publishing.md), [preview.md](preview.md)). Each template is also shown live with its own sample store ([demo.md](demo.md)).
 
 ## What it is
 
@@ -45,15 +45,33 @@ sequenceDiagram
 | Key | Name | What it is |
 | --- | --- | --- |
 | `essential` | Essential | A full home page: an opening, products, highlights, the story, a closing. Every new store starts with it. |
-| `shelf` | Shelf | Products first (owner, 2026-12-21): one line, a wide picture if there is one, then the categories and up to 12 products. The same pages, far fewer settings. |
+| `showcase` | Showcase | One product on stage (owner, 2026-12-22; it replaced Shelf, the products-first template): a store that sells one thing, a niche or unique item. The home page is that product: a stage with its 3D model the shopper turns, a few numbered details, how it is made, its pictures beside its price, choices and the button that adds it to the cart, and the questions a buyer asks. No list of products, no categories, no search. |
+| `horizon` | Horizon | A night scene told as the page scrolls (2026-12-22): a store with a story and a few products of mood, such as perfumes, coffee, jewellery or skincare. The home page is a pinned opening where the subject rises from behind a horizon, the collection passed through sideways, the way from the maker to the door and a closing. It draws its own cart. Every store feature, as Essential. |
 
-- **What a template owes a store is checked for every one of them**, so a new one that misses something fails the build (`every-template.test.tsx`, `templates.test.ts`): a name and a summary in both languages; a field and a note for every setting; every page the platform lists, the catalog's and a custom one included, in both languages with one `h1`; the links, the buy form, the search and the filters; its custom page sheet styling every class the ready sections of any template use.
-- **What works the same everywhere is the kit's** (`kit/`): the buy form, a product's choices, the filters, the search, the ways to reach the store, a custom page's live blocks and sheet, the look's fields and notes. A template is only its settings and its layout.
+**Showcase** (owner, 2026-12-22).
+
+- **One product** (`uses.products: "one"`): the store sells its first published product. Its home page is handed that product whole, as its own page has it (`readShop`), and buys it there; a choice of variant leads to the product's own page, which buys the same way and shows its formatted sections. Every link to "the products" leads to the home page (`productsAddress`), the menu has no products entry, and the list, a category and the search answer "not found". The sitemap has the product's page and no list. A preview's or a sample's home page is handed the first product in any template, so a store looked at in Showcase from the templates page shows its own product.
+- **A 3D model** is a setting of its own kind, `model` (a GLB file the team made, chosen in the editor from the workspace's models). The API takes only a ready model of the workspace (`not_a_model`), lists the ones the settings name in the site's `models` and serves only those, the same way and at the same address as a picture (`/media/<file>`). The page draws the model's picture (the setting's, else the product's first) as a plain `<img>`; the kit's viewer (`ProductModel`) loads three.js only when the stage is near the screen, lays the model over the picture once it is drawn, swings it once as it appears and turns it until it is touched (never under reduced motion), says under it that it can be turned until it first is, turns it a little as the page scrolls past (a setting), and lets a sideways drag turn it while an up and down one scrolls the page. A model that does not load leaves the picture. The fill never writes a model.
+- Its sections enter as they come into view with no script (`s-reveal` in the kit's `motion.css`), and stay still under reduced motion.
+
+**Horizon** (2026-12-22).
+
+- **Night by default**: with no background chosen, the template's `theme` makes one from the main colour (12% of it in a near black) and a light text, so the platform's pages (cart, checkout, account) are dark too. A background the merchant chooses wins, checked for contrast like any other.
+- **The opening is three pictures**: the sky (`home.hero.picture`, made by the Designer), what rises (`home.hero.rise`) and the ground in front (`home.hero.front`). The last two need a see-through ground, which the image model cannot make, so they are the merchant's uploads (`source: "merchant"`; an upload keeps its transparency as WebP). With them the opening is a pinned scene (360 svh): the haze lifts, the store's name settles with its letters drawing in, what rises climbs from behind the ground, and the ground carries the page on. With the sky alone it is a shorter scene (220 svh) that only settles; with no picture, stars and a glow, still.
+- **The collection** is the store's first six products, each a tall picture, a number, its name and its price, leading to its page (owner, 2026-12-22: it replaced four story chapters, whose cards led nowhere). Three or more are a reel passed through sideways as the page scrolls (300 svh), in the reading direction, so it moves the other way in Arabic. Fewer, or with `home.hero.move` off, a row that scrolls under a finger.
+- **A soft scroll** (owner, 2026-12-22): on Horizon's pages a mouse wheel or a trackpad glides the page to where it was asked and eases out (the kit's `SmoothScroll`, no library). A finger, the keyboard, the scrollbar, links and parts that scroll by themselves stay the browser's; none of it under reduced motion.
+- **The cart** is Horizon's own (owner, 2026-12-22): a bag in the header with a count, and the cart page in the night's look ([checkout.md](../commerce/checkout.md), "The cart page").
+- `home.hero.move` switches both scenes off at once. Under reduced motion, and with no script, the scenes are drawn whole and still: the step variables fall back to their end (`ScrollScene` in the kit sets them only while it runs).
+- **The route**: a figure (a distance, a count) and up to six steps on a line that draws itself down as it is read (`.s-draw`).
+
+- **What a template owes a store is checked for every one of them**, so a new one that misses something fails the build (`every-template.test.tsx`, `templates.test.ts`): a name and a summary in both languages; a field and a note for every setting; every page the platform lists, the catalog's and a custom one included, in both languages with one `h1`; the menu drawn in the order it is handed, the search, account and cart links where they are handed and none where they are not, the buy form, the search and the filters; its custom page sheet styling every class the ready sections of any template use.
+- **What works the same everywhere is the kit's** (`kit/`): the menu's order, the shop's links (search, account, cart), the buy form, a product's choices, the filters, the search, the ways to reach the store, a custom page's live blocks and sheet, the look's fields and notes. A template is only its settings and its layout.
 - A setting that means the same in two templates has the same path, kind and length in both (checked): that is what lets it be carried over.
 
 **Changing template** (owner, 2026-12-21).
 
 - The owner and admins change it from the website page, "Template"; everyone in the workspace can look. Every template is for every store: `choosableTemplates` (`site-rules.ts`) is the one place that says which a store may choose, for the day a template is made for one customer or paid for. That is not built.
+- **The page** (owner, 2026-12-22) shows each template as a card with its thumbnail (the same pictures as the landing, taken from its sample store: `thumbnails.ts` in the dashboard), its summary and the products it is made for, "View" and, on one not in use, "Use …". "View" opens a large dialog (`template-preview.dialog.tsx`) on the template's sample store ([demo.md](demo.md)), with a switch to "Your store": the store itself drawn in that template. "Use …" is at its foot; nothing is drawn on the page until one is viewed. Once a template is chosen, the page says so and offers "Let your team adapt your texts" ([fill.md](fill.md), "After changing template").
 - **Looking changes nothing.** The page shows the store's real preview in a frame and sends it the other template with the settings the store would have there, the way the editor sends what is typed. The preview draws any template it knows; the public store only ever draws its own.
 - **The change is public at once** on a published store, after a confirmation that says so. No proposal and no waiting step.
 - **Nothing is lost.** Each template keeps its own settings: going back finds the site as it was left. The announcement, social links, policies, search texts, products and custom pages are the store's and stay. A custom page keeps its layout and takes the new template's type and cards.
@@ -74,6 +92,26 @@ sequenceDiagram
 - An announcement line above the header, links to the business's social pages, and four policies (returns, shipping, privacy, terms) written by the merchant. They are settings like any other in the editor (the `site` part of every template's schema, with the same fields in every template), but they are **stored with the store** (`stores.site_content`), not with a template's settings: changing template keeps them.
 - A social link is an `https` address on a network from a fixed list. The editor offers links made from where the brief says the business is found; nothing is added until the merchant chooses it.
 - **A store is not published while a policy is empty** in its default language (`policies_missing`, [publishing.md](publishing.md)). The other language shows the default one's until it is written. What a policy must say is the merchant's; the platform writes none of it.
+
+**The menu** (owner, 2026-12-22).
+
+- The store's top menu is its home, its products (once it shows one), its about and contact pages, and the custom pages the merchant put in the menu ([custom-pages.md](custom-pages.md)). The merchant orders it in the editor, "Menu": a row per entry, moved up or down; nothing is added or removed there.
+- The order is site content (`site.menu`, the entries' keys: `home`, `products`, `about`, `contact`, `page:<address>`), so it is the same in every template and stays when the template changes. One rule orders it (`orderMenu`, `kit/menu.ts`), for the store's pages and the editor alike: what the order names first, in its order, then the rest; a page put in the menu since joins at its end, and an entry that is not there is passed over.
+- The stores app hands a template the whole menu, ready (`menu` in what a page is handed); a template draws it as it comes, in its header and wherever else it shows the menu.
+
+**The shop in every template** (owner, 2026-12-22).
+
+- **The platform's pages have the store's top bar** (owner, 2026-12-22): the cart, the checkout, a shopper's account and an order are drawn whole by the platform and placed by the template between its own header and footer (`PLATFORM_PAGES`, `ViewProps.platform`, `PlatformFrame` in the sites app). The report form stays the platform's alone ([abuse-controls.md](abuse-controls.md)). A test holds every template to it.
+
+- Beside the menu, every template shows the search once the store shows a product, and the shopper's account and the cart where the store takes orders (a public store; never in a preview). Which of them a page has and where they lead is the kit's (`shopLinks`, `kit/shop-links.ts`); a template only places them in its own look. A new way into the shop is added there and reaches every template.
+- The language switch keeps its place in each template too.
+
+**What a template uses** (owner, 2026-12-22).
+
+- A template may leave out features every store has behind it, and says how it uses the rest: `uses` on its definition (`kit/uses.ts`). Today that is how products are offered (`list`: every published product in a list, each with its page, bought through the cart; `one`: one product, on the home page), and whether it has categories, search, filters (specs and price), shoppers' accounts and custom pages. Essential uses all of them; Showcase sells one product, with no categories, search or filters.
+- The platform hands a template only what it uses (`usesOf` in the sites app): no category links, search box, filter or account link is made for one that leaves them out, and their pages answer "not found": a category or the search (`catalogRouteUsed`), a filter in a list's address is dropped (`usedQuery`), the account pages, a custom page. The sitemap and the menu list only its own pages. The data stays: a store's categories, accounts and custom pages are kept, and come back with a template that uses them.
+- The Web designer is told what the store has (`describeUses`) beside what the template's pages draw (`forDesigner`), both as facts: never who the template is for or how a site should turn out. What the store lacks is named so no text points at it. The same is said when it writes a custom page.
+- A new case (a template that sells a few of one kind, services or files) is a new value in `uses.ts`, with what the platform needs to serve it: its pages and addresses, its storefront API, and the views that hand it to a template. A template cannot ask for what the platform does not serve. How: `.claude/skills/templates`.
 
 **The look can always be read.**
 
@@ -145,15 +183,16 @@ sequenceDiagram
 - The share picture and the icons are made from the logo once the store is public ([pictures.md](pictures.md)); a share picture of the merchant's own choosing is in later-decisions.
 - A picture asked for by its id (a preview, or a public store whose copies are not made yet) is kept by browsers and the network in front for a day. A public store's pictures are otherwise its public copies ([pictures.md](pictures.md)).
 - Indexing stays off (`noindex`) until the stage that sets its rules.
+- A 3D model is asked for through the API on every store, public or not, and kept by browsers for an hour: it has no public copy yet, nor a size limit, a compressed copy or a poster made from it (`.claude/skills/templates/three-d.md`). A model per product, chosen on the product's page, is later too: today the template's own setting names it.
 
 ## Tests
 
 - `@orvistra/templates`: `templates.test.ts` (every setting has a field and a note, settings read back safely, pages, links, texts, the theme and its checks, the site content every template has), `every-template.test.tsx` (what every template owes a store), `kit/carry.test.ts` (what goes along to another template), `essential/view/view.test.tsx` (each page from facts alone, fallbacks, pictures, both languages and the way between them, the announcement, social links, policies, "not found", no markup from a merchant's text).
 - API integration (`store-site.int-spec.ts`): defaults with nothing saved, facts from the brief and the brand kit as they are now, pictures only for the store that shows them, unreadable settings, the site content kept with the store, the internal key, deleted with the store. `store.int-spec.ts`: no publishing while a policy is empty, and the languages in what a host leads to.
-- API integration (`site-templates.int-spec.ts`): the store in every template before a change, there and back with each one's settings, who may change it, a public store's pages drawn again, waiting for the Web designer. `store-site-fill.int-spec.ts`: the Web designer writes Shelf's settings.
+- API integration (`site-templates.int-spec.ts`): the store in every template before a change, there and back with each one's settings, who may change it, a public store's pages drawn again, waiting for the Web designer. `store-site-fill.int-spec.ts`: the Web designer writes Showcase's settings and never its model.
 - Dashboard: `templates.page.test.tsx` (every state, the preview told what to draw, the confirmation's words, refused, a member), and a step of `website.spec.ts`.
 - Sites unit: `site.test.ts` (addresses by language, the other language's page, the icon and share picture), `store-routes.test.ts`, `request-path.test.ts` (the language of a path, the default's code sent on, the "not found" branch), `fonts.test.ts` (the hosted fonts are the API's list), `notice-page.test.ts`.
-- Sites e2e: `site.spec.ts` (a branded store's pages and links, a store with nothing saved in Arabic, the store's own "not found" with 404, pictures refused, the preview's links, the platform's own pages), `languages.spec.ts` (each language at its address with its direction, the way between them, the default's code sent on, a language the store lacks, the preview's languages, the announcement, social links, a written policy, a font fetched from the store's own host), `shelf.spec.ts` (a store in Shelf: browse, cart, checkout, order, its other pages, Arabic on a phone), `live-preview.spec.ts` (another template drawn in the preview).
+- Sites e2e: `site.spec.ts` (a branded store's pages and links, a store with nothing saved in Arabic, the store's own "not found" with 404, pictures refused, the preview's links, the platform's own pages), `languages.spec.ts` (each language at its address with its direction, the way between them, the default's code sent on, a language the store lacks, the preview's languages, the announcement, social links, a written policy, a font fetched from the store's own host), `showcase.spec.ts` (a store in Showcase: its product on the home page and no list, bought from there, its other pages, Arabic on a phone), `live-preview.spec.ts` (another template drawn in the preview).
 
 ## Code map
 
@@ -162,6 +201,8 @@ start: packages/templates/src/index.ts
 files:
   packages/templates/src/**
   !packages/templates/src/kit/changes*
+  !packages/templates/src/kit/demo.ts
+  !packages/templates/src/*/demo.ts
   !packages/templates/src/kit/checkout*
   !packages/templates/src/kit/places-eg.ts
   !packages/templates/src/kit/visits.ts
@@ -180,7 +221,7 @@ files:
   !packages/templates/src/essential/custom-page.ts
   !packages/templates/src/essential/custom-sections.ts
   !packages/templates/src/essential/view/custom*
-  !packages/templates/src/shelf/custom-page.ts
+  !packages/templates/src/showcase/custom-page.ts
   apps/api/src/modules/core/sites/domain/site-content.ts
   apps/api/src/modules/core/sites/domain/site-templates*
   apps/api/src/modules/customer/site/features/site-templates/**
@@ -249,7 +290,9 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | File | What it is for |
 | --- | --- |
 | `templates/choose-template.dialog.tsx` | Changes the store's template after a confirmation that says who sees it at once. UI only; see useChooseTemplate. |
-| `templates/templates.page.tsx` | The store's templates (sites/templates.md, "Changing template"): each one's name and whom it suits, and beside them the store itself drawn in the one being looked at. UI only; see use-templates. |
+| `templates/template-preview.dialog.tsx` | One template in a dialog (sites/templates.md, "Changing template"): first its sample store (demo.md), then, by a switch, the store itself drawn in it: its real page in a frame, told which template to draw. |
+| `templates/templates.page.tsx` | The store's templates (sites/templates.md, "Changing template"): each one as its sample store looks, its name and the products it is made for; "View" opens the store itself drawn in it, in a dialog. |
+| `templates/thumbnails.ts` | Every template's thumbnail, taken from its own sample store (docs/features/sites/demo.md, `pnpm --filter @orvistra/sites thumbnails`), the same pictures the landing shows. |
 | `templates/use-templates.ts` | Choosing the store's template (sites/templates.md, "Changing template"). No markup. |
 
 **`apps/sites/app/`**
@@ -312,40 +355,78 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `pages.tsx` | The store's own page for an address it has no page at: its header and footer around it, its words when it wrote any. |
 | `parts.tsx` | The width Essential's pages keep. |
 
+**`packages/templates/src/horizon/`**
+
+| File | What it is for |
+| --- | --- |
+| `custom-page.ts` | How a custom page looks in Horizon (docs/features/sites/custom-pages.md): the platform's sheet on the store's night, with Horizon's own type (titles in widely spaced capitals where the language has capitals), hairlines in place of boxes, and the light button its pages use. |
+| `fields.ts` | How the editor shows each of Horizon's settings: its label in English and Arabic, its input kind, its group and its order (the order here). Nothing about how a setting looks on the page. |
+| `index.ts` | A store whose small collection has a story (decided 2026-12-22): on a night background, the home page opens on a scene of layered pictures that moves with the scroll, passes its first products sideways, draws the route to the buyer and closes on a horizon's glow. |
+| `notes.ts` | What the fill action is told about each of Horizon's settings: what it is for, where its value comes from, and how it should read. One note per setting; a test fails when a setting has none. |
+| `schema.ts` | "Horizon": the settings of the template that tells a small collection's story as the page scrolls (docs/features/sites/templates.md, "Horizon"). |
+| `theme.ts` | Horizon's look (docs/features/sites/templates.md, "Horizon"): the store's own colours and fonts, on a night background unless the merchant chose one. |
+
+**`packages/templates/src/horizon/view/`**
+
+| File | What it is for |
+| --- | --- |
+| `cart.tsx` | Horizon's cart (docs/features/commerce/checkout.md, "The cart page"): the night band with the page's title, then the lines as a numbered list, each its picture on a pool of light, and beside them the summary kept in view: the subtotal, the discount, the code and the way to the checkout, under a lit horizon line. |
+| `catalog.tsx` | One product in a list: its picture in a pool of moonlight, a horizon line that draws itself under it on hover, its name in spaced capitals and its price in the link colour. The whole card is its link. |
+| `chrome.tsx` | The line above the header, then one bar kept at the top, over the night: the store's mark and name, its menu, and the search, account, cart and other language. |
+| `home.tsx` | Horizon's home page: the opening scene, the chapters, the collection, the route and the closing. |
+| `index.tsx` | A custom page in Horizon's look: its live blocks are the store's own cards. |
+| `pages.tsx` | The About page: the night band with its title, the story set large in one reading column, a wide picture running edge to edge that fades into the night above and below, and the values, numbered. |
+| `parts.tsx` | The width Horizon's pages keep. |
+
 **`packages/templates/src/kit/`**
 
 | File | What it is for |
 | --- | --- |
 | `carry.ts` | The settings a store starts a template with when it comes from another one (docs/features/sites/templates.md, "Changing template"): the new template's defaults, and over them whatever the person made their own in the old one that has the same place in the new one (the same path and the same kind of field): the opening's title, the About text, a picture, a colour. |
+| `cart-parts.tsx` | The cart's forms, the same in every template (docs/features/commerce/checkout.md): plain forms the store's host takes, with no script, then shows the cart again. |
+| `cart.ts` | The most of one line the quantity field offers: the API's own bound (`CHECKOUT_BOUNDS.quantity`). |
 | `facts.ts` | A picture a page may show: only what the API listed for this store can be asked for. |
 | `fields.ts` | What the dashboard's editor needs to draw one setting (plan 10, stage 5, "The editor is generic"): the editor knows this fixed list of input kinds and nothing about any template. |
 | `localized.ts` | A text setting of at most `max` characters in each language. |
+| `menu.ts` | The entries in the store's order: those the order names first, as it names them, then the rest in the order they came (a page put in the menu since joins at its end). |
 | `pages.ts` | The page at a path inside a store, or null: the store then answers "not found" (404). |
 | `parts.tsx` | Small pieces every template's pages are made of, in the store's own colours, fonts and corners. Markup only. |
 | `rich-text.ts` | Formatted text a merchant writes (a product's sections): a checked tree, never HTML. |
+| `shop-links.ts` | The shop's links for one page, in their order: the search once the store shows a product; the account and the cart where it takes orders (a public store, never a preview). |
 | `site-content.ts` | Stored content as it is read now: what the schema does not take is the defaults, never an error. |
 | `template.ts` | A template as the platform sees it (plan 10, "The template model"): its own settings, whose shape no other template shares, and what the editor and the fill action need to work with them without knowing the template. |
 | `theme-fields.ts` | The look (`themeSchema`) as the editor shows it and as the fill action is told about it: the same settings in every template that takes the store's colours, fonts and corners. |
 | `theme.ts` | The setting where the merchant chose one, else the brand kit's, else neutral. An accent nobody chose is the main colour. |
+| `uses.ts` | What of the platform's store a template uses, and how (docs/features/sites/templates.md, "What a template uses"). Every store has the same features behind it; a template says which of them its pages offer. |
 | `view-types.ts` | The store's fixed words a template shows (a menu's entries, a policy's name): the platform owns them, in its storefront catalog, so every template says them the same way in both languages. |
 
-**`packages/templates/src/shelf/`**
+**`packages/templates/src/kit/motion/`**
 
 | File | What it is for |
 | --- | --- |
-| `fields.ts` | How the editor shows each of Shelf's settings: its label in English and Arabic, its input kind, its group and its order (the order here). |
-| `index.ts` | The second template (plan 10, stage 24): products first, for a shop that wants to sell and has little to say. |
-| `notes.ts` | What the fill action is told about each of Shelf's settings: what it is for, where its value comes from, and how it should read. |
-| `schema.ts` | "Shelf": the settings of the products-first template (docs/features/sites/templates.md). Few on purpose: the products are the page. |
+| `cart-count.tsx` | The mark on the cart's link: how many items the shopper's cart holds, drawn only when it holds some (`CatalogView.cartCount`). |
+| `product-model.tsx` | A product's 3D model on a store's page (`.claude/skills/templates/three-d.md`): the motion kit's viewer. |
+| `scene-math.ts` | The arithmetic of a scroll scene (.claude/skills/templates/motion.md, "Scroll scenes"): pure, so the client component that writes it each frame stays a thin loop and this is tested alone. |
+| `scroll-scene.tsx` | A pinned scroll scene (.claude/skills/templates/motion.md, "Scroll scenes"): the motion kit's `<PinnedStage>` and `<Reel>` in one part. |
+| `smooth-scroll.tsx` | A soft scroll for a template whose page is told as it scrolls (Horizon, owner 2026-12-22): a mouse wheel or a trackpad moves the page to where it was asked, gliding there and easing out, instead of jumping by steps. |
 
-**`packages/templates/src/shelf/view/`**
+**`packages/templates/src/showcase/`**
 
 | File | What it is for |
 | --- | --- |
-| `catalog.tsx` | One product: a tall picture and, under it in the middle, its name and price. The whole card is its link. |
-| `chrome.tsx` | The width Shelf's pages keep: wider than most, the products use it. |
-| `index.tsx` | A custom page in Shelf's look: its live blocks are the store's own cards and buttons. |
-| `pages.tsx` | The home page: one line, a wide picture where there is one, and the products. A store that shows none yet says how to reach it. |
+| `fields.ts` | How the editor shows each of Showcase's settings: its label in English and Arabic, its input kind, its group and its order (the order here). |
+| `index.ts` | A store that sells one product (decided 2026-12-22): the home page is that product, on a stage with its 3D model, and buys it. |
+| `notes.ts` | What the fill action is told about each of Showcase's settings: what it is for, where its value comes from, and how it should read. |
+| `schema.ts` | "Showcase": the settings of the one-product template (docs/features/sites/templates.md). |
+
+**`packages/templates/src/showcase/view/`**
+
+| File | What it is for |
+| --- | --- |
+| `chrome.tsx` | The width Showcase's pages keep. |
+| `index.tsx` | The product as a custom page's live block shows it: its picture, its name and price. |
+| `pages.tsx` | The home page is the product: on its stage (its 3D model, turned by the shopper), a few details, how it is made, what buys it, and the questions a buyer asks. |
+| `product.tsx` | The product on its stage: its 3D model where there is one, over its picture until it loads; else the picture; else its name. The ground is a soft round light in the store's colours. |
 
 **Uses**
 
@@ -369,7 +450,12 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 - `apps/sites/lib/store-routes.test.ts`
 - `packages/templates/src/essential/view/view.test.tsx`
 - `packages/templates/src/every-template.test.tsx`
+- `packages/templates/src/horizon/view/view.test.tsx`
 - `packages/templates/src/kit/carry.test.ts`
+- `packages/templates/src/kit/menu.test.ts`
+- `packages/templates/src/kit/motion/scene-math.test.ts`
 - `packages/templates/src/kit/rich-text.test.ts`
+- `packages/templates/src/kit/uses.test.ts`
+- `packages/templates/src/showcase/view/view.test.tsx`
 - `packages/templates/src/templates.test.ts`
 <!-- /code-map -->

@@ -1,9 +1,10 @@
+import { DEMO_HOME, DEMO_LANGUAGE, DEMO_LANGUAGES, demoPath, demoRequest, isDemoHost } from "./demo-rules";
 import { ownHostOf, slugOfHost, storePath } from "./host-rules";
 import type { PreviewLookup } from "./preview-lookup";
 import { isPreviewHost, previewPath, previewRequest } from "./preview-rules";
 import { splitLanguage } from "@orvistra/templates";
 import type { Lookup, StoreLanguages } from "./store-lookup";
-import { CATALOG_PREFIX, MISSING_PATH, routeOf } from "./store-routes";
+import { CATALOG_PREFIX, LIST_API, MEDIA_PREFIX, MISSING_PATH, routeOf } from "./store-routes";
 
 /**
  * What the proxy does with a request (docs/features/sites/request-path.md): send it to its store's
@@ -16,6 +17,10 @@ export type Decision =
   /** `missing`: no route answers the path, so the store's own "not found" page is shown, with a 404. */
   | { kind: "rewrite"; slug: string; storeId: string; pathname: string; missing: boolean }
   | { kind: "preview"; storeId: string; pathname: string; missing: boolean }
+  /** A page of the sample store in one template (docs/features/sites/demo.md). */
+  | { kind: "demo"; pathname: string; missing: boolean }
+  /** A form sent on the demo host: the page it leads to is shown, and nothing is done. */
+  | { kind: "seeOther"; to: string }
   /**
    * The store is at another host (without a port): an address it gave up, or its address on the
    * stores domain once it has its own domain. `forGood`: a browser and a search engine may
@@ -55,7 +60,7 @@ const LOOKING = new Set(["GET", "HEAD"]);
 type Placed = { pathname: string; missing: boolean } | { redirectTo: string };
 /** A document's place under its language: a catalog page under the catalog's own prefix, a path no route answers at the one "not found". */
 const inside = (route: ReturnType<typeof routeOf>, rest: string): string => (route === "catalog" ? `${CATALOG_PREFIX}${rest}` : route === "page" ? (rest === "/" ? "" : rest) : MISSING_PATH);
-export function place(pathname: string, store: StoreLanguages, where: "public" | "preview"): Placed {
+export function place(pathname: string, store: StoreLanguages, where: "public" | "preview" | "demo"): Placed {
   const asked = splitLanguage(pathname);
   if (asked.language === null) {
     const route = routeOf(pathname, where);
@@ -84,6 +89,22 @@ export interface Lookups {
 }
 
 export async function decide({ host, pathname, method }: Asked, storesDomain: string, lookups: Lookups): Promise<Decision> {
+  if (isDemoHost(host, storesDomain)) {
+    // The sample store, in code: no lookup, and nothing that changes anything. A product's form leads to the sample cart.
+    const asked = demoRequest(pathname);
+    const looking = LOOKING.has(method.toUpperCase());
+    if (asked.kind === "add") return method.toUpperCase() === "POST" ? { kind: "seeOther", to: `/${asked.template}${asked.language === DEMO_LANGUAGE ? "" : `/${asked.language}`}/cart` } : { kind: "refuse", status: 404, notice: null };
+    if (!looking) return { kind: "refuse", status: 403, notice: null };
+    if (asked.kind === "root") return { kind: "redirect", to: DEMO_HOME, kept: false };
+    if (asked.kind === "unknown") return { kind: "refuse", status: 404, notice: "noStore" };
+    // A sample list for its page in the browser, as a store's own (`LIST_API`).
+    if (asked.rest === LIST_API) return { kind: "demo", pathname: demoPath(asked.template, LIST_API), missing: false };
+    // A sample picture: one address whatever the language, answered from the template's own files.
+    if (asked.rest.startsWith(MEDIA_PREFIX)) return { kind: "demo", pathname: demoPath(asked.template, asked.rest), missing: false };
+    const placed = place(asked.rest || "/", { language: DEMO_LANGUAGE, languages: DEMO_LANGUAGES }, "demo");
+    if ("redirectTo" in placed) return { kind: "redirect", to: `/${asked.template}${placed.redirectTo === "/" ? "" : placed.redirectTo}`, kept: false };
+    return { kind: "demo", pathname: demoPath(asked.template, placed.pathname), missing: placed.missing };
+  }
   if (isPreviewHost(host, storesDomain)) {
     // A preview is for looking: nothing that changes anything is let through, whatever the token.
     if (!LOOKING.has(method.toUpperCase())) return { kind: "refuse", status: 403, notice: null };

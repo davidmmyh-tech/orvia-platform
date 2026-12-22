@@ -17,7 +17,7 @@ export const essentialGroups: FieldGroup[] = [
   { key: "closing", label: { en: "Home: closing", ar: "الرئيسية: الختام" }, page: "home" },
   { key: "about", label: { en: "About page", ar: "صفحة إحنا مين" }, page: "about" },
   { key: "contact", label: { en: "Contact page", ar: "صفحة كلمنا" }, page: "contact" },
-  { key: "notFound", label: { en: "Page not found", ar: "الصفحة مش موجودة" } },
+  { key: "notFound", label: { en: "Page not found", ar: "الصفحة مش موجودة" }, page: "notFound" },
   ...siteGroups,
 ];
 

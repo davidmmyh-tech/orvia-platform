@@ -13,6 +13,7 @@ COPY packages/config ./packages/config
 COPY packages/brand ./packages/brand
 COPY packages/content ./packages/content
 COPY packages/i18n ./packages/i18n
+COPY packages/templates ./packages/templates
 COPY packages/ui ./packages/ui
 COPY apps/landing/package.json ./apps/landing/
 RUN pnpm install --frozen-lockfile --filter "@orvistra/landing..."

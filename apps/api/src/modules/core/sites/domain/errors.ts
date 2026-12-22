@@ -19,6 +19,8 @@ export const siteOutOfDate = () => new AppException(ErrorCode.site_out_of_date, 
 export const proposalOpen = () => new AppException(ErrorCode.site_proposal_open, HttpStatus.CONFLICT, "A proposal for this store's site waits to be approved or discarded");
 export const noSuchProposal = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "No open proposal with this id");
 export const fillRunning = () => new AppException(ErrorCode.site_fill_running, HttpStatus.CONFLICT, "A fill of this store's site is already running");
+/** Adapting texts from a template the store has none saved in, or from the one it uses. */
+export const nothingToAdapt = () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field: "from", rule: "nothing_to_adapt" }]);
 export const nothingToFill = () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field: "group", rule: "nothing_to_fill" }]);
 export const storeNotSetUp = () => new AppException(ErrorCode.store_not_set_up, HttpStatus.CONFLICT, "The store is not set up");
 export const previewUnavailable = () => new AppException(ErrorCode.preview_unavailable, HttpStatus.SERVICE_UNAVAILABLE, "STORES_PREVIEW_URL is not set");

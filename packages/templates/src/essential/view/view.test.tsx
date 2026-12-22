@@ -27,11 +27,13 @@ function render(page: ViewProps<EssentialSettings>["page"], change: { catalog?: 
     page,
     catalog: change.catalog ?? null,
     custom: change.custom ?? null,
-    menu: change.menu ?? [],
+    // The menu as the platform hands it, in the store's own order.
+    menu: change.menu ?? (["home", "about", "contact"] as const).map((key) => ({ key, label: `[nav.${key}]`, href: key === "home" ? "/" : `/${key}`, current: page === key })),
     address: (path) => path,
     alternates: change.alternates ?? [],
     href: (to) => (typeof to === "string" ? pagePath(to) : to.kind === "page" ? pagePath(to.page) : to.url),
     picture: (id) => (id && files.has(id) ? { src: `/media/${id}`, width: 1200, height: 900 } : null),
+    model: () => null,
     text: (key: StoreTextKey) => `[${key}]`,
   };
   return renderToStaticMarkup(<views.essential.Page {...props} />);
@@ -146,10 +148,32 @@ describe("Essential", () => {
       expect(render("product", { catalog: { ...shop, product }, files: [PHOTO] }).match(/<h1/g)).toHaveLength(1);
     });
 
-    it("leads to the products from the menu only when the store shows some", () => {
-      expect(render("about", { catalog: shop })).toContain(`href="/products"`);
-      expect(render("about", { catalog: { ...shop, open: false } })).not.toContain("[nav.products]");
-      expect(render("about")).not.toContain("[nav.products]");
+    it("draws the menu in the order it is handed, then the search once the store shows products, the account and the cart", () => {
+      const menu = [
+        { key: "products", label: "[nav.products]", href: "/products", current: false },
+        { key: "page:sale", label: "Sale", href: "/pages/sale", current: false },
+        { key: "home", label: "[nav.home]", href: "/", current: false },
+      ];
+      const html = render("about", { catalog: { ...shop, accountHref: "/account", cartHref: "/cart" }, menu });
+      const at = (part: string) => html.indexOf(part);
+      expect(at('href="/products"')).toBeLessThan(at('href="/pages/sale"'));
+      expect(at('href="/pages/sale"')).toBeLessThan(at(">[nav.home]<"));
+      expect(at(">[nav.home]<")).toBeLessThan(at('href="/search"'));
+      expect(at('href="/search"')).toBeLessThan(at('href="/account" rel="nofollow"'));
+      expect(at('href="/account" rel="nofollow"')).toBeLessThan(at('href="/cart" rel="nofollow"'));
+      expect(render("about", { catalog: { ...shop, open: false } })).not.toContain("[nav.search]");
+      expect(render("about")).not.toContain("[nav.search]");
+      expect(render("about", { catalog: shop })).not.toContain("[nav.account]");
+    });
+
+    it("leads from the home page to the categories, when there is more than the whole store", () => {
+      const categories = [
+        { label: "All", href: "/products", current: false },
+        { label: "Bags", href: "/categories/bags", current: false },
+        { label: "Shoes", href: "/categories/shoes", current: false },
+      ];
+      expect(render("home", { catalog: { ...shop, categories } })).toContain('href="/categories/shoes"');
+      expect(render("home", { catalog: { ...shop, categories: categories.slice(0, 2) } })).not.toContain("[catalog.categories]");
     });
 
     it("shows the first products on the home page, unless the section is off or there are none", () => {

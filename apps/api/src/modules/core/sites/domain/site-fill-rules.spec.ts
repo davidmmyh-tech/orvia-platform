@@ -1,4 +1,4 @@
-import { essential, fillTargets } from "@orvistra/templates";
+import { describeUses, essential, fillTargets } from "@orvistra/templates";
 import { ROLES } from "@/modules/core/team/team.module";
 import { FILL_MAX_TOKENS, FILL_MIN_TOKENS, FILL_STUCK_MINUTES, fillErrorOf, fillMaxTokens, fillRequest, fillSystemTurn, isLost } from "./site-fill-rules";
 
@@ -51,7 +51,27 @@ describe("the fill action's rules", () => {
     expect(content).toContain(`"home.story.show": true or false. ${essential.notes["home.story.show"]!.purpose}`);
     expect(content).toContain('"home.hero.layout": one of "split", "centered". ');
     expect(content).toContain('[Pictures]\n"home.hero.picture": the Designer is making one now.\n"home.story.picture": has a picture.\n"about.picture": has no picture.');
-    expect(content).not.toContain("theme.corners");
+    // The look is the designer's too (2026-12-22): a colour by its code, a font from the list it is given.
+    expect(content).toContain('"theme.corners": one of "sharp", "soft", "round". ');
+    expect(content).toContain('"theme.colors.main": a colour as "#RRGGBB", or null. ');
+    // The policies stay the merchant's.
+    expect(content).not.toContain("site.policies");
+  });
+
+  it("after a change of template, gives the store's own texts from the one before, to reuse where they fit", () => {
+    const before = { template: "Essential", texts: { "home.story.text": { en: "Three sisters in Fayoum.", ar: "" } } };
+    const { content } = fillRequest({ targets: fillTargets(essential), languages: ["en"], note: null, now: null, before });
+    expect(content).toContain("[What the store said in its previous template, Essential]");
+    expect(content).toContain('"home.story.text": {"en":"Three sisters in Fayoum.","ar":""}');
+    expect(content.indexOf("[Settings to write]")).toBeLessThan(content.indexOf("[What the store said"));
+    expect(fillRequest({ targets: fillTargets(essential), languages: ["en"], note: null, now: null }).content).not.toContain("previous template");
+  });
+
+  it("tells the model what the template is before the settings, and offers fonts only from the list it is given", () => {
+    const fonts = fillTargets(essential, undefined, { fonts: ["Cairo"] });
+    const { content } = fillRequest({ targets: fonts, languages: ["en"], note: null, now: null, template: essential.forDesigner, has: describeUses(essential.uses) });
+    expect(content.startsWith(`[The template]\n${essential.forDesigner}\n\n[What the store has]\n${describeUses(essential.uses)}`)).toBe(true);
+    expect(content).toContain('"theme.headingFont": one of "Cairo", or null. ');
   });
 
   it("lets the model write what the texts can hold, within a floor and a ceiling", () => {

@@ -1,13 +1,14 @@
-import { type EditorMessage, type Language, readPreviewMessage } from "@orvistra/templates";
+import { type EditorMessage, readPreviewMessage, type ReadyMessage } from "@orvistra/templates";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
 /**
  * Speaking to the store's preview in a frame (sites/editor.md): the store's real page, on another
  * origin, sent what to draw. Messages go to the preview's own origin only, and are heard only from
  * this frame. `onReady`: a page of the preview has loaded (the first one, or another after a link
- * in it) in this language, and waits to be sent its settings. Give it a stable function.
+ * in it), which page in which language and the pages it can go to, and waits to be sent its
+ * settings. Give it a stable function.
  */
-export function usePreviewFrame(previewUrl: string | undefined, onReady: (language: Language) => void) {
+export function usePreviewFrame(previewUrl: string | undefined, onReady: (ready: ReadyMessage) => void) {
   const frame = useRef<HTMLIFrameElement | null>(null);
   /** Given to the frame as its `ref`. */
   const setFrame = useCallback((element: HTMLIFrameElement | null) => {
@@ -27,7 +28,7 @@ export function usePreviewFrame(previewUrl: string | undefined, onReady: (langua
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== origin || event.source !== frame.current?.contentWindow) return;
       const message = readPreviewMessage(event.data);
-      if (message) onReady(message.language);
+      if (message) onReady(message);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);

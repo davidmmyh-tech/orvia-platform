@@ -1,6 +1,6 @@
 import { createTranslator, storefrontMessages } from "@orvistra/i18n";
-import type { StoreFacts } from "@orvistra/templates";
-import { describe, expect, it } from "vitest";
+import { catalogRouteUsed, type StoreFacts, templates, usedQuery } from "@orvistra/templates";
+import { afterEach, describe, expect, it } from "vitest";
 import { apiListSearch, type CardData, type CatalogContext, type CatalogData, chosenVariant, isKeptList, isNarrowed, listHref, listView, NO_QUERY, type ProductData, productView, readListQuery, shopView } from "./catalog-view";
 
 const A = "00000000-0000-4000-8000-00000000000a";
@@ -28,8 +28,8 @@ const catalog: CatalogData = {
   ],
   filters: [{ id: A, name: { en: "Material", ar: "" }, choices: [{ id: B, label: { en: "Canvas", ar: "" } }] }],
 };
-const context = (change: Partial<CatalogContext> = {}): CatalogContext => ({ site: { language: "en", facts }, base: "", cart: null, t: createTranslator(storefrontMessages, "en"), catalog, copies: false, ...change });
-const arabic = (): CatalogContext => context({ site: { language: "ar", facts }, t: createTranslator(storefrontMessages, "ar") });
+const context = (change: Partial<CatalogContext> = {}): CatalogContext => ({ site: { template: "essential", language: "en", facts }, base: "", cart: null, account: null, t: createTranslator(storefrontMessages, "en"), catalog, copies: false, ...change });
+const arabic = (): CatalogContext => context({ site: { template: "essential", language: "ar", facts }, t: createTranslator(storefrontMessages, "ar") });
 const card = (change: Partial<CardData> = {}): CardData => ({ id: A, key: "0a1b2c3d", slug: "test-bag", title: { en: "Test bag", ar: "حقيبة اختبار" }, coverFileId: PHOTO, coverAlt: { en: "", ar: "" }, price: 4950, compareAt: 6000, from: false, available: true, ...change });
 const page = (items: CardData[], pages = 1) => ({ items, total: items.length, page: 1, pages, pictureFacts: { [PHOTO]: { width: 800, height: 800, copies: { version: "v1", names: ["640.webp"] } } } });
 
@@ -207,7 +207,7 @@ describe("a product's page", () => {
   });
 
   it("shares the product's public address, whatever page shows it", () => {
-    const view = productView(context({ base: "/tok", site: { language: "ar", facts } }), product, null, ORIGIN);
+    const view = productView(context({ base: "/tok", site: { template: "essential", language: "ar", facts } }), product, null, ORIGIN);
     expect(view.share.url).toBe(`${ORIGIN}/ar/products/test-bag-0a1b2c3d`);
     expect(decodeURIComponent(view.share.whatsapp)).toContain(`Test bag at Test Business 1 ${ORIGIN}/ar/products/test-bag-0a1b2c3d`);
     // Arabic has no text of its own here: the store's default language is shown.
@@ -222,5 +222,35 @@ describe("a product's page", () => {
     expect(productView(shop, product, A, ORIGIN).buy).toBeNull();
     expect(productView(context(), product, null, ORIGIN).buy).toBeNull();
     expect(shopView(context(), null, 0).cartHref).toBeNull();
+  });
+});
+
+/** docs/features/sites/templates.md, "What a template uses". */
+describe("a template that leaves features out", () => {
+  const all = templates.essential.uses;
+  afterEach(() => {
+    templates.essential.uses = all;
+  });
+
+  it("is handed no category, no search and no filter, and its lists keep their sort", () => {
+    templates.essential.uses = { ...all, categories: false, search: false, filters: false };
+    const shop = shopView(context(), page([card()]), 4);
+    expect(shop.categories).toEqual([]);
+    expect(shop.searchHref).toBeNull();
+    const list = listView(context(), { page: "products" }, NO_QUERY, page([card()]), null);
+    expect(list.categories).toEqual([]);
+    expect(list.filters).toEqual([]);
+    expect(list.price).toBeNull();
+    expect(list.searchAction).toBeNull();
+    expect(list.sorts.length).toBeGreaterThan(1);
+  });
+
+  it("drops a filter from a list's address, and knows which catalog pages it has", () => {
+    templates.essential.uses = { ...all, categories: false, search: false, filters: false };
+    const asked = { ...NO_QUERY, spec: [`${A}:${B}`], priceMin: "10" };
+    expect(usedQuery(asked, templates.essential.uses)).toEqual(NO_QUERY);
+    expect(usedQuery(asked, all)).toEqual(asked);
+    for (const route of [{ page: "category", slug: "bags" }, { page: "search" }] as const) expect(catalogRouteUsed(route, templates.essential.uses)).toBe(false);
+    expect(catalogRouteUsed({ page: "products" }, templates.essential.uses)).toBe(true);
   });
 });

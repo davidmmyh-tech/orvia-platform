@@ -1,23 +1,30 @@
 import { createTranslator, storefrontMessages, type StorefrontKey, type Translator } from "@orvistra/i18n";
+import type { CartPageView } from "@orvistra/templates/view";
 import {
   orderPageAddress,
   clipText,
   DEFAULT_TEMPLATE,
   defaultSettings,
+  demoPictureId,
   isPolicy,
   isTemplateKey,
   customPagePath,
+  customMenuKey,
+  isCatalogPage,
   type Language,
   languagePrefix,
   LANGUAGES,
   type Link,
   PAGE_KEYS,
+  PRODUCTS_PATH,
   type PageKey,
   pageOfPath,
   pagePath,
   type Localized,
   type PictureFacts,
+  orderMenu,
   readSettings,
+  readSiteContent,
   seoOf,
   type ShownPage,
   SITE_BOUNDS,
@@ -25,12 +32,14 @@ import {
   type TemplateDefinition,
   type TemplateKey,
   templates,
+  type TemplateUses,
   textIn,
 } from "@orvistra/templates";
-import type { CatalogView, CustomPageView, StoreTextKey, ViewProps } from "@orvistra/templates/view";
+import type { CatalogView, CustomPageView, MenuItem, StoreTextKey, ViewProps } from "@orvistra/templates/view";
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { type LogoPictures, logoPictures, shownPicture } from "./picture-addresses";
-import { ACCOUNT_PATH, ACCOUNT_PRIVACY_PATH, CART_PATH, CHECKOUT_PATH, REPORT_PATH } from "./store-routes";
+import { ACCOUNT_PATH, ACCOUNT_PRIVACY_PATH, CART_PATH, CHECKOUT_PATH, MEDIA_PREFIX, REPORT_PATH } from "./store-routes";
 
 /** What the API answers for a store's site (`StoreSiteDto`). The facts' shape is the templates package's own. */
 export interface SiteData {
@@ -39,6 +48,8 @@ export interface SiteData {
   settings: unknown;
   facts: StoreFacts;
   pictures: Record<string, PictureFacts>;
+  /** The 3D models its pages may show (a template's model settings): ready GLB files of the workspace. An older API does not say. */
+  models?: string[];
   /** When the store or its settings last changed. */
   updatedAt?: string;
 }
@@ -58,12 +69,22 @@ export interface Site {
   settings: unknown;
   facts: StoreFacts;
   pictures: Record<string, PictureFacts>;
+  /** The 3D models its pages may show, by file id. */
+  models: string[];
+  /** A preview: a model setting left empty shows the template's sample model, labelled (editor.md, "A 3D model"). Never on a public page. */
+  sampleModels?: boolean;
   /** The language this page is in: the store's default one at the root of its address, another under its code. */
   language: Language;
   /** When the store or its settings last changed, for its sitemap. Null: an API that does not say yet. */
   updatedAt: string | null;
   /** The store's public custom pages, in the menu's order. */
   pages: PageRef[];
+}
+
+/** The id of a template's sample model (its sample store's first), or null when it has none. Served by a preview's picture route. */
+export function sampleModelOf(template: TemplateKey): string | null {
+  const name = Object.entries(templates[template].demo.pictures).find(([, picture]) => picture.kind === "model")?.[0];
+  return name ? demoPictureId(name) : null;
 }
 
 /**
@@ -77,7 +98,7 @@ export function siteOf(data: SiteData, copies = false, pages: PageRef[] = []): S
   const settings = (template === data.template ? readSettings(definition, data.settings, data.version) : null) ?? defaultSettings(definition);
   // Without the public folder (or in a preview, where nothing is kept) no copy is named: every picture is asked for through the API.
   const pictures = copies ? data.pictures : Object.fromEntries(Object.entries(data.pictures).map(([id, { width, height }]) => [id, { width, height }]));
-  return { template, settings, facts: data.facts, pictures, language: data.facts.defaultLanguage, updatedAt: data.updatedAt ?? null, pages };
+  return { template, settings, facts: data.facts, pictures, models: data.models ?? [], language: data.facts.defaultLanguage, updatedAt: data.updatedAt ?? null, pages };
 }
 
 /**
@@ -114,6 +135,27 @@ export interface PageExtra {
   path?: string;
   pictures?: Record<string, PictureFacts>;
   custom?: CustomPageView | null;
+  /** One of the platform's own pages, which the template places between its header and footer. */
+  platform?: ReactNode;
+  /** On the cart page: the cart, ready for a template that draws its own (`cartPageView`). */
+  cart?: CartPageView | null;
+}
+
+/**
+ * The store's top menu as this page shows it (`orderMenu`): its home, its products once it shows
+ * some, its about and contact pages, and the custom pages in its menu, in the order the merchant
+ * gave them in the site's settings. Read from the settings this page is drawn with, so the
+ * editor's preview follows a new order as it is made.
+ */
+function storeMenu(site: Site, page: ShownPage, base: string, extra: PageExtra, t: Translator<StorefrontKey>): MenuItem[] {
+  const own = (key: "home" | "about" | "contact"): MenuItem => ({ key, label: t(`storefront.nav.${key}`), href: pageAddress(base, key, site), current: page === key });
+  // A store selling one product shows it on its home page: no entry of its own.
+  const products: MenuItem[] = extra.catalog?.open && usesOf(site).products === "list" ? [{ key: "products", label: t("storefront.nav.products"), href: extra.catalog.productsHref, current: isCatalogPage(page) && page !== "search" }] : [];
+  const pages: MenuItem[] = site.pages
+    .filter((item) => item.inMenu && usesOf(site).customPages)
+    .map((item) => ({ key: customMenuKey(item.slug), label: textIn(item.title, site.language, site.facts.defaultLanguage), href: `${base}${languagePrefix(site.language, site.facts.defaultLanguage)}${customPagePath(item.slug)}`, current: extra.path === customPagePath(item.slug) }));
+  const order = readSiteContent((site.settings as { site?: unknown } | null)?.site).menu;
+  return orderMenu([own("home"), ...products, own("about"), own("contact"), ...pages], order);
 }
 
 export function viewProps(site: Site, page: ShownPage, base: string, extra: PageExtra = {}): ViewProps<unknown> {
@@ -129,9 +171,9 @@ export function viewProps(site: Site, page: ShownPage, base: string, extra: Page
     page,
     catalog: extra.catalog ?? null,
     custom: extra.custom ?? null,
-    menu: site.pages
-      .filter((item) => item.inMenu)
-      .map((item) => ({ label: textIn(item.title, site.language, site.facts.defaultLanguage), href: `${base}${languagePrefix(site.language, site.facts.defaultLanguage)}${customPagePath(item.slug)}`, current: extra.path === customPagePath(item.slug) })),
+    platform: extra.platform ?? null,
+    cart: extra.cart ?? null,
+    menu: storeMenu(site, page, base, extra, t),
     address: (path) => `${base}${languagePrefix(site.language, site.facts.defaultLanguage)}${path}`,
     // The same page in the store's other languages; a page that is not there leads to that language's home.
     alternates: site.facts.languages.filter((language) => language !== site.language).map((language) => ({ language, href: inOther(language) })),
@@ -139,6 +181,12 @@ export function viewProps(site: Site, page: ShownPage, base: string, extra: Page
     picture: (fileId) => {
       if (!fileId || !Object.hasOwn(pictures, fileId)) return null;
       return shownPicture(base, fileId, pictures[fileId]!);
+    },
+    // A model is asked for by its id, like a picture with no copies: the API serves only one the settings name.
+    model: (fileId) => {
+      if (fileId && site.models.includes(fileId)) return { src: `${base}${MEDIA_PREFIX}${fileId}` };
+      const sample = !fileId && site.sampleModels ? sampleModelOf(site.template) : null;
+      return sample ? { src: `${base}${MEDIA_PREFIX}${sample}`, sample: true } : null;
     },
     // Every key a template may ask for has its text: the catalog's type refuses a missing one.
     text: (key: StoreTextKey) => t(`storefront.${key}`),
@@ -210,6 +258,17 @@ export const reportAddress = (site: Pick<Site, "language" | "facts">): string =>
 export const cartAddress = (site: Pick<Site, "language" | "facts">): string => `${languagePrefix(site.language, site.facts.defaultLanguage)}${CART_PATH}`;
 export const checkoutAddress = (site: Pick<Site, "language" | "facts">): string => `${languagePrefix(site.language, site.facts.defaultLanguage)}${CHECKOUT_PATH}`;
 export const accountAddress = (site: Pick<Site, "language" | "facts">): string => `${languagePrefix(site.language, site.facts.defaultLanguage)}${ACCOUNT_PATH}`;
+/**
+ * What the store's template uses of the platform's store (`uses` on its definition,
+ * docs/features/sites/templates.md, "What a template uses"): a feature it leaves out is never
+ * linked to, and its pages answer "not found".
+ */
+export const usesOf = (site: Pick<Site, "template">): TemplateUses => templates[site.template].uses;
+/** Where "the products" are, as this visitor asks for them: the list, or in a store that sells one product its home page (`uses.products`). */
+export const productsAddress = (base: string, site: Pick<Site, "language" | "facts" | "template">): string =>
+  usesOf(site).products === "one" ? pageAddress(base, "home", site) : `${base}${languagePrefix(site.language, site.facts.defaultLanguage)}${PRODUCTS_PATH}`;
+/** The shopper's account page, where the template has shoppers' accounts; null elsewhere. */
+export const shopperAccountAddress = (site: Pick<Site, "language" | "facts" | "template">): string | null => (usesOf(site).accounts ? accountAddress(site) : null);
 export const accountPrivacyAddress = (site: Pick<Site, "language" | "facts">): string => `${languagePrefix(site.language, site.facts.defaultLanguage)}${ACCOUNT_PRIVACY_PATH}`;
 export const orderAddress = (site: Pick<Site, "language" | "facts">, reference: string, token: string): string => orderPageAddress(site.language, site.facts.defaultLanguage, reference, token);
 

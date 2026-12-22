@@ -231,14 +231,14 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
 
     // Another template, looked at first and then chosen (docs/features/sites/templates.md): what was written goes along.
     await page.getByRole("link", { name: "See the templates" }).click();
-    await page.getByRole("list", { name: "Templates" }).getByRole("button", { name: /Shelf/ }).click();
-    await expect(page.getByTitle("Your store in Shelf")).toBeVisible();
-    await page.getByRole("button", { name: "Use Shelf" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Use Shelf" }).click();
-    await expect(page.getByText("Your store uses Shelf now.")).toBeVisible();
+    await page.getByRole("list", { name: "Templates" }).getByRole("button", { name: /Showcase/ }).click();
+    await expect(page.getByTitle("Your store in Showcase")).toBeVisible();
+    await page.getByRole("button", { name: "Use Showcase" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Use Showcase" }).click();
+    await expect(page.getByText("Your store uses Showcase now.")).toBeVisible();
     await page.getByRole("link", { name: "Back to your website" }).click();
     await page.getByRole("link", { name: "Edit your site" }).click();
-    await settings.getByRole("button", { name: "Home: above the products" }).click();
+    await settings.getByRole("button", { name: "Home: the product on stage" }).click();
     await expect(settings.getByLabel("Title")).toHaveValue("Bags that last");
     await expect(settings.getByRole("button", { name: "Home: highlights" })).toHaveCount(0);
   });

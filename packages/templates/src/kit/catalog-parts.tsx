@@ -33,6 +33,7 @@ export const listTitle = (list: CatalogListView, text: Text): string => (list.ki
 
 /** The search form: a plain form that asks for the search page, so it works with no script. */
 export function SearchForm({ list, text }: { list: CatalogListView; text: Text }) {
+  if (!list.searchAction) return null;
   return (
     <form action={list.searchAction} method="get" role="search" className="flex w-full max-w-md gap-2">
       <label className="flex-1">

@@ -69,8 +69,8 @@ export type LandingCopy = {
     title: string;
     subtitle: string;
     points: Record<StorePoint, Item>;
-    /** The decorative store in the section: a made-up shop, no real one. */
-    mock: { name: string; menu: string[]; headline: string; shop: string; products: string[]; footer: string };
+    /** The templates, each shown by its own sample store: their names and summaries are the templates' own. */
+    templates: { title: string; free: string; bestFor: string; live: string; newTab: string; note: string; thumbnail: string };
   };
 
   sell: {

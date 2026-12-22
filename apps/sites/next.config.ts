@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
   // The monorepo root, so the standalone output includes what it uses from the workspace.
   outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
   distDir: e2eDistDir || ".next",
+  // The sample stores' pictures are read from disk (lib/demo/demo-pictures.ts), so the build is told to keep them.
+  outputFileTracingIncludes: { "/demo/[template]/media/[...path]": ["../../packages/templates/demo-pictures/**"] },
   // Workspace packages ship their source.
   transpilePackages: ["@orvistra/brand", "@orvistra/i18n", "@orvistra/templates"],
   reactStrictMode: true,

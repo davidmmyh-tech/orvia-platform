@@ -1,4 +1,4 @@
-import { isCatalogPage, type ShownPage } from "./catalog.ts";
+import { isCatalogPage, isPlatformPage, type ShownPage } from "./catalog.ts";
 import type { PictureFacts } from "./facts.ts";
 import { type Language, LANGUAGES } from "./localized.ts";
 import { PAGE_KEYS, type PageKey } from "./pages.ts";
@@ -13,7 +13,7 @@ import { PAGE_KEYS, type PageKey } from "./pages.ts";
 export const EDITOR_SOURCE = "orvistra-editor";
 export const PREVIEW_SOURCE = "orvistra-preview";
 
-/** Editor to preview: the settings as they are now in the editor, saved or not, and the pictures they may show. */
+/** Editor to preview: the settings as they are now in the editor, saved or not, and the pictures and 3D models they may show. */
 export interface SettingsMessage {
   source: typeof EDITOR_SOURCE;
   type: "settings";
@@ -21,22 +21,35 @@ export interface SettingsMessage {
   version: number;
   settings: unknown;
   pictures: Record<string, PictureFacts>;
+  /** The 3D models they may show, by file id. An editor that sends none leaves the preview's own. */
+  models?: string[];
 }
 
-/** Editor to preview: show this page (the person opened the group that edits it), or this language of it (they chose which text to edit). One of the two at least. */
+/**
+ * The pages a preview can be asked to show (docs/features/sites/editor.md, "Every page"): the
+ * store's own, one of each of the catalog's (the list, a category, a product, the search), the
+ * cart and the checkout, and "not found". Which of them a store has is the preview's to say
+ * (`ReadyMessage.places`): the editor knows no template.
+ */
+export const PREVIEW_PLACES = [...PAGE_KEYS, "products", "category", "product", "search", "cart", "checkout", "notFound"] as const;
+export type PreviewPlace = (typeof PREVIEW_PLACES)[number];
+export const isPreviewPlace = (value: unknown): value is PreviewPlace => typeof value === "string" && (PREVIEW_PLACES as readonly string[]).includes(value);
+
+/** Editor to preview: show this page (the person picked it, or opened the group that edits it), or this language of it (they chose which text to edit). One of the two at least. */
 export interface ShowMessage {
   source: typeof EDITOR_SOURCE;
   type: "show";
-  page?: PageKey;
+  page?: PreviewPlace;
   language?: Language;
 }
 
-/** Preview to editor: a page has loaded and can draw settings; which page it is. */
+/** Preview to editor: a page has loaded and can draw settings; which page it is, and the pages this preview can show. */
 export interface ReadyMessage {
   source: typeof PREVIEW_SOURCE;
   type: "ready";
   page: ShownPage;
   language: Language;
+  places: PreviewPlace[];
 }
 
 export type EditorMessage = SettingsMessage | ShowMessage;
@@ -57,16 +70,20 @@ const isPictures = (value: unknown): value is Record<string, PictureFacts> =>
 export function readEditorMessage(data: unknown): EditorMessage | null {
   if (!isObject(data) || data.source !== EDITOR_SOURCE) return null;
   if (data.type === "show") {
-    const page = isPage(data.page) ? data.page : undefined;
+    const page = isPreviewPlace(data.page) ? data.page : undefined;
     const language = isLanguage(data.language) ? data.language : undefined;
     return page || language ? { source: EDITOR_SOURCE, type: "show", ...(page ? { page } : {}), ...(language ? { language } : {}) } : null;
   }
   if (data.type !== "settings" || typeof data.template !== "string" || typeof data.version !== "number" || !isPictures(data.pictures)) return null;
-  return { source: EDITOR_SOURCE, type: "settings", template: data.template, version: data.version, settings: data.settings, pictures: data.pictures };
+  const models = Array.isArray(data.models) ? data.models.filter((id): id is string => typeof id === "string" && FILE_ID.test(id)) : undefined;
+  return { source: EDITOR_SOURCE, type: "settings", template: data.template, version: data.version, settings: data.settings, pictures: data.pictures, ...(models ? { models } : {}) };
 }
 
 /** A message from a preview, or null. */
 export function readPreviewMessage(data: unknown): ReadyMessage | null {
   if (!isObject(data) || data.source !== PREVIEW_SOURCE || data.type !== "ready") return null;
-  return (data.page === "notFound" || data.page === "custom" || isPage(data.page) || isCatalogPage(data.page)) && isLanguage(data.language) ? { source: PREVIEW_SOURCE, type: "ready", page: data.page, language: data.language } : null;
+  if (!(data.page === "notFound" || data.page === "custom" || isPage(data.page) || isCatalogPage(data.page) || isPlatformPage(data.page)) || !isLanguage(data.language)) return null;
+  // An older preview says no places: the editor then offers none.
+  const places = Array.isArray(data.places) ? PREVIEW_PLACES.filter((place) => (data.places as unknown[]).includes(place)) : [];
+  return { source: PREVIEW_SOURCE, type: "ready", page: data.page, language: data.language, places };
 }

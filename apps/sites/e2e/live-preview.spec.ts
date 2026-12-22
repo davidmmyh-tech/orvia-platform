@@ -78,7 +78,7 @@ test.describe("a preview in the editor's frame", () => {
     await openEditor(page, EDITOR_ORIGIN);
     const frame = page.frameLocator("#preview");
     await expect(frame.getByRole("heading", { name: "Why choose us" })).toBeVisible();
-    await send(page, { ...settings({ home: { hero: { title: { en: "Seen in another" } } }, cards: { size: "small" } }), template: "shelf" });
+    await send(page, { ...settings({ home: { hero: { title: { en: "Seen in another" } } } }), template: "showcase" });
     await expect(frame.getByRole("heading", { level: 1 })).toHaveText("Seen in another");
     await expect(frame.getByRole("heading", { name: "Why choose us" })).toHaveCount(0);
     await expect(frame.getByRole("heading", { name: "Test tote" })).toBeVisible();

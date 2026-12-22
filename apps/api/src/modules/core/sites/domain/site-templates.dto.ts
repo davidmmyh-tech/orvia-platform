@@ -6,7 +6,7 @@ import { choosableTemplates } from "./site-rules";
 
 @ApiExtraModels(StorePictureDto)
 export class SiteTemplateDto {
-  @ApiProperty({ example: "shelf", description: "The template's key in `@orvistra/templates`, where its name is." })
+  @ApiProperty({ example: "showcase", description: "The template's key in `@orvistra/templates`, where its name is." })
   key!: string;
 
   @ApiProperty({ description: "The version of its settings' schema these settings are in." })
@@ -17,6 +17,12 @@ export class SiteTemplateDto {
 
   @ApiProperty({ type: Object, additionalProperties: { $ref: getSchemaPath(StorePictureDto) }, description: "The pictures its pages would show, by file id." })
   pictures!: Record<string, StorePictureDto>;
+
+  @ApiProperty({ type: [String], format: "uuid", description: "The 3D models its pages would show, by file id." })
+  models!: string[];
+
+  @ApiProperty({ type: String, nullable: true, example: "https://demo.stores.example/showcase", description: "Its sample store (docs/features/sites/demo.md), in its default language; add `/ar` for Arabic. Null where the stores' address is not set." })
+  demo!: string | null;
 }
 
 export class SiteTemplatesDto {
@@ -34,7 +40,7 @@ export class SiteTemplatesDto {
 }
 
 export class ChooseTemplateDto {
-  @ApiProperty({ enum: choosableTemplates(), example: "shelf" })
+  @ApiProperty({ enum: choosableTemplates(), example: "showcase" })
   @IsIn(choosableTemplates())
   template!: string;
 }

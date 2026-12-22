@@ -2,8 +2,9 @@ import type { StorefrontKey, Translator } from "@orvistra/i18n";
 import { catalogPath, type CatalogRoute, formatMoney, type Language, languagePrefix, LIST_SORTS, type ListSort, type Localized, type PictureFacts, PRODUCTS_PATH, richTextOf, SEARCH_PATH, textIn, VARIANT_PARAM } from "@orvistra/templates";
 import type { CatalogLinkView, CatalogListView, CatalogView, ProductCardView, ProductView, ShownPicture } from "@orvistra/templates/view";
 import { ANSWER_PREFIX } from "./cart-rules";
+import { CART_COUNT_API } from "./store-routes";
 import { shownPicture } from "./picture-addresses";
-import type { Site } from "./site";
+import { productsAddress, type Site, usesOf } from "./site";
 
 /**
  * From the API's catalog answers to what a template is handed (docs/features/commerce/storefront-catalog.md):
@@ -138,7 +139,8 @@ export function apiListSearch(query: ListQuery, minorUnits: number, category: st
 }
 
 export interface CatalogContext {
-  site: Pick<Site, "language" | "facts">;
+  /** `template`: what it uses decides what the views hand it (`usesOf`). */
+  site: Pick<Site, "language" | "facts" | "template">;
   /** What comes before the store's own paths: nothing on its host, `/<token>` in a preview. */
   base: string;
   t: Translator<StorefrontKey>;
@@ -147,6 +149,12 @@ export interface CatalogContext {
   copies: boolean;
   /** The shopper's cart page, where this page may add to it: a public store's page. Null in a preview: nothing is bought from one. */
   cart: string | null;
+  /** The shopper's account page, on the same pages as the cart. */
+  account: string | null;
+  /** Where a product's form posts, when not the store's own `CART_ACTION` (the demo's, demo.md). */
+  cartAction?: string;
+  /** The mark on the cart's link (`CatalogView.cartCount`): known in the demo, else asked by the browser where the page has a cart. */
+  cartCount?: { known: number } | { from: string } | null;
 }
 
 /** Where a product's form posts: the store's own host (`app/[store]/api/cart`). */
@@ -184,6 +192,8 @@ export function cardTools(context: CatalogContext, pictures: Record<string, Pict
 
 /** The whole store, then every category that has something to show. `at`: the list the page is, or null on a page that is none. */
 function categoryLinks(context: CatalogContext, at: ListRoute | null): CatalogLinkView[] {
+  // A template with no categories is handed none: one list of everything.
+  if (!usesOf(context.site).categories) return [];
   const { say } = cardTools(context, {});
   return [
     { label: context.t("storefront.catalog.all"), href: catalogAddress(context, { page: "products" }), current: at?.page === "products" },
@@ -194,7 +204,7 @@ function categoryLinks(context: CatalogContext, at: ListRoute | null): CatalogLi
 /** What every page of the store is handed: whether the store shows products, and the first of them for its home page. */
 export function shopView(context: CatalogContext, featured: ProductsData | null, shown: number): CatalogView {
   const { card } = cardTools(context, pictureFactsOf(featured?.pictureFacts ?? {}, context.copies));
-  return { open: context.catalog.products > 0, productsHref: catalogAddress(context, { page: "products" }), cartHref: context.cart, featured: (featured?.items ?? []).slice(0, shown).map(card), categories: categoryLinks(context, null), list: null, product: null };
+  return { open: context.catalog.products > 0, productsHref: productsAddress(context.base, context.site), cartHref: context.cart, cartCount: context.cartCount ?? (context.cart ? { from: CART_COUNT_API } : null), accountHref: context.account, searchHref: usesOf(context.site).search ? catalogAddress(context, { page: "search" }) : null, featured: (featured?.items ?? []).slice(0, shown).map(card), categories: categoryLinks(context, null), list: null, product: null };
 }
 
 export type ListRoute = Extract<CatalogRoute, { page: "products" | "category" | "search" }>;
@@ -202,6 +212,7 @@ export type ListRoute = Extract<CatalogRoute, { page: "products" | "category" | 
 /** A list page: the whole store, a category, or a search. `result` null: a search that did not run (`notice` says why). */
 export function listView(context: CatalogContext, route: ListRoute, query: ListQuery, result: ProductsData | null, notice: CatalogListView["notice"]): CatalogListView {
   const { t, catalog } = context;
+  const uses = usesOf(context.site);
   const { say, card } = cardTools(context, pictureFactsOf(result?.pictureFacts ?? {}, context.copies));
   const path = catalogAddress(context, route);
   const here = (change: Partial<ListQuery>): string => listHref(path, { ...query, page: 1, ...change });
@@ -220,7 +231,7 @@ export function listView(context: CatalogContext, route: ListRoute, query: ListQ
     items: (result?.items ?? []).map(card),
     categories: categoryLinks(context, route),
     sorts: [link(t("storefront.catalog.sort.default"), here({ sort: null }), query.sort === null), ...LIST_SORTS.map((sort) => link(t(`storefront.catalog.sort.${sort}`), here({ sort }), query.sort === sort))],
-    filters: catalog.filters
+    filters: (uses.filters ? catalog.filters : [])
       .map((filter) => ({
         name: say(filter.name),
         choices: filter.choices.map((choice) => {
@@ -230,12 +241,12 @@ export function listView(context: CatalogContext, route: ListRoute, query: ListQ
         }),
       }))
       .filter((filter) => filter.choices.length > 0),
-    price: catalog.currency
+    price: uses.filters && catalog.currency
       ? { action: path, min: query.priceMin, max: query.priceMax, hidden: pairsOf({ ...query, page: 1, priceMin: "", priceMax: "" }).map(([name, value]) => ({ name, value })) }
       : null,
     clear: isNarrowed(query) ? listHref(path, { ...NO_QUERY, q: query.q }) : null,
     pages: pages > 1 ? { summary: t("storefront.catalog.pages.summary", { page: at, pages }), previous: at > 1 ? listHref(path, { ...query, page: at - 1 }) : null, next: at < pages ? listHref(path, { ...query, page: at + 1 }) : null } : null,
-    searchAction: catalogAddress(context, { page: "search" }),
+    searchAction: uses.search ? catalogAddress(context, { page: "search" }) : null,
   };
 }
 
@@ -262,7 +273,7 @@ export function productView(context: CatalogContext, product: ProductData, asked
     title,
     description: say(product.description),
     trail: [
-      { label: t("storefront.catalog.title"), href: catalogAddress(context, { page: "products" }) },
+      { label: usesOf(site).products === "one" ? t("storefront.nav.home") : t("storefront.catalog.title"), href: productsAddress(context.base, site) },
       ...(category ? [{ label: say(category.name), href: catalogAddress(context, { page: "category", slug: category.slug }) }] : []),
     ],
     pictures: order.flatMap((item) => {
@@ -286,7 +297,7 @@ export function productView(context: CatalogContext, product: ProductData, asked
     buy:
       context.cart && chosen?.available
         ? {
-            action: CART_ACTION,
+            action: context.cartAction ?? CART_ACTION,
             next: context.cart,
             variantId: chosen.id,
             maxQuantity: MAX_QUANTITY,

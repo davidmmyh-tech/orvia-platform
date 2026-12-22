@@ -1,5 +1,6 @@
 import { essential } from "./essential/index.ts";
-import { shelf } from "./shelf/index.ts";
+import { horizon } from "./horizon/index.ts";
+import { showcase } from "./showcase/index.ts";
 import type { TemplateDefinition } from "./kit/template.ts";
 
 /**
@@ -15,8 +16,11 @@ export { clipText, type PageSeo, seoOf } from "./kit/seo.ts";
 export { isEmptyRichText, isRichLink, picturesInRichText, readRichText, RICH_TEXT_BOUNDS, RICH_TEXT_RULES, type RichBlock, type RichInline, type RichMark, type RichText, type RichTextRule, richTextOf } from "./kit/rich-text.ts";
 export { customPagePath, customSlugOf, isPageBlock, isPageTag, PAGE_BOUNDS, PAGE_NAME_PREFIX, PAGE_SCOPE, PAGE_TAGS, type PageBlock, pageBlockKey, pageBlockSchema, type PageBody, type PageElement, type PageNode, type PageTag, picturesInPage } from "./kit/page-tree.ts";
 export { missingPolicies, readSiteContent, SEO_PAGES, type SeoPage, SITE_BOUNDS, SITE_KEY, type SiteContent, siteSchema, type SocialLink, SOCIAL_NAMES, SOCIAL_NETWORKS, type SocialNetwork, socialOffers, type WithSite } from "./kit/site-content.ts";
-export { catalogPath, type CatalogPage, CATALOG_PAGES, type CatalogRoute, catalogRouteOf, formatMoney, isCatalogPage, LIST_PARAMS, LIST_SORTS, type ListSort, PRODUCTS_PATH, SEARCH_PATH, type ShownPage, VARIANT_PARAM } from "./kit/catalog.ts";
+export { catalogPath, type CatalogPage, CATALOG_PAGES, type CatalogRoute, catalogRouteOf, formatMoney, isCatalogPage, isPlatformPage, LIST_PARAMS, LIST_SORTS, type ListSort, PLATFORM_PAGES, type PlatformPage, PRODUCTS_PATH, SEARCH_PATH, type ShownPage, VARIANT_PARAM } from "./kit/catalog.ts";
 export { type AddressInput, type AddressProblem, CHECKOUT_BOUNDS, OTHER_AREA, ORDER_PAGE_PATH, orderPageAddress, phoneOf, type PlacedAddress, placesOf, readAddress, type Shopper, type ShopperInput, shopperSchema } from "./kit/checkout.ts";
+export { customMenuKey, isMenuKey, MENU_PAGES, type MenuKey, type MenuPage, orderMenu } from "./kit/menu.ts";
+export { ALL_USES, catalogRouteUsed, describeUses, PRODUCT_OFFERS, usedQuery, type ProductOffer, type TemplateUses } from "./kit/uses.ts";
+export { DEMO_PICTURE_FILES, DEMO_PICTURE_VERSION, type DemoPictureKind, demoPictureId, type DemoProduct, demoSettings, egp, type TemplateDemo } from "./kit/demo.ts";
 export { VISIT_PAGES, type VisitPage } from "./kit/visits.ts";
 export { isLinkCode, LINK_CODE_LENGTH, LINK_PARAM, readTouch, type Touch, TOUCH_DAYS, TOUCH_SECONDS, trackedUrl, writeTouch } from "./kit/touch.ts";
 export { storeTimeZone } from "./kit/time-zone.ts";
@@ -26,12 +30,14 @@ export { carriedSettings } from "./kit/carry.ts";
 export { defaultSettings, readSettings, settingPaths, type PageSection, type TemplateDefinition } from "./kit/template.ts";
 export { applyChanges, CHANGE_RULES, type ChangeProblem, type ChangeRule, changeableFields, changesBetween, type SettingChanges, valueAt, withValue } from "./kit/changes.ts";
 export { type FillTarget, fillTargets, type PictureSlot, pictureSlots, type FillText, readFill } from "./kit/fill.ts";
-export { EDITOR_SOURCE, type EditorMessage, PREVIEW_SOURCE, readEditorMessage, readPreviewMessage, type ReadyMessage, type SettingsMessage, type ShowMessage } from "./kit/preview-messages.ts";
+export { EDITOR_SOURCE, type EditorMessage, isPreviewPlace, PREVIEW_PLACES, PREVIEW_SOURCE, type PreviewPlace, readEditorMessage, readPreviewMessage, type ReadyMessage, type SettingsMessage, type ShowMessage } from "./kit/preview-messages.ts";
 export { contrast, CORNERS, type Corners, HEX, luminance, NEUTRAL, readableOn, type ResolvedTheme, resolveTheme, THEME_CHECK_RULES, type ThemeCheckRule, themeChecks, type ThemeSettings, themeSchema, themeVars } from "./kit/theme.ts";
 export { essential } from "./essential/index.ts";
 export type { EssentialSettings } from "./essential/schema.ts";
-export { shelf } from "./shelf/index.ts";
-export type { ShelfSettings } from "./shelf/schema.ts";
+export { showcase } from "./showcase/index.ts";
+export type { ShowcaseSettings } from "./showcase/schema.ts";
+export { horizon } from "./horizon/index.ts";
+export type { HorizonSettings } from "./horizon/schema.ts";
 
 /**
  * Every template, by its key, in the order a person choosing one sees them. What a template must
@@ -39,17 +45,23 @@ export type { ShelfSettings } from "./shelf/schema.ts";
  * `every-template.test.tsx` check of each: a field and a note for every setting, every page of the
  * platform drawn in both languages with one main heading, and a custom page's classes all styled.
  */
-export const templates = { essential, shelf } as const;
+export const templates = { essential, showcase, horizon } as const;
 export type TemplateKey = keyof typeof templates;
 /** The template a store has until its owner chooses another. */
 export const DEFAULT_TEMPLATE: TemplateKey = "essential";
 export const isTemplateKey = (value: string): value is TemplateKey => Object.hasOwn(templates, value);
 
 /** Every picture a template's settings name, whatever their shape: a file's id wherever a `picture` field is. */
-export function picturesIn(template: Pick<TemplateDefinition, "fields">, settings: unknown): string[] {
+export const picturesIn = (template: Pick<TemplateDefinition, "fields">, settings: unknown): string[] => filesIn(template, settings, "picture");
+
+/** Every 3D model a template's settings name: a file's id wherever a `model` field is. */
+export const modelsIn = (template: Pick<TemplateDefinition, "fields">, settings: unknown): string[] => filesIn(template, settings, "model");
+
+
+function filesIn(template: Pick<TemplateDefinition, "fields">, settings: unknown, kind: "picture" | "model"): string[] {
   const found = new Set<string>();
   for (const field of template.fields) {
-    if (field.kind !== "picture") continue;
+    if (field.kind !== kind) continue;
     for (const value of valuesAt(settings, field.path.split("."))) if (typeof value === "string" && value) found.add(value);
   }
   return [...found];

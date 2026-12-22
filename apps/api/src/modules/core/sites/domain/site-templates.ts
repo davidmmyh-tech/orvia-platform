@@ -1,7 +1,8 @@
 import { Injectable } from "@nestjs/common";
-import { picturesIn, type TemplateDefinition, templates } from "@orvistra/templates";
+import { modelsIn, picturesIn, type TemplateDefinition, templates } from "@orvistra/templates";
 import { PinoLogger } from "nestjs-pino";
 import type { Prisma } from "@/generated/prisma/client";
+import { AppConfig } from "@/config/app-config";
 import { AuditAction, AuditLog, AuditTarget, userActor } from "@/infra/audit/audit.module";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
@@ -12,6 +13,7 @@ import { FILL_RUNNING, isLost } from "./site-fill-rules";
 import { choosableTemplates, settingsIn, settingsOf, templateOf } from "./site-rules";
 import type { SiteTemplatesDto } from "./site-templates.dto";
 import { SitesEvent } from "./sites.events";
+import { demoUrl } from "./slug-rules";
 import { StoreChanges } from "./store-changes";
 
 type Definition = TemplateDefinition<Record<string, unknown>>;
@@ -30,6 +32,7 @@ export class SiteTemplates {
     private readonly changes: StoreChanges,
     private readonly audit: AuditLog,
     private readonly clock: Clock,
+    private readonly config: AppConfig,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(SiteTemplates.name);
@@ -43,7 +46,7 @@ export class SiteTemplates {
     const logos = await this.files.logos(workspaceId);
     const logoIds = [logos.main?.id, logos.dark?.id].filter((id): id is string => id !== undefined);
     const named = offered.map(({ template, settings }) => [...picturesIn(template, settings), ...logoIds]);
-    const sizes = await this.files.pictureSizes(workspaceId, [...new Set(named.flat())]);
+    const [sizes, models] = await Promise.all([this.files.pictureSizes(workspaceId, [...new Set(named.flat())]), this.files.modelsAmong(workspaceId, [...new Set(offered.flatMap(({ template, settings }) => modelsIn(template, settings)))])]);
     return {
       current: templateOf(store.templateKey).key,
       public: store.publishedAt !== null && store.suspendedAt === null,
@@ -52,6 +55,8 @@ export class SiteTemplates {
         version: template.version,
         settings: withSite(settings, store.siteContent),
         pictures: Object.fromEntries(named[index]!.flatMap((id) => (sizes.has(id) ? [[id, sizes.get(id)!]] : []))),
+        models: modelsIn(template, settings).filter((id) => models.has(id)),
+        demo: demoUrl(template.key, this.config.get("STORES_DOMAIN"), this.config.get("STORES_PREVIEW_URL")),
       })),
     };
   }

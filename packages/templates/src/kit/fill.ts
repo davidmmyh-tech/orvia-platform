@@ -9,10 +9,11 @@ import type { TemplateDefinition } from "./template.ts";
  * settings come from the brief (its notes), and nothing here knows a template.
  *
  * The action writes a text setting, or a list whose items are made of texts, whose note says its
- * value comes from the brief; and a switch or a choice whose note leaves it to the Web designer
- * (`designer`: which sections show, how one is laid out). A link, a colour, a font, and whatever
- * a note leaves to the merchant (the announcement, the policies) are never written from here. A
- * picture is not written either: `pictureSlots` says where one may be made.
+ * value comes from the brief; and a switch, a choice, a colour or a font whose note leaves it to
+ * the Web designer (`designer`: which sections show, how one is laid out, the store's look worked
+ * out from the brand kit; decided 2026-12-22). A link and whatever a note leaves to the merchant
+ * (the policies, the social links, the menu's order, a 3D model) are never written from here. A picture is
+ * not written either: `pictureSlots` says where one may be made.
  */
 export interface FillText {
   kind: "text" | "longText";
@@ -22,9 +23,9 @@ export interface FillText {
 }
 export interface FillTarget extends Omit<FillText, "kind"> {
   path: string;
-  kind: "text" | "longText" | "list" | "choice" | "toggle";
+  kind: "text" | "longText" | "list" | "choice" | "toggle" | "color" | "font";
   group: string;
-  /** `choice`: the values it takes. */
+  /** `choice` and `font`: the values it takes (a font may also be null: the brand kit's). */
   options: string[];
   /** `list`: what each item is made of, by the key it has inside the item. */
   items: Array<FillText & { key: string }>;
@@ -32,8 +33,13 @@ export interface FillTarget extends Omit<FillText, "kind"> {
 
 const isText = (field: Field): field is Field & { kind: "text" | "longText" } => field.kind === "text" || field.kind === "longText";
 
+/** What the caller knows that a template does not: the fonts a store may use (the brand kit's list, `FONT_CHOICES` in the API). Without it, no font is written. */
+export interface FillOptions {
+  fonts?: readonly string[];
+}
+
 /** The settings the action writes, in the template's order. `group`: only that group's. */
-export function fillTargets(template: Pick<TemplateDefinition, "fields" | "notes">, group?: string): FillTarget[] {
+export function fillTargets(template: Pick<TemplateDefinition, "fields" | "notes">, group?: string, options: FillOptions = {}): FillTarget[] {
   const fromBrief = (path: string): SettingNote | null => (template.notes[path]?.source === "brief" ? template.notes[path] : null);
   const targets: FillTarget[] = [];
   for (const field of changeableFields(template)) {
@@ -41,6 +47,8 @@ export function fillTargets(template: Pick<TemplateDefinition, "fields" | "notes
     const choice = template.notes[field.path];
     if (choice?.source === "designer" && (field.kind === "toggle" || (field.kind === "choice" && field.options)))
       targets.push({ path: field.path, kind: field.kind, group: field.group, max: null, note: choice, items: [], options: field.options?.map((option) => option.value) ?? [] });
+    if (choice?.source === "designer" && field.kind === "color") targets.push({ path: field.path, kind: "color", group: field.group, max: null, note: choice, items: [], options: [] });
+    if (choice?.source === "designer" && field.kind === "font" && options.fonts?.length) targets.push({ path: field.path, kind: "font", group: field.group, max: null, note: choice, items: [], options: [...options.fonts] });
     const note = fromBrief(field.path);
     if (!note) continue;
     if (isText(field)) targets.push({ path: field.path, kind: field.kind, group: field.group, max: field.max ?? null, note, items: [], options: [] });
@@ -74,6 +82,7 @@ export function pictureSlots(template: Pick<TemplateDefinition, "fields" | "note
   });
 }
 
+const HEX = /^#[0-9a-f]{6}$/i;
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
 const written = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -128,8 +137,14 @@ export function readFill<S>(template: TemplateDefinition<S>, targets: readonly F
           ? typeof said === "boolean" ? said : null
           : target.kind === "choice"
             ? typeof said === "string" && target.options.includes(said) ? said : null
-            : textFrom(said, valueAt(settings, target.path), target.max, languages);
-    if (value !== null && "settings" in applyChanges(template, settings, { [target.path]: value })) changes[target.path] = value;
+            : target.kind === "color"
+              ? said === null || (typeof said === "string" && HEX.test(said.trim())) ? (said === null ? null : said.trim().toUpperCase()) : undefined
+              : target.kind === "font"
+                ? said === null || (typeof said === "string" && target.options.includes(said)) ? said : undefined
+                : textFrom(said, valueAt(settings, target.path), target.max, languages);
+    // A colour or a font may be null: the brand kit's own. Anything else unusable is left as it was.
+    if (value === undefined || (value === null && target.kind !== "color" && target.kind !== "font")) continue;
+    if ("settings" in applyChanges(template, settings, { [target.path]: value })) changes[target.path] = value;
   }
   return changes;
 }

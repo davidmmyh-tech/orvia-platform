@@ -7,7 +7,7 @@ import { type CustomPageData, customPageView } from "./custom-page-view";
 const A = "00000000-0000-4000-8000-00000000000a";
 const B = "00000000-0000-4000-8000-00000000000b";
 const facts: StoreFacts = { name: "Test Business 1", offer: null, logo: { main: null, dark: null }, colors: { main: null, accent: null, background: null, text: null }, fonts: { heading: null, body: null }, channels: [], country: "EG", languages: ["en", "ar"], defaultLanguage: "en" };
-const context = (language: Language = "en"): CatalogContext => ({ site: { language, facts }, base: "", cart: null, t: createTranslator(storefrontMessages, language), catalog: { currency: "EGP", minorUnits: 2, products: 1, categories: [], filters: [] }, copies: false });
+const context = (language: Language = "en"): CatalogContext => ({ site: { template: "essential", language, facts }, base: "", cart: null, account: null, t: createTranslator(storefrontMessages, language), catalog: { currency: "EGP", minorUnits: 2, products: 1, categories: [], filters: [] }, copies: false });
 const card: CardData = { id: A, key: "0a1b2c3d", slug: "test-bag", title: { en: "Test bag", ar: "حقيبة" }, coverFileId: null, coverAlt: { en: "", ar: "" }, price: 4950, compareAt: null, from: false, available: true };
 const page = (tree: PageNode[], more: Partial<CustomPageData> = {}): CustomPageData => ({
   slug: "winter", title: { en: "Winter", ar: "الشتاء" }, inMenu: false, listed: true, updatedAt: "2026-12-20T10:00:00.000Z", description: { en: "", ar: "" }, bodies: { en: { tree, css: "" }, ar: null }, products: [], lists: [], discounts: [], chatPhone: null, pictureFacts: {}, ...more,

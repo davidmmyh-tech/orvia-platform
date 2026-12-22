@@ -2,7 +2,7 @@ import { createCipheriv, randomBytes } from "node:crypto";
 import { resetE2eStores, runSql } from "@orvistra/testing/e2e";
 import { CATALOG, CUSTOM_PAGE, STORE_1_GATEWAY_KEY, STORE_1_PREVIEW_TOKEN, STORE_SECRETS_KEY } from "./env";
 import { API_DIR, DOMAIN_STORE, DRAFT_STORE, E2E_DATABASE_URL, E2E_REDIS_URL, OLD_SLUG,
-  SHELF_STORE, STORE_1, STORE_2, SUSPENDED_STORE, TOGGLED_STORE, UNAVAILABLE_STORE } from "./env";
+  SHOWCASE_STORE, STORE_1, STORE_2, SUSPENDED_STORE, TOGGLED_STORE, UNAVAILABLE_STORE } from "./env";
 
 /**
  * Every run starts from an empty install with stores open to the public (`storefront` on) and two
@@ -122,23 +122,23 @@ INSERT INTO stores (id, workspace_id, slug, languages, default_language, set_up_
   ('${DOMAIN_STORE.id}', '00000000-0000-4000-8000-0000000000b7', '${DOMAIN_STORE.slug}', ARRAY['en','ar'], 'en', now(), now(), now(), now());
 INSERT INTO store_domains (id, store_id, hostname, proof_token, status, proved_at, waiting_since, live_at, checked_at, next_check_at, created_at) VALUES
   ('00000000-0000-4000-8000-0000000000d7', '${DOMAIN_STORE.id}', '${DOMAIN_STORE.hostname}', 'e2e-not-real', 'live', now(), now(), now(), now(), now() + interval '1 day', now());
--- A store in the second template (docs/features/sites/templates.md), in its own account: three products in two categories, one way to ship, and a custom page.
+-- A store in the one-product template, Showcase (docs/features/sites/templates.md), in its own account: three products in two categories, one way to ship, and a custom page.
 INSERT INTO accounts (id, activated_at, created_at) VALUES ('00000000-0000-4000-8000-0000000000a4', now(), now());
 INSERT INTO workspaces (id, account_id, name, created_at, website_given_at) VALUES ('00000000-0000-4000-8000-0000000000b8', '00000000-0000-4000-8000-0000000000a4', 'Test Business 8', now(), now());
 INSERT INTO subscriptions (id, account_id, status, package_id, period, start_key, created_at, activated_at) VALUES
   ('00000000-0000-4000-8000-0000000000f8', '00000000-0000-4000-8000-0000000000a4', 'active', '00000000-0000-4000-8000-0000000000e1', 'month_1', '00000000-0000-4000-8000-0000000000f8', now(), now());
 INSERT INTO stores (id, workspace_id, slug, languages, default_language, template_key, set_up_at, published_at, created_at, updated_at) VALUES
-  ('${SHELF_STORE.id}', '00000000-0000-4000-8000-0000000000b8', '${SHELF_STORE.slug}', ARRAY['en','ar'], 'en', 'shelf', now(), now(), now(), now());
+  ('${SHOWCASE_STORE.id}', '00000000-0000-4000-8000-0000000000b8', '${SHOWCASE_STORE.slug}', ARRAY['en','ar'], 'en', 'showcase', now(), now(), now(), now());
 INSERT INTO store_template_settings (id, store_id, template_key, version, settings, updated_at) VALUES
-  ('00000000-0000-4000-8000-000000000208', '${SHELF_STORE.id}', 'shelf', 1, '{"home":{"hero":{"title":{"en":"Bowls for every day","ar":"أطباق لكل يوم"}}}}', now()),
-  ('00000000-0000-4000-8000-000000000209', '${SHELF_STORE.id}', 'essential', 1, '{"home":{"hero":{"title":{"en":"Left behind in the first template"}}}}', now());
+  ('00000000-0000-4000-8000-000000000208', '${SHOWCASE_STORE.id}', 'showcase', 1, '{"home":{"hero":{"title":{"en":"Bowls for every day","ar":"أطباق لكل يوم"}}}}', now()),
+  ('00000000-0000-4000-8000-000000000209', '${SHOWCASE_STORE.id}', 'essential', 1, '{"home":{"hero":{"title":{"en":"Left behind in the first template"}}}}', now());
 INSERT INTO categories (id, store_id, slug, name, position, created_at, updated_at) VALUES
-  ('00000000-0000-4000-8000-000000000381', '${SHELF_STORE.id}', 'table', '{"en":"Table","ar":"السفرة"}', 0, now(), now()),
-  ('00000000-0000-4000-8000-000000000382', '${SHELF_STORE.id}', 'kitchen', '{"en":"Kitchen","ar":"المطبخ"}', 1, now(), now());
+  ('00000000-0000-4000-8000-000000000381', '${SHOWCASE_STORE.id}', 'table', '{"en":"Table","ar":"السفرة"}', 0, now(), now()),
+  ('00000000-0000-4000-8000-000000000382', '${SHOWCASE_STORE.id}', 'kitchen', '{"en":"Kitchen","ar":"المطبخ"}', 1, now(), now());
 INSERT INTO products (id, store_id, slug, title, description, featured, published_at, created_at, updated_at) VALUES
-  ('0a1b2d01-0000-4000-8000-000000000001', '${SHELF_STORE.id}', 'test-bowl', '{"en":"Test bowl","ar":"طبق اختبار"}', '{"en":"A bowl for tests.","ar":"طبق للاختبار."}', true, now() - interval '3 hours', now(), now()),
-  ('0a1b2d02-0000-4000-8000-000000000001', '${SHELF_STORE.id}', 'test-cup', '{"en":"Test cup","ar":"كوباية اختبار"}', '{"en":"","ar":""}', false, now() - interval '2 hours', now(), now()),
-  ('0a1b2d03-0000-4000-8000-000000000001', '${SHELF_STORE.id}', 'test-jar', '{"en":"Test jar","ar":"برطمان اختبار"}', '{"en":"","ar":""}', false, now() - interval '1 hour', now(), now());
+  ('0a1b2d01-0000-4000-8000-000000000001', '${SHOWCASE_STORE.id}', 'test-bowl', '{"en":"Test bowl","ar":"طبق اختبار"}', '{"en":"A bowl for tests.","ar":"طبق للاختبار."}', true, now() - interval '3 hours', now(), now()),
+  ('0a1b2d02-0000-4000-8000-000000000001', '${SHOWCASE_STORE.id}', 'test-cup', '{"en":"Test cup","ar":"كوباية اختبار"}', '{"en":"","ar":""}', false, now() - interval '2 hours', now(), now()),
+  ('0a1b2d03-0000-4000-8000-000000000001', '${SHOWCASE_STORE.id}', 'test-jar', '{"en":"Test jar","ar":"برطمان اختبار"}', '{"en":"","ar":""}', false, now() - interval '1 hour', now(), now());
 INSERT INTO product_categories (product_id, category_id) VALUES
   ('0a1b2d01-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000381'),
   ('0a1b2d02-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000381'),
@@ -148,17 +148,17 @@ INSERT INTO product_option_values (id, option_id, position, label) VALUES
   ('00000000-0000-4000-8000-000000000386', '00000000-0000-4000-8000-000000000385', 0, '{"en":"White","ar":"أبيض"}'),
   ('00000000-0000-4000-8000-000000000387', '00000000-0000-4000-8000-000000000385', 1, '{"en":"Blue","ar":"أزرق"}');
 INSERT INTO product_variants (id, product_id, store_id, combination, price, sale_price, cost, stock, position, created_at, updated_at) VALUES
-  ('0a1b2d01-0000-4000-8000-0000000000a1', '0a1b2d01-0000-4000-8000-000000000001', '${SHELF_STORE.id}', '00000000-0000-4000-8000-000000000386', 30000, 25000, NULL, 8, 0, now(), now()),
-  ('0a1b2d01-0000-4000-8000-0000000000a2', '0a1b2d01-0000-4000-8000-000000000001', '${SHELF_STORE.id}', '00000000-0000-4000-8000-000000000387', 32000, NULL, NULL, 8, 1, now(), now()),
-  ('0a1b2d02-0000-4000-8000-0000000000a1', '0a1b2d02-0000-4000-8000-000000000001', '${SHELF_STORE.id}', '', 12000, NULL, NULL, 0, 0, now(), now()),
-  ('0a1b2d03-0000-4000-8000-0000000000a1', '0a1b2d03-0000-4000-8000-000000000001', '${SHELF_STORE.id}', '', 9000, NULL, NULL, 4, 0, now(), now());
+  ('0a1b2d01-0000-4000-8000-0000000000a1', '0a1b2d01-0000-4000-8000-000000000001', '${SHOWCASE_STORE.id}', '00000000-0000-4000-8000-000000000386', 30000, 25000, NULL, 8, 0, now(), now()),
+  ('0a1b2d01-0000-4000-8000-0000000000a2', '0a1b2d01-0000-4000-8000-000000000001', '${SHOWCASE_STORE.id}', '00000000-0000-4000-8000-000000000387', 32000, NULL, NULL, 8, 1, now(), now()),
+  ('0a1b2d02-0000-4000-8000-0000000000a1', '0a1b2d02-0000-4000-8000-000000000001', '${SHOWCASE_STORE.id}', '', 12000, NULL, NULL, 0, 0, now(), now()),
+  ('0a1b2d03-0000-4000-8000-0000000000a1', '0a1b2d03-0000-4000-8000-000000000001', '${SHOWCASE_STORE.id}', '', 9000, NULL, NULL, 4, 0, now(), now());
 INSERT INTO product_variant_values (variant_id, option_id, value_id) VALUES
   ('0a1b2d01-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-000000000385', '00000000-0000-4000-8000-000000000386'),
   ('0a1b2d01-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-000000000385', '00000000-0000-4000-8000-000000000387');
 INSERT INTO shipping_ways (id, store_id, kind, position, name, price, free_over, zones, delivery_time, pickup_address, created_at, updated_at) VALUES
-  ('00000000-0000-4000-8000-000000000388', '${SHELF_STORE.id}', 'pickup', 0, '{"en":"Pick up","ar":"استلام"}', 0, NULL, ARRAY[]::text[], '{"en":"","ar":""}', '{"en":"Test shop, 8 Test Street","ar":"متجر الاختبار"}', now(), now());
+  ('00000000-0000-4000-8000-000000000388', '${SHOWCASE_STORE.id}', 'pickup', 0, '{"en":"Pick up","ar":"استلام"}', 0, NULL, ARRAY[]::text[], '{"en":"","ar":""}', '{"en":"Test shop, 8 Test Street","ar":"متجر الاختبار"}', now(), now());
 INSERT INTO store_pages (id, store_id, kind, title, description, slug, in_menu, draft, revision, live, live_revision, published_at, first_published_at, created_at, updated_at)
-  SELECT '00000000-0000-4000-8000-000000000408', '${SHELF_STORE.id}', 'extra', '{"en":"Test gifts","ar":"هدايا اختبار"}', '{"en":"","ar":""}', 'test-gifts', true, page, 1, page, 1, now(), now(), now(), now()
+  SELECT '00000000-0000-4000-8000-000000000408', '${SHOWCASE_STORE.id}', 'extra', '{"en":"Test gifts","ar":"هدايا اختبار"}', '{"en":"","ar":""}', 'test-gifts', true, page, 1, page, 1, now(), now(), now(), now()
   FROM (VALUES ('{"en":{"css":"","tree":[{"tag":"section","attrs":{"class":"cp-center"},"children":[{"tag":"h1","children":["Gifts from the shelf"]},{"tag":"p","attrs":{"class":"cp-lead"},"children":["Small things."]}]},{"tag":"section","children":[{"block":"products","category":"00000000-0000-4000-8000-000000000381","count":4}]},{"tag":"section","attrs":{"class":"cp-strong cp-center"},"children":[{"tag":"h2","children":["Ready?"]}]}]}}'::jsonb)) AS written(page);
 COMMIT;`;
 

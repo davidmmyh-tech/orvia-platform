@@ -85,9 +85,11 @@ interface Props {
   cartPath: string;
   /** The signed-in shopper, or null for a guest. */
   account: CheckoutAccount | null;
-  /** The account page in this language, where a guest signs in. */
-  accountPath: string;
+  /** The account page in this language, where a guest signs in; null where there is none (the demo). */
+  accountPath: string | null;
   text: CheckoutText;
+  /** The sample store (docs/features/sites/demo.md): the form is there to look at; it prices nothing again and places nothing. */
+  demo?: boolean;
 }
 
 /**
@@ -96,7 +98,7 @@ interface Props {
  * total shown is the API's. What is wrong with a field is said under it; the rest above the
  * buttons, with what was typed kept.
  */
-export function CheckoutForm({ start, country, language, defaultLanguage, places, placingKey, orderPath, cartPath, account, accountPath, text }: Props) {
+export function CheckoutForm({ start, country, language, defaultLanguage, places, placingKey, orderPath, cartPath, account, accountPath, text, demo = false }: Props) {
   const router = useRouter();
   const [cart, setCart] = useState(start);
   const [values, setValues] = useState<Record<Field, string>>({ name: "", phone: "", email: account?.email ?? "", note: "", governorate: "", area: "", areaText: "", city: "", line: "", way: start.way ?? "" });
@@ -119,6 +121,7 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
   const governorate = places?.find((place) => place.key === values.governorate) ?? null;
 
   async function price(zone: string, wanted: string): Promise<CartData | null> {
+    if (demo) return null;
     const search = new URLSearchParams({ ...(zone ? { zone } : {}), ...(wanted ? { way: wanted } : {}) });
     try {
       const res = await fetch(`/api/cart?${search.toString()}`);
@@ -170,7 +173,7 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
 
   async function submit(channel: "website" | "chat", event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
-    if (sending) return;
+    if (sending || demo) return;
     const found = check();
     setProblems(found);
     setNotice(null);
@@ -298,7 +301,7 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
             </select>
           </p>
         )}
-        {!account && (
+        {!account && accountPath && (
           <p>
             <a href={accountPath} className="underline underline-offset-4">
               {text.signIn}
@@ -426,12 +429,12 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
         {notice ? text[notice] : ""}
       </p>
       <p className="flex flex-wrap gap-3">
-        <button type="submit" disabled={sending !== null} aria-busy={sending === "website"}>
+        <button type="submit" disabled={demo || sending !== null} aria-busy={sending === "website"}>
           {text.place}
         </button>
         {/* An order sent on WhatsApp is paid in cash: kept in its place while paying online is chosen. */}
         {cart.chatOffered && (
-          <button type="button" disabled={sending !== null} aria-busy={sending === "chat"} onClick={() => void submit("chat")} className={`!border !border-s-line !bg-transparent !text-s-ink${online ? " invisible" : ""}`}>
+          <button type="button" disabled={demo || sending !== null} aria-busy={sending === "chat"} onClick={() => void submit("chat")} className={`!border !border-s-line !bg-transparent !text-s-ink${online ? " invisible" : ""}`}>
             {text.chat}
           </button>
         )}

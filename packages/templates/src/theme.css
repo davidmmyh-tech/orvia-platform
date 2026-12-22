@@ -30,4 +30,6 @@
   font-family: var(--s-font-body);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  /* Nothing a template moves sideways scrolls the page sideways; `clip`, unlike `hidden`, keeps a pinned scene pinned (motion.md). */
+  overflow-x: clip;
 }

@@ -1,4 +1,5 @@
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
+import type { CartPageView } from "./cart.ts";
 import type { CatalogView, ProductCardView, ShownPage } from "./catalog.ts";
 import type { StoreFacts } from "./facts.ts";
 import type { Language } from "./localized.ts";
@@ -67,7 +68,12 @@ export const STORE_TEXT_KEYS = [
   "product.pictures.label",
   "product.quantity",
   "product.optional",
+  "model.label",
+  "model.hint",
+  "model.sample",
   "nav.cart",
+  "nav.account",
+  "nav.search",
   "page.buy",
   "page.chat",
   "page.video",
@@ -76,12 +82,27 @@ export const STORE_TEXT_KEYS = [
 ] as const;
 export type StoreTextKey = (typeof STORE_TEXT_KEYS)[number];
 
+export interface MenuItem {
+  /** What the store's order names it by: `home`, `products`, `about`, `contact`, or `page:<slug>`. */
+  key: string;
+  label: string;
+  href: string;
+  current: boolean;
+}
+
 export interface ShownPicture {
   src: string;
   /** The same picture at other widths, as an `img` takes them, when the store's pictures have public copies. */
   srcSet?: string;
   width: number | null;
   height: number | null;
+}
+
+/** A 3D model as a template is handed it: a GLB file's address. */
+export interface ShownModel {
+  src: string;
+  /** The template's sample model, standing in for one the store has not chosen yet: only in a preview, and labelled so (editor.md). */
+  sample?: boolean;
 }
 
 /** What a live block shows, ready to draw: texts in the page's language, prices written, links as addresses. */
@@ -119,8 +140,12 @@ export interface ViewProps<S> {
   catalog: CatalogView | null;
   /** The custom page this is (docs/features/sites/custom-pages.md); null on every other page. */
   custom: CustomPageView | null;
-  /** The custom pages the merchant put in the store's menu, in its order. */
-  menu: Array<{ label: string; href: string; current: boolean }>;
+  /**
+   * The store's top menu, whole and in the store's order (`menu.ts`): its home, products (once it
+   * shows some), about and contact pages, and the custom pages the merchant put in it. A template
+   * draws it as it is handed.
+   */
+  menu: MenuItem[];
   /** A path inside the store, as a merchant's own text names it (`/about`), as this visitor must ask for it. */
   address: (path: string) => string;
   /** This page in the store's other languages, for the switch. Empty in a store with one language. */
@@ -129,8 +154,26 @@ export interface ViewProps<S> {
   href: (to: PageKey | Link) => string;
   /** A picture setting's file, or null when the store has no such picture (deleted, or never there). */
   picture: (fileId: string | null) => ShownPicture | null;
+  /**
+   * A model setting's file (`model` fields): where the browser loads it from, or null when none is
+   * set. The platform serves only a model the store's settings name; one that does not load leaves
+   * the viewer's picture in its place.
+   */
+  model: (fileId: string | null) => ShownModel | null;
   /** One of the platform's fixed words, in the page's language. */
   text: (key: StoreTextKey) => string;
+  /**
+   * On one of the platform's own pages (`isPlatformPage`): that page, drawn whole by the platform
+   * (its own `<main>`). The template puts it between its header and footer, as it is, and draws
+   * no main of its own. Null on every other page.
+   */
+  platform?: ReactNode;
+  /**
+   * On the cart page: the shopper's cart, ready to draw (`cart.ts`). A template that draws its own
+   * cart reads it, with the kit's forms (`cart-parts.tsx`); one that does not places `platform`,
+   * the kit's plain cart. Null on every other page.
+   */
+  cart?: CartPageView | null;
 }
 
 export interface TemplateView<S> {

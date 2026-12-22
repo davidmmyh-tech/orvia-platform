@@ -6,7 +6,7 @@ import { type CatalogPageAnswer, contextOf } from "./catalog-page";
 import { pictureFactsOf, shopView } from "./catalog-view";
 import { customPageView } from "./custom-page-view";
 import { readCustomPage } from "./page-data";
-import { catalogMeta, type Site } from "./site";
+import { catalogMeta, type Site, usesOf } from "./site";
 
 /** Null: the path is no custom page's. Asked once for one visit: the page and its metadata share the answer. */
 export const loadCustomPage = cache(async (storeId: string, how: "kept" | "now", lang: string, base: string, pathname: string): Promise<CatalogPageAnswer | null> => {
@@ -15,7 +15,8 @@ export const loadCustomPage = cache(async (storeId: string, how: "kept" | "now",
   const [context, data] = await Promise.all([contextOf(storeId, how, lang, base), readCustomPage(storeId, how, slug)]);
   const site = context.site as Site;
   const catalog = shopView(context, null, 0);
-  if (!data) return { kind: "missing", site, catalog };
+  // A template with no custom pages has none of them: the address is "not found".
+  if (!data || !usesOf(site).customPages) return { kind: "missing", site, catalog };
   const path = customPagePath(slug);
   const pictures = pictureFactsOf(data.pictureFacts, context.copies);
   const custom = customPageView(context, { ...data, pictureFacts: pictures });

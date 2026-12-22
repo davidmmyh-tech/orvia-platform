@@ -13,7 +13,7 @@ import { ProviderError } from "@/infra/providers/provider-error";
 import { FILE_STORAGE, type FileStorage, StorageErrorCode } from "@/infra/providers/storage/file-storage.port";
 import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
-import { ACCEPTED_TYPES, CHANNEL_PICTURE_SIDE, cleanFileName, downloadName, type FileVariant, GLB_TYPE, HIDDEN_KINDS, isImageType, madeFileExpiry, madeKeyOf, type MadeType, MAX_UPLOAD_BYTES, PICTURE_KINDS, sniffImageType, storageKeyOf, type UploadKind } from "./file-rules";
+import { ACCEPTED_TYPES, CHANNEL_PICTURE_SIDE, cleanFileName, downloadName, type FileVariant, GLB_TYPE, HIDDEN_KINDS, isImageType, madeFileExpiry, madeKeyOf, type MadeType, MAX_UPLOAD_BYTES, MODEL_KINDS, PICTURE_KINDS, sniffImageType, storageKeyOf, type UploadKind } from "./file-rules";
 import { FILES_PAGE_SIZE, type WorkspaceFileDto, type WorkspaceFilesPageDto } from "./files.dto";
 import { FilesEvent } from "./files.events";
 import { describeImage, processImage, shrinkImage, UnreadableImage } from "./image-processing";
@@ -342,6 +342,13 @@ export class Files {
     return new Set(rows.map((row) => row.id));
   }
 
+  /** Which of these ids are ready 3D models of this workspace: what a store's model setting may name. */
+  async modelsAmong(workspaceId: string, fileIds: string[]): Promise<Set<string>> {
+    if (fileIds.length === 0) return new Set();
+    const rows = await this.prisma.workspaceFile.findMany({ where: { id: { in: fileIds }, workspaceId, status: "ready", kind: { in: [...MODEL_KINDS] } }, select: { id: true } });
+    return new Set(rows.map((row) => row.id));
+  }
+
   /** The size of each of these that is a ready picture of the workspace; the others are left out. */
   async pictureSizes(workspaceId: string, fileIds: string[]): Promise<Map<string, { width: number | null; height: number | null }>> {
     if (fileIds.length === 0) return new Map();
@@ -350,8 +357,17 @@ export class Files {
   }
 
   /** A ready picture's bytes, to send to a model with a request. Null: no such picture in this workspace. */
-  async pictureBytes(workspaceId: string, fileId: string): Promise<{ bytes: Buffer; mimeType: string } | null> {
-    const file = await this.prisma.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", kind: { in: [...PICTURE_KINDS] } }, select: { storageKey: true, mimeType: true } });
+  pictureBytes(workspaceId: string, fileId: string): Promise<{ bytes: Buffer; mimeType: string } | null> {
+    return this.bytesOf(workspaceId, fileId, PICTURE_KINDS);
+  }
+
+  /** A ready 3D model's bytes, for a store's page that shows it. Null: no such model in this workspace. */
+  modelBytes(workspaceId: string, fileId: string): Promise<{ bytes: Buffer; mimeType: string } | null> {
+    return this.bytesOf(workspaceId, fileId, MODEL_KINDS);
+  }
+
+  private async bytesOf(workspaceId: string, fileId: string, kinds: readonly WorkspaceFileKind[]): Promise<{ bytes: Buffer; mimeType: string } | null> {
+    const file = await this.prisma.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", kind: { in: [...kinds] } }, select: { storageKey: true, mimeType: true } });
     if (!file) return null;
     try {
       const blob = await this.storage.get(file.storageKey);
