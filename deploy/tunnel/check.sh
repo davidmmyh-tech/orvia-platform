@@ -74,6 +74,21 @@ expect https://api.example.com/v1/storefront/store "path: ^/v1/storefront  $refu
 expect https://test-store-1.stores.example/ "service: http://sites-production:3000"
 expect https://ssh.example.com/ "service: ssh://host.docker.internal:22"
 
+# Until stores have a domain of their own they answer under the brand's: every host of the brand keeps its route.
+TUNNEL_ID=00000000-0000-4000-8000-000000000001 ORVISTRA_DOMAIN=example.com STORES_DOMAIN=example.com \
+  sh "$here/render.sh" > "$out/config.yml"
+chmod 644 "$out/config.yml"
+ingress validate | grep -qx "OK" || { echo "Not valid with stores under the brand's domain:"; ingress validate; failed=1; }
+expect https://api.example.com/v1/auth/login "service: http://api-production:4000"
+expect https://app.example.com/ "service: http://dashboard-production:8080"
+expect https://admin.example.com/ "service: http://admin-production:8080"
+expect https://staging.example.com/ "service: http://landing-staging:3000"
+expect https://ssh.example.com/ "service: ssh://host.docker.internal:22"
+expect https://example.com/ "service: http://landing-production:3000"
+expect https://test-store-1.example.com/ "service: http://sites-production:3000"
+expect https://preview.example.com/t/not-a-real-token "service: http://sites-production:3000"
+expect https://test-store-1.example.com/api/revalidate "path: ^/api/revalidate  $refused"
+
 # A value that is not a domain is refused before it reaches the file.
 if TUNNEL_ID=00000000-0000-4000-8000-000000000001 ORVISTRA_DOMAIN='example.com" x' sh "$here/render.sh" > /dev/null 2>&1; then
   echo "WRONG a broken domain was accepted"; failed=1

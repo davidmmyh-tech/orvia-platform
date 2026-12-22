@@ -19,7 +19,7 @@ The Hostinger VPS behind Cloudflare (SETUP.md step 0.10). Do the setup once, in 
 
 ## Stores
 
-A store answers at `<slug>.<stores domain>` and previews at `preview.<stores domain>` (docs/features/sites/). The stores domain is its own domain, never the brand's. **Staging uses a test domain bought for it** (owner, 2026-12-19). The production stores domain is not bought, and no real merchant's store is published, before the legal questions are answered (docs/legal-questions.md 1.3 and 4.1 to 4.6): until then `STORES_DOMAIN` stays empty in production and the tunnel has no route for it.
+A store answers at `<slug>.<stores domain>` and previews at `preview.<stores domain>` (docs/features/sites/). The stores domain will be its own domain. **Until it is bought, stores may answer under the brand's domain** (owner, 2026-12-22): set `STORES_DOMAIN` to the same value as `ORVISTRA_DOMAIN`, and a store answers at `<slug>.<domain>` beside `app.`, `api.` and `admin.`. The tunnel lists every host of the brand before the stores' wildcard, so each keeps its route, and no store may take one of those labels (`RESERVED_SLUGS` in `slug-rules.ts`, whose spec reads `tunnel/render.sh`: a new host routed there must be reserved too). The brand's own Cloudflare site then needs only the `*` record of step 2; skip step 1. **Staging uses a test domain bought for it** (owner, 2026-12-19). The production stores domain is not bought, and no real merchant's store is published, before the legal questions are answered (docs/legal-questions.md 1.3 and 4.1 to 4.6): until then `STORES_DOMAIN` stays empty in production and the tunnel has no route for it.
 
 For each stores domain (the test domain now):
 
@@ -29,17 +29,22 @@ For each stores domain (the test domain now):
 4. In that environment's `sites.env`: `STORES_DOMAIN`. In its `api.env`: `STORES_DOMAIN`, `STORES_PREVIEW_URL=https://preview.<stores domain>`, `SITES_REVALIDATE_URL=http://sites:3000/api/revalidate`, and the same `STOREFRONT_INTERNAL_KEY` in both.
 5. In the stores domain's Cloudflare site, Rules → Transform Rules → Modify Response Header: remove `x-middleware-rewrite` from every response. It shows only the path a page has inside the app; removing it is tidiness, not protection.
 6. Stores are public only once staff turn the `storefront` flag on in the admin (docs/features/sites/publishing.md).
+7. The templates' sample stores answer at `demo.<stores domain>` through the stores' wildcard, with no setting (docs/features/sites/demo.md). In `landing.env`, `STORE_DEMO_URL=https://demo.<stores domain>` gives the landing's template cards their link.
 
 ### Stores at their own domains
 
-Off until all of this is done (docs/features/sites/own-domains.md). Do it for staging first, with a test domain: Cloudflare's pages do not say whether a tunnel may be the fallback origin.
+**On the brand's domain** (owner, 2026-12-22, risks understood). While stores answer under `orvistra.com`, merchants' domains are set up in the `orvistra.com` zone too, and they point at `domains.orvistra.com`. That zone stays the Custom Hostnames zone for good, even after stores move to a domain of their own: every merchant's record names it, and moving it would ask each of them to change their DNS. What sharing the brand's domain risks, accepted for now: one store reported for phishing can get the whole `orvistra.com` (landing, dashboard, emails) flagged by a blocklist; moving the stores later changes every `<slug>.orvistra.com` address, and their redirects are not built.
 
-1. In the stores domain's Cloudflare site, add a proxied `CNAME` named `domains` pointing at `<TUNNEL_ID>.cfargotunnel.com`. This is what merchants point at.
-2. SSL/TLS → Custom Hostnames: turn it on, and set the fallback origin to `domains.<stores domain>`. Wait until it says active.
-3. Create an API token that may edit "SSL and Certificates" in that one zone, and nothing else.
+Off until all of this is done (docs/features/sites/own-domains.md). Do it for staging first, with a test domain: Cloudflare's pages do not say whether a tunnel may be the fallback origin (read again 2026-12-22: they ask for a proxied `A`, `AAAA` or `CNAME` record and name no tunnel), so step 6 is also that test. Cloudflare for SaaS works on a Free plan zone: 100 custom hostnames included, then $0.10 a hostname a month (https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/plans/); a payment method may be asked for when it is turned on.
+
+1. In the stores domain's Cloudflare site, add a proxied `CNAME` named `domains` pointing at `<TUNNEL_ID>.cfargotunnel.com`. This is what merchants point at. The stores' wildcard (`*.<stores domain>`) already routes it to `sites`: `https://domains.<stores domain>` should answer the platform's "no store here" page. Check that before going on.
+2. SSL/TLS → Custom Hostnames: turn it on (Enable Cloudflare for SaaS), and set the fallback origin to `domains.<stores domain>`. Wait until it says active.
+3. My Profile → API Tokens → Create Token → Custom token: permission Zone → SSL and Certificates → Edit, zone resources: Include → Specific zone → the stores domain. Nothing else. The zone's id is on the zone's Overview page (API, right column).
 4. In that environment's `api.env`: `STORE_DOMAINS_PROVIDER=cloudflare`, `STORE_DOMAINS_PROVIDER_API_KEY`, `STORE_DOMAINS_PROVIDER_ZONE` (the zone's id), `STORE_DOMAINS_TARGET=domains.<stores domain>`.
 5. In `/etc/orvistra/deploy.env`: `OWN_DOMAINS_FOR=staging` or `production`. Any hostname the tunnel does not list then goes to that environment's `sites`; only one can have them.
-6. Turn the `own_domains` flag on, connect a test domain, and check that the store opens there with a valid certificate and that its other address leads to it.
+6. Turn the `own_domains` flag on, connect a test domain (a second domain you own, kept on any DNS host), and check that the store opens there with a valid certificate and that its other address leads to it. Add its TXT record first and its CNAME a few minutes later: the API asks Cloudflare to check a pending hostname again at each look, and this proves it.
+   - Stuck on "securing": Custom Hostnames shows the hostname's two statuses. `status` pending: the CNAME does not reach `domains.<stores domain>` yet. Certificate pending: Cloudflare could not fetch its HTTP check through the fallback origin.
+   - Active, but the page is Cloudflare's error 1016 or 530, or the tunnel's 404: the fallback origin through the tunnel does not work, or `OWN_DOMAINS_FOR` is not set where the tunnel runs. Then the fallback origin must be something else (a Worker in front of the tunnel), and this is decided before going on.
 
 A preview link holds its token in its address. The tunnel logs request addresses only at `debug`: leave `TUNNEL_LOGLEVEL` at `info`.
 

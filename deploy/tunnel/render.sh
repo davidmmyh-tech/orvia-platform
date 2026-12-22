@@ -58,17 +58,20 @@ route "admin.$ORVISTRA_DOMAIN" http://admin-production:8080
 route "staging-api.$ORVISTRA_DOMAIN" http://api-staging:4000 "$STOREFRONT"
 route "$ORVISTRA_DOMAIN" http://landing-production:3000 "$REVALIDATE"
 route "staging.$ORVISTRA_DOMAIN" http://landing-staging:3000 "$REVALIDATE"
+# How a deploy reaches the server (deploy/README.md, Deploys from GitHub): SSH to the host itself,
+# which the `tunnel` service names host.docker.internal. Cloudflare Access must guard this hostname
+# before its DNS record exists; without the record nothing reaches this rule.
+route "ssh.$ORVISTRA_DOMAIN" ssh://host.docker.internal:22
 # Every store, and the preview host, is one label under the stores domain. The bare domain has no route.
+# After every host above: until stores have a domain of their own they may answer under the brand's
+# (STORES_DOMAIN = ORVISTRA_DOMAIN, deploy/README.md), and a rule matches in order, so api., app.,
+# admin., ssh. and the rest keep theirs. No store may take one of those labels (RESERVED_SLUGS).
 if [ -n "$STORES_DOMAIN" ]; then
   route "*.$STORES_DOMAIN" http://sites-production:3000 "$REVALIDATE"
 fi
 if [ -n "$STAGING_STORES_DOMAIN" ]; then
   route "*.$STAGING_STORES_DOMAIN" http://sites-staging:3000 "$REVALIDATE"
 fi
-# How a deploy reaches the server (deploy/README.md, Deploys from GitHub): SSH to the host itself,
-# which the `tunnel` service names host.docker.internal. Cloudflare Access must guard this hostname
-# before its DNS record exists; without the record nothing reaches this rule.
-route "ssh.$ORVISTRA_DOMAIN" ssh://host.docker.internal:22
 # Any other hostname that leads to the tunnel is a merchant's own domain, let in one by one by the
 # service that routes them; which store it is, or none, is the sites app's to say. The same path
 # is refused there as on every store's host. With none offered, nothing else has a route.

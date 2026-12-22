@@ -64,6 +64,9 @@ flock 9
 rm -rf "$RELEASE"
 mv "$incoming/deploy" "$RELEASE"
 cd "$RELEASE"
+# The tunnel restarts when its routes' file changes (compose.prod.yml, ORVISTRA_ROUTES).
+TUNNEL_ROUTES_SUM="$(cksum < tunnel/render.sh | cut -d' ' -f1)"
+export TUNNEL_ROUTES_SUM
 
 echo "Pulling the images of $sha"
 printf '%s' "$token" | docker login "$registry" --username deploy --password-stdin > /dev/null

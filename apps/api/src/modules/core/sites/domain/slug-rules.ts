@@ -18,7 +18,9 @@ export const SLUG_HOLD_DAYS = 90;
 
 /**
  * Names no store may take: the platform's own hosts and words a visitor would trust as the
- * platform's. Staff can take back a slug that imitates a brand (plan 10, stage 4); this list is
+ * platform's. Stores may answer under the brand's own domain until they have one of their own
+ * (deploy/README.md), so every host the server routes (`deploy/tunnel/render.sh`) is here too;
+ * the spec reads that file to hold it. Staff can take back a slug that imitates a brand (plan 10, stage 4); this list is
  * only what is refused outright.
  */
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
@@ -26,7 +28,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "billing", "pay", "payment", "payments", "checkout", "cart", "order", "orders", "store", "stores", "shop", "site", "sites",
   "support", "help", "status", "docs", "blog", "mail", "email", "smtp", "ftp", "cdn", "static", "assets", "media", "files",
   "preview", "domains", "staging", "test", "dev", "demo", "internal", "root", "system", "security", "abuse", "legal", "privacy", "terms",
-  "orvistra", "official", "team", "staff", "null", "undefined",
+  "orvistra", "official", "team", "staff", "null", "undefined", "ssh", "staging-api",
 ]);
 
 /**
@@ -38,6 +40,16 @@ export function storeUrl(slug: string | null, storesDomain: string | undefined, 
   if (!slug || !storesDomain || !previewBase) return null;
   const { protocol, port } = new URL(previewBase);
   return `${protocol}//${slug}.${storesDomain}${port ? `:${port}` : ""}`;
+}
+
+/**
+ * A template's sample store (docs/features/sites/demo.md), served by the stores app on its demo
+ * host (`demo`, a reserved slug) under the template's key, in its default language. Null where
+ * the stores' address is not known.
+ */
+export function demoUrl(template: string, storesDomain: string | undefined, previewBase: string | undefined): string | null {
+  const host = storeUrl("demo", storesDomain, previewBase);
+  return host ? `${host}/${template}` : null;
 }
 
 export type SlugProblem = "invalid" | "too_short" | "too_long" | "reserved";

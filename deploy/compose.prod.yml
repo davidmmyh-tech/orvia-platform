@@ -44,7 +44,12 @@ services:
     restart: unless-stopped
     command: ["tunnel", "--no-autoupdate", "--config", "/etc/cloudflared/config/config.yml", "run"]
     # Request addresses are logged only at debug; a preview link's token is in its address (docs/features/sites/preview.md).
-    environment: { TUNNEL_LOGLEVEL: info }
+    # cloudflared reads its routes only when it starts, and `up` recreates a service only when its own
+    # settings change: ORVISTRA_ROUTES holds what the routes are made from (render.sh's settings, and
+    # the file's checksum where orvistra-deploy gives it), so a change to any of them restarts it.
+    environment:
+      TUNNEL_LOGLEVEL: info
+      ORVISTRA_ROUTES: "${ORVISTRA_DOMAIN}|${STORES_DOMAIN:-}|${STAGING_STORES_DOMAIN:-}|${OWN_DOMAINS_FOR:-}|${TUNNEL_ROUTES_SUM:-}"
     volumes:
       - tunnel-config:/etc/cloudflared/config:ro
       # From `cloudflared tunnel create`; readable by the container's user (65532).
