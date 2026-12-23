@@ -1,12 +1,11 @@
 import { LOCALE_STORAGE_KEY } from "@orvistra/i18n";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { meAccount, meAddOns, meLines, meUsage } from "@/test/me-fixtures";
 import { mockApi, ok, renderWithRouter } from "@/test/render";
 
 const sale = (forSale?: string[]) =>
   mockApi({ "GET /v1/accounts/a1/add-ons": () => ok(meAddOns(forSale)) });
-import { CreditsIndicator } from "./credits-indicator";
 import { LimitGate } from "./limit-gate";
 
 const atLimit = meUsage({
@@ -117,61 +116,3 @@ describe("LimitGate", () => {
   });
 });
 
-describe("CreditsIndicator", () => {
-  beforeEach(() => sale());
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    window.localStorage.clear();
-  });
-
-  it("shows the credits left; the owner opens credit packs, and the tooltip says how they split", async () => {
-    await renderWithRouter(<CreditsIndicator account={meAccount()} />, "/");
-    const link = await screen.findByRole("link", { name: "AI credits: 820" });
-    expect(link).toHaveAttribute("href", "/accounts/a1/billing?buy=aiCredits");
-    fireEvent.focus(link);
-    const tip = await screen.findByRole("tooltip");
-    expect(tip).toHaveTextContent("320 this month, 500 from packs");
-    expect(tip).toHaveTextContent("Select to buy more");
-    expect(tip).toHaveTextContent("Each action uses credits for what it costs");
-  });
-
-  it("opens billing without buying while credit packs are not on sale", async () => {
-    sale(["users"]);
-    await renderWithRouter(<CreditsIndicator account={meAccount()} />, "/");
-    const link = await screen.findByRole("link", { name: "AI credits: 820" });
-    await waitFor(() => expect(link).toHaveAttribute("href", "/accounts/a1/billing"));
-    fireEvent.focus(link);
-    expect(await screen.findByRole("tooltip")).not.toHaveTextContent("Select to buy more");
-  });
-
-  it("opens billing without buying for others", async () => {
-    await renderWithRouter(<CreditsIndicator account={meAccount({ role: "admin" })} />, "/");
-    expect(await screen.findByRole("link", { name: "AI credits: 820" })).toHaveAttribute(
-      "href",
-      "/accounts/a1/billing",
-    );
-  });
-
-  it("says unlimited, and works in Arabic", async () => {
-    const unlimited = meUsage({
-      credits: {
-        unlimited: true,
-        allowance: null,
-        monthly: 0,
-        packs: 0,
-        nextResetAt: null,
-      },
-    });
-    const { unmount } = await renderWithRouter(
-      <CreditsIndicator account={meAccount({ usage: unlimited })} />,
-      "/",
-    );
-    expect(await screen.findByRole("link", { name: "AI credits: unlimited" })).toBeInTheDocument();
-    unmount();
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
-    await renderWithRouter(<CreditsIndicator account={meAccount()} />, "/");
-    expect(
-      await screen.findByRole("link", { name: "رصيد الذكاء الاصطناعي: 820" }),
-    ).toBeInTheDocument();
-  });
-});

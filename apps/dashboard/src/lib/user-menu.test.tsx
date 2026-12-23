@@ -43,6 +43,18 @@ function held() {
 describe("UserMenu", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("switches light and dark, named for what it switches to (the top bar has no switch of its own)", async () => {
+    window.localStorage.setItem("orvistra.theme", "light");
+    await renderWithRouter(<Shell />);
+    open();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Switch to dark mode" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    open();
+    expect(await screen.findByRole("menuitem", { name: "Switch to light mode" })).toBeInTheDocument();
+    window.localStorage.clear();
+    delete document.documentElement.dataset.theme;
+  });
+
   it("shows who is signed in, their profile, managing the account they own, and signs out", async () => {
     const onSignOut = vi.fn();
     await renderWithRouter(

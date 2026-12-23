@@ -30,18 +30,24 @@ export function setTheme(theme: Theme): void {
   window.dispatchEvent(new Event(THEME_EVENT));
 }
 
-/**
- * Switches light and dark, as in the designs: an icon button named for what it switches to.
- * Needs the app's I18nProvider (`common.theme.*`).
- */
-export function ThemeSwitch({ className }: { className?: string }) {
-  const { t } = useI18n<SharedKey>();
+/** The theme shown now, following every change (this switch, a menu, the command search). */
+export function useTheme(): Theme {
   const [theme, setState] = useState<Theme>(currentTheme);
   useEffect(() => {
     const follow = () => setState(currentTheme());
     window.addEventListener(THEME_EVENT, follow);
     return () => window.removeEventListener(THEME_EVENT, follow);
   }, []);
+  return theme;
+}
+
+/**
+ * Switches light and dark, as in the designs: an icon button named for what it switches to.
+ * Needs the app's I18nProvider (`common.theme.*`).
+ */
+export function ThemeSwitch({ className }: { className?: string }) {
+  const { t } = useI18n<SharedKey>();
+  const theme = useTheme();
   const next: Theme = theme === "dark" ? "light" : "dark";
   return (
     <Button
@@ -49,10 +55,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
       size="icon-sm"
       className={className}
       aria-label={t(next === "dark" ? "common.theme.dark" : "common.theme.light")}
-      onClick={() => {
-        setTheme(next);
-        setState(next);
-      }}
+      onClick={() => setTheme(next)}
     >
       {theme === "dark" ? <Sun aria-hidden /> : <Moon aria-hidden />}
     </Button>

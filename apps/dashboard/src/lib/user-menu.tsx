@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@orvistra/ui/ui/dropdown-menu";
 import type { Locale } from "@orvistra/i18n";
+import { setTheme, useTheme } from "@orvistra/ui/app/theme-switch";
 import { Link } from "@tanstack/react-router";
 import {
   Building2,
@@ -21,6 +22,8 @@ import {
   Globe,
   LayoutGrid,
   LogOut,
+  Moon,
+  Sun,
   UserRound,
   Users,
 } from "lucide-react";
@@ -53,7 +56,7 @@ type Props = {
 
 /**
  * The signed-in person's menu, at the foot of the side bar: who they are, their profile and
- * language (saved on the profile); managing the account (members, workspaces and billing for its
+ * language (saved on the profile), light or dark (kept in this browser); managing the account (members, workspaces and billing for its
  * owner and admins, settings for its owner); and sign out.
  */
 export function UserMenu({
@@ -65,6 +68,7 @@ export function UserMenu({
 }: Props) {
   const { t } = useT();
   const { setLanguage } = useLanguage();
+  const dark = useTheme() === "dark";
 
   return (
     <DropdownMenu>
@@ -123,6 +127,10 @@ export function UserMenu({
               </DropdownMenuRadioGroup>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
+          <DropdownMenuItem onSelect={() => setTheme(dark ? "light" : "dark")}>
+            {dark ? <Sun aria-hidden /> : <Moon aria-hidden />}
+            {t(dark ? "common.theme.light" : "common.theme.dark")}
+          </DropdownMenuItem>
         </DropdownMenuGroup>
         {(managedAccountId || ownedAccountId) && (
           <>

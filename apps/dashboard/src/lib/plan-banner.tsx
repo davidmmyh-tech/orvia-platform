@@ -1,38 +1,14 @@
 import { Button } from "@orvistra/ui/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@orvistra/ui/ui/popover";
 import { Link } from "@tanstack/react-router";
-import { CircleDot } from "lucide-react";
 import { ApiError } from "./api";
 import { type MessageKey, useT } from "./i18n";
-import type { Me } from "./session";
 import { useAskOwner } from "./use-ask-owner";
 
 /**
- * The account's state in the top bar, for an account with no plan (billing/free-account.md): a
- * small chip, "Free account" or "Plan ended", whose popover says what works and what going live
- * needs, with the owner's way to the plans or anyone else's way to ask the owner. It replaced the
- * banner above every page (owner, 2026-12-21: it took the pages' room). Text from the billing
- * module's messages (`billing.banner.*`, `billing.status.*`). UI only.
+ * The ways on from an account with no plan (billing/free-account.md): the owner's way to the
+ * plans, and anyone else's way to ask the owner. Used by the top bar's usage menu and the
+ * marketing notice. UI only.
  */
-export function PlanStatus({ account }: { account: Me["accounts"][number] }) {
-  const { t } = useT();
-  if (account.deletionScheduledFor || account.plan !== "none") return null;
-  const ended = account.planEnded;
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="ghost" size="sm" className={ended ? "bg-tone-warn text-tone-warn-foreground hover:bg-tone-warn" : "text-muted-foreground"}>
-          <CircleDot aria-hidden />
-          {t(ended ? "billing.status.ended" : "billing.status.free")}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 space-y-3 text-sm">
-        <p>{t(ended ? "billing.banner.ended" : "billing.banner.free")}</p>
-        {account.role === "owner" ? <ChoosePlan accountId={account.id} /> : <AskOwner accountId={account.id} />}
-      </PopoverContent>
-    </Popover>
-  );
-}
 
 /** The owner's way to the plans. */
 export function ChoosePlan({ accountId, label = "billing.banner.choose" }: { accountId: string; label?: MessageKey }) {

@@ -75,7 +75,7 @@ test.describe("subscriptions and payments (docs/features/billing/subscriptions-a
     await expect(page.getByText("Active", { exact: true })).toBeVisible();
     await expect(page.getByRole("group", { name: "Workspaces" }).getByText("1 of 1", { exact: true })).toBeVisible();
     await expect(
-      page.getByRole("banner").getByRole("link", { name: /^AI credits: / }),
+      page.getByRole("banner").getByRole("button", { name: /^AI credits: / }),
     ).toBeVisible();
 
     await goFromMenu(page, "Workspaces");

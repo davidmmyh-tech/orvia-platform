@@ -6,7 +6,6 @@ import {
   SideNavGroup,
 } from "@orvistra/ui/app/app-shell";
 import { FullPageError } from "@orvistra/ui/app/full-page-error";
-import { ThemeSwitch } from "@orvistra/ui/app/theme-switch";
 import { useQuery } from "@tanstack/react-query";
 import {
   createRootRoute,
@@ -22,9 +21,8 @@ import { AppSearch } from "./lib/nav/app-search";
 import { useNavGroups } from "./lib/nav/use-nav-groups";
 import { currentPageId, type NavContext, navGroupsFor, type WorkspacePage } from "./lib/nav/workspace-pages";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
-import { CreditsIndicator } from "./lib/credits-indicator";
 import { GiftNotice } from "./lib/gift-notice";
-import { StorageIndicator } from "./lib/storage-indicator";
+import { UsageMenu } from "./lib/usage-menu";
 import { useFlag } from "./lib/flags";
 import { queryClient } from "./lib/api";
 import { currentAccountId, currentWorkspaceId } from "./lib/current-account";
@@ -32,7 +30,6 @@ import { useT } from "./lib/i18n";
 import { homeWorkspace, type Me, meQuery, signOut } from "./lib/session";
 import { LockedBanner } from "./lib/locked-banner";
 import { isGoLivePage, MarketingBanner } from "./lib/marketing-banner";
-import { PlanStatus } from "./lib/plan-banner";
 import { UserMenu } from "./lib/user-menu";
 import { WorkspaceMenu } from "./lib/workspace-menu";
 import { OrdersBadge } from "./modules/catalog";
@@ -111,18 +108,16 @@ function AppShell() {
         <>
           <WorkspaceMenu me={me} currentId={workspaceId} />
           <div className="ms-auto flex items-center gap-2">
-            {current && workspaceId && brandOpen && (
-              <StorageIndicator account={current} workspaceId={workspaceId} />
+            <AppSearch me={me} workspaceId={workspaceId ?? null} account={current} nav={nav} onSignOut={() => void leave()} />
+            {/* The plan, credits and storage as one item (decided 2026-12-23); light and dark are in the user's menu. The plan's state is
+                not a banner over every page (owner, 2026-12-21); on the go-live pages the marketing notice says it instead. */}
+            {current && (
+              <UsageMenu account={current} workspaceId={workspaceId ?? null} showPlan={!(isGoLivePage(pathname) && !current.usage.includesMarketing)} showStorage={brandOpen} />
             )}
-            {/* The account's state: a chip, not a banner over every page (owner, 2026-12-21). On the go-live pages the marketing notice says it instead. */}
-            {current && !(isGoLivePage(pathname) && !current.usage.includesMarketing) && <PlanStatus account={current} />}
             {/* Shoppers' new messages across every workspace, not only this one (sites/messages.md). */}
             {messagesOpen && sitesOpen && <InboxMenu currentId={workspaceId ?? null} />}
             {/* Orvistra's support, from any page; a new conversation keeps the workspace it was written from (support-chat.md). */}
             {supportOpen && <HelpMenu workspaceId={workspaceId ?? me.workspaces[0]?.id ?? null} />}
-            <AppSearch me={me} workspaceId={workspaceId ?? null} account={current} nav={nav} onSignOut={() => void leave()} />
-            {current && <CreditsIndicator account={current} />}
-            <ThemeSwitch />
           </div>
         </>
       }

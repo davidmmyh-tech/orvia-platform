@@ -19,8 +19,12 @@ test.describe("brand assets (docs/features/brand-assets.md)", () => {
     page,
   }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 60");
-    const storage = page.getByRole("link", { name: /^Storage: / });
-    const emptyStorage = await storage.getAttribute("aria-label");
+    // The storage in use, as the top bar's usage panel says it.
+    const usage = page.getByRole("banner").getByRole("button", { name: /^AI credits: / });
+    const storage = page.getByRole("dialog").getByRole("region", { name: "Storage" });
+    await usage.click();
+    const emptyStorage = await storage.innerText();
+    await page.keyboard.press("Escape");
     await page.getByRole("link", { name: "Your brand" }).click();
     await expect(page.getByRole("heading", { name: "Your brand" })).toBeVisible();
 
@@ -78,8 +82,9 @@ test.describe("brand assets (docs/features/brand-assets.md)", () => {
     await expect(photos.getByText("Lifestyle", { exact: true })).toBeVisible();
 
     // The top bar now counts the two files; it opens the workspace's files.
-    await expect(storage).not.toHaveAttribute("aria-label", emptyStorage!);
-    await storage.click();
+    await usage.click();
+    await expect(storage).not.toHaveText(emptyStorage);
+    await storage.getByRole("link", { name: "Open files" }).click();
     await expect(page.getByRole("heading", { name: "Files" })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Remove / })).toHaveCount(2);
     await page.getByRole("button", { name: "Remove tote.png" }).click();

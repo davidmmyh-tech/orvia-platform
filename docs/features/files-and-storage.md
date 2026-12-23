@@ -104,7 +104,7 @@ Each check is a `StorageCheck` row, kept 90 days.
 
 ## Routes
 
-The Files page (`/w/{workspaceId}/files`) and the storage bar in the top bar are described in brand-assets.md, with the route that changes a photo (`files_update`).
+The Files page (`/w/{workspaceId}/files`) and the storage in the top bar's usage panel are described in brand-assets.md, with the route that changes a photo (`files_update`).
 
 | Endpoint | operationId | Who may call it |
 | --- | --- | --- |
