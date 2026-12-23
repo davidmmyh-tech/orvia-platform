@@ -277,5 +277,7 @@ export const ar: LandingCopy = {
       { label: "الشروط", href: "/terms" },
       { label: "كلمنا", href: "/contact" },
     ],
+    email: "ابعتلنا إيميل",
+    phone: "كلمنا في التليفون",
   },
 };

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { localizeHref, type Locale } from "@orvistra/content";
 import type { LandingCopy } from "@/copy";
+import { CONTACT } from "@/lib/contact";
 
 type SiteFooterProps = {
   copy: LandingCopy;
@@ -12,6 +13,15 @@ export function SiteFooter({ copy, locale }: SiteFooterProps) {
     <footer className="border-t border-border">
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-7 text-sm text-muted-foreground">
         <span>{copy.footer.copyright}</span>
+        {/* Always written left to right, also on the Arabic pages. */}
+        <address className="flex flex-wrap gap-x-6 gap-y-2 not-italic">
+          <a href={`mailto:${CONTACT.email}`} aria-label={`${copy.footer.email}: ${CONTACT.email}`} dir="ltr" className="no-underline hover:text-foreground">
+            {CONTACT.email}
+          </a>
+          <a href={`tel:${CONTACT.phone.dialled}`} aria-label={`${copy.footer.phone}: ${CONTACT.phone.shown}`} dir="ltr" className="no-underline hover:text-foreground">
+            {CONTACT.phone.shown}
+          </a>
+        </address>
         <nav className="flex flex-wrap gap-6">
           {copy.footer.links.map((link) => (
             <Link

@@ -282,5 +282,7 @@ export const en: LandingCopy = {
       { label: "Terms", href: "/terms" },
       { label: "Contact", href: "/contact" },
     ],
+    email: "Email us",
+    phone: "Call us",
   },
 };
