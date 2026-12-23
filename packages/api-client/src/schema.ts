@@ -2464,6 +2464,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/onboarding/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Onboarding in numbers
+         * @description Accounts onboarding now and at which step, finished in the last 7 days, and the median time to finish.
+         */
+        get: operations["staffOnboarding_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customer-accounts/{accountId}/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An account's onboarding
+         * @description Whether it had to onboard, where it is, and when it ended.
+         */
+        get: operations["staffAccounts_onboarding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customer-accounts/{accountId}/onboarding/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skip an account's onboarding
+         * @description Ends it as if finished: the owner opens the dashboard as usual. Audited.
+         */
+        post: operations["staffAccounts_skipOnboarding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/register": {
         parameters: {
             query?: never;
@@ -4995,6 +5055,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/brand/colors/from-logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the colours from the main logo
+         * @description Reads the main logo's pixels (no model, no credits) and sets the main colour, and the accent when the logo has a second colour clearly apart: the oldest colour of that role changes, or one is added. Returns the whole brand.
+         */
+        post: operations["brand_colorsFromLogo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/brand/colors/{colorId}": {
         parameters: {
             query?: never;
@@ -6666,6 +6746,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/accounts/{accountId}/onboarding/intro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The owner met the team
+         * @description Marks the first step done. Again, or on an account not onboarding, changes nothing.
+         */
+        post: operations["onboarding_introSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/onboarding/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish onboarding
+         * @description Once every step is done: the account is set up and the dashboard opens the chat. Again changes nothing.
+         */
+        post: operations["onboarding_finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -8186,7 +8306,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "sites" | "storefront" | "store_payments" | "site_pages" | "own_domains" | "store_messages" | "support_chat" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "social_publishing" | "retention_paused";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "sites" | "storefront" | "store_payments" | "site_pages" | "own_domains" | "store_messages" | "support_chat" | "onboarding" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "social_publishing" | "retention_paused";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -11448,6 +11568,66 @@ export interface components {
              */
             expiresInSeconds: number;
         };
+        OnboardingSummaryDto: {
+            /** @description Accounts held to onboarding now. */
+            onboarding: number;
+            /**
+             * @description Of those, how many wait at each step (the step they are on).
+             * @example {
+             *       "team": 1,
+             *       "brief": 4,
+             *       "brand": 2,
+             *       "store": 1,
+             *       "finish": 0
+             *     }
+             */
+            atStep: {
+                [key: string]: number;
+            };
+            /** @description Finished or skipped in the last 7 days. */
+            finishedLast7Days: number;
+            /** @description Median minutes from sign-up to finish, over the last 30 days; null with none. */
+            medianMinutes: number | null;
+            /** @description False while the `onboarding` flag is off: nobody is held. */
+            flagOn: boolean;
+        };
+        /**
+         * @description `not_required`: opened before onboarding, or its workspace is gone. Read as it is stored: the flag being off does not change it.
+         * @enum {string}
+         */
+        AccountOnboardingState: "not_required" | "onboarding" | "finished";
+        /** @enum {string} */
+        OnboardingStep: "team" | "brief" | "brand" | "store";
+        OnboardingStepDto: {
+            /** @example brief */
+            key: components["schemas"]["OnboardingStep"];
+            /** @description Worked out from the data: the brief's required sections, a main logo and colour, the store's address saved; the team step once Continue was pressed. */
+            done: boolean;
+        };
+        OnboardingDto: {
+            /**
+             * Format: uuid
+             * @description The workspace it sets up: the account's first.
+             */
+            workspaceId: string;
+            /** @description In order. A step whose feature is off is left out. */
+            steps: components["schemas"]["OnboardingStepDto"][];
+            /** @description The first step not done; null when Finish is all that is left. */
+            next: components["schemas"]["OnboardingStep"] | null;
+        };
+        AccountOnboardingDto: {
+            /** @description `not_required`: opened before onboarding, or its workspace is gone. Read as it is stored: the flag being off does not change it. */
+            state: components["schemas"]["AccountOnboardingState"];
+            /** @description While onboarding: its steps and the next one. */
+            onboarding: components["schemas"]["OnboardingDto"] | null;
+            /** Format: date-time */
+            startedAt: string | null;
+            /**
+             * Format: date-time
+             * @description Finished, or skipped by staff.
+             */
+            onboardedAt: string | null;
+        };
         SignupPlanDto: {
             /**
              * @description The package's key, as the landing's pricing cards give it.
@@ -11624,6 +11804,8 @@ export interface components {
              * @example false
              */
             planEnded: boolean;
+            /** @description Set while the owner must set the account up (onboarding.md): its workspace, its steps and the next one. The dashboard holds the owner to it. Null for everyone else, and while the `onboarding` flag is off. */
+            onboarding: components["schemas"]["OnboardingDto"] | null;
             /** @description What the account may add and what it uses, with add-ons and the AI credits left: the same as `usage_get`, so the app knows its limits from the start (free-account.md). */
             usage: components["schemas"]["UsageDto"];
         };
@@ -24778,6 +24960,151 @@ export interface operations {
             };
         };
     };
+    staffOnboarding_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OnboardingSummaryDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: staff admins only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staffAccounts_onboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountOnboardingDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: staff admins only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staffAccounts_skipOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Skipped. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: staff admins only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: the account is not onboarding. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     auth_register: {
         parameters: {
             query?: never;
@@ -33633,6 +33960,70 @@ export interface operations {
             };
         };
     };
+    brand_colorsFromLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BrandDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `brand_logo_missing`: no main logo; `brand_logo_unreadable`: not a picture that can be read, or no colour in it; `brand_colors_full` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     brand_updateColor: {
         parameters: {
             query?: never;
@@ -41175,6 +41566,111 @@ export interface operations {
             };
             /** @description `storage_unavailable` */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    onboarding_introSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    onboarding_finish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Finished. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `onboarding_incomplete`: a step is not done (`auth_me` says which). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

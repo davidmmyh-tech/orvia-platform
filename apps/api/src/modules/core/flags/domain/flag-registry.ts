@@ -30,6 +30,8 @@ export const FLAG_KEYS = [
   "store_messages",
   /** The support chat (docs/features/support-chat.md). Off: the dashboard has no Help button and nothing is sent; staff still read what was said. */
   "support_chat",
+  /** Onboarding a new account (docs/features/onboarding.md). Off: nobody is held to its steps, and accounts that had not finished open as usual; nothing is lost. */
+  "onboarding",
   /** The workspace chat (docs/features/ai-and-chat.md). Off: no new replies (the kill switch); conversations stay readable. */
   "ai_chat",
   /** Rating and reporting outputs (docs/features/output-feedback.md). Off: no new feedback; what was given stays for staff. */

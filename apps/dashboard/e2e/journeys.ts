@@ -45,9 +45,22 @@ export async function signUp(page: Page, email: string, business: string, locale
   await expect(page.getByRole("heading", { name: l.checkEmail })).toBeVisible();
 }
 
-/** The workspace's home is open: its greeting, and the day and the business's name under it. */
+/** The workspace's home is open: the chat with the Team lead (its list of chats), in the business's workspace. */
 export async function expectHome(page: Page, business: string): Promise<void> {
-  await expect(page.getByRole("main").getByText(new RegExp(`· ${business}$`))).toBeVisible();
+  await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}(\?.*)?$/);
+  await expect(page.getByRole("complementary").filter({ has: page.getByRole("searchbox") })).toBeVisible();
+  await expect(page.getByRole("banner").getByText(business, { exact: true }).first()).toBeVisible();
+}
+
+/**
+ * A new account lands on its onboarding (onboarding.md). Tests of anything else end it as staff
+ * would skip it, and open the workspace's home; onboarding.spec.ts takes the steps themselves.
+ */
+export async function skipOnboarding(page: Page): Promise<void> {
+  await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}\/onboarding/);
+  const workspaceId = /\/w\/([0-9a-f-]{36})/.exec(page.url())![1]!;
+  runSql({ databaseUrl: E2E_DATABASE_URL, redisUrl: E2E_REDIS_URL, apiDir: API_DIR }, `UPDATE accounts SET onboarded_at = now() WHERE onboarding_workspace_id = '${workspaceId}';`);
+  await page.goto(`/w/${workspaceId}`);
 }
 
 /**
@@ -77,7 +90,7 @@ COMMIT;`,
 export async function signUpAndVerify(page: Page, email: string, business: string, locale: "en" | "ar" = "en"): Promise<void> {
   await signUp(page, email, business, locale);
   await page.goto(linkIn(await emailTo(email, "verify_email")));
-  await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}$/);
+  await skipOnboarding(page);
   await expectHome(page, business);
 }
 
@@ -148,6 +161,8 @@ export async function prepareWorkspace(page: Page): Promise<void> {
     { brief: `http://localhost:${API_PORT}/v1/workspaces/${workspaceId}/brief` },
   );
   expect(refused).toEqual([]);
+  // Saved behind the page's back: the page open now (the chat, since it is the home) reads it again.
+  await page.reload();
 }
 
 const CAMPAIGN = {
@@ -169,5 +184,5 @@ export async function startCampaign(page: Page, goal: string, locale: "en" | "ar
 /** From a campaign's page to its chat with the Team lead, where it is talked about (plan 15). */
 export async function openCampaignChat(page: Page, locale: "en" | "ar" = "en"): Promise<void> {
   await page.getByRole("link", { name: locale === "en" ? "Talk about it with your Team lead" : "اتكلم عنها مع قائد الفريق" }).click();
-  await expect(page).toHaveURL(/\/chat\?c=[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}\?c=[0-9a-f-]{36}$/);
 }

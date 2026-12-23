@@ -10664,6 +10664,207 @@
         ]
       }
     },
+    "/v1/admin/onboarding/summary": {
+      "get": {
+        "description": "Accounts onboarding now and at which step, finished in the last 7 days, and the median time to finish.",
+        "operationId": "staffOnboarding_summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OnboardingSummaryDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: staff admins only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Onboarding in numbers",
+        "tags": [
+          "admin-onboarding"
+        ]
+      }
+    },
+    "/v1/admin/customer-accounts/{accountId}/onboarding": {
+      "get": {
+        "description": "Whether it had to onboard, where it is, and when it ended.",
+        "operationId": "staffAccounts_onboarding",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountOnboardingDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: staff admins only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "An account's onboarding",
+        "tags": [
+          "admin-onboarding"
+        ]
+      }
+    },
+    "/v1/admin/customer-accounts/{accountId}/onboarding/skip": {
+      "post": {
+        "description": "Ends it as if finished: the owner opens the dashboard as usual. Audited.",
+        "operationId": "staffAccounts_skipOnboarding",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Skipped."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: staff admins only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: the account is not onboarding.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Skip an account's onboarding",
+        "tags": [
+          "admin-onboarding"
+        ]
+      }
+    },
     "/v1/auth/register": {
       "post": {
         "description": "Public, from Egypt only (Cloudflare's CF-IPCountry; checked, never stored). Stores a pending sign-up and emails a link to confirm the address; nothing else exists until the link is opened. Answers the same when the email already has a user (that user gets a notice instead).",
@@ -23338,6 +23539,92 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/brand/colors/from-logo": {
+      "post": {
+        "description": "Reads the main logo's pixels (no model, no credits) and sets the main colour, and the accent when the logo has a second colour clearly apart: the oldest colour of that role changes, or one is added. Returns the whole brand.",
+        "operationId": "brand_colorsFromLogo",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BrandDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`brand_logo_missing`: no main logo; `brand_logo_unreadable`: not a picture that can be read, or no colour in it; `brand_colors_full`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Take the colours from the main logo",
+        "tags": [
+          "brand"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/brand/colors/{colorId}": {
       "put": {
         "description": "Replaces its hex, name and role.",
@@ -33733,6 +34020,138 @@
         ]
       }
     },
+    "/v1/accounts/{accountId}/onboarding/intro": {
+      "post": {
+        "description": "Marks the first step done. Again, or on an account not onboarding, changes nothing.",
+        "operationId": "onboarding_introSeen",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The owner met the team",
+        "tags": [
+          "onboarding"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/onboarding/finish": {
+      "post": {
+        "description": "Once every step is done: the account is set up and the dashboard opens the chat. Again changes nothing.",
+        "operationId": "onboarding_finish",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Finished."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`onboarding_incomplete`: a step is not done (`auth_me` says which).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Finish onboarding",
+        "tags": [
+          "onboarding"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_live",
@@ -39026,6 +39445,7 @@
           "own_domains",
           "store_messages",
           "support_chat",
+          "onboarding",
           "ai_chat",
           "ai_feedback",
           "workspace_brief",
@@ -47057,6 +47477,159 @@
           "expiresInSeconds"
         ]
       },
+      "OnboardingSummaryDto": {
+        "type": "object",
+        "properties": {
+          "onboarding": {
+            "type": "number",
+            "description": "Accounts held to onboarding now."
+          },
+          "atStep": {
+            "type": "object",
+            "description": "Of those, how many wait at each step (the step they are on).",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "team": 1,
+              "brief": 4,
+              "brand": 2,
+              "store": 1,
+              "finish": 0
+            }
+          },
+          "finishedLast7Days": {
+            "type": "number",
+            "description": "Finished or skipped in the last 7 days."
+          },
+          "medianMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Median minutes from sign-up to finish, over the last 30 days; null with none."
+          },
+          "flagOn": {
+            "type": "boolean",
+            "description": "False while the `onboarding` flag is off: nobody is held."
+          }
+        },
+        "required": [
+          "onboarding",
+          "atStep",
+          "finishedLast7Days",
+          "medianMinutes",
+          "flagOn"
+        ]
+      },
+      "AccountOnboardingState": {
+        "type": "string",
+        "enum": [
+          "not_required",
+          "onboarding",
+          "finished"
+        ],
+        "description": "`not_required`: opened before onboarding, or its workspace is gone. Read as it is stored: the flag being off does not change it."
+      },
+      "OnboardingStep": {
+        "type": "string",
+        "enum": [
+          "team",
+          "brief",
+          "brand",
+          "store"
+        ]
+      },
+      "OnboardingStepDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "example": "brief",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OnboardingStep"
+              }
+            ]
+          },
+          "done": {
+            "type": "boolean",
+            "description": "Worked out from the data: the brief's required sections, a main logo and colour, the store's address saved; the team step once Continue was pressed."
+          }
+        },
+        "required": [
+          "key",
+          "done"
+        ]
+      },
+      "OnboardingDto": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The workspace it sets up: the account's first."
+          },
+          "steps": {
+            "description": "In order. A step whose feature is off is left out.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OnboardingStepDto"
+            }
+          },
+          "next": {
+            "nullable": true,
+            "description": "The first step not done; null when Finish is all that is left.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OnboardingStep"
+              }
+            ]
+          }
+        },
+        "required": [
+          "workspaceId",
+          "steps",
+          "next"
+        ]
+      },
+      "AccountOnboardingDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "description": "`not_required`: opened before onboarding, or its workspace is gone. Read as it is stored: the flag being off does not change it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountOnboardingState"
+              }
+            ]
+          },
+          "onboarding": {
+            "nullable": true,
+            "description": "While onboarding: its steps and the next one.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OnboardingDto"
+              }
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "onboardedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Finished, or skipped by staff."
+          }
+        },
+        "required": [
+          "state",
+          "onboarding",
+          "startedAt",
+          "onboardedAt"
+        ]
+      },
       "SignupPlanDto": {
         "type": "object",
         "properties": {
@@ -47395,6 +47968,16 @@
             "description": "With no plan: a subscription was paid for once and has ended. False on an account that never paid (the free account), and while one pays.",
             "example": false
           },
+          "onboarding": {
+            "nullable": true,
+            "description": "Set while the owner must set the account up (onboarding.md): its workspace, its steps and the next one. The dashboard holds the owner to it. Null for everyone else, and while the `onboarding` flag is off.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OnboardingDto"
+              }
+            ]
+          },
           "usage": {
             "description": "What the account may add and what it uses, with add-ons and the AI credits left: the same as `usage_get`, so the app knows its limits from the start (free-account.md).",
             "allOf": [
@@ -47414,6 +47997,7 @@
           "subscription",
           "plan",
           "planEnded",
+          "onboarding",
           "usage"
         ]
       },

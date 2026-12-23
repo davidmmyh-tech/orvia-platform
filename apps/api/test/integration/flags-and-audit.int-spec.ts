@@ -35,6 +35,7 @@ describe("Feature flags and audit events (integration)", () => {
         { key: "own_domains", enabled: false, updatedAt: null, updatedById: null },
         { key: "store_messages", enabled: false, updatedAt: null, updatedById: null },
         { key: "support_chat", enabled: false, updatedAt: null, updatedById: null },
+        { key: "onboarding", enabled: false, updatedAt: null, updatedById: null },
         { key: "ai_chat", enabled: false, updatedAt: null, updatedById: null },
         { key: "ai_feedback", enabled: false, updatedAt: null, updatedById: null },
         { key: "workspace_brief", enabled: false, updatedAt: null, updatedById: null },

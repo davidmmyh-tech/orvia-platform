@@ -4,6 +4,7 @@ import { CustomerAuthGuard, CustomerAuthModule } from "@/modules/core/auth/auth.
 import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.module";
 import { FlagsModule } from "@/modules/core/flags/flags.module";
 import { NotificationsModule } from "@/modules/core/notifications/notifications.module";
+import { OnboardingModule } from "@/modules/core/onboarding/onboarding.module";
 import { ConfirmPasswordController } from "./features/confirm-password/confirm-password.controller";
 import { EmailChangeController } from "./features/email-change/email-change.controller";
 import { EmailChangeService } from "./features/email-change/email-change.service";
@@ -24,7 +25,7 @@ import { VerifyEmailService } from "./features/verify-email/verify-email.service
 
 /** Dashboard routes for sign-up, sign-in and the signed-in person, and the guard on every customer route. */
 @Module({
-  imports: [CustomerAuthModule, FlagsModule, NotificationsModule, EntitlementsModule],
+  imports: [CustomerAuthModule, FlagsModule, NotificationsModule, EntitlementsModule, OnboardingModule],
   controllers: [
     RegisterController,
     VerifyEmailController,

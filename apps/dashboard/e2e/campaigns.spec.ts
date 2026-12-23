@@ -32,7 +32,7 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
     await expect(page.getByText("Prepare this workspace first")).toBeVisible();
     await expect(page.getByRole("button", { name: "New campaign" })).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath("not-prepared.png") });
-    await page.getByRole("link", { name: "Home", exact: true }).click();
+    await page.getByRole("link", { name: "Dashboard", exact: true }).click();
 
     await startCampaign(page, "Spring launch for the gift sets");
     await expect(page.getByRole("heading", { level: 1, name: "Spring launch for the gift sets" })).toBeVisible();
@@ -48,9 +48,9 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
     await expect(page.getByText("Test reply: Ideas for spring")).toBeVisible();
     // The reply says what it used.
     await expect(page.getByText(/^Credits used: [1-9]\d*$/)).toHaveCount(1);
-    // In the side bar only the Team lead is current, not Home, whose path every workspace page starts with.
+    // In the side bar only the Team lead is current, not the Dashboard beside it.
     await expect(page.getByRole("link", { name: "Team lead", exact: true })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByRole("link", { name: "Home", exact: true })).not.toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("link", { name: "Dashboard", exact: true })).not.toHaveAttribute("aria-current", "page");
 
     await box.fill("And for summer");
     await box.press("Enter");

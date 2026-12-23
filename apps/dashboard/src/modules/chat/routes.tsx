@@ -1,19 +1,29 @@
-/** The chat with your Team lead, at `/w/$workspaceId/chat` (ai-and-chat.md, Chats). The open chat is in the address (`?c=`). */
+/**
+ * The chat with your Team lead: the workspace's home, at `/w/$workspaceId` (decided 2026-12-23,
+ * onboarding.md; ai-and-chat.md, Chats). The open chat is in the address (`?c=`). The old address,
+ * `/w/$workspaceId/chat`, leads here with its chat.
+ */
 import { createRoute, redirect } from "@tanstack/react-router";
+import { rememberWorkspace } from "@/lib/session";
 import { signedInRoute, useMe } from "@/root-route";
 import { ChatsPage } from "./features/conversation/chats.page";
 import { ReplyFeedback } from "./features/reply-feedback/reply-feedback";
 
 const UUID = /^[0-9a-f-]{36}$/i;
+const chatSearch = (search: Record<string, unknown>): { c?: string } => (typeof search.c === "string" && UUID.test(search.c) ? { c: search.c } : {});
 
-/** A workspace the user cannot open sends them home. */
+/**
+ * The current workspace lives in the path, so switching is navigation (customer-accounts/README.md).
+ * A workspace the user cannot open sends them home; the API refuses it anyway.
+ */
 const chatRoute = createRoute({
   getParentRoute: () => signedInRoute,
-  path: "/w/$workspaceId/chat",
-  validateSearch: (search: Record<string, unknown>): { c?: string } => (typeof search.c === "string" && UUID.test(search.c) ? { c: search.c } : {}),
+  path: "/w/$workspaceId",
+  validateSearch: chatSearch,
   beforeLoad: ({ context, params }) => {
     const workspace = context.me.workspaces.find((w) => w.id === params.workspaceId);
     if (!workspace) throw redirect({ to: "/" });
+    rememberWorkspace(workspace.id);
     return { workspace };
   },
   component: function ChatRoute() {
@@ -38,4 +48,14 @@ const chatRoute = createRoute({
   },
 });
 
-export const chatRoutes = [chatRoute] as const;
+/** Links and bookmarks made before the chat was the home. */
+const oldChatRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/chat",
+  validateSearch: chatSearch,
+  beforeLoad: ({ params, search }) => {
+    throw redirect({ to: "/w/$workspaceId", params, search, replace: true });
+  },
+});
+
+export const chatRoutes = [chatRoute, oldChatRoute] as const;

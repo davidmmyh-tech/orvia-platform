@@ -18,6 +18,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import { AppSearch } from "./lib/nav/app-search";
+import { onboardingHold } from "./lib/onboarding";
 import { useNavGroups } from "./lib/nav/use-nav-groups";
 import { currentPageId, type NavContext, navGroupsFor, type WorkspacePage } from "./lib/nav/workspace-pages";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
@@ -83,7 +84,9 @@ function AppShell() {
   // A campaign's page is a workspace of its own: its chat fills the space beside the side bar, edge to edge.
   // So is the team room, and the chat with the Team lead: its list beside the open chat.
   // And a site's editors: its settings beside the store's own page, and a custom page on its canvas.
-  const flush = /^\/w\/[^/]+\/(chat|campaigns\/[^/]+|team|website\/editor|website\/pages\/[^/]+)\/?$/.test(pathname) && !suspension;
+  // Onboarding has its steps alone: no side menu or search to lead away from them (onboarding.md).
+  const onboarding = /^\/w\/[^/]+\/onboarding\/?$/.test(pathname);
+  const flush = /^\/w\/[^/]+(\/|\/(chat|campaigns\/[^/]+|team|website\/editor|website\/pages\/[^/]+)\/?)?$/.test(pathname) && !suspension;
   const leave = async () => {
     await signOut();
     await router.navigate({ to: "/sign-in", search: { redirect: undefined, notice: undefined } });
@@ -108,7 +111,7 @@ function AppShell() {
         <>
           <WorkspaceMenu me={me} currentId={workspaceId} />
           <div className="ms-auto flex items-center gap-2">
-            <AppSearch me={me} workspaceId={workspaceId ?? null} account={current} nav={nav} onSignOut={() => void leave()} />
+            {!onboarding && <AppSearch me={me} workspaceId={workspaceId ?? null} account={current} nav={nav} onSignOut={() => void leave()} />}
             {/* The plan, credits and storage as one item (decided 2026-12-23); light and dark are in the user's menu. The plan's state is
                 not a banner over every page (owner, 2026-12-21); on the go-live pages the marketing notice says it instead. */}
             {current && (
@@ -123,7 +126,7 @@ function AppShell() {
       }
       nav={
         // The workspace's pages in their groups, from the one list the command search reads too (lib/nav/workspace-pages.ts).
-        workspaceId && (
+        workspaceId && !onboarding && (
           <>
             {menu.top.map((page) => (
               <PageLink key={page.id} page={page} workspaceId={workspaceId} current={page.id === currentId} />
@@ -228,6 +231,9 @@ export const signedInRoute = createRoute({
     const me = await queryClient.ensureQueryData(meQuery);
     if (!me)
       throw redirect({ to: "/sign-in", search: { redirect: location.href, notice: undefined } });
+    // A new account is set up first: its workspaces' pages lead to the next step (onboarding.md).
+    const held = onboardingHold(me, location.pathname);
+    if (held) throw redirect({ to: "/w/$workspaceId/onboarding", params: { workspaceId: held }, search: { step: undefined } });
     return { me };
   },
   component: AppShell,

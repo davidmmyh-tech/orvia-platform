@@ -3,6 +3,7 @@ import { AccountRole, AccountSuspensionReason, Locale, SubscriptionStatus } from
 import type { PrismaService } from "@/infra/database/prisma.service";
 import { PLAN_SOURCES, type PlanSource, planSource, UsageDto } from "@/modules/core/entitlements/entitlements.module";
 import { emailHash } from "@/modules/core/notifications/notifications.module";
+import { OnboardingDto } from "@/modules/core/onboarding/onboarding.module";
 import { opensOf } from "./open-workspaces";
 
 export class MeUserDto {
@@ -79,6 +80,9 @@ export class MeAccountDto {
   @ApiProperty({ description: "With no plan: a subscription was paid for once and has ended. False on an account that never paid (the free account), and while one pays.", example: false })
   planEnded: boolean;
 
+  @ApiProperty({ type: OnboardingDto, nullable: true, description: "Set while the owner must set the account up (onboarding.md): its workspace, its steps and the next one. The dashboard holds the owner to it. Null for everyone else, and while the `onboarding` flag is off." })
+  onboarding: OnboardingDto | null;
+
   @ApiProperty({ type: UsageDto, description: "What the account may add and what it uses, with add-ons and the AI credits left: the same as `usage_get`, so the app knows its limits from the start (free-account.md)." })
   usage: UsageDto;
 }
@@ -110,7 +114,13 @@ export class MeDto {
 }
 
 /** `usageOf` answers each account's usage (Entitlements.usage). */
-export async function loadMe(prisma: PrismaService, userId: string, now: Date, usageOf: (accountId: string) => Promise<UsageDto>): Promise<MeDto> {
+export async function loadMe(
+  prisma: PrismaService,
+  userId: string,
+  now: Date,
+  usageOf: (accountId: string) => Promise<UsageDto>,
+  onboardingOf: (accountIds: string[]) => Promise<Map<string, OnboardingDto | null>> = async () => new Map(),
+): Promise<MeDto> {
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
     select: {
@@ -147,6 +157,7 @@ export async function loadMe(prisma: PrismaService, userId: string, now: Date, u
   );
   const live = new Map(subscriptions.map((s) => [s.accountId, { status: s.status, packageKey: s.package.key, simulated: s.payments[0]?.simulated ?? false }]));
   const opens = (m: (typeof memberships)[number]) => opensOf(m).map(({ id, accountId, name, lockedAt }) => ({ id, accountId, name, locked: lockedAt !== null }));
+  const onboarding = await onboardingOf(memberships.filter((m) => m.role === "owner").map((m) => m.account.id));
   const usage = new Map(await Promise.all(memberships.map(async (m) => [m.account.id, await usageOf(m.account.id)] as const)));
   return {
     user: { ...profile, emailSuppressed: suppressed > 0, recoveryRequestWaiting: recoveries > 0 },
@@ -160,6 +171,7 @@ export async function loadMe(prisma: PrismaService, userId: string, now: Date, u
       subscription: live.get(m.account.id) ?? null,
       plan: planSource(live.get(m.account.id)?.status ?? null),
       usage: usage.get(m.account.id)!,
+      onboarding: onboarding.get(m.account.id) ?? null,
       planEnded: usage.get(m.account.id)!.plan === "none" && paidBefore.has(m.account.id),
     })),
     workspaces: memberships.flatMap((m) => (dueAt.has(m.account.id) ? [] : opens(m))),

@@ -3,7 +3,7 @@ import { createRoute, Link, redirect } from "@tanstack/react-router";
 import { Megaphone, MessagesSquare } from "lucide-react";
 import { useFlag } from "@/lib/flags";
 import { useT } from "@/lib/i18n";
-import { homeWorkspace, rememberWorkspace } from "@/lib/session";
+import { homeWorkspace } from "@/lib/session";
 import { SocialWeek } from "@/modules/analytics";
 import { BriefPrompt } from "@/modules/brief";
 import { ComingUp } from "@/modules/calendar";
@@ -28,20 +28,19 @@ const homeRoute = createRoute({
 });
 
 /**
- * The current workspace lives in the path, so switching is navigation (customer-accounts/README.md).
- * A workspace the user cannot open sends them home; the API refuses it anyway.
+ * The workspace's Dashboard: its summary, which was its home until the chat became it (decided
+ * 2026-12-23, onboarding.md). A workspace the user cannot open sends them home.
  */
-const workspaceRoute = createRoute({
+const dashboardRoute = createRoute({
   getParentRoute: () => signedInRoute,
-  path: "/w/$workspaceId",
+  path: "/w/$workspaceId/dashboard",
   beforeLoad: ({ context, params }) => {
     const workspace = context.me.workspaces.find((w) => w.id === params.workspaceId);
     if (!workspace) throw redirect({ to: "/" });
-    rememberWorkspace(workspace.id);
     return { workspace };
   },
-  component: function WorkspaceRoute() {
-    const { workspace } = workspaceRoute.useRouteContext();
+  component: function DashboardRoute() {
+    const { workspace } = dashboardRoute.useRouteContext();
     const me = useMe();
     const { t } = useT();
     const workspaceId = workspace.id;
@@ -65,7 +64,7 @@ const workspaceRoute = createRoute({
                 </Link>
               </Button>
               <Button asChild>
-                <Link to="/w/$workspaceId/chat" params={{ workspaceId }}>
+                <Link to="/w/$workspaceId" params={{ workspaceId }}>
                   <MessagesSquare aria-hidden />
                   {t("home.action.chat")}
                 </Link>
@@ -85,4 +84,4 @@ const workspaceRoute = createRoute({
   },
 });
 
-export const workspaceRoutes = [homeRoute, workspaceRoute] as const;
+export const workspaceRoutes = [homeRoute, dashboardRoute] as const;

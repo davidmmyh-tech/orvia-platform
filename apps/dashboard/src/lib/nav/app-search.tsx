@@ -74,7 +74,7 @@ export function AppSearch({ me, workspaceId, account, nav, onSignOut }: { me: Me
     out.push({
       heading: t("nav.search.actions"),
       entries: [
-        ...(workspaceId ? [{ id: "action.newChat", label: t("nav.search.newChat"), icon: <MessageSquarePlus aria-hidden />, keywords: both("nav.search.newChat", locale), onSelect: go("/w/$workspaceId/chat", { workspaceId }) }] : []),
+        ...(workspaceId ? [{ id: "action.newChat", label: t("nav.search.newChat"), icon: <MessageSquarePlus aria-hidden />, keywords: both("nav.search.newChat", locale), onSelect: go("/w/$workspaceId", { workspaceId }) }] : []),
         // Read when chosen: the theme may have changed since the list was made.
         { id: "action.theme", label: t("nav.search.theme"), icon: <Moon aria-hidden />, keywords: [...both("nav.search.theme", locale), t("common.theme.dark"), t("common.theme.light")], onSelect: () => setTheme(currentTheme() === "dark" ? "light" : "dark") },
         { id: "action.language", label: t(`nav.search.language.${other}`), icon: <Languages aria-hidden />, keywords: [...both(`nav.search.language.${other}`, locale), "English", "العربية"], onSelect: () => setLanguage(other) },

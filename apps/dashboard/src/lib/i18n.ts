@@ -10,6 +10,7 @@ import { brandMessages } from "@/modules/brand/messages";
 import { catalogMessages, discountsMessages, ordersMessages, revenueMessages } from "@/modules/catalog/messages";
 import { inboxMessages } from "@/modules/inbox/messages";
 import { supportMessages } from "@/modules/support/messages";
+import { onboardingMessages } from "@/modules/onboarding/messages";
 import { ownDomainMessages, pagesMessages, siteMessages, templateMessages } from "@/modules/site/messages";
 import { briefMessages } from "@/modules/brief/messages";
 import { settingsMessages } from "@/modules/settings/messages";
@@ -56,7 +57,7 @@ const navMessages = defineMessages("nav", {
     "group.store": "Store",
     "group.selling": "Selling",
     "group.setup": "Setup",
-    home: "Home",
+    dashboard: "Dashboard",
     chat: "Team lead",
     campaigns: "Campaigns",
     team: "Your team",
@@ -133,7 +134,7 @@ const navMessages = defineMessages("nav", {
     "group.store": "المتجر",
     "group.selling": "البيع",
     "group.setup": "التجهيز",
-    home: "الرئيسية",
+    dashboard: "الداشبورد",
     chat: "قائد الفريق",
     campaigns: "الحملات",
     team: "فريقك",
@@ -282,6 +283,7 @@ export const { I18nProvider, useT, messages } = createI18n(
   revenueMessages,
   inboxMessages,
   supportMessages,
+  onboardingMessages,
   settingsMessages,
   workspaceMessages,
   homeMessages,

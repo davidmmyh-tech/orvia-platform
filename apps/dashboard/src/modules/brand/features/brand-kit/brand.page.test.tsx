@@ -185,6 +185,34 @@ describe("BrandPage", () => {
     expect(await screen.findByText("No colours yet.")).toBeInTheDocument();
   });
 
+  it("takes the colours from the main logo in one click, and says why when it cannot", async () => {
+    let fail = true;
+    let brand: object = { ...empty, logos: { main: file({ kind: "logo", logoSlot: "main", name: "logo.png" }), dark: null } };
+    mockApi({
+      [`GET ${BRAND}`]: () => ok(brand),
+      [`GET ${FILES}`]: () => ok(page([])),
+      [`GET ${BRIEF}`]: () => ok(brief),
+      [`POST ${BRAND}/colors/from-logo`]: () => {
+        if (fail) return apiError(409, "brand_logo_unreadable");
+        brand = { ...brand, colors: [navy] };
+        return ok(brand);
+      },
+    });
+    renderWithApp(<BrandPage workspaceId="w1" leftBytes={null} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Take colours from logo" }));
+    expect(await screen.findByText("We couldn't read colours from this logo. Choose them yourself instead.")).toBeInTheDocument();
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: "Take colours from logo" }));
+    expect(await screen.findByText("Deep navy")).toBeInTheDocument();
+  });
+
+  it("offers taking colours from the logo only once there is one", async () => {
+    mockApi({ [`GET ${BRAND}`]: () => ok(empty), [`GET ${FILES}`]: () => ok(page([])), [`GET ${BRIEF}`]: () => ok(brief) });
+    renderWithApp(<BrandPage workspaceId="w1" leftBytes={null} />);
+    expect(await screen.findByText("Add your main logo and its colours can be taken in one click.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Take colours from logo" })).not.toBeInTheDocument();
+  });
+
   it("saves the fonts: one from the list, shown at work in its own font, and another by name", async () => {
     let brand: object = empty;
     const requests = mockApi({

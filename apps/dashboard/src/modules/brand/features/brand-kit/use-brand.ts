@@ -5,6 +5,7 @@ import { useState } from "react";
 import { brandChanged, brandQuery, filesChanged, filesQuery, productsQuery } from "../../shared/brand-queries";
 import {
   addColor,
+  colorsFromLogo,
   type BrandFonts,
   removeColor,
   saveFonts,
@@ -77,6 +78,15 @@ export function useScreenColor() {
       }
     },
   };
+}
+
+/** "Take the colours from the logo": one click, the result shown as the colours change. */
+export function useColorsFromLogo(workspaceId: string) {
+  const take = useMutation({
+    mutationFn: () => colorsFromLogo(workspaceId),
+    onSuccess: () => brandChanged(workspaceId),
+  });
+  return { take: () => take.mutate(), taking: take.isPending, error: take.error, done: take.isSuccess };
 }
 
 export function useRemoveColor(workspaceId: string) {

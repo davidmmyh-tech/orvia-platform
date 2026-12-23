@@ -2,12 +2,12 @@
  * The workspace's pages, in the side menu's order, and who sees each (decided 2026-12-21): the one
  * list the side menu and the command search read, so a page is never offered where its link is
  * not. A page's `sections` are the places inside it the search can open directly (a tab, a group).
- * The side menu shows the pages in a few groups under a heading (decided 2026-12-22), Home alone
- * above them, so it reads as short sets instead of one long column; the list keeps the groups' order.
+ * The side menu shows the pages in a few groups under a heading (decided 2026-12-22), the Team lead's
+ * chat (the workspace's home, decided 2026-12-23) and the Dashboard above them, so it reads as short sets instead of one long column; the list keeps the groups' order.
  * The API refuses on its own; this only keeps what a person cannot use out of sight. Pure.
  */
 import type { LucideIcon } from "lucide-react";
-import { BarChart3, CalendarDays, Coins, Contact, Files, Globe, House, Inbox, ListChecks, Megaphone, MessagesSquare, Package, Palette, Percent, Receipt, Share2, Store, TrendingUp, Users } from "lucide-react";
+import { BarChart3, CalendarDays, Coins, Contact, Files, Globe, Inbox, LayoutDashboard, ListChecks, Megaphone, MessagesSquare, Package, Palette, Percent, Receipt, Share2, Store, TrendingUp, Users } from "lucide-react";
 import type { MessageKey } from "../i18n";
 
 /** What decides what a person sees in a workspace: the flags staff set, and their role in its account. */
@@ -28,12 +28,12 @@ export interface PageSection {
 
 export interface WorkspacePage {
   id: string;
-  /** The side menu's group it sits in; none for Home, which stands above them. */
+  /** The side menu's group it sits in; none for the chat and the Dashboard, which stand above them. */
   group?: NavGroup;
   to: string;
   label: MessageKey;
   icon: LucideIcon;
-  /** Current only on the page itself, not on the pages under it (Home: every page's path starts with it). */
+  /** Current only on the page itself, not on the pages under it (the chat: every page's path starts with it). */
   exact?: boolean;
   /** What the link always carries (a page whose search has defaults). */
   search?: Record<string, string>;
@@ -49,7 +49,9 @@ const managers = (ctx: NavContext) => ctx.role === "owner" || ctx.role === "admi
 const always = () => true;
 
 export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
-  { id: "home", to: "/w/$workspaceId", label: "nav.home", icon: House, exact: true, show: always },
+  // The workspace opens on the chat with the Team lead (onboarding.md); its summary is the Dashboard.
+  { id: "chat", to: "/w/$workspaceId", label: "nav.chat", icon: MessagesSquare, exact: true, show: always },
+  { id: "dashboard", to: "/w/$workspaceId/dashboard", label: "nav.dashboard", icon: LayoutDashboard, show: always },
 
   // Setup: what the team works from.
   { id: "brief", group: "setup", to: "/w/$workspaceId/brief", label: "nav.brief", icon: Store, show: (ctx) => ctx.flags.brief },
@@ -57,7 +59,6 @@ export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
   { id: "files", group: "setup", to: "/w/$workspaceId/files", label: "nav.files", icon: Files, show: (ctx) => ctx.flags.brand },
 
   // Work: the team and what it is doing.
-  { id: "chat", group: "work", to: "/w/$workspaceId/chat", label: "nav.chat", icon: MessagesSquare, show: always },
   { id: "team", group: "work", to: "/w/$workspaceId/team", label: "nav.team", icon: Users, show: (ctx) => ctx.flags.team },
   {
     id: "tasks",

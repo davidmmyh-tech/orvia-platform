@@ -54,7 +54,7 @@ describe("CampaignPage", () => {
       "href",
       "/w/w1/campaigns",
     );
-    expect(screen.getByRole("link", { name: "Talk about it with your Team lead" })).toHaveAttribute("href", expect.stringMatching(/^\/w\/w1\/chat\?c=/));
+    expect(screen.getByRole("link", { name: "Talk about it with your Team lead" })).toHaveAttribute("href", expect.stringMatching(/^\/w\/w1\?c=/));
   });
 
   it("the summary opens as text, and is corrected one step further", async () => {

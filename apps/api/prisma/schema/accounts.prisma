@@ -78,28 +78,37 @@ model User {
 
 /// The customer who pays. Its workspaces are the businesses inside it.
 model Account {
-  id                   String    @id @default(uuid()) @db.Uuid
+  id                    String    @id @default(uuid()) @db.Uuid
   /// The owner's first sign-in (or staff verifying the sign-up): the free AI credits are given then.
-  activatedAt          DateTime? @map("activated_at")
+  activatedAt           DateTime? @map("activated_at")
   /// When the account's free AI credits were given or refused (billing/free-account.md): once, at activation.
-  freeCreditsDecidedAt DateTime? @map("free_credits_decided_at")
-  createdAt            DateTime  @map("created_at")
+  freeCreditsDecidedAt  DateTime? @map("free_credits_decided_at")
+  createdAt             DateTime  @map("created_at")
+  /// When the account had to be set up before it is used (docs/features/onboarding.md): at sign-up. Null for an account opened before onboarding existed, which never onboards.
+  onboardingFrom        DateTime? @map("onboarding_from")
+  /// The workspace it onboards: its first. Null once that workspace is deleted, and then nothing is held.
+  onboardingWorkspaceId String?   @map("onboarding_workspace_id") @db.Uuid
+  /// When the owner met the team: onboarding's first step.
+  introSeenAt           DateTime? @map("intro_seen_at")
+  /// When onboarding ended: finished by the owner, or skipped by staff.
+  onboardedAt           DateTime? @map("onboarded_at")
 
-  members        AccountMember[]
-  workspaces     Workspace[]
-  slugHolds      StoreSlugHold[]
-  invites        Invite[]
-  exports        AccountExport[]
-  suspensions    AccountSuspension[]
-  subscriptions  Subscription[]
-  gifts          AccountGift[]
-  limitOverrides AccountLimitOverride[]
-  payments       Payment[]
-  addOns         AccountAddOn[]
-  credits        CreditBalance?
-  creditEntries  CreditEntry[]
-  aiCalls        AiCall[]
-  support        SupportConversation[]
+  members             AccountMember[]
+  workspaces          Workspace[]
+  slugHolds           StoreSlugHold[]
+  invites             Invite[]
+  exports             AccountExport[]
+  suspensions         AccountSuspension[]
+  subscriptions       Subscription[]
+  gifts               AccountGift[]
+  limitOverrides      AccountLimitOverride[]
+  payments            Payment[]
+  addOns              AccountAddOn[]
+  credits             CreditBalance?
+  creditEntries       CreditEntry[]
+  aiCalls             AiCall[]
+  support             SupportConversation[]
+  onboardingWorkspace Workspace?             @relation("AccountOnboarding", fields: [onboardingWorkspaceId], references: [id], onDelete: SetNull)
 
   @@map("accounts")
 }
@@ -169,6 +178,8 @@ model Workspace {
   autoApprovals RoleAutoApproval[]
 
   support SupportConversation[]
+
+  onboardingOf Account[] @relation("AccountOnboarding")
 
   @@index([accountId])
   @@map("workspaces")

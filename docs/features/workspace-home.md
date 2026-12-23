@@ -1,11 +1,11 @@
-# Workspace home
+# Workspace home (the Dashboard)
 
 **Apps:** dashboard
 **Status:** in progress (decided 2026-12-22)
 
 ## Purpose
 
-The first page of a workspace, `/w/{workspaceId}`. In one look the person sees what waits for them, what the team is doing, how the store and the social channels did this week, and what goes out next, and each part leads to the page where it is handled. It asks the API nothing of its own: each part shows an answer a page already reads, so a number on the home is always the number on its page.
+A workspace's summary, the **Dashboard** at `/w/{workspaceId}/dashboard`. It was the workspace's first page until 2026-12-23, when the Team lead's chat became the home (onboarding.md). In one look the person sees what waits for them, what the team is doing, how the store and the social channels did this week, and what goes out next, and each part leads to the page where it is handled. It asks the API nothing of its own: each part shows an answer a page already reads, so a number on the home is always the number on its page.
 
 ## Main flow
 
@@ -32,7 +32,7 @@ flowchart TD
 
 | App | Path | Who can open it | Otherwise |
 | --- | --- | --- | --- |
-| dashboard | `/w/{workspaceId}` | a signed-in user who can open the workspace | signed out: `/sign-in?redirect=…`; another workspace: `/` |
+| dashboard | `/w/{workspaceId}/dashboard` | a signed-in user who can open the workspace | signed out: `/sign-in?redirect=…`; another workspace: `/` |
 
 **API** (all read by the pages they sum up; none is the home's own)
 

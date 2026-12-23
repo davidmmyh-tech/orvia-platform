@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
 import { expect, test } from "./test";
-import { goFromMenu, LABELS, MENU_LABELS, openUserMenu, openWorkspaceMenu, PASSWORD, signIn, signOut, signUpAndVerify, useArabic, expectHome, onAPlan } from "./journeys";
+import { goFromMenu, LABELS, MENU_LABELS, openUserMenu, openWorkspaceMenu, PASSWORD, signIn, signOut, signUpAndVerify, useArabic, expectHome, onAPlan, skipOnboarding } from "./journeys";
 import { emailTo, linkIn, uniqueEmail } from "./outbox";
 
 const COPY = {
@@ -84,7 +84,7 @@ const START = {
   ar: { card: "ابدأ حساب بتاعك", open: "ابدأ حسابك", submit: "ابدأ الحساب" },
 } as const;
 
-/** From the profile, someone who owns no account starts their own and lands in its first workspace. */
+/** From the profile, someone who owns no account starts their own and lands in its first workspace, after its onboarding. */
 async function startOwnAccount(page: Page, locale: "en" | "ar", business: string) {
   const s = START[locale];
   const l = LABELS[locale];
@@ -94,7 +94,8 @@ async function startOwnAccount(page: Page, locale: "en" | "ar", business: string
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel(l.business).fill(business);
   await dialog.getByRole("button", { name: s.submit }).click();
-  await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}$/);
+  // Their first account of their own onboards like any new one (onboarding.md).
+  await skipOnboarding(page);
   await expectHome(page, business);
 }
 

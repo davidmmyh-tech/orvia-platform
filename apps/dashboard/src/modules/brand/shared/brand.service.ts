@@ -33,6 +33,11 @@ export async function addColor(workspaceId: string, body: BrandColorBody): Promi
   unwrap(await api.POST("/v1/workspaces/{workspaceId}/brand/colors", { ...at(workspaceId), body }));
 }
 
+// Sets the main colour, and the accent when there is one, from the main logo: read on the server, no credits.
+export async function colorsFromLogo(workspaceId: string): Promise<void> {
+  unwrap(await api.POST("/v1/workspaces/{workspaceId}/brand/colors/from-logo", at(workspaceId)));
+}
+
 export async function updateColor(workspaceId: string, colorId: string, body: BrandColorBody): Promise<void> {
   unwrap(await api.PUT("/v1/workspaces/{workspaceId}/brand/colors/{colorId}", { ...colorAt(workspaceId, colorId), body }));
 }

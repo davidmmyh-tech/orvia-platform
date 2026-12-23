@@ -1,4 +1,4 @@
-import { cleanText, colorsForBrief, FONT_CHOICES, normalizeHex } from "./brand-rules";
+import { brandReady, cleanText, colorsForBrief, FONT_CHOICES, logoPalette, normalizeHex } from "./brand-rules";
 
 describe("brand rules", () => {
   it("reads a hex colour with or without #, short or long, and stores it one way", () => {
@@ -34,5 +34,34 @@ describe("brand rules", () => {
   it("offers each font once, in alphabetical order", () => {
     expect(new Set(FONT_CHOICES).size).toBe(FONT_CHOICES.length);
     expect([...FONT_CHOICES]).toEqual([...FONT_CHOICES].sort((a, b) => a.localeCompare(b)));
+  });
+});
+
+describe("brandReady", () => {
+  it("needs a main logo and a main colour", () => {
+    expect(brandReady({ hasMainLogo: true, colors: [{ role: "main" }] })).toBe(true);
+    expect(brandReady({ hasMainLogo: false, colors: [{ role: "main" }] })).toBe(false);
+    expect(brandReady({ hasMainLogo: true, colors: [{ role: "accent" }, { role: null }] })).toBe(false);
+  });
+});
+
+describe("logoPalette", () => {
+  /** A logo of `parts`: each a colour and how many pixels of it. */
+  const pixels = (...parts: Array<[r: number, g: number, b: number, a: number, count: number]>) =>
+    new Uint8Array(parts.flatMap(([r, g, b, a, count]) => Array.from({ length: count }, () => [r, g, b, a]).flat()));
+
+  it("takes the commonest colour as the main one and the commonest clearly apart as the accent, ignoring the background", () => {
+    const logo = pixels([255, 255, 255, 255, 3000], [0, 0, 0, 0, 500], [32, 64, 176, 255, 600], [36, 70, 180, 255, 100], [245, 158, 11, 255, 200]);
+    // The two blues are one shade, read as their average.
+    expect(logoPalette(logo)).toEqual({ main: "#2141B1", accent: "#F59E0B" });
+  });
+
+  it("gives no accent for a shade too close to the main one, and ignores specks", () => {
+    expect(logoPalette(pixels([30, 64, 175, 255, 900], [40, 80, 190, 255, 300], [220, 38, 38, 255, 5]))).toMatchObject({ accent: null });
+  });
+
+  it("reads a logo with no colour as its darkest common shade, and an empty one as nothing", () => {
+    expect(logoPalette(pixels([255, 255, 255, 255, 2000], [17, 17, 17, 255, 400]))).toEqual({ main: "#111111", accent: null });
+    expect(logoPalette(pixels([0, 0, 0, 0, 100]))).toEqual({ main: null, accent: null });
   });
 });

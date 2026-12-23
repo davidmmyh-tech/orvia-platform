@@ -68,7 +68,7 @@ export function BrandPage({ workspaceId, leftBytes }: { workspaceId: string; lef
       )}
       {card(
         "colors",
-        <ColorsSection workspaceId={workspaceId} colors={data.colors} canEdit={canEdit} open={open} setOpen={setOpen} />,
+        <ColorsSection workspaceId={workspaceId} colors={data.colors} canEdit={canEdit} hasLogo={data.logos.main !== null} open={open} setOpen={setOpen} />,
       )}
       {card(
         "fonts",

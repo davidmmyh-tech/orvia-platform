@@ -69,3 +69,66 @@ export function colorsForBrief(colors: readonly BrandColorFacts[]): Array<BrandC
   const withRole = colors.filter((color): color is BrandColorFacts & { role: BrandColorRole } => color.role !== null);
   return COLOR_ROLES.flatMap((role) => withRole.filter((color) => color.role === role));
 }
+
+/** A brand kit is set up (docs/features/onboarding.md, step 3): a main logo and a main colour. Fonts have defaults. */
+export function brandReady(facts: { hasMainLogo: boolean; colors: readonly Pick<BrandColorFacts, "role">[] }): boolean {
+  return facts.hasMainLogo && facts.colors.some((color) => color.role === "main");
+}
+
+/** The side of the square the logo is read at: enough to find its colours, small enough to count fast. */
+export const LOGO_SAMPLE_SIZE = 64;
+
+const hexOf = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+
+/** Lightness and saturation from 0 to 1 (HSL). */
+function lightSat(r: number, g: number, b: number): { light: number; sat: number } {
+  const max = Math.max(r, g, b) / 255;
+  const min = Math.min(r, g, b) / 255;
+  const light = (max + min) / 2;
+  const sat = max === min ? 0 : (max - min) / (1 - Math.abs(2 * light - 1));
+  return { light, sat };
+}
+
+/**
+ * The main and accent colours of a logo, from its pixels (RGBA, row by row): "take the colours from
+ * the logo" (docs/features/brand-assets.md). Transparent pixels and the near-white and near-black
+ * of a background are left out; close shades are counted as one, each read as the average of its
+ * pixels. The main colour is the commonest coloured shade, the accent the commonest one clearly
+ * apart from it. A logo with no colour (black on white) gives its darkest common shade as the main
+ * colour and no accent. Pure.
+ */
+export function logoPalette(rgba: Uint8Array | Buffer): { main: string | null; accent: string | null } {
+  type Bucket = { count: number; r: number; g: number; b: number };
+  const colored = new Map<number, Bucket>();
+  const plain = new Map<number, Bucket>();
+  for (let i = 0; i + 3 < rgba.length; i += 4) {
+    const r = rgba[i]!;
+    const g = rgba[i + 1]!;
+    const b = rgba[i + 2]!;
+    if (rgba[i + 3]! < 128) continue;
+    const { light, sat } = lightSat(r, g, b);
+    if (light > 0.94) continue;
+    // Shades within 16 of each other on every channel are one.
+    const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+    const into = sat >= 0.2 && light > 0.08 ? colored : plain;
+    const bucket = into.get(key) ?? { count: 0, r: 0, g: 0, b: 0 };
+    bucket.count += 1;
+    bucket.r += r;
+    bucket.g += g;
+    bucket.b += b;
+    into.set(key, bucket);
+  }
+  const average = (b: Bucket) => ({ r: b.r / b.count, g: b.g / b.count, b: b.b / b.count, count: b.count });
+  const ranked = [...colored.values()].map(average).sort((x, y) => y.count - x.count);
+  // A shade under 2% of the logo's coloured pixels is an edge, not a colour of the brand.
+  const total = ranked.reduce((sum, c) => sum + c.count, 0);
+  const real = ranked.filter((c) => c.count >= total * 0.02);
+  const main = real[0];
+  if (main) {
+    const apart = (c: { r: number; g: number; b: number }) => Math.hypot(c.r - main.r, c.g - main.g, c.b - main.b) > 90;
+    const accent = real.slice(1).find(apart);
+    return { main: hexOf(main.r, main.g, main.b), accent: accent ? hexOf(accent.r, accent.g, accent.b) : null };
+  }
+  const dark = [...plain.values()].map(average).sort((x, y) => y.count - x.count)[0];
+  return { main: dark ? hexOf(dark.r, dark.g, dark.b) : null, accent: null };
+}

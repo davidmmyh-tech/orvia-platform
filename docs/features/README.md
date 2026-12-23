@@ -29,6 +29,7 @@ How each Orvistra feature works: its purpose, flow and rules. One file per featu
 | Command search | dashboard, admin | [command-search.md](command-search.md) |
 | The live connection: one WebSocket per open page, by ticket, for the chats and the top bar (planned) | api, sites, dashboard, admin | [realtime.md](realtime.md) |
 | Support chat: merchants ask Orvistra from the dashboard, staff answer from the admin | api, dashboard, admin | [support-chat.md](support-chat.md) |
+| Onboarding: a new account sets up its first workspace, then lands on the Team lead's chat | api, dashboard, admin | [onboarding.md](onboarding.md) |
 | Workspace home: what waits for you, the team now, the store and social this week, what goes out next | dashboard | [workspace-home.md](workspace-home.md) |
 | Staff alerts | api, admin | [staff-alerts.md](staff-alerts.md) |
 | Feedback on outputs | api, dashboard, admin | [output-feedback.md](output-feedback.md) |

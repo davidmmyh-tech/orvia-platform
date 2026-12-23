@@ -13,6 +13,7 @@ import { AdminAiModule } from "./ai/ai.module";
 import { AdminBriefModule } from "./brief/brief.module";
 import { AdminSitesModule } from "./sites/sites.module";
 import { AdminSupportModule } from "./support/support.module";
+import { AdminOnboardingModule } from "./onboarding/onboarding.module";
 import { AdminCatalogModule } from "./catalog/catalog.module";
 import { AdminTeamModule } from "./team/team.module";
 import { AdminSocialModule } from "./social/social.module";
@@ -26,7 +27,7 @@ import { UsersModule } from "./users/users.module";
 /** URL prefix of every staff route, after the global `v1`. */
 export const ADMIN_PREFIX = "admin";
 
-const modules = [AuthModule, StaffModule, AdminContentModule, MonitoringModule, AuditModule, AdminFlagsModule, UsersModule, AdminPackagesModule, AdminBillingModule, AdminAiModule, AdminBriefModule, AdminTeamModule, AdminSocialModule, AdminFilesModule, AdminRetentionModule, AlertsModule, AdminSitesModule, AdminCatalogModule, AdminSupportModule];
+const modules = [AuthModule, StaffModule, AdminContentModule, MonitoringModule, AuditModule, AdminFlagsModule, UsersModule, AdminPackagesModule, AdminBillingModule, AdminAiModule, AdminBriefModule, AdminTeamModule, AdminSocialModule, AdminFilesModule, AdminRetentionModule, AlertsModule, AdminSitesModule, AdminCatalogModule, AdminSupportModule, AdminOnboardingModule];
 
 /**
  * Everything the admin app calls, served under /v1/admin/* to staff only, and only from the

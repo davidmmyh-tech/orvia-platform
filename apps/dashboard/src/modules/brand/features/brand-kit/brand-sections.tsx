@@ -3,6 +3,8 @@ import { formatFileSize } from "@orvistra/ui/lib/file-rules";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Badge } from "@orvistra/ui/ui/badge";
 import { Button } from "@orvistra/ui/ui/button";
+import { errorKeyOf } from "@orvistra/api-client/form";
+import { Pipette } from "lucide-react";
 import { Controller } from "react-hook-form";
 import { useT } from "@/lib/i18n";
 import type { Brand, BrandColor, LogoSlot } from "../../shared/brand.service";
@@ -11,7 +13,7 @@ import { FilePicture, RemoveFileDialog, UploadZone } from "../../shared/file-par
 import { hasPreview, previewFamily, useFontPreviews } from "@/lib/font-preview";
 import { CAPS, colorTitle, colorValues, NONE, OTHER_FONT } from "./brand.schema";
 import { ColorDialog } from "./color.dialog";
-import { type OpenPart, useFontsForm, useRemoveColor } from "./use-brand";
+import { type OpenPart, useColorsFromLogo, useFontsForm, useRemoveColor } from "./use-brand";
 
 /** The brand page's logos, colours and fonts. UI only; see use-brand. */
 
@@ -115,17 +117,21 @@ export function ColorsSection({
   workspaceId,
   colors,
   canEdit,
+  hasLogo,
   open,
   setOpen,
 }: {
   workspaceId: string;
   colors: BrandColor[];
   canEdit: boolean;
+  /** A main logo is there to take colours from. */
+  hasLogo: boolean;
   open: OpenPart;
   setOpen: (part: OpenPart) => void;
 }) {
   const { t } = useT();
   const { remove, removing, failed } = useRemoveColor(workspaceId);
+  const fromLogo = useColorsFromLogo(workspaceId);
   const busy = open !== null;
   const close = () => setOpen(null);
   const editing = colors.find((color) => open === `color:${color.id}`);
@@ -186,10 +192,26 @@ export function ColorsSection({
       </ul>
       {open === "color:new" && <ColorDialog workspaceId={workspaceId} colorId={null} values={colorValues()} onDone={close} />}
       {editing && <ColorDialog key={editing.id} workspaceId={workspaceId} colorId={editing.id} values={colorValues(editing)} onDone={close} />}
+      {fromLogo.error && (
+        <Alert variant="destructive">
+          <AlertDescription>{t(errorKeyOf(fromLogo.error))}</AlertDescription>
+        </Alert>
+      )}
       {canEdit && (
-        <Button variant="outline" disabled={busy} onClick={() => setOpen("color:new")}>
-          {t("brand.colors.add")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" disabled={busy} onClick={() => setOpen("color:new")}>
+            {t("brand.colors.add")}
+          </Button>
+          {/* One click: the main colour, and an accent, read from the main logo (brand-assets.md). */}
+          {hasLogo ? (
+            <Button variant="outline" disabled={busy} loading={fromLogo.taking} onClick={fromLogo.take}>
+              <Pipette aria-hidden />
+              {t("brand.colors.fromLogo")}
+            </Button>
+          ) : (
+            <p className="text-[13px] text-muted-foreground">{t("brand.colors.fromLogo.hint")}</p>
+          )}
+        </div>
       )}
     </div>
   );

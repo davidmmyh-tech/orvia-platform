@@ -35,7 +35,7 @@ describe("AppSearch", () => {
 
   it("offers a member the workspace's pages and the places inside them, never what is the owner's and admins'", async () => {
     const { names, type } = await open("member");
-    expect(names()).toEqual(expect.arrayContaining(["Home", "Team lead", "Orders", "Site editor", "Needs you", "Overview", "Your profile"]));
+    expect(names()).toEqual(expect.arrayContaining(["Team lead", "Dashboard", "Orders", "Site editor", "Needs you", "Overview", "Your profile"]));
     expect(names().join("|")).not.toMatch(/Revenue|Shoppers|Members|Billing|Plans/);
     type("revenue");
     expect(names()).toEqual([]);

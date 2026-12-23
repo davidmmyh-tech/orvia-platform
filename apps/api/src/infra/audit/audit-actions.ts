@@ -34,6 +34,8 @@ export const AuditAction = {
   emailSuppressionRemoved: "email_suppression.removed",
   accountSuspended: "account.suspended",
   accountSuspensionLifted: "account.suspension_lifted",
+  accountOnboarded: "account.onboarded",
+  accountOnboardingSkipped: "account.onboarding_skipped",
   packageCreated: "package.created",
   packageUpdated: "package.updated",
   packagePricesChanged: "package.prices_changed",

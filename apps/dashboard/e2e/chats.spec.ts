@@ -8,14 +8,14 @@ test.describe("the chat with your Team lead", () => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 90");
     await prepareWorkspace(page);
     await page.getByRole("link", { name: "Team lead", exact: true }).click();
-    await expect(page).toHaveURL(/\/chat$/);
+    await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}$/);
     const chats = page.getByRole("complementary", { name: "Chats" });
     await expect(chats.getByText("No chats yet. Start one: your Team lead answers from your brief.")).toBeVisible();
 
     await page.getByRole("textbox", { name: "Message" }).fill("Ideas for a spring sale");
     await page.getByRole("textbox", { name: "Message" }).press("Enter");
     await expect(page.getByText("Test reply: Ideas for a spring sale")).toBeVisible();
-    await expect(page).toHaveURL(/\/chat\?c=[0-9a-f-]{36}$/);
+    await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}\?c=[0-9a-f-]{36}$/);
     await expect(chats.getByRole("button", { name: /^Ideas for a spring sale/ })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("chat.png") });
 

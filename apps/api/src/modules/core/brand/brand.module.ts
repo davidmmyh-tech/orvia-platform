@@ -3,7 +3,7 @@ import { BrandKits } from "./domain/brand-kits";
 
 /** Public surface for other modules (they import only this file). */
 export { BrandKits } from "./domain/brand-kits";
-export { BRAND_CAPS, type BrandColorFacts, type BrandFacts, COLOR_ROLES, colorsForBrief, FONT_CHOICES } from "./domain/brand-rules";
+export { BRAND_CAPS, type BrandColorFacts, type BrandFacts, brandReady, COLOR_ROLES, colorsForBrief, FONT_CHOICES, LOGO_SAMPLE_SIZE, logoPalette } from "./domain/brand-rules";
 export { BrandColorDto, BrandColorInputDto, BrandFontsDto, BrandKitDto } from "./domain/brand.dto";
 export { BrandEvent } from "./domain/brand.events";
 export { brandRules } from "./retention";

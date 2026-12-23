@@ -15,15 +15,16 @@ describe("the current page", () => {
     expect(at("/w/w1/campaigns/c1/")).toBe("campaigns");
   });
 
-  it("marks Home only on Home itself", () => {
-    expect(at("/w/w1")).toBe("home");
+  it("marks the Team lead's chat, the workspace's home, only on itself", () => {
+    expect(at("/w/w1")).toBe("chat");
+    expect(at("/w/w1/dashboard")).toBe("dashboard");
     expect(at("/w/w1/settings-elsewhere")).toBeNull();
   });
 });
 
 describe("the side menu's groups", () => {
-  it("keeps Home alone above the groups, and every other page in one", () => {
-    expect(WORKSPACE_PAGES.filter((page) => !page.group).map((page) => page.id)).toEqual(["home"]);
+  it("keeps the chat and the Dashboard above the groups, and every other page in one", () => {
+    expect(WORKSPACE_PAGES.filter((page) => !page.group).map((page) => page.id)).toEqual(["chat", "dashboard"]);
   });
 
   it("lists the pages in the groups' order, so the search and the menu agree", () => {
@@ -39,7 +40,7 @@ describe("the side menu's groups", () => {
 
   it("leaves out a group with no page this person sees", () => {
     const menu = navGroupsFor(none);
-    expect(menu.top.map((page) => page.id)).toEqual(["home"]);
-    expect(menu.groups).toEqual([{ id: "work", pages: [expect.objectContaining({ id: "chat" }), expect.objectContaining({ id: "campaigns" })] }]);
+    expect(menu.top.map((page) => page.id)).toEqual(["chat", "dashboard"]);
+    expect(menu.groups).toEqual([{ id: "work", pages: [expect.objectContaining({ id: "campaigns" })] }]);
   });
 });

@@ -43,6 +43,7 @@ export const meAccount = (extra: Partial<Account> = {}): Account => ({
   suspension: null,
   subscription: null,
   plan: "subscription",
+  onboarding: null,
   planEnded: false,
   usage: meUsage(),
   ...extra,

@@ -139,6 +139,9 @@ export const ErrorCode = {
   support_conversation_closed: "support_conversation_closed",
   /** Another staff member has the conversation: an admin may give it to someone else. */
   support_taken: "support_taken",
+  onboarding_incomplete: "onboarding_incomplete",
+  brand_logo_missing: "brand_logo_missing",
+  brand_logo_unreadable: "brand_logo_unreadable",
   own_domain_not_in_plan: "own_domain_not_in_plan",
   own_domain_taken: "own_domain_taken",
   own_domain_check_failed: "own_domain_check_failed",

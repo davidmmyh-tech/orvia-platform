@@ -3,4 +3,5 @@ export const BrandEvent = {
   fontsSaved: "brand.fonts_saved",
   colorSaved: "brand.color_saved",
   colorRemoved: "brand.color_removed",
+  colorsFromLogo: "brand.colors_from_logo",
 } as const;

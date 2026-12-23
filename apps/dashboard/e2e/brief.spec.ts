@@ -18,7 +18,8 @@ test.describe("workspace brief (docs/features/workspace-brief.md)", () => {
     page,
   }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 50");
-    // A workspace that is not prepared says so on its home.
+    // A workspace that is not prepared says so on its Dashboard.
+    await page.getByRole("link", { name: "Dashboard", exact: true }).click();
     await expect(page.getByText(/0 of 4 required sections are done/)).toBeVisible();
     await page.getByRole("link", { name: "Prepare your workspace" }).click();
     await expect(page.getByRole("heading", { name: "Prepare your workspace" })).toBeVisible();
@@ -73,12 +74,12 @@ test.describe("workspace brief (docs/features/workspace-brief.md)", () => {
     await channels.getByRole("button", { name: "Save" }).click();
     await expect(channels.getByText("@testbusiness50")).toBeVisible();
 
-    // It is all there after a reload, and the home no longer asks.
+    // It is all there after a reload, and the Dashboard no longer asks.
     await page.reload();
     await expect(page.getByText("4 of 4 required sections done")).toBeVisible();
     await expect(page.getByRole("region", { name: "Voice" }).getByText("handmade")).toBeVisible();
-    await page.getByRole("link", { name: "Home", exact: true }).click();
-    // The home greets the person and names the workspace under it.
+    await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+    // The Dashboard greets the person and names the workspace under it.
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByText(/Test Business 50/).first()).toBeVisible();
     await expect(page.getByText("Prepare this workspace")).toBeHidden();

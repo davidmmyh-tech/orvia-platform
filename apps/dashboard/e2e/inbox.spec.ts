@@ -21,7 +21,10 @@ function storeWithAShopper(workspaceId: string, slug: string, words: { question:
 INSERT INTO subscriptions (id, account_id, status, package_id, period, start_key, created_at, activated_at)
   SELECT gen_random_uuid(), account_id, 'active', '00000000-0000-4000-8000-0000000000e1', 'month_1', gen_random_uuid(), now(), now() FROM workspaces WHERE id = '${workspaceId}';
 UPDATE workspaces SET website_given_at = now() WHERE id = '${workspaceId}';
-UPDATE stores SET slug = '${slug}', languages = ARRAY['en','ar'], default_language = 'en', set_up_at = now(), published_at = now(), updated_at = now() WHERE workspace_id = '${workspaceId}';
+-- The store's row is made on its first read, and nothing has read it yet when the workspace opens on its chat.
+INSERT INTO stores (id, workspace_id, slug, languages, default_language, set_up_at, published_at, created_at, updated_at)
+  VALUES (gen_random_uuid(), '${workspaceId}', '${slug}', ARRAY['en','ar'], 'en', now(), now(), now(), now())
+  ON CONFLICT (workspace_id) DO UPDATE SET slug = EXCLUDED.slug, languages = EXCLUDED.languages, default_language = 'en', set_up_at = now(), published_at = now(), updated_at = now();
 INSERT INTO store_messages (id, store_id, kind, body, email, language, source, status, created_at, changed_at)
   SELECT gen_random_uuid(), id, 'question', '${words.question}', 'shopper-e2e@example.test', '${words.language}', 'contact', 'new', now(), now() FROM stores WHERE slug = '${slug}';
 WITH chat AS (

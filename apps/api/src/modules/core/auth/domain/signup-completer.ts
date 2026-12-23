@@ -49,6 +49,8 @@ export class SignupCompleter {
     });
     await tx.accountMember.create({ data: { accountId: account.id, userId, role: "owner", createdAt: now } });
     const workspace = await tx.workspace.create({ data: { accountId: account.id, name: businessName, createdAt: now } });
+    // A new account is set up before it is used: its first workspace only (onboarding.md).
+    await tx.account.update({ where: { id: account.id }, data: { onboardingFrom: now, onboardingWorkspaceId: workspace.id } });
     if (activate) await this.freeCredits.decide(tx, account.id);
     return { userId, accountId: account.id, workspaceId: workspace.id };
   }

@@ -4,6 +4,7 @@
  */
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { AccountBillingSection, AccountLimitsSection, AccountLinesSection } from "@/modules/billing";
+import { AccountOnboardingSection, OnboardingNumbers } from "@/modules/onboarding";
 import { AccountWebsitesSection } from "@/modules/sites";
 import { signedInRoute } from "@/root-route";
 import { AccountDetailPage } from "./features/account-detail/account-detail.page";
@@ -50,15 +51,18 @@ function AccountsRoute() {
   const { q } = accountsRoute.useSearch();
   const navigate = useNavigate();
   return (
-    <AccountsPage
-      q={q ?? ""}
-      onSearch={(next) => void navigate({ to: "/accounts", search: { q: next || undefined } })}
-      accountLink={(account, children) => (
-        <Link to="/accounts/$accountId" params={{ accountId: account.id }} className={linkClassName}>
-          {children}
-        </Link>
-      )}
-    />
+    <div className="space-y-10">
+      <AccountsPage
+        q={q ?? ""}
+        onSearch={(next) => void navigate({ to: "/accounts", search: { q: next || undefined } })}
+        accountLink={(account, children) => (
+          <Link to="/accounts/$accountId" params={{ accountId: account.id }} className={linkClassName}>
+            {children}
+          </Link>
+        )}
+      />
+      <OnboardingNumbers />
+    </div>
   );
 }
 
@@ -83,6 +87,7 @@ function AccountRoute() {
           <AccountLinesSection accountId={accountId} />
           <AccountWebsitesSection accountId={accountId} />
           <AccountLimitsSection accountId={accountId} />
+          <AccountOnboardingSection accountId={accountId} />
         </div>
       }
     />

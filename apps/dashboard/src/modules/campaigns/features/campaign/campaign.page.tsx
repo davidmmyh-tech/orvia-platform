@@ -113,7 +113,7 @@ export function CampaignPage({
         <div className="flex flex-wrap gap-2">
           {/* Its chat is one of the Team lead's chats: it is talked about there. */}
           <Button asChild>
-            <Link to="/w/$workspaceId/chat" params={{ workspaceId }} search={{ c: data.conversationId }}>
+            <Link to="/w/$workspaceId" params={{ workspaceId }} search={{ c: data.conversationId }}>
               <MessagesSquare aria-hidden />
               {t("campaigns.openChat")}
             </Link>

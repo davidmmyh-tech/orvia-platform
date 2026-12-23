@@ -6,6 +6,7 @@ import { CurrentMember, manages, type Membership, WorkspaceAccess } from "@/modu
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
 import { BrandColorDto, BrandColorInputDto, BrandFontsDto, BrandKitDto, BrandKits } from "@/modules/core/brand/brand.module";
 import { Files, WorkspaceFileDto } from "@/modules/core/files/files.module";
+import { LogoColors } from "./logo-colors.service";
 
 const workspaceRefusals = "the workspace refusals: `account_pending_deletion`, `account_suspended`";
 const writeRefusals = `\`files_closed\` (flag \`brand_assets\` off), \`plan_required\` (adding or saving a file with no plan: it does not fit in the base storage and what was given), \`forbidden\` (a member: only the owner and admins change the brand), or ${workspaceRefusals}.`;
@@ -33,6 +34,7 @@ export class BrandController {
   constructor(
     private readonly kits: BrandKits,
     private readonly files: Files,
+    private readonly logoColors: LogoColors,
   ) {}
 
   @Get()
@@ -67,6 +69,23 @@ export class BrandController {
   async addColor(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: BrandColorInputDto): Promise<BrandColorDto> {
     await this.files.assertOpen();
     return this.kits.addColor(caller.workspaceId!, user.id, body);
+  }
+
+  @Post("colors/from-logo")
+  @HttpCode(HttpStatus.OK)
+  @WorkspaceAccess("admin")
+  @ApiOperation({
+    operationId: "brand_colorsFromLogo",
+    summary: "Take the colours from the main logo",
+    description: "Reads the main logo's pixels (no model, no credits) and sets the main colour, and the accent when the logo has a second colour clearly apart: the oldest colour of that role changes, or one is added. Returns the whole brand.",
+  })
+  @ApiDataResponse(BrandDto)
+  @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`brand_logo_missing`: no main logo; `brand_logo_unreadable`: not a picture that can be read, or no colour in it; `brand_colors_full`" })
+  async colorsFromLogo(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership): Promise<BrandDto> {
+    await this.files.assertOpen();
+    await this.logoColors.take(caller.workspaceId!, user.id);
+    return this.get(caller);
   }
 
   @Put("colors/:colorId")

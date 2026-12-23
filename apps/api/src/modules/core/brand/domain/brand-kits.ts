@@ -68,6 +68,25 @@ export class BrandKits {
     return { id: colorId, ...data };
   }
 
+  /**
+   * Sets the colours of these roles (taken from the logo): the oldest colour of each role gets the
+   * new value, or one is added. Names are cleared, as the old name may no longer fit.
+   */
+  async setRoleColors(workspaceId: string, userId: string, colors: Partial<Record<"main" | "accent", string>>): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM "workspaces" WHERE "id" = ${workspaceId}::uuid FOR UPDATE`;
+      for (const [role, hex] of Object.entries(colors) as Array<["main" | "accent", string]>) {
+        const current = await tx.brandColor.findFirst({ where: { workspaceId, role }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { id: true } });
+        if (current) await tx.brandColor.update({ where: { id: current.id }, data: { hex, name: null } });
+        else {
+          if ((await tx.brandColor.count({ where: { workspaceId } })) >= BRAND_CAPS.colors) throw tooMany();
+          await tx.brandColor.create({ data: { workspaceId, hex, name: null, role, createdAt: this.clock.now() } });
+        }
+      }
+    });
+    this.logger.info({ event: BrandEvent.colorsFromLogo, workspaceId, userId, roles: Object.keys(colors) }, "Brand colours taken from the logo");
+  }
+
   async removeColor(workspaceId: string, userId: string, colorId: string): Promise<void> {
     const { count } = await this.prisma.brandColor.deleteMany({ where: { id: colorId, workspaceId } });
     if (count === 0) throw noColor();
