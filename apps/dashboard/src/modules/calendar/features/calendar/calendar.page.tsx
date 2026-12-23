@@ -10,7 +10,7 @@ import { useFlag } from "@/lib/flags";
 import { useT } from "@/lib/i18n";
 import type { Post } from "../../shared/posts.service";
 import { dayKey, monthOf, movedTo, shiftMonth, weeksOf, weekStartOf } from "./calendar-rules";
-import { usePostMark } from "./post-status";
+import { usePostMark } from "../../shared/post-mark";
 import { PostDialog } from "./post.dialog";
 import { useCalendar, useMovePost } from "./use-calendar";
 

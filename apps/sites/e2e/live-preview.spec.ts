@@ -25,7 +25,7 @@ test.describe("a preview in the editor's frame", () => {
     const frame = page.frameLocator("#preview");
     await expect(frame.getByRole("heading", { level: 1 })).toHaveText("Bags that last");
     // It said it was ready, to the editor's origin, with the page it shows.
-    await expect.poll(() => page.evaluate(() => (window as unknown as { heard: unknown[] }).heard)).toContainEqual({ origin: new URL(PREVIEW).origin, data: { source: "orvistra-preview", type: "ready", page: "home", language: "en" } });
+    await expect.poll(() => page.evaluate(() => (window as unknown as { heard: unknown[] }).heard)).toContainEqual({ origin: new URL(PREVIEW).origin, data: expect.objectContaining({ source: "orvistra-preview", type: "ready", page: "home", language: "en" }) });
 
     // A mark on the frame's own window and a scroll position: both are lost if the frame loads again.
     const inner = page.frames().find((frame) => frame.url().startsWith(PREVIEW))!;
@@ -96,7 +96,7 @@ test.describe("a preview in the editor's frame", () => {
     await send(page, { source: "orvistra-editor", type: "show", language: "ar" });
     await expect(frame.getByRole("heading", { level: 1 })).toHaveText("حقائب تدوم");
     await expect(frame.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect.poll(() => page.evaluate(() => (window as unknown as { heard: unknown[] }).heard)).toContainEqual({ origin: new URL(PREVIEW).origin, data: { source: "orvistra-preview", type: "ready", page: "home", language: "ar" } });
+    await expect.poll(() => page.evaluate(() => (window as unknown as { heard: unknown[] }).heard)).toContainEqual({ origin: new URL(PREVIEW).origin, data: expect.objectContaining({ source: "orvistra-preview", type: "ready", page: "home", language: "ar" }) });
     // The page stays in that language when the editor then asks for another page; a language the store lacks changes nothing.
     await send(page, { source: "orvistra-editor", type: "show", page: "about" });
     await expect(frame.getByRole("heading", { level: 1 })).toHaveText("إحنا مين");

@@ -1,5 +1,6 @@
+import { runSql } from "@orvistra/testing/e2e";
 import { expect, type Page } from "@playwright/test";
-import { API_PORT } from "./env";
+import { API_DIR, API_PORT, E2E_DATABASE_URL, E2E_REDIS_URL } from "./env";
 import { emailTo, linkIn } from "./outbox";
 
 export const PASSWORD = "test-owner-password-1";
@@ -44,12 +45,40 @@ export async function signUp(page: Page, email: string, business: string, locale
   await expect(page.getByRole("heading", { name: l.checkEmail })).toBeVisible();
 }
 
+/** The workspace's home is open: its greeting, and the day and the business's name under it. */
+export async function expectHome(page: Page, business: string): Promise<void> {
+  await expect(page.getByRole("main").getByText(new RegExp(`· ${business}$`))).toBeVisible();
+}
+
+/**
+ * Puts the account of the workspace open in the page on a paid plan, without the journey
+ * billing.spec.ts covers: a free account is its owner alone in one workspace (free-account.md),
+ * so a test that invites people or adds workspaces starts here. The page is read again.
+ */
+export async function onAPlan(page: Page, limits = { users: 5, workspaces: 3 }): Promise<void> {
+  const workspaceId = /\/w\/([0-9a-f-]{36})/.exec(page.url())![1]!;
+  const json = JSON.stringify({ users: { unlimited: false, max: limits.users }, workspaces: { unlimited: false, max: limits.workspaces }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1024 } });
+  runSql(
+    { databaseUrl: E2E_DATABASE_URL, redisUrl: E2E_REDIS_URL, apiDir: API_DIR },
+    `BEGIN;
+INSERT INTO subscriptions (id, account_id, status, package_id, period, start_key, created_at, activated_at)
+  SELECT gen_random_uuid(), account_id, 'active', '00000000-0000-4000-8000-0000000000e1', 'month_1', gen_random_uuid(), now(), now() FROM workspaces WHERE id = '${workspaceId}';
+WITH paid AS (INSERT INTO payments (id, account_id, kind, purpose, package_version_id, billing_period, provider, amount, currency, status, simulated, created_at)
+  SELECT gen_random_uuid(), account_id, 'charge', 'subscription_start', '00000000-0000-4000-8000-0000000000e2', 'month_1', 'simulated', 10000, 'EGP', 'succeeded', true, now() FROM workspaces WHERE id = '${workspaceId}' RETURNING id, account_id)
+INSERT INTO subscription_periods (id, subscription_id, number, starts_at, ends_at, package_version_id, period, currency, amount, name, limits, rollover_enabled, includes_own_domain, payment_id)
+  SELECT gen_random_uuid(), s.id, 1, now(), now() + interval '30 days', v.id, 'month_1', 'EGP', 10000, v.name, '${json}'::jsonb, false, false, paid.id
+  FROM paid JOIN subscriptions s ON s.account_id = paid.account_id JOIN package_versions v ON v.id = '00000000-0000-4000-8000-0000000000e2';
+COMMIT;`,
+  );
+  await page.reload();
+}
+
 /** Signs up and opens the email's link: the user is signed in, in their new workspace. */
 export async function signUpAndVerify(page: Page, email: string, business: string, locale: "en" | "ar" = "en"): Promise<void> {
   await signUp(page, email, business, locale);
   await page.goto(linkIn(await emailTo(email, "verify_email")));
   await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole("heading", { level: 1, name: business })).toBeVisible();
+  await expectHome(page, business);
 }
 
 /** Signs in from /sign-in (English). */

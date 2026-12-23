@@ -41,7 +41,7 @@ import { FlagsModule } from "@/modules/core/flags/flags.module";
 
 /** Public surface for other modules (they import only this file). */
 export { Catalogs } from "./domain/catalogs";
-export { freeSlug, isCatalogSlug, slugFrom, textOf, tidyText } from "./domain/catalog-rules";
+export { freeSlug, isCatalogSlug, slugFrom, STORE_COUNTRY, textOf, tidyText } from "./domain/catalog-rules";
 export { Categories } from "./domain/categories";
 export { Products } from "./domain/products";
 export { ProductVariants } from "./domain/product-variants";
@@ -76,6 +76,7 @@ export { ListStoreProductsDto, SearchStoreProductsDto, StoreCatalogAddressesDto,
 export { searchWords, SEARCHES_PER_MINUTE } from "./domain/store-catalog-rules";
 export { commerceRules } from "./retention";
 export { type CartKey, Carts } from "./domain/carts";
+export { hashSecret, isSecret, newSecret } from "./domain/secrets";
 export { Orders } from "./domain/orders";
 export { Shipping } from "./domain/shipping";
 export { MerchantOrders } from "./domain/merchant-orders";

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "./test";
-import { goFromMenu, openUserMenu, PASSWORD, signOut, signUpAndVerify, useArabic } from "./journeys";
+import { goFromMenu, openUserMenu, PASSWORD, signOut, signUpAndVerify, useArabic, expectHome, onAPlan } from "./journeys";
 import { emailTo, linkIn, uniqueEmail } from "./outbox";
 
 test.describe("deleting accounts and users (docs/features/customer-accounts/deleting-accounts-and-users.md)", () => {
@@ -34,13 +34,14 @@ test.describe("deleting accounts and users (docs/features/customer-accounts/dele
     await expect(page.getByRole("heading", { level: 1, name: "Your account is being deleted" })).toBeVisible();
     await page.getByRole("link", { name: "Review or cancel" }).click();
     await page.getByRole("button", { name: "Cancel deletion" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Test Business 20" })).toBeVisible();
+    await expectHome(page, "Test Business 20");
   });
 
   test("in Arabic: a member deletes their own user and is signed out", async ({ page }, testInfo) => {
     const owner = uniqueEmail(testInfo, "owner");
     const member = uniqueEmail(testInfo, "member");
     await signUpAndVerify(page, owner, "Test Business 21");
+    await onAPlan(page);
     await goFromMenu(page, "Members");
     await page.getByRole("button", { name: "Invite someone" }).click();
     await page.getByLabel("Their email").fill(member);

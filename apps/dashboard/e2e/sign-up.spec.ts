@@ -1,5 +1,5 @@
 import { expect, test } from "./test";
-import { signIn, signOut, signUpAndVerify, useArabic } from "./journeys";
+import { signIn, signOut, signUpAndVerify, useArabic, expectHome } from "./journeys";
 import { emailTo, linkIn, uniqueEmail } from "./outbox";
 
 test.describe("sign up and sign in (docs/features/customer-accounts/sign-up-and-sign-in.md)", () => {
@@ -9,7 +9,7 @@ test.describe("sign up and sign in (docs/features/customer-accounts/sign-up-and-
 
     // `/` opens the workspace just used.
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: "Test Business 1" })).toBeVisible();
+    await expectHome(page, "Test Business 1");
 
     await signOut(page);
     await expect(page).toHaveURL(/\/sign-in$/);
@@ -17,7 +17,7 @@ test.describe("sign up and sign in (docs/features/customer-accounts/sign-up-and-
     await expect(page).toHaveURL(/\/sign-in\?redirect=/);
 
     await signIn(page, email);
-    await expect(page.getByRole("heading", { level: 1, name: "Test Business 1" })).toBeVisible();
+    await expectHome(page, "Test Business 1");
   });
 
   test("a used link offers a new one instead of signing in", async ({ page }, testInfo) => {

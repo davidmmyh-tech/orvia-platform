@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { StorePage } from "@/components/store-page";
 import { readShop } from "@/lib/catalog-page";
-import { readSite, readStore } from "@/lib/page-data";
+import { contactFormFor } from "@/components/contact-form-for";
+import { readMessageForm, readSite, readStore } from "@/lib/page-data";
 import { jsonLd, storeOrigin, structuredData } from "@/lib/seo";
 import { settings } from "@/lib/settings";
+import { MESSAGES_API } from "@/lib/store-routes";
 import { inLanguage, pageAt, pageMeta, storeMetadata } from "@/lib/site";
 
 /** No store is known at build time: each store's page is rendered at its first visit, then kept. */
@@ -36,11 +38,12 @@ export default async function Page({ params }: Props) {
   if (!store) notFound();
   const site = inLanguage(await readSite(store.id, "kept"), lang);
   const page = pageAt(path);
+  const contact = page === "contact" && (await readMessageForm(store.id)) ? contactFormFor(site, MESSAGES_API) : null;
   return (
     <>
       {/* Who the store is, for a search engine: the platform's, on the home page only (docs/features/sites/seo.md). */}
       {page === "home" && structuredData(site, storeOrigin(store, settings().storesDomain)).map((item, index) => <script key={index} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(item) }} />)}
-      <StorePage site={site} page={page} base="" catalog={await readShop(store.id, "kept", lang, "", page === "home", storeOrigin(store, settings().storesDomain))} />
+      <StorePage site={site} page={page} base="" contact={contact} catalog={await readShop(store.id, "kept", lang, "", page === "home", storeOrigin(store, settings().storesDomain))} />
     </>
   );
 }

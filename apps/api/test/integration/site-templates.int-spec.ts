@@ -77,12 +77,13 @@ describe("Stores: choosing a template (integration)", () => {
     const s = await store();
     const upload = async (name: string) => (await s.browser.upload(`${s.base}/files`, { kind: "photo" }, { bytes: await photo(), name }).expect(201)).body.data.id as string;
     const [story, other] = [await upload("story.png"), await upload("other.png")];
-    // Only the first template has a place for it.
+    // Horizon has no place for it (Showcase has the same one, and is handed it the first time it is chosen).
     await s.edit(essential, { "home.story.picture": story });
-    await s.choose("showcase");
+    await s.choose("horizon");
     const listed = await s.list();
-    expect(listed.templates[0].pictures).toHaveProperty(story);
-    expect(listed.templates[1].pictures).not.toHaveProperty(story);
+    const of = (key: string) => listed.templates.find((item: { key: string }) => item.key === key);
+    expect(of("essential").pictures).toHaveProperty(story);
+    expect(of("horizon").pictures).not.toHaveProperty(story);
     const get = (id: string) => t.http().get(`/v1/storefront/store/pictures/${id}`).set("x-orvistra-internal-key", KEY).set("x-orvistra-store-id", s.storeId);
     await get(story).expect(200);
     await get(other).expect(404);

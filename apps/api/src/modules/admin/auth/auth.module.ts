@@ -12,7 +12,7 @@ import { StaffMeController } from "./features/staff-me/staff-me.controller";
 
 /** Public surface for other modules (they import only this file). */
 export type { AuthenticatedStaff } from "./domain/authenticated-staff";
-export { CurrentStaff, StaffOnly } from "./domain/decorators";
+export { AnyStaff, CurrentStaff, StaffOnly } from "./domain/decorators";
 export { generatePassword, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, PasswordHasher } from "@/common/security/password";
 export { SESSION_IDLE_MS, SESSION_MAX_MS, SessionStore } from "./domain/session.store";
 export { normalizeUsername, USERNAME_PATTERN } from "./domain/username";

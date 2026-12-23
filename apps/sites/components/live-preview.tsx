@@ -17,7 +17,7 @@ import { StoreRoot } from "./store-root";
  * schema like any stored ones; anything that does not read is ignored and the page stays as it is.
  * The store's facts never come by message.
  */
-export function LivePreview({ site, slug, page, base, editorOrigins, places, sample, catalog, path, pictures, custom, platform, cart }: { site: Site; slug: string; page: ShownPage; base: string; editorOrigins: readonly string[]; places: PreviewPlaces; sample: boolean } & PageExtra) {
+export function LivePreview({ site, slug, page, base, editorOrigins, places, sample, catalog, path, pictures, custom, platform, cart, contact }: { site: Site; slug: string; page: ShownPage; base: string; editorOrigins: readonly string[]; places: PreviewPlaces; sample: boolean } & PageExtra) {
   const [live, setLive] = useState<Pick<Site, "template" | "settings" | "pictures" | "models">>({ template: site.template, settings: site.settings, pictures: site.pictures, models: site.models });
 
   useEffect(() => {
@@ -64,7 +64,7 @@ export function LivePreview({ site, slug, page, base, editorOrigins, places, sam
         </p>
       }
     >
-      <StorePage site={shown} page={page} base={base} catalog={catalog} path={path} pictures={pictures} custom={custom} platform={platform} cart={cart} />
+      <StorePage site={shown} page={page} base={base} catalog={catalog} path={path} pictures={pictures} custom={custom} platform={platform} cart={cart} contact={contact} />
       {/* Nothing is sent from a preview: the footer's words are there without the link. */}
       <StoreFooter language={site.language} reportHref={null} accountHref={null} />
     </StoreRoot>

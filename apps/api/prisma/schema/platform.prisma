@@ -2,6 +2,8 @@
 enum StaffRole {
   admin
   editor
+  /// Answers merchants in the support inbox and sees an account's basics (docs/features/support-chat.md).
+  support
 
   @@map("staff_role")
 }
@@ -19,12 +21,15 @@ model StaffUser {
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
-  contentDrafts    ContentEntry[]   @relation("ContentDraftUpdatedBy")
-  contentVersions  ContentVersion[] @relation("ContentPublishedBy")
-  landingRefreshes LandingRefresh[] @relation("LandingRefreshRequestedBy")
-  featureFlags     FeatureFlag[]    @relation("FeatureFlagUpdatedBy")
-  storeReports     StoreReport[]    @relation("StoreReportClosedBy")
-  feedbackReviews  OutputFeedback[] @relation("OutputFeedbackReviewedBy")
+  contentDrafts    ContentEntry[]        @relation("ContentDraftUpdatedBy")
+  contentVersions  ContentVersion[]      @relation("ContentPublishedBy")
+  landingRefreshes LandingRefresh[]      @relation("LandingRefreshRequestedBy")
+  featureFlags     FeatureFlag[]         @relation("FeatureFlagUpdatedBy")
+  storeReports     StoreReport[]         @relation("StoreReportClosedBy")
+  feedbackReviews  OutputFeedback[]      @relation("OutputFeedbackReviewedBy")
+  supportTaken     SupportConversation[] @relation("SupportConversationStaff")
+  supportLines     SupportLine[]         @relation("SupportLineStaff")
+  supportHours     SupportHours[]        @relation("SupportHoursUpdatedBy")
 
   @@map("staff_users")
 }

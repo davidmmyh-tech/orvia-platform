@@ -16,7 +16,7 @@ const me = {
   ],
   pendingInvites: [],
 } as unknown as Me;
-const allOn: NavContext["flags"] = { team: true, publishing: true, brief: true, brand: true, sites: true };
+const allOn: NavContext["flags"] = { team: true, publishing: true, brief: true, brand: true, sites: true, messages: true };
 
 async function open(role: "owner" | "admin" | "member", flags = allOn) {
   const onSignOut = vi.fn();

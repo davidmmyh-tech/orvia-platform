@@ -8169,6 +8169,63 @@
         ]
       }
     },
+    "/v1/admin/store-messages/numbers": {
+      "get": {
+        "description": "Messages and chats shoppers started in the last 30 days, chats waiting for an answer now, and stores with chat on. Counts only.",
+        "operationId": "storeMessages_numbers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/InboxNumbersDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Messages and chats across every store",
+        "tags": [
+          "inbox",
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/store-pages/numbers": {
       "get": {
         "description": "Pages kept and public, the Web designer's runs in the last 30 days that wrote one and that did not, and runs going now.",
@@ -9632,6 +9689,977 @@
         "summary": "Delete a shopper's account",
         "tags": [
           "catalog",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/support/conversations": {
+      "get": {
+        "description": "`unassigned` (waiting on staff, nobody has it), `mine` (not closed, the caller's), `waiting_on_merchant`, `closed`. Waiting ones oldest first, closed newest first; 30 a page.",
+        "operationId": "supportStaff_list",
+        "parameters": [
+          {
+            "name": "filter",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "unassigned",
+              "type": "string",
+              "enum": [
+                "unassigned",
+                "mine",
+                "waiting_on_merchant",
+                "closed"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SupportPageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a `support` or `admin` staff member.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "The support inbox",
+        "tags": [
+          "support",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/support/staff": {
+      "get": {
+        "description": "Staff members with the `support` or `admin` role who are not disabled.",
+        "operationId": "supportStaff_answering",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SupportStaffDto"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a `support` or `admin` staff member.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Who may be given a conversation",
+        "tags": [
+          "support",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/support/conversations/{conversationId}": {
+      "get": {
+        "operationId": "supportStaff_open",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StaffSupportConversationDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a `support` or `admin` staff member.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`support_conversation_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "One conversation, its notes and who wrote",
+        "tags": [
+          "support",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/support/conversations/{conversationId}/take": {
+      "post": {
+        "description": "Only one nobody has; taking one's own changes nothing. Audited (`support.taken`).",
+        "operationId": "supportStaff_take",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StaffSupportConversationDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a `support` or `admin` staff member. Or `support_closed`: the `support_chat` flag is off (reading still works).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`support_conversation_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`support_taken`, `support_conversation_closed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Take a conversation",
+        "tags": [
+          "support",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/support/conversations/{conversationId}/assign": {
+      "post": {
+        "description": "Staff admins only. Audited (`support.assigned`).",
+        "operationId": "supportStaff_assign",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignSupportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StaffSupportConversationDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`staffId`: no such staff member who answers support)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin. Or `support_closed`: the `support_chat` flag is off (reading still works).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`support_conversation_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`support_conversation_closed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Give a conversation to someone",
+        "tags": [
+          "support",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/support/conversations/{conversationId}/lines": {
+      "post": {
+        "description": "A reply takes the conversation if nobody has it, then waits on the merchant; their dashboard hears at once, and with none open they are emailed that an answer waits (at most once an hour, never its words). A note is for staff only and changes nothing. Audited (`support.replied`, `support.noted`), ids only.",
+        "operationId": "supportStaff_write",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "internal": {
+                    "type": "boolean",
+                    "description": "A note for staff only."
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "One picture, at most 10 MB: JPEG, PNG or WebP."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StaffSupportConversationDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`body`: too long, or `required` with no picture; `file`: the conversation's workspace is gone)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a `support` or `admin` staff member. Or `support_closed`: the `support_chat` flag is off (reading still works).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`support_conversation_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`support_taken` (a reply to one someone else has), `support_conversation_closed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`file_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`file_type_unsupported`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`storage_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Answer, or add a note",
+        "tags": [
+          "support",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/support/conversations/{conversationId}/close": {
+      "post": {
+        "description": "The user's next line starts another. Closing a closed one changes nothing. Audited (`support.closed`).",
+        "operationId": "supportStaff_close",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StaffSupportConversationDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a `support` or `admin` staff member. Or `support_closed`: the `support_chat` flag is off (reading still works).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`support_conversation_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Close a conversation",
+        "tags": [
+          "support",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/support/pictures/{fileId}": {
+      "get": {
+        "description": "Its thumbnail with `variant=thumbnail`.",
+        "operationId": "supportStaff_picture",
+        "parameters": [
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "thumbnail"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a `support` or `admin` staff member.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`storage_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "A picture of a conversation",
+        "tags": [
+          "support",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/support/hours": {
+      "get": {
+        "description": "Per weekday in Cairo's time; outside them the Help panel says when answers come.",
+        "operationId": "supportStaff_hours",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SupportHoursDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Support's hours",
+        "tags": [
+          "support",
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Staff admins only. Audited (`support.hours_changed`).",
+        "operationId": "supportStaff_saveHours",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSupportHoursDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SupportHoursDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`hours`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Change support's hours",
+        "tags": [
+          "support",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/support/summary": {
+      "get": {
+        "description": "Waiting on staff (and of those, unassigned), waiting on the merchant, the oldest wait, and the median minutes to a first reply over the last 7 days.",
+        "operationId": "supportStaff_summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SupportNumbersDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "The support inbox's numbers",
+        "tags": [
+          "support",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/realtime/ticket": {
+      "post": {
+        "description": "Used once within 60 seconds, as `auth.ticket` when connecting to `/v1/realtime`. It joins the support inbox's room.",
+        "operationId": "realtime_staffTicket",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RealtimeTicketDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a `support` or `admin` staff member.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "A ticket to open the live connection",
+        "tags": [
+          "realtime",
           "admin"
         ]
       }
@@ -31235,6 +32263,1476 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/messages": {
+      "get": {
+        "description": "Thirty a page: open ones (new and read) by default, or done ones; of one kind or all. With how many are not opened yet.",
+        "operationId": "storeMessages_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "`open` (default): new and read; `done`: dealt with.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "done"
+              ]
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/StoreMessageKind"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "`nextCursor` of the page before.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StoreMessagesPageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`store_messages_closed` (flag `store_messages` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the workspace has no store yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The store's messages, the newest first",
+        "tags": [
+          "store-messages"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/messages/unread": {
+      "get": {
+        "description": "For the count beside the side menu's Messages link. Zero for a workspace with no store.",
+        "operationId": "storeMessages_unread",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StoreMessagesUnreadDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`store_messages_closed` (flag `store_messages` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "How many of the store's messages are not opened yet",
+        "tags": [
+          "store-messages"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/messages/{messageId}": {
+      "patch": {
+        "description": "Setting the status it has changes nothing.",
+        "operationId": "storeMessages_setStatus",
+        "parameters": [
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetStoreMessageStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StoreMessageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`status`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`store_messages_closed` (flag `store_messages` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`store_message_not_found`: no such message in this store.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the workspace has no store yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Mark a message new, read or done",
+        "tags": [
+          "store-messages"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/chats": {
+      "get": {
+        "description": "Open ones first: the unanswered (5 minutes or more) first, the longest wait first, then the latest line first; the 50 most recent closed ones after.",
+        "operationId": "storeChats_list",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StoreChatsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`store_messages_closed` (flag `store_messages` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the workspace has no store yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The store's chats",
+        "tags": [
+          "store-messages"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/chats/{chatId}": {
+      "get": {
+        "description": "Opening it marks it read for the workspace, so its count goes.",
+        "operationId": "storeChats_open",
+        "parameters": [
+          {
+            "name": "chatId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StoreChatDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`store_messages_closed` (flag `store_messages` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`store_chat_not_found`\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the workspace has no store yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "One chat with its lines",
+        "tags": [
+          "store-messages"
+        ]
+      },
+      "patch": {
+        "description": "The shopper's bubble starts a new chat next time. Closing a closed chat changes nothing.",
+        "operationId": "storeChats_setStatus",
+        "parameters": [
+          {
+            "name": "chatId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetChatStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StoreChatDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`store_messages_closed` (flag `store_messages` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`store_chat_not_found`\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the workspace has no store yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Close a chat",
+        "tags": [
+          "store-messages"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/chats/{chatId}/lines": {
+      "post": {
+        "description": "Words, a picture or both, as the person signed in. The wait ends and the shopper's browser hears at once.",
+        "operationId": "storeChats_reply",
+        "parameters": [
+          {
+            "name": "chatId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "One picture, at most 10 MB: JPEG, PNG or WebP."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StoreChatDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`body`: too long, or `required` with no picture)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`store_messages_closed` (flag `store_messages` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`store_chat_not_found`\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_chat_closed`, or `store_not_set_up`: the workspace has no store yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`file_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`file_type_unsupported`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`storage_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Answer a chat",
+        "tags": [
+          "store-messages"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/chat-settings": {
+      "get": {
+        "description": "Off, Sunday to Thursday 10:00 to 18:00, until someone saves them. The hours are in the store's time zone.",
+        "operationId": "chatSettings_get",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ChatSettingsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`store_messages_closed` (flag `store_messages` off), or the workspace refusals.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the workspace has no store yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The store's chat switch and hours",
+        "tags": [
+          "store-messages"
+        ]
+      },
+      "put": {
+        "description": "The owner and admins. Per weekday, up to two spans in order. Audited as `store.chat_settings_changed`; saving what is there changes nothing.",
+        "operationId": "chatSettings_save",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveChatSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ChatSettingsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`hours` with `invalid`: a span ending before it starts, overlapping, more than two a day, or a time not `HH:mm`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member), `store_messages_closed`, `workspace_locked`, or the workspace refusals.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the workspace has no store yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Switch the store's chat on or off, and set its hours",
+        "tags": [
+          "store-messages"
+        ]
+      }
+    },
+    "/v1/me/inbox": {
+      "get": {
+        "description": "Every workspace the person can open and use now, with its store's new messages, and their sum: the top bar's count. Asked again when the live connection says `inbox.changed`.",
+        "operationId": "storeMessages_myInbox",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/MyInboxDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`store_messages_closed` (flag `store_messages` off).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "New messages across my workspaces",
+        "tags": [
+          "store-messages"
+        ]
+      }
+    },
+    "/v1/me/realtime-ticket": {
+      "post": {
+        "description": "Used once within 60 seconds, as `auth.ticket` when connecting to `/v1/realtime` (socket.io). It joins the person's own room and those of the workspaces they can open now.",
+        "operationId": "realtime_ticket",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RealtimeTicketDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "A ticket to open the live connection",
+        "tags": [
+          "realtime"
+        ]
+      }
+    },
+    "/v1/support": {
+      "get": {
+        "description": "Support's hours and whether it answers now, the user's open conversation, and the closed ones still kept. Their own only.",
+        "operationId": "support_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/MySupportDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`support_closed`: the `support_chat` flag is off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The Help panel",
+        "tags": [
+          "support"
+        ]
+      }
+    },
+    "/v1/support/conversations/{conversationId}": {
+      "get": {
+        "description": "A closed one too, until it is deleted. Staff notes are never in it.",
+        "operationId": "support_open",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SupportConversationDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`support_closed`: the `support_chat` flag is off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`support_conversation_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "One of the user's conversations",
+        "tags": [
+          "support"
+        ]
+      }
+    },
+    "/v1/support/conversations/{conversationId}/read": {
+      "post": {
+        "description": "Its unread mark goes.",
+        "operationId": "support_markRead",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Marked read."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`support_closed`: the `support_chat` flag is off. Or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`support_conversation_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The user read staff's answer",
+        "tags": [
+          "support"
+        ]
+      }
+    },
+    "/v1/support/lines": {
+      "post": {
+        "description": "Words, a picture or both. With no open conversation it starts one, keeping the workspace and the page's path it was written from; a reply gives it back to staff. Taken outside support's hours too. 30 a minute.",
+        "operationId": "support_write",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "workspaceId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "page": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "One picture, at most 10 MB: JPEG, PNG or WebP."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SupportConversationDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`body`: too long, or `required` with no picture; `file`: the conversation's workspace is gone)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`support_closed`: the `support_chat` flag is off. Or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the user cannot open that workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`file_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`file_type_unsupported`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`storage_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Write to support",
+        "tags": [
+          "support"
+        ]
+      }
+    },
+    "/v1/support/pictures/{fileId}": {
+      "get": {
+        "description": "Sent by either side; its thumbnail with `variant=thumbnail`.",
+        "operationId": "support_picture",
+        "parameters": [
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "thumbnail"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`support_closed`: the `support_chat` flag is off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such picture in their conversations.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`storage_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "A picture of the user's conversations",
+        "tags": [
+          "support"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_live",
@@ -34202,6 +36700,928 @@
           "storefront"
         ]
       }
+    },
+    "/v1/storefront/messages/form": {
+      "get": {
+        "description": "The sites app only, for its contact page: the form is drawn only while this is open. Kept with the store's pages.",
+        "operationId": "storefront_messageForm",
+        "parameters": [
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StoreMessageFormDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Whether the request's store takes messages",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/messages": {
+      "post": {
+        "description": "The sites app only, for a shopper on a public store. A complaint, feedback or a question, with an email or a phone (at least one). Limited per shopper and store (5 an hour).",
+        "operationId": "storefront_sendMessage",
+        "parameters": [
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStoreMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Taken."
+          },
+          "400": {
+            "description": "`validation_failed` (`kind`, `body`, `name`, `email` (`required`: neither an email nor a phone), `phone` (`invalid`), `language`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`store_messages_closed`: the `store_messages` flag is off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`store_not_found`: no store has this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_open`: the store is not public (a draft, suspended, unavailable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Send the request's store a message",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/chat/bubble": {
+      "get": {
+        "description": "The sites app only, for every page of a store: the bubble and the hours it tells. Kept with the store's pages; a change to the settings clears it.",
+        "operationId": "storefront_chatBubble",
+        "parameters": [
+          {
+            "name": "x-orvistra-chat",
+            "in": "header",
+            "description": "The token in the shopper's chat cookie on the store's host: their chat while it is open and spoken in within a day.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ChatBubbleDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Whether the store's pages draw the chat bubble",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/chat": {
+      "get": {
+        "description": "Off, open or away now, the hours, and the chat this browser's token opens with its lines. Asked when the bubble opens, and again when the live connection says so (or every 3 seconds without one).",
+        "operationId": "storefront_chat",
+        "parameters": [
+          {
+            "name": "x-orvistra-chat",
+            "in": "header",
+            "description": "The token in the shopper's chat cookie on the store's host: their chat while it is open and spoken in within a day.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ShopperChatStateDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "The chat bubble's state and the shopper's chat",
+        "tags": [
+          "storefront"
+        ]
+      },
+      "post": {
+        "description": "Within the store's hours only. Words, a picture or both. Answers the chat's token once: the sites app keeps it in a cookie on the store's host for a day. Limited per shopper and store (3 an hour).",
+        "operationId": "storefront_startChat",
+        "parameters": [
+          {
+            "name": "x-orvistra-chat",
+            "in": "header",
+            "description": "The token in the shopper's chat cookie on the store's host: their chat while it is open and spoken in within a day.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "ar"
+                    ]
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "One picture, at most 10 MB: JPEG, PNG or WebP."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ShopperChatSentDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`body`: too long, or `required` with no picture; `language`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`store_messages_closed`: the `store_messages` flag is off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_chat_away`: the chat is off, the store is not public, or it is outside its hours (leave a message instead).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`file_too_large`: the picture is over 10 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`file_type_unsupported`: not a JPEG, PNG or WebP that can be read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`storage_unavailable`: nothing was sent; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Start a chat with its first line",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/chat/lines": {
+      "post": {
+        "description": "In the chat the token opens; taken outside hours too, since the merchant may still answer. Words, a picture or both. Limited per shopper and store (30 a minute).",
+        "operationId": "storefront_sayInChat",
+        "parameters": [
+          {
+            "name": "x-orvistra-chat",
+            "in": "header",
+            "description": "The token in the shopper's chat cookie on the store's host: their chat while it is open and spoken in within a day.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "One picture, at most 10 MB: JPEG, PNG or WebP."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ShopperChatSentDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`body`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`store_messages_closed`: the `store_messages` flag is off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`store_chat_not_found`: no token, or its chat is closed or older than a day (start one again).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_chat_away`: the chat was switched off, or the store is not public.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`file_too_large`: the picture is over 10 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`file_type_unsupported`: not a JPEG, PNG or WebP that can be read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`storage_unavailable`: nothing was sent; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Send a line in the shopper's chat",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/chat/contact": {
+      "put": {
+        "description": "Asked by the bubble when nobody answered for 5 minutes: an email or a phone, at least one, and a name if wanted.",
+        "operationId": "storefront_leaveChatContact",
+        "parameters": [
+          {
+            "name": "x-orvistra-chat",
+            "in": "header",
+            "description": "The token in the shopper's chat cookie on the store's host: their chat while it is open and spoken in within a day.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaveChatContactDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ShopperChatDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`email` with `required`: neither; `phone` with `invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`store_messages_closed`: the `store_messages` flag is off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`store_chat_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Leave how to be reached",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/chat/ticket": {
+      "post": {
+        "description": "Opens one socket at `/v1/realtime`, within 60 seconds, that hears `chat.changed` for this chat only (docs/features/realtime.md).",
+        "operationId": "storefront_chatTicket",
+        "parameters": [
+          {
+            "name": "x-orvistra-chat",
+            "in": "header",
+            "description": "The token in the shopper's chat cookie on the store's host: their chat while it is open and spoken in within a day.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RealtimeTicketDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`store_messages_closed`: the `store_messages` flag is off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`store_chat_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "A ticket for the chat's live connection",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/chat/pictures/{fileId}": {
+      "get": {
+        "description": "Only a picture sent in the chat the token opens, by either side; its thumbnail with `variant=thumbnail`.",
+        "operationId": "storefront_chatPicture",
+        "parameters": [
+          {
+            "name": "x-orvistra-chat",
+            "in": "header",
+            "description": "The token in the shopper's chat cookie on the store's host: their chat while it is open and spoken in within a day.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "description": "The picture's thumbnail instead of the picture.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "thumbnail"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`store_messages_closed`: the `store_messages` flag is off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`store_chat_not_found`, or `not_found`: no such picture in this chat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`storage_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "A picture of the shopper's chat",
+        "tags": [
+          "storefront"
+        ]
+      }
     }
   },
   "info": {
@@ -34314,7 +37734,8 @@
         "type": "string",
         "enum": [
           "admin",
-          "editor"
+          "editor",
+          "support"
         ],
         "description": "What the staff member may do."
       },
@@ -35603,6 +39024,8 @@
           "store_payments",
           "site_pages",
           "own_domains",
+          "store_messages",
+          "support_chat",
           "ai_chat",
           "ai_feedback",
           "workspace_brief",
@@ -42385,6 +45808,42 @@
           "reason"
         ]
       },
+      "InboxNumbersDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "number",
+            "description": "How many days back `messages` and `chats` count."
+          },
+          "messages": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Messages shoppers sent in those days, from contact pages and away bubbles."
+          },
+          "chats": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Chats shoppers started in those days."
+          },
+          "unanswered": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Open chats waiting for an answer now, past the time the shopper is asked for a contact."
+          },
+          "chatOn": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Stores whose owner turned the chat on (it shows only while the store is public and the flag is on)."
+          }
+        },
+        "required": [
+          "days",
+          "messages",
+          "chats",
+          "unanswered",
+          "chatOn"
+        ]
+      },
       "PageNumbersDto": {
         "type": "object",
         "properties": {
@@ -43188,6 +46647,414 @@
           "account",
           "addresses",
           "orders"
+        ]
+      },
+      "SupportStatus": {
+        "type": "string",
+        "enum": [
+          "waiting_on_staff",
+          "waiting_on_merchant",
+          "closed"
+        ]
+      },
+      "SupportStaffDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "SupportSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SupportStatus"
+              }
+            ]
+          },
+          "statusSince": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Since when it is in its status."
+          },
+          "userName": {
+            "type": "string",
+            "description": "The user's name."
+          },
+          "workspaceName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The workspace they wrote from, or null once it is gone."
+          },
+          "lastLine": {
+            "type": "string",
+            "description": "The last line's words (empty for a picture alone); notes are never the last line here."
+          },
+          "staff": {
+            "nullable": true,
+            "description": "Who has it; null while unassigned.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SupportStaffDto"
+              }
+            ]
+          },
+          "lastLineAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "statusSince",
+          "userName",
+          "workspaceName",
+          "lastLine",
+          "staff",
+          "lastLineAt"
+        ]
+      },
+      "SupportPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Waiting ones oldest first; closed ones newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportSummaryDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "StaffSupportLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "author": {
+            "type": "string",
+            "enum": [
+              "user",
+              "staff"
+            ],
+            "description": "Who wrote it: the user, or Orvistra's support."
+          },
+          "body": {
+            "type": "string",
+            "description": "Empty when the line is a picture alone."
+          },
+          "pictureId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Its picture, read through the side's own picture route."
+          },
+          "staffName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The staff member's name on a staff line, as staff gave it; null on the user's lines."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "internal": {
+            "type": "boolean",
+            "description": "A staff note: never shown to the user."
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "body",
+          "pictureId",
+          "staffName",
+          "createdAt",
+          "internal"
+        ]
+      },
+      "SupportWorkspaceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "SupportContextDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "userEmail": {
+            "type": "string"
+          },
+          "userLocale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ]
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plan": {
+            "type": "string",
+            "nullable": true,
+            "description": "The plan's name in English, or null on the free account."
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportWorkspaceDto"
+            }
+          },
+          "workspaceName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The workspace they wrote from."
+          },
+          "page": {
+            "type": "string",
+            "nullable": true,
+            "description": "The dashboard page they wrote from (its path)."
+          }
+        },
+        "required": [
+          "userId",
+          "userName",
+          "userEmail",
+          "userLocale",
+          "accountId",
+          "plan",
+          "workspaces",
+          "workspaceName",
+          "page"
+        ]
+      },
+      "StaffSupportConversationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SupportStatus"
+              }
+            ]
+          },
+          "closedReason": {
+            "type": "string",
+            "enum": [
+              "staff",
+              "no_reply"
+            ],
+            "nullable": true,
+            "description": "Why it closed."
+          },
+          "staff": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SupportStaffDto"
+              }
+            ]
+          },
+          "lines": {
+            "description": "Its newest lines and notes, oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffSupportLineDto"
+            }
+          },
+          "context": {
+            "$ref": "#/components/schemas/SupportContextDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "closedReason",
+          "staff",
+          "lines",
+          "context",
+          "createdAt"
+        ]
+      },
+      "AssignSupportDto": {
+        "type": "object",
+        "properties": {
+          "staffId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A staff member who may answer (`support` or `admin`)."
+          }
+        },
+        "required": [
+          "staffId"
+        ]
+      },
+      "ChatHoursDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ChatSpanDto"
+              }
+            },
+            "example": {
+              "0": [
+                {
+                  "from": "10:00",
+                  "to": "18:00"
+                }
+              ],
+              "5": []
+            },
+            "description": "Every weekday from `0` (Sunday) to `6`; an empty list is a day with no chat."
+          }
+        },
+        "required": [
+          "days"
+        ]
+      },
+      "SupportHoursDto": {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "$ref": "#/components/schemas/ChatHoursDto"
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "Africa/Cairo"
+          }
+        },
+        "required": [
+          "hours",
+          "timeZone"
+        ]
+      },
+      "SaveSupportHoursDto": {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "description": "Checked by `chatHoursSchema` (`validation_failed` on `hours`).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatHoursDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "hours"
+        ]
+      },
+      "SupportNumbersDto": {
+        "type": "object",
+        "properties": {
+          "waitingOnStaff": {
+            "type": "number",
+            "minimum": 0
+          },
+          "unassigned": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Of those, nobody has taken."
+          },
+          "waitingOnMerchant": {
+            "type": "number",
+            "minimum": 0
+          },
+          "oldestWaitingSince": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Since when the oldest one has waited on staff."
+          },
+          "medianFirstReplyMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "The median minutes to staff's first reply, over conversations started in the last 7 days that have one."
+          }
+        },
+        "required": [
+          "waitingOnStaff",
+          "unassigned",
+          "waitingOnMerchant",
+          "oldestWaitingSince",
+          "medianFirstReplyMinutes"
+        ]
+      },
+      "RealtimeTicketDto": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "description": "Shown once in the socket's handshake (`auth.ticket`). Opens one connection."
+          },
+          "expiresInSeconds": {
+            "type": "number",
+            "example": 60,
+            "description": "Seconds it can still be used."
+          }
+        },
+        "required": [
+          "ticket",
+          "expiresInSeconds"
         ]
       },
       "SignupPlanDto": {
@@ -49951,7 +53818,9 @@
           "variant",
           "generated_design",
           "generated_model",
-          "channel_picture"
+          "channel_picture",
+          "chat_picture",
+          "support_picture"
         ]
       },
       "LogoSlot": {
@@ -50452,6 +54321,16 @@
             "description": "A store's own domain can be connected. Off: connecting is closed; domains already live stay.",
             "example": true
           },
+          "store_messages": {
+            "type": "boolean",
+            "description": "Shoppers can write to a store, and its workspace reads the messages. Off: the contact form takes nothing and the Messages page is hidden.",
+            "example": true
+          },
+          "support_chat": {
+            "type": "boolean",
+            "description": "Users can ask Orvistra for help from the dashboard. Off: the Help button is hidden.",
+            "example": true
+          },
           "agents": {
             "type": "boolean",
             "description": "The team's roles can be given work. Off: the team page is hidden.",
@@ -50474,6 +54353,8 @@
           "store_payments",
           "site_pages",
           "own_domains",
+          "store_messages",
+          "support_chat",
           "agents"
         ]
       },
@@ -56527,6 +60408,696 @@
           "target"
         ]
       },
+      "StoreMessageKind": {
+        "type": "string",
+        "enum": [
+          "complaint",
+          "feedback",
+          "question"
+        ]
+      },
+      "StoreMessageSource": {
+        "type": "string",
+        "enum": [
+          "contact",
+          "chat_away"
+        ]
+      },
+      "StoreMessageStatus": {
+        "type": "string",
+        "enum": [
+          "new",
+          "read",
+          "done"
+        ]
+      },
+      "StoreMessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoreMessageKind"
+              }
+            ]
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoreMessageSource"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoreMessageStatus"
+              }
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "As kept: `+20` and the number."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "source",
+          "status",
+          "body",
+          "name",
+          "email",
+          "phone",
+          "language",
+          "createdAt"
+        ]
+      },
+      "StoreMessagesPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "This page's items.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreMessageDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass it back for the next page; null on the last page.",
+            "example": "1042"
+          },
+          "unread": {
+            "type": "number",
+            "description": "Messages not opened yet, in every status filter."
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "unread"
+        ]
+      },
+      "StoreMessagesUnreadDto": {
+        "type": "object",
+        "properties": {
+          "unread": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Messages still `new`, and open chats with a line nobody has read. Zero for a workspace with no store."
+          },
+          "chats": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Of `unread`, the open chats with a line nobody has read."
+          }
+        },
+        "required": [
+          "unread",
+          "chats"
+        ]
+      },
+      "SetStoreMessageStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoreMessageStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "StoreChatStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "closed"
+        ]
+      },
+      "StoreChatSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoreChatStatus"
+              }
+            ]
+          },
+          "unanswered": {
+            "type": "boolean",
+            "description": "Waiting 5 minutes or more for an answer."
+          },
+          "unread": {
+            "type": "boolean",
+            "description": "The shopper wrote since someone here last opened it."
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ]
+          },
+          "lastLine": {
+            "type": "string",
+            "description": "The last line's words, either side's; empty for a picture alone."
+          },
+          "lastLinePicture": {
+            "type": "boolean",
+            "description": "The last line has a picture."
+          },
+          "lastLineAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "unanswered",
+          "unread",
+          "name",
+          "email",
+          "phone",
+          "language",
+          "lastLine",
+          "lastLinePicture",
+          "lastLineAt",
+          "createdAt"
+        ]
+      },
+      "StoreChatsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Open ones first (the unanswered first, the longest wait first), then the latest; the 50 most recent closed ones after.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreChatSummaryDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "StoreChatAuthor": {
+        "type": "string",
+        "enum": [
+          "shopper",
+          "merchant"
+        ]
+      },
+      "StoreChatLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "author": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoreChatAuthor"
+              }
+            ]
+          },
+          "body": {
+            "type": "string",
+            "description": "Empty when the line is a picture alone."
+          },
+          "pictureId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A picture sent with the line: the shopper reads it through `storefront_chatPicture`, the workspace through `files_content`."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "userName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who in the workspace wrote a merchant's line; null for the shopper's or a person since removed."
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "body",
+          "pictureId",
+          "createdAt",
+          "userName"
+        ]
+      },
+      "StoreChatDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoreChatStatus"
+              }
+            ]
+          },
+          "unanswered": {
+            "type": "boolean",
+            "description": "Waiting 5 minutes or more for an answer."
+          },
+          "unread": {
+            "type": "boolean",
+            "description": "The shopper wrote since someone here last opened it."
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ]
+          },
+          "lastLine": {
+            "type": "string",
+            "description": "The last line's words, either side's; empty for a picture alone."
+          },
+          "lastLinePicture": {
+            "type": "boolean",
+            "description": "The last line has a picture."
+          },
+          "lastLineAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lines": {
+            "description": "Oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreChatLineDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "unanswered",
+          "unread",
+          "name",
+          "email",
+          "phone",
+          "language",
+          "lastLine",
+          "lastLinePicture",
+          "lastLineAt",
+          "createdAt",
+          "lines"
+        ]
+      },
+      "SetChatStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "closed"
+            ],
+            "description": "A chat is closed by the merchant; the shopper may start another."
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ChatSpanDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "example": "10:00",
+            "description": "`HH:mm`, 24-hour, the store's time zone."
+          },
+          "to": {
+            "type": "string",
+            "example": "18:00",
+            "description": "After `from`, the same day."
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "ChatSettingsDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "The bubble shows on the store's pages."
+          },
+          "hours": {
+            "$ref": "#/components/schemas/ChatHoursDto"
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "Africa/Cairo",
+            "description": "The time zone the hours are in: the store's."
+          }
+        },
+        "required": [
+          "enabled",
+          "hours",
+          "timeZone"
+        ]
+      },
+      "SaveChatSettingsDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "hours": {
+            "description": "Checked by `chatHoursSchema` (`validation_failed` on `hours`).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatHoursDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "hours"
+        ]
+      },
+      "WorkspaceInboxDto": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The workspace's name, as the person sees it in their list."
+          },
+          "unread": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Its store's messages still `new`, and open chats with a line nobody has read. Zero for a workspace with no store."
+          },
+          "chats": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Of `unread`, the open chats with a line nobody has read: the top bar opens the chats when only they wait."
+          }
+        },
+        "required": [
+          "workspaceId",
+          "name",
+          "unread",
+          "chats"
+        ]
+      },
+      "MyInboxDto": {
+        "type": "object",
+        "properties": {
+          "workspaces": {
+            "description": "Every workspace the person can open and use now (none of an account scheduled for deletion or suspended), in their list's order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceInboxDto"
+            }
+          },
+          "unread": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The sum of `unread`."
+          }
+        },
+        "required": [
+          "workspaces",
+          "unread"
+        ]
+      },
+      "SupportOpeningDto": {
+        "type": "object",
+        "properties": {
+          "weekday": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "from": {
+            "type": "string",
+            "example": "10:00"
+          }
+        },
+        "required": [
+          "weekday",
+          "from"
+        ]
+      },
+      "SupportLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "author": {
+            "type": "string",
+            "enum": [
+              "user",
+              "staff"
+            ],
+            "description": "Who wrote it: the user, or Orvistra's support."
+          },
+          "body": {
+            "type": "string",
+            "description": "Empty when the line is a picture alone."
+          },
+          "pictureId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Its picture, read through the side's own picture route."
+          },
+          "staffName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The staff member's name on a staff line, as staff gave it; null on the user's lines."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "body",
+          "pictureId",
+          "staffName",
+          "createdAt"
+        ]
+      },
+      "SupportConversationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SupportStatus"
+              }
+            ]
+          },
+          "lines": {
+            "description": "Its newest lines, oldest first. Staff notes are never here.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportLineDto"
+            }
+          },
+          "unread": {
+            "type": "boolean",
+            "description": "Staff wrote since the user last opened it."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "lines",
+          "unread",
+          "createdAt",
+          "closedAt"
+        ]
+      },
+      "SupportEarlierDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstLine": {
+            "type": "string",
+            "description": "Its first line's words (empty for a picture)."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "firstLine",
+          "createdAt",
+          "closedAt"
+        ]
+      },
+      "MySupportDto": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "Within support's hours now."
+          },
+          "opensAt": {
+            "nullable": true,
+            "description": "Outside the hours, when support next answers; null when open, or with no hours set.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SupportOpeningDto"
+              }
+            ]
+          },
+          "hours": {
+            "$ref": "#/components/schemas/ChatHoursDto"
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "Africa/Cairo"
+          },
+          "current": {
+            "nullable": true,
+            "description": "The conversation that is not closed, or null: the next line starts one.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SupportConversationDto"
+              }
+            ]
+          },
+          "earlier": {
+            "description": "Closed conversations, newest first, until they are deleted.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportEarlierDto"
+            }
+          }
+        },
+        "required": [
+          "open",
+          "opensAt",
+          "hours",
+          "timeZone",
+          "current",
+          "earlier"
+        ]
+      },
       "LivenessDto": {
         "type": "object",
         "properties": {
@@ -58748,6 +63319,245 @@
           "chatPhone",
           "pictureFacts"
         ]
+      },
+      "StoreMessageFormDto": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "True when the `store_messages` flag is on and the store is public: its contact page shows the form."
+          }
+        },
+        "required": [
+          "open"
+        ]
+      },
+      "CreateStoreMessageDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoreMessageKind"
+              }
+            ]
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "description": "An email or a phone, at least one (`validation_failed` on `email` with `required`)."
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "An Egyptian mobile, written any usual way (`validation_failed` on `phone` with `invalid` otherwise)."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "description": "The language of the page it was written on."
+          },
+          "source": {
+            "description": "Default `contact`; `chat_away` from the chat bubble while the store is away.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoreMessageSource"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "body",
+          "language"
+        ]
+      },
+      "ChatBubbleDto": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "description": "The `store_messages` flag is on, the chat is switched on and the store is public."
+          },
+          "hours": {
+            "nullable": true,
+            "description": "Null when `on` is false.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatHoursDto"
+              }
+            ]
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "Africa/Cairo"
+          }
+        },
+        "required": [
+          "on",
+          "hours",
+          "timeZone"
+        ]
+      },
+      "ChatLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "author": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoreChatAuthor"
+              }
+            ]
+          },
+          "body": {
+            "type": "string",
+            "description": "Empty when the line is a picture alone."
+          },
+          "pictureId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A picture sent with the line: the shopper reads it through `storefront_chatPicture`, the workspace through `files_content`."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "body",
+          "pictureId",
+          "createdAt"
+        ]
+      },
+      "ShopperChatDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lines": {
+            "description": "Oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatLineDto"
+            }
+          },
+          "askContactIn": {
+            "type": "number",
+            "nullable": true,
+            "description": "In how many seconds to ask how to reach them (0: now); null: nothing to ask."
+          },
+          "contactLeft": {
+            "type": "boolean",
+            "description": "An email or a phone was left."
+          }
+        },
+        "required": [
+          "id",
+          "lines",
+          "askContactIn",
+          "contactLeft"
+        ]
+      },
+      "ShopperChatStateDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "open",
+              "away"
+            ],
+            "description": "`off`: no bubble (the flag, the switch, or a store that is not public); `open`: within hours; `away`: outside them."
+          },
+          "hours": {
+            "nullable": true,
+            "description": "Null when `off`.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatHoursDto"
+              }
+            ]
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "Africa/Cairo"
+          },
+          "chat": {
+            "nullable": true,
+            "description": "The chat this browser's token opens, open and spoken in within a day; else null.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShopperChatDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "hours",
+          "timeZone",
+          "chat"
+        ]
+      },
+      "ShopperChatSentDto": {
+        "type": "object",
+        "properties": {
+          "chat": {
+            "$ref": "#/components/schemas/ShopperChatDto"
+          },
+          "token": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only when this line started a chat."
+          }
+        },
+        "required": [
+          "chat",
+          "token"
+        ]
+      },
+      "LeaveChatContactDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "description": "An email or a phone, at least one."
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 32
+          }
+        }
       }
     }
   }

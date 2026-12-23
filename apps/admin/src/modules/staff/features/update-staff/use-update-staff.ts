@@ -2,6 +2,9 @@ import { optimisticUpdate } from "@orvistra/api-client/query";
 import { useMutation } from "@tanstack/react-query";
 import { staffListQuery } from "../../shared/staff-query";
 import { type StaffAccount, updateStaff } from "../../shared/staff.service";
+import { STAFF_ROLES } from "../../shared/staff-roles";
+
+type StaffRole = StaffAccount["role"];
 
 export type StaffChange = { role?: StaffAccount["role"]; active?: boolean };
 
@@ -28,8 +31,9 @@ export function useUpdateStaff(account: StaffAccount) {
   });
 
   return {
-    nextRole: account.role === "admin" ? ("editor" as const) : ("admin" as const),
-    switchRole: () => update.mutate({ role: account.role === "admin" ? "editor" : "admin" }),
+    /** The roles the account can be given: every one but its own. */
+    otherRoles: STAFF_ROLES.filter((role) => role !== account.role),
+    setRole: (role: StaffRole) => update.mutate({ role }),
     toggleActive: () => update.mutate({ active: !account.active }),
     error: update.error,
   };

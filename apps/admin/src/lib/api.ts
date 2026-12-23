@@ -1,7 +1,10 @@
 import { ApiError, createApiClient } from "@orvistra/api-client";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 
-export const api = createApiClient({ baseUrl: import.meta.env.VITE_API_URL ?? "http://localhost:4000" });
+/** The API's address, for what is read outside the client: pictures, the live connection. */
+export const API_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
+
+export const api = createApiClient({ baseUrl: API_URL });
 
 export { ApiError, unwrap } from "@orvistra/api-client";
 

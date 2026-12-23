@@ -22,8 +22,8 @@ import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, manages, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
-import { FileContentQueryDto, Files, ListFilesDto, UpdateFileDto, UploadFileBodyDto, UploadFileDto, WorkspaceFileDto, WorkspaceFilesPageDto } from "@/modules/core/files/files.module";
-import { type UploadedBytes, UploadInterceptor } from "./upload.interceptor";
+import { FileContentQueryDto, Files, ListFilesDto, UpdateFileDto, type UploadedBytes, UploadFileBodyDto, UploadFileDto, UploadInterceptor, WorkspaceFileDto, WorkspaceFilesPageDto } from "@/modules/core/files/files.module";
+
 
 const workspaceRefusals = "the workspace refusals: `account_pending_deletion`, `account_suspended`";
 const writeRefusals = `\`files_closed\` (flag \`brand_assets\` off), \`plan_required\` (adding or saving a file with no plan: it does not fit in the base storage and what was given), \`forbidden\` (a member: only the owner and admins add and delete files), or ${workspaceRefusals}.`;

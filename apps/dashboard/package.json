@@ -54,6 +54,7 @@
     "react-hook-form": "^7.93.0",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
+    "socket.io-client": "^4.8.4",
     "three": "^0.187.0",
     "zod": "^4.6.7"
   },

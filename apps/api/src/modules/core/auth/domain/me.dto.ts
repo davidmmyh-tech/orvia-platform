@@ -3,6 +3,7 @@ import { AccountRole, AccountSuspensionReason, Locale, SubscriptionStatus } from
 import type { PrismaService } from "@/infra/database/prisma.service";
 import { PLAN_SOURCES, type PlanSource, planSource, UsageDto } from "@/modules/core/entitlements/entitlements.module";
 import { emailHash } from "@/modules/core/notifications/notifications.module";
+import { opensOf } from "./open-workspaces";
 
 export class MeUserDto {
   @ApiProperty({ format: "uuid", example: "3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f" })
@@ -121,7 +122,7 @@ export async function loadMe(prisma: PrismaService, userId: string, now: Date, u
         orderBy: { createdAt: "asc" },
         select: {
           role: true,
-          account: { select: { id: true, members: { where: { role: "owner" }, select: { user: { select: { name: true } } } }, workspaces: { orderBy: { createdAt: "asc" }, select: { id: true, accountId: true, name: true, lockedAt: true } } } },
+          account: { select: { id: true, members: { where: { role: "owner" }, select: { user: { select: { name: true } } } }, workspaces: { orderBy: { createdAt: "asc" }, select: { id: true, accountId: true, name: true, createdAt: true, lockedAt: true } } } },
           workspaces: { select: { workspace: { select: { id: true, accountId: true, name: true, createdAt: true, lockedAt: true } } } },
         },
       },
@@ -145,9 +146,7 @@ export async function loadMe(prisma: PrismaService, userId: string, now: Date, u
     (await prisma.subscription.findMany({ where: { accountId: { in: memberships.map((m) => m.account.id) }, status: "canceled", activatedAt: { not: null } }, select: { accountId: true }, distinct: ["accountId"] })).map((s) => s.accountId),
   );
   const live = new Map(subscriptions.map((s) => [s.accountId, { status: s.status, packageKey: s.package.key, simulated: s.payments[0]?.simulated ?? false }]));
-  const opens = (m: (typeof memberships)[number]) =>
-    // The owner and admins open every workspace.
-    (m.role !== "member" ? m.account.workspaces : m.workspaces.map((access) => access.workspace).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())).map(({ id, accountId, name, lockedAt }) => ({ id, accountId, name, locked: lockedAt !== null }));
+  const opens = (m: (typeof memberships)[number]) => opensOf(m).map(({ id, accountId, name, lockedAt }) => ({ id, accountId, name, locked: lockedAt !== null }));
   const usage = new Map(await Promise.all(memberships.map(async (m) => [m.account.id, await usageOf(m.account.id)] as const)));
   return {
     user: { ...profile, emailSuppressed: suppressed > 0, recoveryRequestWaiting: recoveries > 0 },

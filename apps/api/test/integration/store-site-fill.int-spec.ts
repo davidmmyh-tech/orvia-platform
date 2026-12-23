@@ -93,6 +93,7 @@ describe("Stores: the fill action (integration)", () => {
       "home.highlights.items": [{ title: { en: "Stitched by hand", ar: "خياطة يدوية" }, text: { en: "Every seam.", ar: "كل درزة." } }],
       // Never the action's to write, whatever the answer says.
       "site.policies.returns": { en: "Thirty days, no questions." },
+      // The look is the Web designer's to work out from the brand kit (fill.md, decided 2026-12-22).
       "theme.colors.main": "#000000",
     });
     const asked = (await s.browser.post(s.fill, body({ note })).expect(201)).body.data;
@@ -103,7 +104,7 @@ describe("Stores: the fill action (integration)", () => {
 
     await runFill(asked.id);
     const done = (await latest(s))!;
-    expect(done).toMatchObject({ id: asked.id, status: "done", error: null, filled: 3 });
+    expect(done).toMatchObject({ id: asked.id, status: "done", error: null, filled: 4 });
     expect(done.credits).toBeGreaterThan(0);
     expect(await balance(s.accountId)).toBe(5_000 - done.credits);
 
@@ -113,7 +114,7 @@ describe("Stores: the fill action (integration)", () => {
     expect(after.about.text).toEqual({ en: "We stitch every bag by hand in Cairo.", ar: DEFAULTS.about.text.ar });
     expect(after.home.highlights.items).toEqual([{ title: { en: "Stitched by hand", ar: "خياطة يدوية" }, text: { en: "Every seam.", ar: "كل درزة." } }]);
     expect(after.site.policies.returns).toEqual({ en: "", ar: "" });
-    expect(after.theme.colors.main).toBeNull();
+    expect(after.theme.colors.main).toBe("#000000");
     // Saved as the person who asked, the way the editor saves.
     expect(await t.prisma.storeTemplateSettings.findFirstOrThrow()).toMatchObject({ storeId: s.storeId, updatedById: s.owner.id });
     // The model was given the brief and the template's notes, and its call is on record under the action's name.
@@ -139,19 +140,20 @@ describe("Stores: the fill action (integration)", () => {
     expect(after.about.title).toEqual({ en: "Who we are", ar: "" });
   });
 
-  it("has the Web designer choose which sections show and how the opening is laid out, and nothing of the look", async () => {
+  it("has the Web designer choose which sections show, how the opening is laid out, and the look its notes leave to it", async () => {
     const s = await store();
     const note = answer({ "home.story.show": false, "home.closing.show": "yes", "home.hero.layout": "centered", "theme.corners": "round", "header.showName": false });
     const asked = (await s.browser.post(s.fill, body({ note })).expect(201)).body.data;
     await runFill(asked.id);
-    expect(await latest(s)).toMatchObject({ status: "done", filled: 2 });
+    expect(await latest(s)).toMatchObject({ status: "done", filled: 4 });
     const after = await settings(s);
     expect(after.home.story.show).toBe(false);
     expect(after.home.hero.layout).toBe("centered");
-    // Not a switch's value, the brand kit's, the merchant's: each stays as it was.
+    // The corners and the name beside the logo are the designer's to choose too (fill.md, templates' notes).
+    expect(after.theme.corners).toBe("round");
+    expect(after.header.showName).toBe(false);
+    // Not a switch's value: it stays as it was.
     expect(after.home.closing.show).toBe(DEFAULTS.home.closing.show);
-    expect(after.theme.corners).toBe(DEFAULTS.theme.corners);
-    expect(after.header.showName).toBe(DEFAULTS.header.showName);
   });
 
   it("has the Designer make a picture for each empty place at the same time, kept in the workspace's files", async () => {
@@ -211,8 +213,6 @@ describe("Stores: the fill action (integration)", () => {
     expect(await latest(s)).toMatchObject({ status: "failed", error: "nothing_usable", picturesAsked: 1, pictures: 0, pictureError: "failed" });
     expect((await settings(s)).about.picture).toBeNull();
 
-    // A group with a picture and no text of its own may still be asked for its picture, and for nothing without it.
-    expect((await s.browser.post(s.fill, body({ group: "look", pictures: true })).expect(400)).body.details).toEqual([{ field: "group", rule: "nothing_to_fill" }]);
   });
 
   it("is asked by the owner and admins only, and read by anyone in the workspace", async () => {
@@ -229,8 +229,8 @@ describe("Stores: the fill action (integration)", () => {
 
   it("refuses at the asking what could never write anything", async () => {
     const s = await store();
-    // A group with no text written from the brief, and one the template does not have.
-    for (const group of ["look", "policies", "no-such-group"]) {
+    // A group with nothing written from the brief or chosen by the designer, and one the template does not have.
+    for (const group of ["policies", "no-such-group"]) {
       const refused = (await s.browser.post(s.fill, body({ group })).expect(400)).body;
       expect(refused.details).toEqual([{ field: "group", rule: "nothing_to_fill" }]);
     }

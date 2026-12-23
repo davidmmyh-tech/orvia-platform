@@ -22,6 +22,8 @@ const CLOSED = {
   store_payments: "error.store_payments_closed",
   site_pages: "error.site_pages_closed",
   own_domains: "error.own_domains_closed",
+  store_messages: "error.store_messages_closed",
+  support_chat: "error.support_closed",
 } as const satisfies Record<FlagName, string>;
 
 /**

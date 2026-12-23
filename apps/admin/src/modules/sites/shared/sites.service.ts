@@ -101,6 +101,13 @@ export async function getPageNumbers(signal?: AbortSignal): Promise<PageNumbers>
   return unwrap(await api.GET("/v1/admin/store-pages/numbers", { signal }));
 }
 
+export type InboxNumbers = components["schemas"]["InboxNumbersDto"];
+
+/** Shoppers' messages and chats across every store: counts only. */
+export async function getInboxNumbers(signal?: AbortSignal): Promise<InboxNumbers> {
+  return unwrap(await api.GET("/v1/admin/store-messages/numbers", { signal }));
+}
+
 export type DraftNumbers = components["schemas"]["DraftNumbersDto"];
 
 /** The Store manager's runs across every store (commerce/store-manager.md). */

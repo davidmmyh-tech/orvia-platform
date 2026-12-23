@@ -31,6 +31,11 @@ export interface Settings {
    * asked for through the API.
    */
   publicFilesDir: string | null;
+  /**
+   * The API's public origin, where a shopper's browser opens its chat's live connection
+   * (`/v1/realtime`, docs/features/realtime.md). Null: the chat asks for new lines every 3 seconds.
+   */
+  realtimeUrl: string | null;
 }
 
 export const INTERNAL_KEY_MIN_LENGTH = 32;
@@ -78,7 +83,9 @@ export function readSettings(env: Record<string, string | undefined>): { setting
   if (listed !== "true" && listed !== "false") problems.push("STORES_INDEXABLE must be true or false: true only where real stores are served");
 
   const publicFilesDir = value("PUBLIC_FILES_DIR");
+  const realtimeUrl = value("REALTIME_URL");
+  if (realtimeUrl && !isOrigin(realtimeUrl)) problems.push("REALTIME_URL must be the API's public origin, a scheme and a host with no path, for example http://localhost:4000");
 
   if (problems.length) return { problems };
-  return { settings: { storesDomain, apiUrl, internalKey, cacheRedisUrl: cacheRedisUrl || null, trustedProxies: Number(hops), editorOrigins, indexable: listed === "true", publicFilesDir: publicFilesDir || null } };
+  return { settings: { storesDomain, apiUrl, internalKey, cacheRedisUrl: cacheRedisUrl || null, trustedProxies: Number(hops), editorOrigins, indexable: listed === "true", publicFilesDir: publicFilesDir || null, realtimeUrl: realtimeUrl || null } };
 }

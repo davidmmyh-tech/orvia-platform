@@ -13,7 +13,7 @@ import { ProviderError } from "@/infra/providers/provider-error";
 import { FILE_STORAGE, type FileStorage, StorageErrorCode } from "@/infra/providers/storage/file-storage.port";
 import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
-import { ACCEPTED_TYPES, CHANNEL_PICTURE_SIDE, cleanFileName, downloadName, type FileVariant, GLB_TYPE, HIDDEN_KINDS, isImageType, madeFileExpiry, madeKeyOf, type MadeType, MAX_UPLOAD_BYTES, MODEL_KINDS, PICTURE_KINDS, sniffImageType, storageKeyOf, type UploadKind } from "./file-rules";
+import { ACCEPTED_TYPES, CHANNEL_PICTURE_SIDE, CHAT_PICTURE_SIDE, cleanFileName, downloadName, type FileVariant, GLB_TYPE, HIDDEN_KINDS, isImageType, madeFileExpiry, madeKeyOf, type MadeType, MAX_UPLOAD_BYTES, MODEL_KINDS, PICTURE_KINDS, sniffImageType, storageKeyOf, type UploadKind } from "./file-rules";
 import { FILES_PAGE_SIZE, type WorkspaceFileDto, type WorkspaceFilesPageDto } from "./files.dto";
 import { FilesEvent } from "./files.events";
 import { describeImage, processImage, shrinkImage, UnreadableImage } from "./image-processing";
@@ -259,8 +259,51 @@ export class Files {
    * `storage_unavailable` when storage did not take it.
    */
   async storeChannelPicture(workspaceId: string, bytes: Buffer): Promise<string | null> {
+    return this.storeHiddenPicture(workspaceId, bytes, "channel_picture", CHANNEL_PICTURE_SIDE);
+  }
+
+  /**
+   * Stores a picture sent in a store's chat (sites/messages.md), the same way as a channel's:
+   * read from its content, encoded again without its metadata, made small, with a thumbnail;
+   * never listed nor counted. It is tied to its line by `attachChatPicture` and goes with it.
+   * Null: the bytes are not a picture we take. Throws `storage_unavailable`.
+   */
+  async storeChatPicture(workspaceId: string, bytes: Buffer): Promise<string | null> {
+    return this.storeHiddenPicture(workspaceId, bytes, "chat_picture", CHAT_PICTURE_SIDE);
+  }
+
+  /** Ties a chat's picture to its line, in the line's transaction: from then on it is deleted with it. */
+  async attachChatPicture(tx: Tx, workspaceId: string, fileId: string, chatLineId: string): Promise<void> {
+    await tx.workspaceFile.updateMany({ where: { id: fileId, workspaceId, kind: "chat_picture" }, data: { chatLineId } });
+  }
+
+  /** Deletes a chat's picture that no line took (the line was refused after it was stored). */
+  async dropChatPicture(workspaceId: string, fileId: string): Promise<void> {
+    await this.prisma.workspaceFile.deleteMany({ where: { id: fileId, workspaceId, kind: "chat_picture", chatLineId: null } });
+  }
+
+  /**
+   * A picture sent in a support conversation (docs/features/support-chat.md), by the user or staff,
+   * kept in the conversation's workspace like a chat's: never listed nor counted, tied to its line
+   * by `attachSupportPicture` and gone with it. Null: the bytes are not a picture we take.
+   */
+  async storeSupportPicture(workspaceId: string, bytes: Buffer): Promise<string | null> {
+    return this.storeHiddenPicture(workspaceId, bytes, "support_picture", CHAT_PICTURE_SIDE);
+  }
+
+  /** Ties a support picture to its line, in the line's transaction. */
+  async attachSupportPicture(tx: Tx, workspaceId: string, fileId: string, supportLineId: string): Promise<void> {
+    await tx.workspaceFile.updateMany({ where: { id: fileId, workspaceId, kind: "support_picture" }, data: { supportLineId } });
+  }
+
+  /** Deletes a support picture that no line took. */
+  async dropSupportPicture(workspaceId: string, fileId: string): Promise<void> {
+    await this.prisma.workspaceFile.deleteMany({ where: { id: fileId, workspaceId, kind: "support_picture", supportLineId: null } });
+  }
+
+  private async storeHiddenPicture(workspaceId: string, bytes: Buffer, kind: "channel_picture" | "chat_picture" | "support_picture", side: number): Promise<string | null> {
     if (bytes.length > MAX_UPLOAD_BYTES || !sniffImageType(bytes)) return null;
-    const picture = await shrinkImage(bytes, CHANNEL_PICTURE_SIDE).catch((error: unknown) => {
+    const picture = await shrinkImage(bytes, side).catch((error: unknown) => {
       if (error instanceof UnreadableImage) return null;
       throw error;
     });
@@ -271,7 +314,7 @@ export class Files {
     const base = { workspaceId, uploadedById: null, status: "uploading" as const, createdAt: this.clock.now() };
     const row = (id: string, image: typeof picture.original, storageKey: string) => ({ ...base, id, storageKey, mimeType: image.type, sizeBytes: image.bytes.length, sha256: image.sha256, width: image.width, height: image.height });
     await this.prisma.$transaction([
-      this.prisma.workspaceFile.create({ data: { ...row(fileId, picture.original, keys.file), kind: "channel_picture" } }),
+      this.prisma.workspaceFile.create({ data: { ...row(fileId, picture.original, keys.file), kind } }),
       this.prisma.workspaceFile.create({ data: { ...row(thumbnailId, picture.thumbnail, keys.thumbnail), kind: "variant", parentId: fileId } }),
     ]);
     try {
@@ -280,7 +323,7 @@ export class Files {
     } catch (error) {
       // Never counted in storage, so there is no space to give back.
       await this.giveUp(workspaceId, [fileId, thumbnailId], 0);
-      this.logger.error({ event: FilesEvent.uploadFailed, workspaceId, fileId, kind: "channel_picture", errorCode: error instanceof ProviderError ? error.errorCode : "unknown" }, "A channel's picture was not stored");
+      this.logger.error({ event: FilesEvent.uploadFailed, workspaceId, fileId, kind, errorCode: error instanceof ProviderError ? error.errorCode : "unknown" }, "A hidden picture was not stored");
       throw storageDown();
     }
     await this.prisma.workspaceFile.updateMany({ where: { id: { in: [fileId, thumbnailId] }, status: "uploading" }, data: { status: "ready" } });

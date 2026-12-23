@@ -1862,6 +1862,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/store-messages/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Messages and chats across every store
+         * @description Messages and chats shoppers started in the last 30 days, chats waiting for an answer now, and stores with chat on. Counts only.
+         */
+        get: operations["storeMessages_numbers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/store-pages/numbers": {
         parameters: {
             query?: never;
@@ -2218,6 +2238,227 @@ export interface paths {
          * @description The account, its addresses, its cart and every session go at once. The store's orders stay, as placed, under their own rule. Audited.
          */
         delete: operations["shoppers_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The support inbox
+         * @description `unassigned` (waiting on staff, nobody has it), `mine` (not closed, the caller's), `waiting_on_merchant`, `closed`. Waiting ones oldest first, closed newest first; 30 a page.
+         */
+        get: operations["supportStaff_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who may be given a conversation
+         * @description Staff members with the `support` or `admin` role who are not disabled.
+         */
+        get: operations["supportStaff_answering"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/conversations/{conversationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One conversation, its notes and who wrote */
+        get: operations["supportStaff_open"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/conversations/{conversationId}/take": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a conversation
+         * @description Only one nobody has; taking one's own changes nothing. Audited (`support.taken`).
+         */
+        post: operations["supportStaff_take"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/conversations/{conversationId}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a conversation to someone
+         * @description Staff admins only. Audited (`support.assigned`).
+         */
+        post: operations["supportStaff_assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/conversations/{conversationId}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer, or add a note
+         * @description A reply takes the conversation if nobody has it, then waits on the merchant; their dashboard hears at once, and with none open they are emailed that an answer waits (at most once an hour, never its words). A note is for staff only and changes nothing. Audited (`support.replied`, `support.noted`), ids only.
+         */
+        post: operations["supportStaff_write"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/conversations/{conversationId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a conversation
+         * @description The user's next line starts another. Closing a closed one changes nothing. Audited (`support.closed`).
+         */
+        post: operations["supportStaff_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/pictures/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A picture of a conversation
+         * @description Its thumbnail with `variant=thumbnail`.
+         */
+        get: operations["supportStaff_picture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Support's hours
+         * @description Per weekday in Cairo's time; outside them the Help panel says when answers come.
+         */
+        get: operations["supportStaff_hours"];
+        /**
+         * Change support's hours
+         * @description Staff admins only. Audited (`support.hours_changed`).
+         */
+        put: operations["supportStaff_saveHours"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The support inbox's numbers
+         * @description Waiting on staff (and of those, unassigned), waiting on the merchant, the oldest wait, and the median minutes to a first reply over the last 7 days.
+         */
+        get: operations["supportStaff_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/realtime/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A ticket to open the live connection
+         * @description Used once within 60 seconds, as `auth.ticket` when connecting to `/v1/realtime`. It joins the support inbox's room.
+         */
+        post: operations["realtime_staffTicket"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6137,6 +6378,294 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's messages, the newest first
+         * @description Thirty a page: open ones (new and read) by default, or done ones; of one kind or all. With how many are not opened yet.
+         */
+        get: operations["storeMessages_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/messages/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many of the store's messages are not opened yet
+         * @description For the count beside the side menu's Messages link. Zero for a workspace with no store.
+         */
+        get: operations["storeMessages_unread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/messages/{messageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Mark a message new, read or done
+         * @description Setting the status it has changes nothing.
+         */
+        patch: operations["storeMessages_setStatus"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's chats
+         * @description Open ones first: the unanswered (5 minutes or more) first, the longest wait first, then the latest line first; the 50 most recent closed ones after.
+         */
+        get: operations["storeChats_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/chats/{chatId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One chat with its lines
+         * @description Opening it marks it read for the workspace, so its count goes.
+         */
+        get: operations["storeChats_open"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Close a chat
+         * @description The shopper's bubble starts a new chat next time. Closing a closed chat changes nothing.
+         */
+        patch: operations["storeChats_setStatus"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/chats/{chatId}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a chat
+         * @description Words, a picture or both, as the person signed in. The wait ends and the shopper's browser hears at once.
+         */
+        post: operations["storeChats_reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/chat-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's chat switch and hours
+         * @description Off, Sunday to Thursday 10:00 to 18:00, until someone saves them. The hours are in the store's time zone.
+         */
+        get: operations["chatSettings_get"];
+        /**
+         * Switch the store's chat on or off, and set its hours
+         * @description The owner and admins. Per weekday, up to two spans in order. Audited as `store.chat_settings_changed`; saving what is there changes nothing.
+         */
+        put: operations["chatSettings_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * New messages across my workspaces
+         * @description Every workspace the person can open and use now, with its store's new messages, and their sum: the top bar's count. Asked again when the live connection says `inbox.changed`.
+         */
+        get: operations["storeMessages_myInbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/realtime-ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A ticket to open the live connection
+         * @description Used once within 60 seconds, as `auth.ticket` when connecting to `/v1/realtime` (socket.io). It joins the person's own room and those of the workspaces they can open now.
+         */
+        post: operations["realtime_ticket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Help panel
+         * @description Support's hours and whether it answers now, the user's open conversation, and the closed ones still kept. Their own only.
+         */
+        get: operations["support_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/support/conversations/{conversationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One of the user's conversations
+         * @description A closed one too, until it is deleted. Staff notes are never in it.
+         */
+        get: operations["support_open"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/support/conversations/{conversationId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The user read staff's answer
+         * @description Its unread mark goes.
+         */
+        post: operations["support_markRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/support/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write to support
+         * @description Words, a picture or both. With no open conversation it starts one, keeping the workspace and the page's path it was written from; a reply gives it back to staff. Taken outside support's hours too. 30 a minute.
+         */
+        post: operations["support_write"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/support/pictures/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A picture of the user's conversations
+         * @description Sent by either side; its thumbnail with `variant=thumbnail`.
+         */
+        get: operations["support_picture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -6823,6 +7352,170 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/storefront/messages/form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether the request's store takes messages
+         * @description The sites app only, for its contact page: the form is drawn only while this is open. Kept with the store's pages.
+         */
+        get: operations["storefront_messageForm"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the request's store a message
+         * @description The sites app only, for a shopper on a public store. A complaint, feedback or a question, with an email or a phone (at least one). Limited per shopper and store (5 an hour).
+         */
+        post: operations["storefront_sendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/chat/bubble": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether the store's pages draw the chat bubble
+         * @description The sites app only, for every page of a store: the bubble and the hours it tells. Kept with the store's pages; a change to the settings clears it.
+         */
+        get: operations["storefront_chatBubble"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The chat bubble's state and the shopper's chat
+         * @description Off, open or away now, the hours, and the chat this browser's token opens with its lines. Asked when the bubble opens, and again when the live connection says so (or every 3 seconds without one).
+         */
+        get: operations["storefront_chat"];
+        put?: never;
+        /**
+         * Start a chat with its first line
+         * @description Within the store's hours only. Words, a picture or both. Answers the chat's token once: the sites app keeps it in a cookie on the store's host for a day. Limited per shopper and store (3 an hour).
+         */
+        post: operations["storefront_startChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/chat/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a line in the shopper's chat
+         * @description In the chat the token opens; taken outside hours too, since the merchant may still answer. Words, a picture or both. Limited per shopper and store (30 a minute).
+         */
+        post: operations["storefront_sayInChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/chat/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Leave how to be reached
+         * @description Asked by the bubble when nobody answered for 5 minutes: an email or a phone, at least one, and a name if wanted.
+         */
+        put: operations["storefront_leaveChatContact"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/chat/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A ticket for the chat's live connection
+         * @description Opens one socket at `/v1/realtime`, within 60 seconds, that hears `chat.changed` for this chat only (docs/features/realtime.md).
+         */
+        post: operations["storefront_chatTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/chat/pictures/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A picture of the shopper's chat
+         * @description Only a picture sent in the chat the token opens, by either side; its thumbnail with `variant=thumbnail`.
+         */
+        get: operations["storefront_chatPicture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6876,7 +7569,7 @@ export interface components {
          * @description What the staff member may do.
          * @enum {string}
          */
-        StaffRole: "admin" | "editor";
+        StaffRole: "admin" | "editor" | "support";
         StaffProfileDto: {
             /**
              * Format: uuid
@@ -7493,7 +8186,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "sites" | "storefront" | "store_payments" | "site_pages" | "own_domains" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "social_publishing" | "retention_paused";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "sites" | "storefront" | "store_payments" | "site_pages" | "own_domains" | "store_messages" | "support_chat" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "social_publishing" | "retention_paused";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -10313,6 +11006,18 @@ export interface components {
             /** @description Why, for the audit record. */
             reason: string;
         };
+        InboxNumbersDto: {
+            /** @description How many days back `messages` and `chats` count. */
+            days: number;
+            /** @description Messages shoppers sent in those days, from contact pages and away bubbles. */
+            messages: number;
+            /** @description Chats shoppers started in those days. */
+            chats: number;
+            /** @description Open chats waiting for an answer now, past the time the shopper is asked for a contact. */
+            unanswered: number;
+            /** @description Stores whose owner turned the chat on (it shows only while the store is public and the flag is on). */
+            chatOn: number;
+        };
         PageNumbersDto: {
             /** @description Custom pages kept across every store. */
             pages: number;
@@ -10595,6 +11300,153 @@ export interface components {
             orders: {
                 [key: string]: unknown;
             }[];
+        };
+        /** @enum {string} */
+        SupportStatus: "waiting_on_staff" | "waiting_on_merchant" | "closed";
+        SupportStaffDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        SupportSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["SupportStatus"];
+            /**
+             * Format: date-time
+             * @description Since when it is in its status.
+             */
+            statusSince: string;
+            /** @description The user's name. */
+            userName: string;
+            /** @description The workspace they wrote from, or null once it is gone. */
+            workspaceName: string | null;
+            /** @description The last line's words (empty for a picture alone); notes are never the last line here. */
+            lastLine: string;
+            /** @description Who has it; null while unassigned. */
+            staff: components["schemas"]["SupportStaffDto"] | null;
+            /** Format: date-time */
+            lastLineAt: string;
+        };
+        SupportPageDto: {
+            /** @description Waiting ones oldest first; closed ones newest first. */
+            items: components["schemas"]["SupportSummaryDto"][];
+            nextCursor: string | null;
+        };
+        StaffSupportLineDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Who wrote it: the user, or Orvistra's support.
+             * @enum {string}
+             */
+            author: "user" | "staff";
+            /** @description Empty when the line is a picture alone. */
+            body: string;
+            /**
+             * Format: uuid
+             * @description Its picture, read through the side's own picture route.
+             */
+            pictureId: string | null;
+            /** @description The staff member's name on a staff line, as staff gave it; null on the user's lines. */
+            staffName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description A staff note: never shown to the user. */
+            internal: boolean;
+        };
+        SupportWorkspaceDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        SupportContextDto: {
+            /** Format: uuid */
+            userId: string;
+            userName: string;
+            userEmail: string;
+            /** @enum {string} */
+            userLocale: "en" | "ar";
+            /** Format: uuid */
+            accountId: string;
+            /** @description The plan's name in English, or null on the free account. */
+            plan: string | null;
+            workspaces: components["schemas"]["SupportWorkspaceDto"][];
+            /** @description The workspace they wrote from. */
+            workspaceName: string | null;
+            /** @description The dashboard page they wrote from (its path). */
+            page: string | null;
+        };
+        StaffSupportConversationDto: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["SupportStatus"];
+            /**
+             * @description Why it closed.
+             * @enum {string|null}
+             */
+            closedReason: "staff" | "no_reply" | null;
+            staff: components["schemas"]["SupportStaffDto"] | null;
+            /** @description Its newest lines and notes, oldest first. */
+            lines: components["schemas"]["StaffSupportLineDto"][];
+            context: components["schemas"]["SupportContextDto"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AssignSupportDto: {
+            /**
+             * Format: uuid
+             * @description A staff member who may answer (`support` or `admin`).
+             */
+            staffId: string;
+        };
+        ChatHoursDto: {
+            /**
+             * @description Every weekday from `0` (Sunday) to `6`; an empty list is a day with no chat.
+             * @example {
+             *       "0": [
+             *         {
+             *           "from": "10:00",
+             *           "to": "18:00"
+             *         }
+             *       ],
+             *       "5": []
+             *     }
+             */
+            days: {
+                [key: string]: components["schemas"]["ChatSpanDto"][];
+            };
+        };
+        SupportHoursDto: {
+            hours: components["schemas"]["ChatHoursDto"];
+            /** @example Africa/Cairo */
+            timeZone: string;
+        };
+        SaveSupportHoursDto: {
+            /** @description Checked by `chatHoursSchema` (`validation_failed` on `hours`). */
+            hours: components["schemas"]["ChatHoursDto"];
+        };
+        SupportNumbersDto: {
+            waitingOnStaff: number;
+            /** @description Of those, nobody has taken. */
+            unassigned: number;
+            waitingOnMerchant: number;
+            /**
+             * Format: date-time
+             * @description Since when the oldest one has waited on staff.
+             */
+            oldestWaitingSince: string | null;
+            /** @description The median minutes to staff's first reply, over conversations started in the last 7 days that have one. */
+            medianFirstReplyMinutes: number | null;
+        };
+        RealtimeTicketDto: {
+            /** @description Shown once in the socket's handshake (`auth.ticket`). Opens one connection. */
+            ticket: string;
+            /**
+             * @description Seconds it can still be used.
+             * @example 60
+             */
+            expiresInSeconds: number;
         };
         SignupPlanDto: {
             /**
@@ -13558,7 +14410,7 @@ export interface components {
             refreshAt: string;
         };
         /** @enum {string} */
-        WorkspaceFileKind: "logo" | "photo" | "variant" | "generated_design" | "generated_model" | "channel_picture";
+        WorkspaceFileKind: "logo" | "photo" | "variant" | "generated_design" | "generated_model" | "channel_picture" | "chat_picture" | "support_picture";
         /**
          * @description A logo: which one.
          * @enum {string}
@@ -13806,6 +14658,16 @@ export interface components {
              * @example true
              */
             own_domains: boolean;
+            /**
+             * @description Shoppers can write to a store, and its workspace reads the messages. Off: the contact form takes nothing and the Messages page is hidden.
+             * @example true
+             */
+            store_messages: boolean;
+            /**
+             * @description Users can ask Orvistra for help from the dashboard. Off: the Help button is hidden.
+             * @example true
+             */
+            support_chat: boolean;
             /**
              * @description The team's roles can be given work. Off: the team page is hidden.
              * @example true
@@ -15769,6 +16631,229 @@ export interface components {
             /** @description Whole days it runs, ending at midnight the store's time. Null or left out: no end. */
             days?: number | null;
         };
+        /** @enum {string} */
+        StoreMessageKind: "complaint" | "feedback" | "question";
+        /** @enum {string} */
+        StoreMessageSource: "contact" | "chat_away";
+        /** @enum {string} */
+        StoreMessageStatus: "new" | "read" | "done";
+        StoreMessageDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["StoreMessageKind"];
+            source: components["schemas"]["StoreMessageSource"];
+            status: components["schemas"]["StoreMessageStatus"];
+            body: string;
+            name: string | null;
+            email: string | null;
+            /** @description As kept: `+20` and the number. */
+            phone: string | null;
+            /** @enum {string} */
+            language: "en" | "ar";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        StoreMessagesPageDto: {
+            /** @description This page's items. */
+            items: components["schemas"]["StoreMessageDto"][];
+            /**
+             * @description Pass it back for the next page; null on the last page.
+             * @example 1042
+             */
+            nextCursor: string | null;
+            /** @description Messages not opened yet, in every status filter. */
+            unread: number;
+        };
+        StoreMessagesUnreadDto: {
+            /** @description Messages still `new`, and open chats with a line nobody has read. Zero for a workspace with no store. */
+            unread: number;
+            /** @description Of `unread`, the open chats with a line nobody has read. */
+            chats: number;
+        };
+        SetStoreMessageStatusDto: {
+            status: components["schemas"]["StoreMessageStatus"];
+        };
+        /** @enum {string} */
+        StoreChatStatus: "open" | "closed";
+        StoreChatSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["StoreChatStatus"];
+            /** @description Waiting 5 minutes or more for an answer. */
+            unanswered: boolean;
+            /** @description The shopper wrote since someone here last opened it. */
+            unread: boolean;
+            name: string | null;
+            email: string | null;
+            phone: string | null;
+            /** @enum {string} */
+            language: "en" | "ar";
+            /** @description The last line's words, either side's; empty for a picture alone. */
+            lastLine: string;
+            /** @description The last line has a picture. */
+            lastLinePicture: boolean;
+            /** Format: date-time */
+            lastLineAt: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        StoreChatsDto: {
+            /** @description Open ones first (the unanswered first, the longest wait first), then the latest; the 50 most recent closed ones after. */
+            items: components["schemas"]["StoreChatSummaryDto"][];
+        };
+        /** @enum {string} */
+        StoreChatAuthor: "shopper" | "merchant";
+        StoreChatLineDto: {
+            /** Format: uuid */
+            id: string;
+            author: components["schemas"]["StoreChatAuthor"];
+            /** @description Empty when the line is a picture alone. */
+            body: string;
+            /**
+             * Format: uuid
+             * @description A picture sent with the line: the shopper reads it through `storefront_chatPicture`, the workspace through `files_content`.
+             */
+            pictureId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Who in the workspace wrote a merchant's line; null for the shopper's or a person since removed. */
+            userName: string | null;
+        };
+        StoreChatDto: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["StoreChatStatus"];
+            /** @description Waiting 5 minutes or more for an answer. */
+            unanswered: boolean;
+            /** @description The shopper wrote since someone here last opened it. */
+            unread: boolean;
+            name: string | null;
+            email: string | null;
+            phone: string | null;
+            /** @enum {string} */
+            language: "en" | "ar";
+            /** @description The last line's words, either side's; empty for a picture alone. */
+            lastLine: string;
+            /** @description The last line has a picture. */
+            lastLinePicture: boolean;
+            /** Format: date-time */
+            lastLineAt: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Oldest first. */
+            lines: components["schemas"]["StoreChatLineDto"][];
+        };
+        SetChatStatusDto: {
+            /**
+             * @description A chat is closed by the merchant; the shopper may start another.
+             * @enum {string}
+             */
+            status: "closed";
+        };
+        ChatSpanDto: {
+            /**
+             * @description `HH:mm`, 24-hour, the store's time zone.
+             * @example 10:00
+             */
+            from: string;
+            /**
+             * @description After `from`, the same day.
+             * @example 18:00
+             */
+            to: string;
+        };
+        ChatSettingsDto: {
+            /** @description The bubble shows on the store's pages. */
+            enabled: boolean;
+            hours: components["schemas"]["ChatHoursDto"];
+            /**
+             * @description The time zone the hours are in: the store's.
+             * @example Africa/Cairo
+             */
+            timeZone: string;
+        };
+        SaveChatSettingsDto: {
+            enabled: boolean;
+            /** @description Checked by `chatHoursSchema` (`validation_failed` on `hours`). */
+            hours: components["schemas"]["ChatHoursDto"];
+        };
+        WorkspaceInboxDto: {
+            /** Format: uuid */
+            workspaceId: string;
+            /** @description The workspace's name, as the person sees it in their list. */
+            name: string;
+            /** @description Its store's messages still `new`, and open chats with a line nobody has read. Zero for a workspace with no store. */
+            unread: number;
+            /** @description Of `unread`, the open chats with a line nobody has read: the top bar opens the chats when only they wait. */
+            chats: number;
+        };
+        MyInboxDto: {
+            /** @description Every workspace the person can open and use now (none of an account scheduled for deletion or suspended), in their list's order. */
+            workspaces: components["schemas"]["WorkspaceInboxDto"][];
+            /** @description The sum of `unread`. */
+            unread: number;
+        };
+        SupportOpeningDto: {
+            weekday: number;
+            /** @example 10:00 */
+            from: string;
+        };
+        SupportLineDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Who wrote it: the user, or Orvistra's support.
+             * @enum {string}
+             */
+            author: "user" | "staff";
+            /** @description Empty when the line is a picture alone. */
+            body: string;
+            /**
+             * Format: uuid
+             * @description Its picture, read through the side's own picture route.
+             */
+            pictureId: string | null;
+            /** @description The staff member's name on a staff line, as staff gave it; null on the user's lines. */
+            staffName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        SupportConversationDto: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["SupportStatus"];
+            /** @description Its newest lines, oldest first. Staff notes are never here. */
+            lines: components["schemas"]["SupportLineDto"][];
+            /** @description Staff wrote since the user last opened it. */
+            unread: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            closedAt: string | null;
+        };
+        SupportEarlierDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Its first line's words (empty for a picture). */
+            firstLine: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            closedAt: string | null;
+        };
+        MySupportDto: {
+            /** @description Within support's hours now. */
+            open: boolean;
+            /** @description Outside the hours, when support next answers; null when open, or with no hours set. */
+            opensAt: components["schemas"]["SupportOpeningDto"] | null;
+            hours: components["schemas"]["ChatHoursDto"];
+            /** @example Africa/Cairo */
+            timeZone: string;
+            /** @description The conversation that is not closed, or null: the next line starts one. */
+            current: components["schemas"]["SupportConversationDto"] | null;
+            /** @description Closed conversations, newest first, until they are deleted. */
+            earlier: components["schemas"]["SupportEarlierDto"][];
+        };
         LivenessDto: {
             /**
              * @example ok
@@ -16519,6 +17604,82 @@ export interface components {
             pictureFacts: {
                 [key: string]: components["schemas"]["StorePictureDto"];
             };
+        };
+        StoreMessageFormDto: {
+            /** @description True when the `store_messages` flag is on and the store is public: its contact page shows the form. */
+            open: boolean;
+        };
+        CreateStoreMessageDto: {
+            kind: components["schemas"]["StoreMessageKind"];
+            body: string;
+            name?: string;
+            /** @description An email or a phone, at least one (`validation_failed` on `email` with `required`). */
+            email?: string;
+            /** @description An Egyptian mobile, written any usual way (`validation_failed` on `phone` with `invalid` otherwise). */
+            phone?: string;
+            /**
+             * @description The language of the page it was written on.
+             * @enum {string}
+             */
+            language: "en" | "ar";
+            /** @description Default `contact`; `chat_away` from the chat bubble while the store is away. */
+            source?: components["schemas"]["StoreMessageSource"];
+        };
+        ChatBubbleDto: {
+            /** @description The `store_messages` flag is on, the chat is switched on and the store is public. */
+            on: boolean;
+            /** @description Null when `on` is false. */
+            hours: components["schemas"]["ChatHoursDto"] | null;
+            /** @example Africa/Cairo */
+            timeZone: string;
+        };
+        ChatLineDto: {
+            /** Format: uuid */
+            id: string;
+            author: components["schemas"]["StoreChatAuthor"];
+            /** @description Empty when the line is a picture alone. */
+            body: string;
+            /**
+             * Format: uuid
+             * @description A picture sent with the line: the shopper reads it through `storefront_chatPicture`, the workspace through `files_content`.
+             */
+            pictureId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ShopperChatDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Oldest first. */
+            lines: components["schemas"]["ChatLineDto"][];
+            /** @description In how many seconds to ask how to reach them (0: now); null: nothing to ask. */
+            askContactIn: number | null;
+            /** @description An email or a phone was left. */
+            contactLeft: boolean;
+        };
+        ShopperChatStateDto: {
+            /**
+             * @description `off`: no bubble (the flag, the switch, or a store that is not public); `open`: within hours; `away`: outside them.
+             * @enum {string}
+             */
+            state: "off" | "open" | "away";
+            /** @description Null when `off`. */
+            hours: components["schemas"]["ChatHoursDto"] | null;
+            /** @example Africa/Cairo */
+            timeZone: string;
+            /** @description The chat this browser's token opens, open and spoken in within a day; else null. */
+            chat: components["schemas"]["ShopperChatDto"] | null;
+        };
+        ShopperChatSentDto: {
+            chat: components["schemas"]["ShopperChatDto"];
+            /** @description Only when this line started a chat. */
+            token: string | null;
+        };
+        LeaveChatContactDto: {
+            name?: string;
+            /** @description An email or a phone, at least one. */
+            email?: string;
+            phone?: string;
         };
     };
     responses: never;
@@ -21959,6 +23120,45 @@ export interface operations {
             };
         };
     };
+    storeMessages_numbers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InboxNumbersDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     pages_numbers: {
         parameters: {
             query?: never;
@@ -22920,6 +24120,655 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    supportStaff_list: {
+        parameters: {
+            query?: {
+                filter?: "unassigned" | "mine" | "waiting_on_merchant" | "closed";
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SupportPageDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a `support` or `admin` staff member. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    supportStaff_answering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SupportStaffDto"][];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a `support` or `admin` staff member. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    supportStaff_open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffSupportConversationDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a `support` or `admin` staff member. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `support_conversation_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    supportStaff_take: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffSupportConversationDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a `support` or `admin` staff member. Or `support_closed`: the `support_chat` flag is off (reading still works). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `support_conversation_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `support_taken`, `support_conversation_closed` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    supportStaff_assign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignSupportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffSupportConversationDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`staffId`: no such staff member who answers support) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin. Or `support_closed`: the `support_chat` flag is off (reading still works). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `support_conversation_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `support_conversation_closed` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    supportStaff_write: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    body?: string;
+                    /** @description A note for staff only. */
+                    internal?: boolean;
+                    /**
+                     * Format: binary
+                     * @description One picture, at most 10 MB: JPEG, PNG or WebP.
+                     */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffSupportConversationDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`body`: too long, or `required` with no picture; `file`: the conversation's workspace is gone) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a `support` or `admin` staff member. Or `support_closed`: the `support_chat` flag is off (reading still works). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `support_conversation_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `support_taken` (a reply to one someone else has), `support_conversation_closed` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `file_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `file_type_unsupported` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `storage_unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    supportStaff_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffSupportConversationDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a `support` or `admin` staff member. Or `support_closed`: the `support_chat` flag is off (reading still works). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `support_conversation_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    supportStaff_picture: {
+        parameters: {
+            query?: {
+                variant?: "thumbnail";
+            };
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a `support` or `admin` staff member. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `storage_unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    supportStaff_hours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SupportHoursDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    supportStaff_saveHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSupportHoursDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SupportHoursDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`hours`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    supportStaff_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SupportNumbersDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    realtime_staffTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RealtimeTicketDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a `support` or `admin` staff member. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -38284,6 +40133,1057 @@ export interface operations {
             };
         };
     };
+    storeMessages_list: {
+        parameters: {
+            query?: {
+                /** @description `open` (default): new and read; `done`: dealt with. */
+                status?: "open" | "done";
+                kind?: components["schemas"]["StoreMessageKind"];
+                /** @description `nextCursor` of the page before. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreMessagesPageDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `store_messages_closed` (flag `store_messages` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the workspace has no store yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storeMessages_unread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreMessagesUnreadDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `store_messages_closed` (flag `store_messages` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storeMessages_setStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetStoreMessageStatusDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreMessageDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`status`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `store_messages_closed` (flag `store_messages` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `store_message_not_found`: no such message in this store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the workspace has no store yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storeChats_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreChatsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `store_messages_closed` (flag `store_messages` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the workspace has no store yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storeChats_open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreChatDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `store_messages_closed` (flag `store_messages` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `store_chat_not_found`
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the workspace has no store yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storeChats_setStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetChatStatusDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreChatDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `store_messages_closed` (flag `store_messages` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `store_chat_not_found`
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the workspace has no store yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storeChats_reply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    body?: string;
+                    /**
+                     * Format: binary
+                     * @description One picture, at most 10 MB: JPEG, PNG or WebP.
+                     */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreChatDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`body`: too long, or `required` with no picture) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `store_messages_closed` (flag `store_messages` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `store_chat_not_found`
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_chat_closed`, or `store_not_set_up`: the workspace has no store yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `file_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `file_type_unsupported` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `storage_unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chatSettings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChatSettingsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `store_messages_closed` (flag `store_messages` off), or the workspace refusals.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the workspace has no store yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chatSettings_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveChatSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChatSettingsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`hours` with `invalid`: a span ending before it starts, overlapping, more than two a day, or a time not `HH:mm`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member), `store_messages_closed`, `workspace_locked`, or the workspace refusals.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the workspace has no store yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storeMessages_myInbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MyInboxDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_messages_closed` (flag `store_messages` off). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    realtime_ticket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RealtimeTicketDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    support_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MySupportDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `support_closed`: the `support_chat` flag is off. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    support_open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SupportConversationDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `support_closed`: the `support_chat` flag is off. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `support_conversation_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    support_markRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked read. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `support_closed`: the `support_chat` flag is off. Or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `support_conversation_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    support_write: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    body?: string;
+                    /** Format: uuid */
+                    workspaceId?: string;
+                    page?: string;
+                    /**
+                     * Format: binary
+                     * @description One picture, at most 10 MB: JPEG, PNG or WebP.
+                     */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SupportConversationDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`body`: too long, or `required` with no picture; `file`: the conversation's workspace is gone) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `support_closed`: the `support_chat` flag is off. Or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: the user cannot open that workspace. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `file_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `file_type_unsupported` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `storage_unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    support_picture: {
+        parameters: {
+            query?: {
+                variant?: "thumbnail";
+            };
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `support_closed`: the `support_chat` flag is off. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such picture in their conversations. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `storage_unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     health_live: {
         parameters: {
             query?: never;
@@ -40047,6 +42947,611 @@ export interface operations {
             };
             /** @description `not_found`: the store shows no such page. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_messageForm: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreMessageFormDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_sendMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStoreMessageDto"];
+            };
+        };
+        responses: {
+            /** @description Taken. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed` (`kind`, `body`, `name`, `email` (`required`: neither an email nor a phone), `phone` (`invalid`), `language`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_messages_closed`: the `store_messages` flag is off. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_found`: no store has this id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_open`: the store is not public (a draft, suspended, unavailable). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_chatBubble: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The token in the shopper's chat cookie on the store's host: their chat while it is open and spoken in within a day. */
+                "x-orvistra-chat"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChatBubbleDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_chat: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The token in the shopper's chat cookie on the store's host: their chat while it is open and spoken in within a day. */
+                "x-orvistra-chat"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ShopperChatStateDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_startChat: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The token in the shopper's chat cookie on the store's host: their chat while it is open and spoken in within a day. */
+                "x-orvistra-chat"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    body?: string;
+                    /** @enum {string} */
+                    language?: "en" | "ar";
+                    /**
+                     * Format: binary
+                     * @description One picture, at most 10 MB: JPEG, PNG or WebP.
+                     */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ShopperChatSentDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`body`: too long, or `required` with no picture; `language`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_messages_closed`: the `store_messages` flag is off. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_chat_away`: the chat is off, the store is not public, or it is outside its hours (leave a message instead). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `file_too_large`: the picture is over 10 MB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `file_type_unsupported`: not a JPEG, PNG or WebP that can be read. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `storage_unavailable`: nothing was sent; try again. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_sayInChat: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The token in the shopper's chat cookie on the store's host: their chat while it is open and spoken in within a day. */
+                "x-orvistra-chat"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    body?: string;
+                    /**
+                     * Format: binary
+                     * @description One picture, at most 10 MB: JPEG, PNG or WebP.
+                     */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ShopperChatSentDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`body`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_messages_closed`: the `store_messages` flag is off. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_chat_not_found`: no token, or its chat is closed or older than a day (start one again). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_chat_away`: the chat was switched off, or the store is not public. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `file_too_large`: the picture is over 10 MB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `file_type_unsupported`: not a JPEG, PNG or WebP that can be read. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `storage_unavailable`: nothing was sent; try again. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_leaveChatContact: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The token in the shopper's chat cookie on the store's host: their chat while it is open and spoken in within a day. */
+                "x-orvistra-chat"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaveChatContactDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ShopperChatDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`email` with `required`: neither; `phone` with `invalid`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_messages_closed`: the `store_messages` flag is off. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_chat_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_chatTicket: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The token in the shopper's chat cookie on the store's host: their chat while it is open and spoken in within a day. */
+                "x-orvistra-chat"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RealtimeTicketDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_messages_closed`: the `store_messages` flag is off. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_chat_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_chatPicture: {
+        parameters: {
+            query?: {
+                /** @description The picture's thumbnail instead of the picture. */
+                variant?: "thumbnail";
+            };
+            header: {
+                /** @description The token in the shopper's chat cookie on the store's host: their chat while it is open and spoken in within a day. */
+                "x-orvistra-chat"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_messages_closed`: the `store_messages` flag is off. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_chat_not_found`, or `not_found`: no such picture in this chat. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `storage_unavailable` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

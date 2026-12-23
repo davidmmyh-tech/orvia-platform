@@ -2,17 +2,23 @@
  * The workspace's pages, in the side menu's order, and who sees each (decided 2026-12-21): the one
  * list the side menu and the command search read, so a page is never offered where its link is
  * not. A page's `sections` are the places inside it the search can open directly (a tab, a group).
+ * The side menu shows the pages in a few groups under a heading (decided 2026-12-22), Home alone
+ * above them, so it reads as short sets instead of one long column; the list keeps the groups' order.
  * The API refuses on its own; this only keeps what a person cannot use out of sight. Pure.
  */
 import type { LucideIcon } from "lucide-react";
-import { BarChart3, CalendarDays, Coins, Contact, Files, Globe, House, ListChecks, Megaphone, MessagesSquare, Package, Palette, Percent, Receipt, Share2, Store, TrendingUp, Users } from "lucide-react";
+import { BarChart3, CalendarDays, Coins, Contact, Files, Globe, House, Inbox, ListChecks, Megaphone, MessagesSquare, Package, Palette, Percent, Receipt, Share2, Store, TrendingUp, Users } from "lucide-react";
 import type { MessageKey } from "../i18n";
 
 /** What decides what a person sees in a workspace: the flags staff set, and their role in its account. */
 export interface NavContext {
   role: "owner" | "admin" | "member" | undefined;
-  flags: { team: boolean; publishing: boolean; brief: boolean; brand: boolean; sites: boolean };
+  flags: { team: boolean; publishing: boolean; brief: boolean; brand: boolean; sites: boolean; messages: boolean };
 }
+
+/** The side menu's groups, in order: what the team works from first, then the work with the team, social, the store and its sales. */
+export const NAV_GROUPS = ["setup", "work", "social", "store", "selling"] as const;
+export type NavGroup = (typeof NAV_GROUPS)[number];
 
 export interface PageSection {
   id: string;
@@ -22,6 +28,8 @@ export interface PageSection {
 
 export interface WorkspacePage {
   id: string;
+  /** The side menu's group it sits in; none for Home, which stands above them. */
+  group?: NavGroup;
   to: string;
   label: MessageKey;
   icon: LucideIcon;
@@ -32,7 +40,7 @@ export interface WorkspacePage {
   /** Other words that find it, in the search. */
   keywords?: readonly MessageKey[];
   /** Pages under it the search also offers; the side menu does not list them. */
-  children?: ReadonlyArray<Omit<WorkspacePage, "icon" | "children" | "show"> & { show?: (ctx: NavContext) => boolean }>;
+  children?: ReadonlyArray<Omit<WorkspacePage, "icon" | "children" | "show" | "group"> & { show?: (ctx: NavContext) => boolean }>;
   sections?: readonly PageSection[];
   show: (ctx: NavContext) => boolean;
 }
@@ -42,11 +50,18 @@ const always = () => true;
 
 export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
   { id: "home", to: "/w/$workspaceId", label: "nav.home", icon: House, exact: true, show: always },
-  { id: "chat", to: "/w/$workspaceId/chat", label: "nav.chat", icon: MessagesSquare, show: always },
-  { id: "campaigns", to: "/w/$workspaceId/campaigns", label: "nav.campaigns", icon: Megaphone, show: always },
-  { id: "team", to: "/w/$workspaceId/team", label: "nav.team", icon: Users, show: (ctx) => ctx.flags.team },
+
+  // Setup: what the team works from.
+  { id: "brief", group: "setup", to: "/w/$workspaceId/brief", label: "nav.brief", icon: Store, show: (ctx) => ctx.flags.brief },
+  { id: "brand", group: "setup", to: "/w/$workspaceId/brand", label: "nav.brand", icon: Palette, show: (ctx) => ctx.flags.brand },
+  { id: "files", group: "setup", to: "/w/$workspaceId/files", label: "nav.files", icon: Files, show: (ctx) => ctx.flags.brand },
+
+  // Work: the team and what it is doing.
+  { id: "chat", group: "work", to: "/w/$workspaceId/chat", label: "nav.chat", icon: MessagesSquare, show: always },
+  { id: "team", group: "work", to: "/w/$workspaceId/team", label: "nav.team", icon: Users, show: (ctx) => ctx.flags.team },
   {
     id: "tasks",
+    group: "work",
     to: "/w/$workspaceId/team/tasks",
     label: "nav.tasks",
     icon: ListChecks,
@@ -57,10 +72,14 @@ export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
       { id: "done", label: "team.tasks.group.done", search: { group: "done" } },
     ],
   },
-  { id: "calendar", to: "/w/$workspaceId/calendar", label: "nav.calendar", icon: CalendarDays, show: (ctx) => ctx.flags.team },
-  { id: "channels", to: "/w/$workspaceId/channels", label: "nav.channels", icon: Share2, show: (ctx) => ctx.flags.team && ctx.flags.publishing },
+  { id: "campaigns", group: "work", to: "/w/$workspaceId/campaigns", label: "nav.campaigns", icon: Megaphone, show: always },
+  { id: "calendar", group: "work", to: "/w/$workspaceId/calendar", label: "nav.calendar", icon: CalendarDays, show: (ctx) => ctx.flags.team },
+
+  // Social: the accounts posts go out on, and how they did.
+  { id: "channels", group: "social", to: "/w/$workspaceId/channels", label: "nav.channels", icon: Share2, show: (ctx) => ctx.flags.team && ctx.flags.publishing },
   {
     id: "analytics",
+    group: "social",
     to: "/w/$workspaceId/analytics",
     label: "nav.analytics",
     icon: BarChart3,
@@ -73,10 +92,11 @@ export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
       { id: "campaigns", label: "analytics.tab.campaigns", search: { tab: "campaigns" } },
     ],
   },
-  { id: "brief", to: "/w/$workspaceId/brief", label: "nav.brief", icon: Store, show: (ctx) => ctx.flags.brief },
-  { id: "brand", to: "/w/$workspaceId/brand", label: "nav.brand", icon: Palette, show: (ctx) => ctx.flags.brand },
+
+  // Store: what the store is and offers.
   {
     id: "website",
+    group: "store",
     to: "/w/$workspaceId/website",
     label: "nav.website",
     icon: Globe,
@@ -89,6 +109,7 @@ export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
   },
   {
     id: "products",
+    group: "store",
     to: "/w/$workspaceId/products",
     label: "nav.products",
     icon: Package,
@@ -99,13 +120,39 @@ export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
       { id: "products.payments", to: "/w/$workspaceId/products/payments", label: "nav.search.payments" },
     ],
   },
-  { id: "orders", to: "/w/$workspaceId/orders", label: "nav.orders", icon: Receipt, show: (ctx) => ctx.flags.sites },
-  { id: "sales", to: "/w/$workspaceId/sales", label: "nav.sales", icon: TrendingUp, show: (ctx) => ctx.flags.sites },
-  { id: "revenue", to: "/w/$workspaceId/revenue", label: "nav.revenue", icon: Coins, show: (ctx) => ctx.flags.sites && managers(ctx) },
-  { id: "discounts", to: "/w/$workspaceId/discounts", label: "nav.discounts", icon: Percent, show: (ctx) => ctx.flags.sites },
-  { id: "shoppers", to: "/w/$workspaceId/shoppers", label: "nav.shoppers", icon: Contact, show: (ctx) => ctx.flags.sites && managers(ctx) },
-  { id: "files", to: "/w/$workspaceId/files", label: "nav.files", icon: Files, show: (ctx) => ctx.flags.brand },
+  { id: "discounts", group: "store", to: "/w/$workspaceId/discounts", label: "nav.discounts", icon: Percent, show: (ctx) => ctx.flags.sites },
+
+  // Selling: the orders, what shoppers write, who placed the orders, and the money.
+  { id: "orders", group: "selling", to: "/w/$workspaceId/orders", label: "nav.orders", icon: Receipt, show: (ctx) => ctx.flags.sites },
+  { id: "messages", group: "selling", to: "/w/$workspaceId/messages", label: "nav.messages", icon: Inbox, show: (ctx) => ctx.flags.sites && ctx.flags.messages },
+  { id: "shoppers", group: "selling", to: "/w/$workspaceId/shoppers", label: "nav.shoppers", icon: Contact, show: (ctx) => ctx.flags.sites && managers(ctx) },
+  { id: "sales", group: "selling", to: "/w/$workspaceId/sales", label: "nav.sales", icon: TrendingUp, show: (ctx) => ctx.flags.sites },
+  { id: "revenue", group: "selling", to: "/w/$workspaceId/revenue", label: "nav.revenue", icon: Coins, show: (ctx) => ctx.flags.sites && managers(ctx) },
 ];
 
 /** The pages a person sees in this workspace, in order. */
 export const pagesFor = (ctx: NavContext): WorkspacePage[] => WORKSPACE_PAGES.filter((page) => page.show(ctx));
+
+/**
+ * The one page the side menu marks as current: the deepest whose address the path is, or is under
+ * (Tasks on /team/tasks, not Your team above it; Your team on a teammate's work page). Null when none.
+ */
+export function currentPageId(pages: readonly WorkspacePage[], workspaceId: string, pathname: string): string | null {
+  const path = pathname.replace(/\/+$/, "");
+  let best: { id: string; length: number } | null = null;
+  for (const page of pages) {
+    const to = page.to.replace("$workspaceId", workspaceId);
+    const matches = path === to || (!page.exact && path.startsWith(`${to}/`));
+    if (matches && (!best || to.length > best.length)) best = { id: page.id, length: to.length };
+  }
+  return best?.id ?? null;
+}
+
+/** The side menu as it is drawn: the pages above the groups (Home), then each group this person sees a page of, in order. */
+export function navGroupsFor(ctx: NavContext): { top: WorkspacePage[]; groups: { id: NavGroup; pages: WorkspacePage[] }[] } {
+  const pages = pagesFor(ctx);
+  return {
+    top: pages.filter((page) => !page.group),
+    groups: NAV_GROUPS.map((id) => ({ id, pages: pages.filter((page) => page.group === id) })).filter((group) => group.pages.length > 0),
+  };
+}

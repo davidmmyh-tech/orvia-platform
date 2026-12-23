@@ -1,6 +1,6 @@
 import { runSql } from "@orvistra/testing/e2e";
 import { API_DIR, E2E_DATABASE_URL, E2E_REDIS_URL } from "./env";
-import { expect, test } from "./test";
+import { expect, openNavGroups, test } from "./test";
 import { prepareWorkspace, signUpAndVerify, useArabic } from "./journeys";
 import { uniqueEmail } from "./outbox";
 
@@ -42,7 +42,7 @@ COMMIT;`,
 test.describe("a workspace's website (docs/features/sites/store.md)", () => {
   test("an owner sets up the store: the offered address, then another, and sees why it cannot be published yet", async ({ page }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 70");
-    await page.getByRole("link", { name: "Your website" }).click();
+    await page.getByRole("link", { name: "Your website", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Your website" })).toBeVisible();
     await expect(page.getByLabel("Status: Draft")).toBeVisible();
     await expect(page.getByText("Choose an address and languages to start your store.")).toBeVisible();
@@ -101,7 +101,7 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
     // The stores app is not part of this suite: the editor's preview frame gets an empty page.
     await page.route("https://preview.stores.test/**", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>preview</title>" }));
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 74");
-    await page.getByRole("link", { name: "Your website" }).click();
+    await page.getByRole("link", { name: "Your website", exact: true }).click();
     await page.getByLabel("Address", { exact: true }).fill("test-store-74");
     await expect(page.getByText("This address is free.")).toBeVisible();
     await page.getByRole("button", { name: "Save" }).click();
@@ -192,7 +192,7 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
     // The stores app is not part of this suite: the preview's frame gets an empty page (the sites e2e covers what it draws).
     await page.route("https://preview.stores.test/**", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>preview</title>" }));
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 75");
-    await page.getByRole("link", { name: "Your website" }).click();
+    await page.getByRole("link", { name: "Your website", exact: true }).click();
     await page.getByLabel("Address", { exact: true }).fill("test-store-75");
     await expect(page.getByText("This address is free.")).toBeVisible();
     await page.getByRole("button", { name: "Save" }).click();
@@ -231,7 +231,9 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
 
     // Another template, looked at first and then chosen (docs/features/sites/templates.md): what was written goes along.
     await page.getByRole("link", { name: "See the templates" }).click();
-    await page.getByRole("list", { name: "Templates" }).getByRole("button", { name: /Showcase/ }).click();
+    await page.getByRole("list", { name: "Templates" }).getByRole("button", { name: "View Showcase" }).click();
+    // It opens on the template's sample store; the owner's own store is the other tab.
+    await page.getByRole("dialog", { name: "Showcase" }).getByRole("tab", { name: "Your store" }).click();
     await expect(page.getByTitle("Your store in Showcase")).toBeVisible();
     await page.getByRole("button", { name: "Use Showcase" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Use Showcase" }).click();
@@ -244,9 +246,11 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
   });
 
   test("an owner has the Web designer draft the site and the Designer make its pictures, and sees what they made and what it took (docs/features/sites/fill.md)", async ({ page }, testInfo) => {
+    // Two worker runs, the first with three pictures: longer than a test's usual minute.
+    test.setTimeout(180_000);
     await page.route("https://preview.stores.test/**", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>preview</title>" }));
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 76");
-    await page.getByRole("link", { name: "Your website" }).click();
+    await page.getByRole("link", { name: "Your website", exact: true }).click();
     await page.getByLabel("Address", { exact: true }).fill("test-store-76");
     await expect(page.getByText("This address is free.")).toBeVisible();
     await page.getByRole("button", { name: "Save" }).click();
@@ -277,12 +281,14 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
     await expect(again.getByRole("switch", { name: "Ask your Designer for pictures" })).not.toBeChecked();
     await again.getByRole("button", { name: "Draft" }).click();
     await expect(page.getByText("Your Web designer couldn't draft your site. Nothing usable came back.", { exact: false })).toBeVisible({ timeout: 30_000 });
+    // The form is locked while a run goes; open again, the section has what it had.
+    await settings.getByRole("button", { name: "Home: opening" }).click();
     await expect(settings.getByLabel("Title")).toHaveValue("Bags stitched by hand");
   });
 
   test("an address another store has is refused", async ({ page }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 71");
-    await page.getByRole("link", { name: "Your website" }).click();
+    await page.getByRole("link", { name: "Your website", exact: true }).click();
     await page.getByLabel("Address", { exact: true }).fill("test-store-71");
     await expect(page.getByText("This address is free.")).toBeVisible();
     await page.getByRole("button", { name: "Save" }).click();
@@ -290,9 +296,10 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
 
     // A second account, in a browser of its own, wants the same address.
     const other = await page.context().browser()!.newContext();
+    await openNavGroups(other);
     const otherPage = await other.newPage();
     await signUpAndVerify(otherPage, uniqueEmail(testInfo, "second"), "Test Business 72");
-    await otherPage.getByRole("link", { name: "Your website" }).click();
+    await otherPage.getByRole("link", { name: "Your website", exact: true }).click();
     await otherPage.getByLabel("Address", { exact: true }).fill("test-store-71");
     await expect(otherPage.getByText("Another store has this address. Choose another.")).toBeVisible();
     await other.close();
@@ -301,7 +308,7 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
   test("in Arabic: the page reads right to left and sets the store up", async ({ page }, testInfo) => {
     await useArabic(page);
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 73", "ar");
-    await page.getByRole("link", { name: "موقعك" }).click();
+    await page.getByRole("link", { name: "موقعك", exact: true }).click();
     await expect(page.getByRole("heading", { name: "موقعك" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
@@ -311,6 +318,6 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
     await page.getByRole("button", { name: "احفظ" }).click();
     const facts = page.getByRole("region", { name: "العنوان واللغات" });
     await expect(facts.getByText("test-store-73.stores.test")).toBeVisible();
-    await expect(page.getByText("تقدر تبني متجرك في الفترة التجريبية. عشان تنشره، اختار باقة.")).toBeVisible();
+    await expect(page.getByText("بناء متجرك ومعاينته ببلاش. عشان تنشره، اختار باقة.")).toBeVisible();
   });
 });

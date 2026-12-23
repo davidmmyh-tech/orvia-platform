@@ -73,7 +73,7 @@ test.describe("subscriptions and payments (docs/features/billing/subscriptions-a
     await page.getByRole("button", { name: "Subscribe" }).click();
     await page.getByRole("dialog").getByRole("button", { name: /^Pay/ }).click();
     await expect(page.getByText("Active", { exact: true })).toBeVisible();
-    await expect(page.getByText("1 of 1", { exact: true })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Workspaces" }).getByText("1 of 1", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("banner").getByRole("link", { name: /^AI credits: / }),
     ).toBeVisible();
@@ -131,6 +131,8 @@ test.describe("subscriptions and payments (docs/features/billing/subscriptions-a
     await signUpAndVerify(page, owner, "Test Business 36");
     // A second workspace, more than Test Starter covers (staff allowed it on the free account for this).
     allowTwoWorkspaces(owner, true);
+    // The page holds the account it read at sign-in: read again with the new limit.
+    await page.reload();
     await goFromMenu(page, "Workspaces");
     await page.getByRole("button", { name: "Add workspace" }).click();
     await page.getByRole("dialog").getByRole("textbox", { name: "Name" }).fill("Test Business 37");
@@ -180,6 +182,8 @@ test.describe("subscriptions and payments (docs/features/billing/subscriptions-a
     const owner = uniqueEmail(testInfo, "owner");
     await signUpAndVerify(page, owner, "Test Business 38");
     allowTwoWorkspaces(owner, true);
+    // The page holds the account it read at sign-in: read again with the new limit.
+    await page.reload();
     await goFromMenu(page, "Workspaces");
     await page.getByRole("button", { name: "Add workspace" }).click();
     await page.getByRole("dialog").getByRole("textbox", { name: "Name" }).fill("Test Business 39");

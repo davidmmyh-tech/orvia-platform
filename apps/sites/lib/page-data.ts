@@ -1,5 +1,5 @@
 import "server-only";
-import { isTemplateKey, type TemplateKey } from "@orvistra/templates";
+import { type ChatHours, isTemplateKey, type TemplateKey } from "@orvistra/templates";
 import { headers } from "next/headers";
 import { cache } from "react";
 import { apiListSearch, type CatalogData, isKeptList, type ListQuery, type ProductData, type ProductsData } from "./catalog-view";
@@ -170,4 +170,34 @@ export async function readCatalogAddresses(storeId: string): Promise<CatalogAddr
   const res = await callApi("/catalog/addresses", { storeId, ...keptFor(storeId, "kept") });
   if (!res.ok) throw new Error(`Reading the catalog's addresses answered ${String(res.status)}`);
   return ((await res.json()) as { data: CatalogAddresses }).data;
+}
+
+/**
+ * Whether the store's contact page draws its message form (docs/features/sites/messages.md): the
+ * `store_messages` flag is on and the store is public. Kept with its pages. An answer that does not
+ * come leaves the form out and the page whole.
+ */
+export async function readMessageForm(storeId: string): Promise<boolean> {
+  try {
+    const res = await callApi("/messages/form", { storeId, ...keptFor(storeId, "kept") });
+    return res.ok && ((await res.json()) as { data: { open: boolean } }).data.open;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether every page of the store draws the chat bubble, and the hours it tells
+ * (docs/features/sites/messages.md). Kept with its pages; saving the settings clears them. An
+ * answer that does not come leaves the bubble out and the page whole.
+ */
+export async function readChatBubble(storeId: string): Promise<{ hours: ChatHours; timeZone: string } | null> {
+  try {
+    const res = await callApi("/chat/bubble", { storeId, ...keptFor(storeId, "kept") });
+    if (!res.ok) return null;
+    const { data } = (await res.json()) as { data: { on: boolean; hours: ChatHours | null; timeZone: string } };
+    return data.on && data.hours ? { hours: data.hours, timeZone: data.timeZone } : null;
+  } catch {
+    return null;
+  }
 }

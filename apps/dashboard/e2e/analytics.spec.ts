@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { runSql } from "@orvistra/testing/e2e";
 import type { Page } from "@playwright/test";
 import { API_DIR, E2E_DATABASE_URL, E2E_REDIS_URL } from "./env";
-import { signUpAndVerify, useArabic } from "./journeys";
+import { onAPlan, signUpAndVerify, useArabic } from "./journeys";
 import { uniqueEmail } from "./outbox";
 import { expect, test } from "./test";
 
@@ -31,6 +31,8 @@ COMMIT;`,
 
 async function connectInstagram(page: Page, labels: { channels: string; connect: string; done: string }): Promise<string> {
   const workspaceId = /\/w\/([0-9a-f-]{36})/.exec(page.url())![1]!;
+  // Connecting a channel needs a plan (free-account.md).
+  await onAPlan(page);
   await page.getByRole("link", { name: labels.channels, exact: true }).click();
   await page.getByRole("button", { name: labels.connect }).click();
   await page.getByRole("button", { name: labels.done }).click();

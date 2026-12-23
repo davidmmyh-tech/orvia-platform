@@ -118,5 +118,5 @@ The dashboard and landing are bilingual. The admin is English only (CLAUDE.md): 
 - **Labels:** every control has a label (`Field` does it). Icon-only buttons need an `aria-label`.
 - **Errors:** errors are tied to their control (`aria-invalid`, `aria-describedby`). Messages that appear after an action use `role="alert"`.
 - **A box that scrolls is `relative`** (decided 2026-12-16). An `sr-only` label is absolutely placed: inside an `overflow-auto` box that is not positioned it escapes the box's scrolling and makes the whole page as tall as the box's content (seen in the chat: an empty page to scroll into).
-- **Keeping the newest in view** (a chat, a log) goes through `useStickToBottom` (`lib/use-stick-to-bottom.ts`), never `scrollIntoView`, which also scrolls the page and the shell around the box.
+- **Keeping the newest in view** (a chat, a log) goes through `useStickToBottom` (`@orvistra/ui/lib/use-stick-to-bottom`), never `scrollIntoView`, which also scrolls the page and the shell around the box.
 - **Keyboard:** everything works by keyboard. Drag and drop always has a button alternative.

@@ -77,8 +77,10 @@ test.describe("workspace brief (docs/features/workspace-brief.md)", () => {
     await page.reload();
     await expect(page.getByText("4 of 4 required sections done")).toBeVisible();
     await expect(page.getByRole("region", { name: "Voice" }).getByText("handmade")).toBeVisible();
-    await page.getByRole("link", { name: "Home" }).click();
-    await expect(page.getByRole("heading", { name: "Test Business 50" })).toBeVisible();
+    await page.getByRole("link", { name: "Home", exact: true }).click();
+    // The home greets the person and names the workspace under it.
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText(/Test Business 50/).first()).toBeVisible();
     await expect(page.getByText("Prepare this workspace")).toBeHidden();
   });
 

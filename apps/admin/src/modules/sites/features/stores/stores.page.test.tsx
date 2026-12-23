@@ -10,6 +10,8 @@ const NUMBERS = "/v1/admin/stores/numbers";
 const CATALOG = "/v1/admin/catalog/numbers";
 const DRAFTS = "/v1/admin/catalog/drafts/numbers";
 const PAGES = "/v1/admin/store-pages/numbers";
+const INBOX = "/v1/admin/store-messages/numbers";
+const inboxNumbers = { days: 30, messages: 17, chats: 23, unanswered: 2, chatOn: 6 };
 const DOMAINS = "/v1/admin/stores/domain-numbers";
 const domainNumbers = { offered: true, live: 8, connecting: 2, unproved: 1, stopped: 0, removalsWaiting: 0, removalsStuck: 1 };
 const CHECKOUT = "/v1/admin/catalog/checkout/numbers";
@@ -64,6 +66,7 @@ describe("StoresPage", () => {
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${PAGES}`]: () => ok(pageNumbers),
+      [`GET ${INBOX}`]: () => ok(inboxNumbers),
       [`GET ${DOMAINS}`]: () => ok(domainNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () =>
@@ -104,6 +107,7 @@ describe("StoresPage", () => {
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${PAGES}`]: () => ok(pageNumbers),
+      [`GET ${INBOX}`]: () => ok(inboxNumbers),
       [`GET ${DOMAINS}`]: () => ok(domainNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: (request) =>
@@ -131,6 +135,7 @@ describe("StoresPage", () => {
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${PAGES}`]: () => ok(pageNumbers),
+      [`GET ${INBOX}`]: () => ok(inboxNumbers),
       [`GET ${DOMAINS}`]: () => ok(domainNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers), [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }) });
     const first = renderPage();
@@ -152,6 +157,7 @@ describe("StoresPage", () => {
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${PAGES}`]: () => ok(pageNumbers),
+      [`GET ${INBOX}`]: () => ok(inboxNumbers),
       [`GET ${DOMAINS}`]: () => ok(domainNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
@@ -175,6 +181,7 @@ describe("StoresPage", () => {
       [`GET ${PAYMENTS}`]: () => (fail ? apiError(500, "internal_error") : ok(paymentNumbers)),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${PAGES}`]: () => ok(pageNumbers),
+      [`GET ${INBOX}`]: () => ok(inboxNumbers),
       [`GET ${DOMAINS}`]: () => ok(domainNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
@@ -199,6 +206,7 @@ describe("StoresPage", () => {
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${PAGES}`]: () => ok(pageNumbers),
+      [`GET ${INBOX}`]: () => ok(inboxNumbers),
       [`GET ${DOMAINS}`]: () => ok(domainNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
@@ -216,6 +224,31 @@ describe("StoresPage", () => {
     expect(within(products.getByRole("group", { name: "Stores with products" })).getByText("7")).toBeInTheDocument();
   });
 
+  it("shows the messages' numbers, counts only, and their own failure with a way to try again", async () => {
+    let fail = true;
+    mockApi({
+      [`GET ${CATALOG}`]: () => ok(catalogNumbers),
+      [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
+      [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
+      [`GET ${DRAFTS}`]: () => ok(draftNumbers),
+      [`GET ${PAGES}`]: () => ok(pageNumbers),
+      [`GET ${INBOX}`]: () => (fail ? apiError(500, "internal_error") : ok(inboxNumbers)),
+      [`GET ${DOMAINS}`]: () => ok(domainNumbers),
+      [`GET ${NUMBERS}`]: () => ok(numbers),
+      [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
+    });
+    renderPage();
+    const inbox = within(screen.getByRole("region", { name: "Messages and chats" }));
+    expect(within(inbox.getByRole("group", { name: "Chats" })).getByText("—")).toBeInTheDocument();
+    expect(await inbox.findByText(/The messages' numbers could not be read./, {}, { timeout: 5000 })).toBeInTheDocument();
+    fail = false;
+    fireEvent.click(inbox.getByRole("button", { name: "Try again" }));
+    expect(await within(inbox.getByRole("group", { name: "Chats" })).findByText("23")).toBeInTheDocument();
+    expect(within(inbox.getByRole("group", { name: "Messages" })).getByText("In the last 30 days")).toBeInTheDocument();
+    expect(within(inbox.getByRole("group", { name: "Chats waiting for an answer" })).getByText("2")).toBeInTheDocument();
+    expect(within(inbox.getByRole("group", { name: "Stores with chat on" })).getByText("6")).toBeInTheDocument();
+  });
+
   it("shows the custom pages' numbers, and their own failure with a way to try again", async () => {
     let fail = true;
     mockApi({
@@ -224,6 +257,7 @@ describe("StoresPage", () => {
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${PAGES}`]: () => (fail ? apiError(403, "forbidden") : ok(pageNumbers)),
+      [`GET ${INBOX}`]: () => ok(inboxNumbers),
       [`GET ${DOMAINS}`]: () => ok(domainNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
@@ -270,6 +304,7 @@ describe("StoresPage", () => {
       [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${PAGES}`]: () => ok(pageNumbers),
+      [`GET ${INBOX}`]: () => ok(inboxNumbers),
       [`GET ${DOMAINS}`]: () => ok(domainNumbers),
       [`GET ${NUMBERS}`]: () => (fail ? apiError(403, "forbidden") : ok(numbers)),
       [`GET ${STORES}`]: () => (fail ? apiError(403, "forbidden") : ok({ items: [store()], nextCursor: null })),

@@ -192,6 +192,7 @@ export function Contact(props: Props) {
         <h1 className={titleClass}>{say(settings.contact.title) || text("nav.contact")}</h1>
         {say(settings.contact.text) && <Paragraphs text={say(settings.contact.text)} className="text-s-muted" />}
         <Channels channels={facts.channels} text={text} />
+        {props.contact}
       </div>
     </Container>
   );

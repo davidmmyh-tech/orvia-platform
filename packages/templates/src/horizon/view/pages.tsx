@@ -58,8 +58,9 @@ export function Contact(props: Props) {
         {line && <Paragraphs text={line} className="max-w-xl text-lg text-pretty text-s-ink/75" />}
       </NightBand>
       <Container className="py-12 sm:py-20">
-        <div className="mx-auto max-w-2xl">
+        <div className="mx-auto max-w-2xl space-y-8">
           <Channels channels={facts.channels} text={text} />
+          {props.contact}
         </div>
       </Container>
     </>

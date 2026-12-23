@@ -6,3 +6,5 @@ export { localText } from "./shared/catalog-rules";
 export { categoriesQuery, productQuery, productsQuery } from "./shared/catalog-queries";
 export { discountsQuery } from "./shared/discounts-queries";
 export { OrdersBadge } from "./shared/orders-badge";
+/** Its part on a workspace's home. */
+export { StoreWeek } from "./features/home/store-week";

@@ -189,6 +189,7 @@ files:
   apps/api/src/modules/admin/catalog/**
   !apps/api/src/modules/admin/catalog/features/shoppers/**
   apps/dashboard/src/modules/catalog/**
+  !apps/dashboard/src/modules/catalog/features/home/**
   !apps/dashboard/src/modules/catalog/features/drafts/**
   !apps/dashboard/src/modules/catalog/features/shipping/**
   !apps/dashboard/src/modules/catalog/features/orders/**

@@ -224,6 +224,7 @@ files:
   apps/api/test/integration/product-designer.int-spec.ts
   apps/dashboard/src/lib/model/**
   apps/dashboard/src/modules/team/**
+  !apps/dashboard/src/modules/team/features/home/**
   !apps/dashboard/src/modules/team/features/plan/**
   !apps/dashboard/src/modules/team/shared/task*
   !apps/dashboard/src/modules/team/shared/use-task-review.ts

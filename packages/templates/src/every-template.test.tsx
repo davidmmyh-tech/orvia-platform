@@ -199,6 +199,15 @@ describe.each(Object.keys(templates).filter(isTemplateKey))("template %s", (key:
     expect(render("contact")).toContain('href="https://www.instagram.com/test-business-1"');
   });
 
+  it("places the platform's message form on the contact page, under the ways to reach the store, and nowhere else (messages.md)", () => {
+    const form = <section id="contact-form">[contact form]</section>;
+    const html = render("contact", { contact: form });
+    expect(html).toContain("[contact form]");
+    expect(html.indexOf("test-business-1")).toBeLessThan(html.indexOf("[contact form]"));
+    expect(html.indexOf("[contact form]")).toBeLessThan(html.lastIndexOf("<footer"));
+    expect(render("contact")).not.toContain("[contact form]");
+  });
+
   it("sells: a product's choices, the form that adds it to the cart, and why nothing can be bought", () => {
     const buy = { action: "/api/cart", next: "/cart", variantId: "v1", maxQuantity: 99, questions: [{ name: "answer.f1", label: "Engraving", required: true, maxLength: 20 }] };
     const html = render("product", { catalog: { ...shop, product: { ...product, buy } } });

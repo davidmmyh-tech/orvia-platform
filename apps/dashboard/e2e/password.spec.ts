@@ -1,5 +1,5 @@
 import { expect, test } from "./test";
-import { PASSWORD, signIn, signOut, signUpAndVerify } from "./journeys";
+import { PASSWORD, signIn, signOut, signUpAndVerify, expectHome } from "./journeys";
 import { emailTo, linkIn, uniqueEmail } from "./outbox";
 
 const NEW_PASSWORD = "test-owner-password-2";
@@ -25,7 +25,7 @@ test.describe("passwords (docs/features/customer-accounts/sign-up-and-sign-in.md
     await signIn(page, email, PASSWORD);
     await expect(page.getByText("That email and password don't match.", { exact: false })).toBeVisible();
     await signIn(page, email, NEW_PASSWORD);
-    await expect(page.getByRole("heading", { level: 1, name: "Test Business 5" })).toBeVisible();
+    await expectHome(page, "Test Business 5");
   });
 
   test("the profile changes the password; a wrong current one shows under its field", async ({ page }, testInfo) => {

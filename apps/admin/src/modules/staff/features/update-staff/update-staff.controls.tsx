@@ -1,6 +1,7 @@
 import { errorText } from "@/lib/error-text";
 import { Button } from "@orvistra/ui/ui/button";
 import type { StaffAccount } from "../../shared/staff-query";
+import { STAFF_ROLE_LABELS } from "../../shared/staff-roles";
 import { useUpdateStaff } from "./use-update-staff";
 
 /**
@@ -8,7 +9,7 @@ import { useUpdateStaff } from "./use-update-staff";
  * UI only; the change shows at once (see useUpdateStaff).
  */
 export function UpdateStaffControls({ account }: { account: StaffAccount }) {
-  const { nextRole, switchRole, toggleActive, error } = useUpdateStaff(account);
+  const { otherRoles, setRole, toggleActive, error } = useUpdateStaff(account);
 
   return (
     <>
@@ -17,9 +18,11 @@ export function UpdateStaffControls({ account }: { account: StaffAccount }) {
           {errorText(error)}
         </span>
       )}
-      <Button variant="outline" size="sm" onClick={switchRole}>
-        {(nextRole === "admin" ? "Make admin" : "Make editor")}
-      </Button>
+      {otherRoles.map((role) => (
+        <Button key={role} variant="outline" size="sm" onClick={() => setRole(role)}>
+          Make {STAFF_ROLE_LABELS[role].toLowerCase()}
+        </Button>
+      ))}
       <Button variant={account.active ? "destructive" : "outline"} size="sm" onClick={toggleActive}>
         {(account.active ? "Disable" : "Enable")}
       </Button>

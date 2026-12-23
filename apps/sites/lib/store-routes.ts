@@ -1,4 +1,5 @@
 import { catalogRouteOf, customSlugOf, ORDER_PAGE_PATH, pageOfPath } from "@orvistra/templates";
+import { CHAT_API, CHAT_CONTACT_API, CHAT_LINES_API, CHAT_TICKET_API, chatPictureOf } from "./chat-rules";
 
 /** Where a store's pictures are served from, under its own host (and under the token in a preview). */
 export const MEDIA_PREFIX = "/media/";
@@ -27,8 +28,10 @@ export const CATALOG_PREFIX = "/-/catalog";
 export const LIST_API = "/api/products";
 /** How many items the shopper's cart holds, asked by the browser for the mark on the cart's link (`app/[store]/api/cart/count`). */
 export const CART_COUNT_API = "/api/cart/count";
+/** Where the contact page's form sends a shopper's message (`app/[store]/api/messages`, docs/features/sites/messages.md). */
+export const MESSAGES_API = "/api/messages";
 /** The calls a store's page makes to its own host (`app/[store]/api`). A new route is added here. */
-const API_PATHS = new Set(["/api/reports", "/api/store", "/api/cart", "/api/orders", "/api/account", LIST_API, CART_COUNT_API]);
+const API_PATHS = new Set(["/api/reports", MESSAGES_API, CHAT_API, CHAT_LINES_API, CHAT_CONTACT_API, CHAT_TICKET_API, "/api/store", "/api/cart", "/api/orders", "/api/account", LIST_API, CART_COUNT_API]);
 /** What a search engine asks a store's host for (docs/features/sites/seo.md): one of each per host, whatever the language. */
 export const SITEMAP_PATH = "/sitemap.xml";
 export const ROBOTS_PATH = "/robots.txt";
@@ -51,5 +54,5 @@ export function routeOf(pathname: string, where: "public" | "preview" | "demo"):
   // The demo store (demo.md) has a sample cart and checkout to look at, and nothing else of the platform's.
   // So does a store's preview (editor.md, "Every page"): a sample cart that acts on nothing.
   if (where === "demo" || where === "preview") return pathname === CART_PATH || pathname === CHECKOUT_PATH ? "page" : null;
-  return pathname === REPORT_PATH || ORDER_PAGES.has(pathname) ? "page" : API_PATHS.has(pathname) || CRAWLER_PATHS.has(pathname) ? "plain" : null;
+  return pathname === REPORT_PATH || ORDER_PAGES.has(pathname) ? "page" : API_PATHS.has(pathname) || CRAWLER_PATHS.has(pathname) || chatPictureOf(pathname) !== null ? "plain" : null;
 }

@@ -7,7 +7,7 @@ import { IS_PUBLIC } from "@/common/security/public";
 import { isAdminPath } from "@/common/security/route-groups";
 import type { StaffRole } from "@/generated/prisma/enums";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { STAFF_ROLES } from "./decorators";
+import { STAFF_ROLES, UNMARKED_ROLES } from "./decorators";
 import { SESSION_COOKIE } from "./session-cookie";
 import { SessionStore } from "./session.store";
 
@@ -46,8 +46,9 @@ export class StaffAuthGuard implements CanActivate {
       throw new AppException(ErrorCode.unauthorized, HttpStatus.UNAUTHORIZED, "Sign in required");
     }
 
-    const roles = this.reflector.getAllAndOverride<StaffRole[] | undefined>(STAFF_ROLES, targets);
-    if (roles?.length && !roles.includes(staff.role)) {
+    const marked = this.reflector.getAllAndOverride<StaffRole[] | undefined>(STAFF_ROLES, targets);
+    const roles = marked?.length ? marked : UNMARKED_ROLES;
+    if (!roles.includes(staff.role)) {
       throw new AppException(ErrorCode.forbidden, HttpStatus.FORBIDDEN, "Role not allowed");
     }
 

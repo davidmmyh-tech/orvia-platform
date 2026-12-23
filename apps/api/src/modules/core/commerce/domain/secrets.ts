@@ -1,6 +1,6 @@
 /**
- * The secrets a shopper holds: the token in their cart's cookie and the one in an order's link
- * (docs/features/commerce/checkout.md). The API keeps only their SHA-256, so a copy of the
+ * The secrets a shopper holds: the token in their cart's cookie, the one in an order's link
+ * (docs/features/commerce/checkout.md) and the one in their chat's cookie (sites/messages.md). The API keeps only their SHA-256, so a copy of the
  * database opens no cart and no order's page.
  */
 import { createHash, randomBytes } from "node:crypto";

@@ -45,6 +45,7 @@ export { EMAIL_CHANGE_TOKEN_MS, RESET_TOKEN_MS, VERIFY_TOKEN_MS } from "./domain
 export { SignupGate } from "./domain/signup-gate";
 export { COUNTRY_HEADER } from "./domain/signup-country";
 export { loadMe, MeDto, MeUserDto } from "./domain/me.dto";
+export { openWorkspaces } from "./domain/open-workspaces";
 
 @Module({
   imports: [FlagsModule, NotificationsModule, EntitlementsModule],

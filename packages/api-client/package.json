@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./query": "./src/query/index.ts",
-    "./form": "./src/form/index.ts"
+    "./form": "./src/form/index.ts",
+    "./realtime": "./src/realtime/index.ts"
   },
   "scripts": {
     "generate": "openapi-typescript ../../apps/api/openapi.json -o src/schema.ts",
@@ -20,7 +21,8 @@
   "peerDependencies": {
     "@tanstack/react-query": "^5.108.7",
     "react": "^19.0.0",
-    "react-hook-form": "^7.0.0"
+    "react-hook-form": "^7.0.0",
+    "socket.io-client": "^4.8.4"
   },
   "peerDependenciesMeta": {
     "@tanstack/react-query": {
@@ -30,6 +32,9 @@
       "optional": true
     },
     "react-hook-form": {
+      "optional": true
+    },
+    "socket.io-client": {
       "optional": true
     }
   },
@@ -43,6 +48,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "^7.93.0",
+    "socket.io-client": "^4.8.4",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2"
   }

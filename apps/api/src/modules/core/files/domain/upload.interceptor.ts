@@ -1,7 +1,8 @@
 import { type CallHandler, type ExecutionContext, Injectable, PayloadTooLargeException } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import type { Observable } from "rxjs";
-import { fileTooLarge, MAX_UPLOAD_BYTES } from "@/modules/core/files/files.module";
+import { fileTooLarge } from "./files";
+import { MAX_UPLOAD_BYTES } from "./file-rules";
 
 /** The one file of an upload, as the interceptor leaves it on the request. */
 export interface UploadedBytes {

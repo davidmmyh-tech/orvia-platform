@@ -1,6 +1,6 @@
 import { createParamDecorator, type ExecutionContext, SetMetadata } from "@nestjs/common";
 import type { Request } from "express";
-import { CART_TOKEN_HEADER, TOUCH_HEADER } from "@/common/security/internal-key";
+import { CART_TOKEN_HEADER, CHAT_TOKEN_HEADER, TOUCH_HEADER } from "@/common/security/internal-key";
 import type { StoreScope } from "@/modules/core/sites/sites.module";
 
 export const WITHOUT_STORE = "orvistra:storefront:without-store";
@@ -33,5 +33,11 @@ export const CartKeyOf = createParamDecorator((_: unknown, context: ExecutionCon
   const shopper = request.storefront?.shopper;
   if (shopper) return { shopperId: shopper.id };
   const token = request.headers[CART_TOKEN_HEADER];
+  return typeof token === "string" ? token : undefined;
+});
+
+/** The token in the shopper's chat cookie, forwarded by the sites app (docs/features/sites/messages.md). */
+export const ChatTokenOf = createParamDecorator((_: unknown, context: ExecutionContext): string | undefined => {
+  const token = context.switchToHttp().getRequest<Request>().headers[CHAT_TOKEN_HEADER];
   return typeof token === "string" ? token : undefined;
 });

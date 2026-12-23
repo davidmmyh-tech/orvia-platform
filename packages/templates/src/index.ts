@@ -24,6 +24,7 @@ export { DEMO_PICTURE_FILES, DEMO_PICTURE_VERSION, type DemoPictureKind, demoPic
 export { VISIT_PAGES, type VisitPage } from "./kit/visits.ts";
 export { isLinkCode, LINK_CODE_LENGTH, LINK_PARAM, readTouch, type Touch, TOUCH_DAYS, TOUCH_SECONDS, trackedUrl, writeTouch } from "./kit/touch.ts";
 export { storeTimeZone } from "./kit/time-zone.ts";
+export { type ChatHours, chatHoursSchema, DEFAULT_CHAT_HOURS, nextOpening, readChatHours, SPANS_PER_DAY, WEEKDAYS, withinHours } from "./kit/chat-hours.ts";
 export { EGYPT_GOVERNORATES, type Governorate, type Place } from "./kit/places-eg.ts";
 export { isPolicy, type Link, LINK_URL_MAX, linkSchema, PAGE_KEYS, type PageKey, pageOfPath, pagePath, POLICY_KEYS, type PolicyKey, toPage } from "./kit/pages.ts";
 export { carriedSettings } from "./kit/carry.ts";

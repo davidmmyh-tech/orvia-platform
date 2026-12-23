@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { runSql } from "@orvistra/testing/e2e";
 import { API_DIR, E2E_DATABASE_URL, E2E_REDIS_URL } from "./env";
-import { signUpAndVerify, useArabic } from "./journeys";
+import { onAPlan, signUpAndVerify, useArabic } from "./journeys";
 import { uniqueEmail } from "./outbox";
 import { expect, test } from "./test";
 
@@ -29,6 +29,8 @@ COMMIT;`,
 test.describe("social publishing (docs/features/social-publishing.md)", () => {
   test("an owner connects channels through their sign-in, picks a Page, makes TikTok's choices; a post that missed its time is sent and shows as published; a channel is disconnected", async ({ page }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 70");
+    // Going live on social needs a plan (free-account.md).
+    await onAPlan(page);
     const workspaceId = /\/w\/([0-9a-f-]{36})/.exec(page.url())![1]!;
     await page.getByRole("link", { name: "Channels", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Channels" })).toBeVisible();
@@ -94,6 +96,7 @@ test.describe("social publishing (docs/features/social-publishing.md)", () => {
   test("in Arabic: the channels page reads right to left, and a channel is connected", async ({ page }, testInfo) => {
     await useArabic(page);
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner-ar"), "Test Business 71", "ar");
+    await onAPlan(page);
     await page.getByRole("link", { name: "القنوات", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "القنوات" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");

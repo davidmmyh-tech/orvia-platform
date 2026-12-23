@@ -57,6 +57,8 @@ describe("Stores: a store's site (integration)", () => {
         defaultLanguage: "ar",
       },
       pictures: {},
+      // No 3D model is named before anything is saved.
+      models: [],
     });
     expect(await t.prisma.storeTemplateSettings.count()).toBe(0);
   });

@@ -13,6 +13,8 @@ export { type ShopLink, type ShopLinkKey, SHOP_LINK_KEYS, shopLinks } from "./ki
 export { CART_CODE_MAX, CART_QUANTITY_MAX, type CartLineView, type CartPageView, type CartWords } from "./kit/cart.ts";
 export { CartCodeForm, CartForms, CartPage, CartQuantityForm, CartRemoveForm } from "./kit/cart-parts.tsx";
 export { RichTextView } from "./kit/rich-text-view.tsx";
+export { CONTACT_BOUNDS, CONTACT_KINDS, type ContactFormView, type ContactKind, type ContactProblem, type ContactSource, type ContactWords, problemsFromApi, reachProblems } from "./kit/contact.ts";
+export { ContactForm } from "./kit/contact-form.tsx";
 export { ProductModel } from "./kit/motion/product-model.tsx";
 export { CartCount } from "./kit/motion/cart-count.tsx";
 export { SmoothScroll } from "./kit/motion/smooth-scroll.tsx";

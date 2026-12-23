@@ -1,0 +1,138 @@
+/// What a shopper's message is about, as they chose it (docs/features/sites/messages.md).
+enum StoreMessageKind {
+  complaint
+  feedback
+  question
+
+  @@map("store_message_kind")
+}
+
+/// Where a merchant stands with a shopper's message: not opened yet, opened, or dealt with.
+enum StoreMessageStatus {
+  new
+  read
+  done
+
+  @@map("store_message_status")
+}
+
+/// Where the shopper wrote it: the contact page, or the chat bubble while the store was away.
+enum StoreMessageSource {
+  contact
+  chat_away
+
+  @@map("store_message_source")
+}
+
+/// A shopper's message to a store (docs/features/sites/messages.md). The merchant answers it
+/// outside Orvistra, at the email or phone the shopper left (at least one). Deleted 90 days after
+/// its last change, and with the store.
+model StoreMessage {
+  id          String             @id @default(uuid()) @db.Uuid
+  storeId     String             @map("store_id") @db.Uuid
+  kind        StoreMessageKind
+  source      StoreMessageSource
+  status      StoreMessageStatus @default(new)
+  /// The shopper's own words.
+  body        String
+  name        String?
+  email       String?
+  phone       String?
+  /// The language of the page it was written on (`en`, `ar`).
+  language    String
+  createdAt   DateTime           @map("created_at")
+  /// When it was written or its status last changed: what its deletion counts from.
+  changedAt   DateTime           @map("changed_at")
+  /// Who in the workspace last changed its status.
+  changedById String?            @map("changed_by_id") @db.Uuid
+
+  store     Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  changedBy User? @relation("StoreMessageChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([storeId, status, createdAt])
+  @@index([changedAt])
+  @@map("store_messages")
+}
+
+/// A store's live chat: whether it is on, and its hours (docs/features/sites/messages.md). One row
+/// per store once its owner or an admin has set it; none means off, with the default hours.
+model StoreChatSettings {
+  storeId     String   @id @map("store_id") @db.Uuid
+  enabled     Boolean  @default(false)
+  /// Per weekday, up to two spans, in the store's time zone (`chatHoursSchema` in `@orvistra/templates`).
+  hours       Json
+  updatedAt   DateTime @map("updated_at")
+  updatedById String?  @map("updated_by_id") @db.Uuid
+
+  store     Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  updatedBy User? @relation("StoreChatSettingsUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("store_chat_settings")
+}
+
+/// Whether a chat goes on: open, or closed by the merchant (the shopper may start another).
+enum StoreChatStatus {
+  open
+  closed
+
+  @@map("store_chat_status")
+}
+
+/// A shopper's live chat with a store (docs/features/sites/messages.md), tied to their browser by a
+/// token in a cookie on the store's host (the API keeps its hash). Deleted with its lines 90 days
+/// after its last change, and with the store.
+model StoreChat {
+  id               String          @id @default(uuid()) @db.Uuid
+  storeId          String          @map("store_id") @db.Uuid
+  tokenHash        String          @unique @map("token_hash")
+  status           StoreChatStatus @default(open)
+  name             String?
+  email            String?
+  phone            String?
+  /// The language of the page it started on (`en`, `ar`).
+  language         String
+  createdAt        DateTime        @map("created_at")
+  /// The last line's time, either side's: the chats list's order.
+  lastLineAt       DateTime        @map("last_line_at")
+  /// Since when the shopper's lines have had no answer; null once the merchant answered.
+  waitingSince     DateTime?       @map("waiting_since")
+  /// The shopper wrote since the merchant last opened it.
+  unreadByMerchant Boolean         @default(true) @map("unread_by_merchant")
+  closedAt         DateTime?       @map("closed_at")
+  /// When anything about it last changed: what its deletion counts from.
+  changedAt        DateTime        @map("changed_at")
+
+  store Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  lines StoreChatLine[]
+
+  @@index([storeId, status, lastLineAt])
+  @@index([changedAt])
+  @@map("store_chats")
+}
+
+/// Who wrote a chat's line.
+enum StoreChatAuthor {
+  shopper
+  merchant
+
+  @@map("store_chat_author")
+}
+
+/// One line of a chat: the shopper's, or someone's in the store's workspace; words, a picture or both.
+model StoreChatLine {
+  id        String          @id @default(uuid()) @db.Uuid
+  chatId    String          @map("chat_id") @db.Uuid
+  author    StoreChatAuthor
+  /// Who in the workspace wrote it (a merchant's line); null for the shopper's, or a person since removed.
+  userId    String?         @map("user_id") @db.Uuid
+  /// Empty when the line is a picture alone.
+  body      String
+  createdAt DateTime        @map("created_at")
+
+  picture WorkspaceFile?
+  chat    StoreChat      @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user    User?          @relation("StoreChatLineAuthor", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([chatId, createdAt])
+  @@map("store_chat_lines")
+}

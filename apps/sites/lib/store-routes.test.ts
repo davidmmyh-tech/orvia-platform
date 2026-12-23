@@ -31,6 +31,14 @@ describe("routeOf", () => {
     expect(routeOf("/order", "preview")).toBeNull();
     expect(routeOf("/report", "preview")).toBeNull();
     expect(routeOf("/api/reports", "preview")).toBeNull();
+    // A shopper's message to the store: sent from a public store only; the preview's form sends nothing.
+    expect(routeOf("/api/messages", "public")).toBe("plain");
+    expect(routeOf("/api/messages", "preview")).toBeNull();
+    expect(routeOf("/api/messages", "demo")).toBeNull();
+    // The chat bubble's calls, and its pictures, on a public store only.
+    for (const path of ["/api/chat", "/api/chat/lines", "/api/chat/contact", "/api/chat/ticket", "/api/chat/pictures/3f2b1c4d-0000-4000-8000-000000000001"]) expect(routeOf(path, "public")).toBe("plain");
+    expect(routeOf("/api/chat/pictures/not-an-id", "public")).toBeNull();
+    expect(routeOf("/api/chat", "preview")).toBeNull();
     // The app's own routes are no store's.
     for (const path of ["/api/health", "/api/revalidate", "/api/anything"]) expect(routeOf(path, "public")).toBeNull();
   });

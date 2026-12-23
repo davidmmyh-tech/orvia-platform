@@ -24,6 +24,8 @@ export class DashboardLinks {
   accountExport = (accountId: string) => this.url(`/accounts/${accountId}/settings`);
   accountDeletion = (accountId: string) => this.url(`/accounts/${accountId}/deletion`);
   confirmRecovery = (token: string) => this.url("/recover-account/confirm", token);
+  /** The Help panel, open on the user's last workspace, where staff's answer waits (support-chat.md). */
+  support = () => this.url("/support");
   billing = (accountId: string) => this.url(`/accounts/${accountId}/billing`);
   receipt = (accountId: string, paymentId: string) => this.url(`/accounts/${accountId}/billing/payments/${paymentId}`);
 }

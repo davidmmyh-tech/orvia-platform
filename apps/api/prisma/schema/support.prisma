@@ -1,0 +1,89 @@
+/// Where a support conversation stands (docs/features/support-chat.md).
+enum SupportStatus {
+  waiting_on_staff
+  waiting_on_merchant
+  closed
+
+  @@map("support_status")
+}
+
+/// Why a support conversation closed: a staff member closed it, or the merchant did not answer in 7 days.
+enum SupportCloseReason {
+  staff
+  no_reply
+
+  @@map("support_close_reason")
+}
+
+/// A user's conversation with Orvistra's support (docs/features/support-chat.md): one open at a time
+/// per user, with the staff member it is with. Deleted with its lines 90 days after it closes, and
+/// at once with the user or the account.
+model SupportConversation {
+  id           String              @id @default(uuid()) @db.Uuid
+  userId       String              @map("user_id") @db.Uuid
+  accountId    String              @map("account_id") @db.Uuid
+  /// The workspace the user was in when they wrote first; null once it is deleted.
+  workspaceId  String?             @map("workspace_id") @db.Uuid
+  /// The dashboard page they were on (its path), so staff need not ask.
+  page         String?
+  status       SupportStatus       @default(waiting_on_staff)
+  /// Since when it has been in its status: the support inbox's order, and the 7 days without a reply.
+  statusSince  DateTime            @map("status_since")
+  /// The staff member it is with; null while nobody has taken it.
+  staffId      String?             @map("staff_id") @db.Uuid
+  createdAt    DateTime            @map("created_at")
+  lastLineAt   DateTime            @map("last_line_at")
+  /// Staff wrote since the user last read it.
+  unreadByUser Boolean             @default(false) @map("unread_by_user")
+  /// When the user was last emailed that staff replied: at most one email an hour.
+  noticedAt    DateTime?           @map("noticed_at")
+  closedAt     DateTime?           @map("closed_at")
+  closedReason SupportCloseReason? @map("closed_reason")
+
+  user      User          @relation("SupportConversationUser", fields: [userId], references: [id], onDelete: Cascade)
+  account   Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  workspace Workspace?    @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  staff     StaffUser?    @relation("SupportConversationStaff", fields: [staffId], references: [id], onDelete: SetNull)
+  lines     SupportLine[]
+
+  @@index([status, statusSince])
+  @@index([userId, createdAt])
+  @@index([closedAt])
+  @@map("support_conversations")
+}
+
+/// One line of a support conversation: the user's, a staff member's reply, or a staff member's
+/// internal note (never shown to the user); words, a picture or both.
+model SupportLine {
+  id             String   @id @default(uuid()) @db.Uuid
+  conversationId String   @map("conversation_id") @db.Uuid
+  /// The user who wrote it; null for staff, or for a user since removed.
+  userId         String?  @map("user_id") @db.Uuid
+  /// The staff member who wrote it; null for the user's lines, or a staff member since removed.
+  staffId        String?  @map("staff_id") @db.Uuid
+  /// A staff note: shown to staff only.
+  internal       Boolean  @default(false)
+  /// Empty when the line is a picture alone.
+  body           String
+  createdAt      DateTime @map("created_at")
+
+  picture      WorkspaceFile?
+  conversation SupportConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User?               @relation("SupportLineUser", fields: [userId], references: [id], onDelete: SetNull)
+  staff        StaffUser?          @relation("SupportLineStaff", fields: [staffId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+  @@map("support_lines")
+}
+
+/// Support's hours, one row (docs/features/support-chat.md): per weekday, up to two spans, in Cairo time.
+model SupportHours {
+  id          Int      @id @default(1)
+  hours       Json
+  updatedAt   DateTime @map("updated_at")
+  updatedById String?  @map("updated_by_id") @db.Uuid
+
+  updatedBy StaffUser? @relation("SupportHoursUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("support_hours")
+}

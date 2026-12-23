@@ -4,6 +4,7 @@ import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from "@nestjs/swag
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import { AppConfig } from "@/config/app-config";
+import { RealtimeAdapter } from "@/infra/realtime/realtime-adapter";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { createValidationPipe } from "@/common/errors/validation";
 import { requestIdMiddleware } from "@/common/responses/request-id.middleware";
@@ -39,6 +40,8 @@ export function configureApp(app: NestExpressApplication): void {
       exposedHeaders: ["x-request-id", "content-disposition"],
     });
   });
+  // The live connection (realtime.md): its path and origins. main.ts adds Redis between the API's copies.
+  app.useWebSocketAdapter(new RealtimeAdapter(app));
   app.setGlobalPrefix("v1", { exclude: UNVERSIONED });
   app.useGlobalPipes(createValidationPipe());
   app.enableShutdownHooks();

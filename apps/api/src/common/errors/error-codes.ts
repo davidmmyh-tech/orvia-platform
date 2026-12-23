@@ -126,6 +126,19 @@ export const ErrorCode = {
   page_run_going: "page_run_going",
   // A store at its merchant's own domain (docs/features/sites/own-domains.md)
   own_domains_closed: "own_domains_closed",
+  // A store's messages from shoppers (docs/features/sites/messages.md)
+  store_messages_closed: "store_messages_closed",
+  store_message_not_found: "store_message_not_found",
+  store_chat_away: "store_chat_away",
+  store_chat_not_found: "store_chat_not_found",
+  store_chat_closed: "store_chat_closed",
+  /** The `support_chat` flag is off (support-chat.md). */
+  support_closed: "support_closed",
+  support_conversation_not_found: "support_conversation_not_found",
+  /** A staff line to a conversation that is closed. */
+  support_conversation_closed: "support_conversation_closed",
+  /** Another staff member has the conversation: an admin may give it to someone else. */
+  support_taken: "support_taken",
   own_domain_not_in_plan: "own_domain_not_in_plan",
   own_domain_taken: "own_domain_taken",
   own_domain_check_failed: "own_domain_check_failed",

@@ -6,6 +6,7 @@ import type { StaffRole } from "@/lib/session";
  */
 export const STAFF_ROLE_LABELS = {
   editor: "Editor",
+  support: "Support",
   admin: "Admin",
 } as const satisfies Record<StaffRole, string>;
 

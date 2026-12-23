@@ -11,6 +11,7 @@ import { StorageSettings } from "./domain/storage-settings";
 
 /** Public surface for other modules (they import only this file). */
 export { Files, fileTooLarge, type OpenedFile } from "./domain/files";
+export { type UploadedBytes, UploadInterceptor } from "./domain/upload.interceptor";
 export { FileContentQueryDto, ListFilesDto, UpdateFileDto, UploadFileBodyDto, UploadFileDto, WorkspaceFileDto, WorkspaceFilesPageDto } from "./domain/files.dto";
 export { FilesEvent } from "./domain/files.events";
 export { asJpeg, logoIcon, type PublicCopy, sharePicture, UnreadableImage, webpAtWidths } from "./domain/image-processing";

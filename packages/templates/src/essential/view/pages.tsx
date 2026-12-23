@@ -41,7 +41,7 @@ export function About({ settings, facts, language, picture }: Props) {
   );
 }
 
-export function Contact({ settings, facts, language, text }: Props) {
+export function Contact({ settings, facts, language, text, contact }: Props) {
   const say = (value: Parameters<typeof textIn>[0]) => textIn(value, language, facts.defaultLanguage);
   return (
     <Container className="max-w-3xl space-y-8 py-14 sm:py-20">
@@ -50,6 +50,7 @@ export function Contact({ settings, facts, language, text }: Props) {
         {say(settings.contact.text) && <Paragraphs text={say(settings.contact.text)} className="text-lg text-s-muted" />}
       </div>
       <Channels channels={facts.channels} text={text} />
+      {contact}
     </Container>
   );
 }

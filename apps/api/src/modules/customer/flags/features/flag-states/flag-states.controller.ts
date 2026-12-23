@@ -53,6 +53,12 @@ export class FlagStatesDto implements Record<CustomerFlagKey, boolean> {
   @flag("A store's own domain can be connected. Off: connecting is closed; domains already live stay.")
   own_domains: boolean;
 
+  @flag("Shoppers can write to a store, and its workspace reads the messages. Off: the contact form takes nothing and the Messages page is hidden.")
+  store_messages: boolean;
+
+  @flag("Users can ask Orvistra for help from the dashboard. Off: the Help button is hidden.")
+  support_chat: boolean;
+
   @flag("The team's roles can be given work. Off: the team page is hidden.")
   agents: boolean;
 }

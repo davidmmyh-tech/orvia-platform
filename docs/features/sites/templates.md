@@ -202,6 +202,8 @@ files:
   packages/templates/src/**
   !packages/templates/src/kit/changes*
   !packages/templates/src/kit/demo.ts
+  !packages/templates/src/kit/contact*
+  !packages/templates/src/kit/chat-hours*
   !packages/templates/src/*/demo.ts
   !packages/templates/src/kit/checkout*
   !packages/templates/src/kit/places-eg.ts

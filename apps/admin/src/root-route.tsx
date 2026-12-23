@@ -19,6 +19,7 @@ import { queryClient } from "./lib/api";
 import { sessionQuery, signOut } from "./lib/session";
 import { AlertBanner } from "./modules/alerts";
 import { pagesFor } from "./lib/admin-pages";
+import { useLiveConnection } from "./lib/realtime";
 import { AdminSearch } from "./lib/admin-search";
 
 /** The root renders pages only. Signed-in pages sit under signedInRoute, sign-in under the root. */
@@ -27,6 +28,8 @@ export const rootRoute = createRootRoute({ component: Outlet });
 function AppShell() {
   const router = useRouter();
   const { staff } = signedInRoute.useRouteContext();
+  // Support's inbox hears new lines at once (support-chat.md); editors answer no one.
+  useLiveConnection(staff.role !== "editor");
   const leave = async () => {
     await signOut();
     await router.navigate({ to: "/login", search: { redirect: undefined } });
@@ -98,6 +101,8 @@ export const signedInRoute = createRoute({
   beforeLoad: async ({ location }) => {
     const staff = await queryClient.ensureQueryData(sessionQuery);
     if (!staff) throw redirect({ href: `/login?redirect=${encodeURIComponent(location.href)}` });
+    // Support staff open the support pages only (support-chat.md); every other page sends them there.
+    if (staff.role === "support" && !/^\/support(\/|$)/.test(location.pathname)) throw redirect({ to: "/support", search: { filter: undefined } });
     return { staff };
   },
   component: AppShell,

@@ -11,6 +11,8 @@ export const STORE_ID_HEADER = "x-orvistra-store-id";
 export const SHOPPER_IP_HEADER = "x-orvistra-shopper-ip";
 /** The token in a shopper's cart cookie, forwarded by the sites app (docs/features/commerce/checkout.md). */
 export const CART_TOKEN_HEADER = "x-orvistra-cart";
+/** The token in a shopper's chat cookie, forwarded by the sites app (docs/features/sites/messages.md). */
+export const CHAT_TOKEN_HEADER = "x-orvistra-chat";
 /** The token in a shopper's account cookie, forwarded by the sites app (docs/features/commerce/shopper-accounts.md). */
 export const SHOPPER_SESSION_HEADER = "x-orvistra-shopper";
 /** Where a store's visitor came from, from the sites app's cookie on the store's host (docs/features/commerce/tracked-links.md). */

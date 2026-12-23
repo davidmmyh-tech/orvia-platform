@@ -57,8 +57,8 @@ test("an admin reads a report about a store, suspends the store, closes the repo
   // The stores list has it as suspended, found by its address.
   await page.getByRole("link", { name: "Stores", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Stores" })).toBeVisible();
-  await page.getByLabel("Search").fill(SLUG);
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("textbox", { name: "Search" }).fill(SLUG);
+  await page.getByRole("search").getByRole("button", { name: "Search" }).click();
   const store = page.getByRole("row", { name: new RegExp(SLUG) });
   await expect(store).toContainText("Test Business 90");
   await expect(store.getByText("Suspended", { exact: true })).toBeVisible();

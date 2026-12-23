@@ -8,6 +8,8 @@ import { authMessages } from "@/modules/auth/messages";
 import { billingMessages } from "@/modules/billing/messages";
 import { brandMessages } from "@/modules/brand/messages";
 import { catalogMessages, discountsMessages, ordersMessages, revenueMessages } from "@/modules/catalog/messages";
+import { inboxMessages } from "@/modules/inbox/messages";
+import { supportMessages } from "@/modules/support/messages";
 import { ownDomainMessages, pagesMessages, siteMessages, templateMessages } from "@/modules/site/messages";
 import { briefMessages } from "@/modules/brief/messages";
 import { settingsMessages } from "@/modules/settings/messages";
@@ -18,6 +20,7 @@ import { calendarMessages } from "@/modules/calendar/messages";
 import { channelsMessages } from "@/modules/channels/messages";
 import { teamMessages } from "@/modules/team/messages";
 import { feedbackMessages } from "./feedback/feedback-messages";
+import { homeMessages } from "./home/home-messages";
 import { roleMessages } from "./roles/role-messages";
 import { libraryMessages } from "./files/library-messages";
 import { modelMessages } from "./model/model-messages";
@@ -48,6 +51,11 @@ const navMessages = defineMessages("nav", {
     "search.shipping": "Shipping",
     "search.payments": "Online payment",
     label: "Main",
+    "group.work": "Work",
+    "group.social": "Social",
+    "group.store": "Store",
+    "group.selling": "Selling",
+    "group.setup": "Setup",
     home: "Home",
     chat: "Team lead",
     campaigns: "Campaigns",
@@ -61,6 +69,7 @@ const navMessages = defineMessages("nav", {
     website: "Your website",
     products: "Products",
     orders: "Orders",
+    messages: "Messages",
     shoppers: "Shoppers",
     sales: "Sales",
     revenue: "Revenue",
@@ -113,6 +122,11 @@ const navMessages = defineMessages("nav", {
     "search.shipping": "الشحن",
     "search.payments": "الدفع أونلاين",
     label: "الرئيسية",
+    "group.work": "الشغل",
+    "group.social": "السوشيال ميديا",
+    "group.store": "المتجر",
+    "group.selling": "البيع",
+    "group.setup": "التجهيز",
     home: "الرئيسية",
     chat: "قائد الفريق",
     campaigns: "الحملات",
@@ -126,6 +140,7 @@ const navMessages = defineMessages("nav", {
     website: "موقعك",
     products: "المنتجات",
     orders: "الطلبات",
+    messages: "الرسايل",
     shoppers: "المتسوقين",
     sales: "المبيعات",
     revenue: "الإيرادات",
@@ -253,8 +268,11 @@ export const { I18nProvider, useT, messages } = createI18n(
   ordersMessages,
   discountsMessages,
   revenueMessages,
+  inboxMessages,
+  supportMessages,
   settingsMessages,
   workspaceMessages,
+  homeMessages,
 );
 
 export type MessageKey = KeysOf<typeof messages>;

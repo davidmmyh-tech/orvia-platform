@@ -2,7 +2,7 @@ import { createCipheriv, randomBytes } from "node:crypto";
 import { resetE2eStores, runSql } from "@orvistra/testing/e2e";
 import { CATALOG, CUSTOM_PAGE, STORE_1_GATEWAY_KEY, STORE_1_PREVIEW_TOKEN, STORE_SECRETS_KEY } from "./env";
 import { API_DIR, DOMAIN_STORE, DRAFT_STORE, E2E_DATABASE_URL, E2E_REDIS_URL, OLD_SLUG,
-  SHOWCASE_STORE, STORE_1, STORE_2, SUSPENDED_STORE, TOGGLED_STORE, UNAVAILABLE_STORE } from "./env";
+  MESSAGES_STORE, SHOWCASE_STORE, STORE_1, STORE_2, SUSPENDED_STORE, TOGGLED_STORE, UNAVAILABLE_STORE } from "./env";
 
 /**
  * Every run starts from an empty install with stores open to the public (`storefront` on) and two
@@ -129,6 +129,16 @@ INSERT INTO subscriptions (id, account_id, status, package_id, period, start_key
   ('00000000-0000-4000-8000-0000000000f8', '00000000-0000-4000-8000-0000000000a4', 'active', '00000000-0000-4000-8000-0000000000e1', 'month_1', '00000000-0000-4000-8000-0000000000f8', now(), now());
 INSERT INTO stores (id, workspace_id, slug, languages, default_language, template_key, set_up_at, published_at, created_at, updated_at) VALUES
   ('${SHOWCASE_STORE.id}', '00000000-0000-4000-8000-0000000000b8', '${SHOWCASE_STORE.slug}', ARRAY['en','ar'], 'en', 'showcase', now(), now(), now(), now());
+-- Shoppers' messages and the live chat (docs/features/sites/messages.md): on for every store, and one store with its chat on all day.
+INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('store_messages', true, now());
+INSERT INTO accounts (id, activated_at, created_at) VALUES ('00000000-0000-4000-8000-0000000000a5', now(), now());
+INSERT INTO workspaces (id, account_id, name, created_at, website_given_at) VALUES ('00000000-0000-4000-8000-0000000000b9', '00000000-0000-4000-8000-0000000000a5', 'Test Business 9', now(), now());
+INSERT INTO subscriptions (id, account_id, status, package_id, period, start_key, created_at, activated_at) VALUES
+  ('00000000-0000-4000-8000-0000000000f9', '00000000-0000-4000-8000-0000000000a5', 'active', '00000000-0000-4000-8000-0000000000e1', 'month_1', '00000000-0000-4000-8000-0000000000f9', now(), now());
+INSERT INTO stores (id, workspace_id, slug, languages, default_language, set_up_at, published_at, created_at, updated_at) VALUES
+  ('${MESSAGES_STORE.id}', '00000000-0000-4000-8000-0000000000b9', '${MESSAGES_STORE.slug}', ARRAY['en','ar'], 'en', now(), now(), now(), now());
+INSERT INTO store_chat_settings (store_id, enabled, hours, updated_at) VALUES
+  ('${MESSAGES_STORE.id}', true, '{"days":{"0":[{"from":"00:00","to":"23:59"}],"1":[{"from":"00:00","to":"23:59"}],"2":[{"from":"00:00","to":"23:59"}],"3":[{"from":"00:00","to":"23:59"}],"4":[{"from":"00:00","to":"23:59"}],"5":[{"from":"00:00","to":"23:59"}],"6":[{"from":"00:00","to":"23:59"}]}}', now());
 INSERT INTO store_template_settings (id, store_id, template_key, version, settings, updated_at) VALUES
   ('00000000-0000-4000-8000-000000000208', '${SHOWCASE_STORE.id}', 'showcase', 1, '{"home":{"hero":{"title":{"en":"Bowls for every day","ar":"أطباق لكل يوم"}}}}', now()),
   ('00000000-0000-4000-8000-000000000209', '${SHOWCASE_STORE.id}', 'essential', 1, '{"home":{"hero":{"title":{"en":"Left behind in the first template"}}}}', now());

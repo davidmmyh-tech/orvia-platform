@@ -38,31 +38,36 @@ model User {
   createdAt    DateTime  @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
-  memberships          AccountMember[]
-  giftViews            AccountGiftView[]
-  tokens               UserToken[]
-  refundRequests       RefundRequest[]
-  chatMessages         ChatMessage[]           @relation("ChatAuthor")
-  chatsStarted         ChatConversation[]      @relation("ChatStartedBy")
-  campaignsStarted     Campaign[]              @relation("CampaignStartedBy")
-  outputFeedback       OutputFeedback[]
-  briefsUpdated        WorkspaceBrief[]
-  socialAccounts       SocialAccount[]
-  plansAsked           CampaignPlan[]          @relation("PlanAskedBy")
-  tasksAsked           CampaignTask[]          @relation("TaskAskedBy")
-  plansApproved        CampaignPlan[]          @relation("PlanApprovedBy")
-  filesUploaded        WorkspaceFile[]
-  brandsUpdated        WorkspaceBrand[]
-  storeSettingsUpdated StoreTemplateSettings[]
-  storeSiteFills       StoreSiteFill[]
-  storePagesCreated    StorePage[]
-  storePageRuns        StorePageRun[]
-  productsCreated      Product[]
-  productDrafts        ProductDraft[]
-  stockMovements       StockMovement[]
-  typedOrders          Order[]
-  orderEvents          OrderEvent[]
-  exportsAsked         AccountExport[]
+  memberships              AccountMember[]
+  giftViews                AccountGiftView[]
+  tokens                   UserToken[]
+  refundRequests           RefundRequest[]
+  chatMessages             ChatMessage[]           @relation("ChatAuthor")
+  chatsStarted             ChatConversation[]      @relation("ChatStartedBy")
+  campaignsStarted         Campaign[]              @relation("CampaignStartedBy")
+  outputFeedback           OutputFeedback[]
+  briefsUpdated            WorkspaceBrief[]
+  socialAccounts           SocialAccount[]
+  plansAsked               CampaignPlan[]          @relation("PlanAskedBy")
+  tasksAsked               CampaignTask[]          @relation("TaskAskedBy")
+  plansApproved            CampaignPlan[]          @relation("PlanApprovedBy")
+  filesUploaded            WorkspaceFile[]
+  brandsUpdated            WorkspaceBrand[]
+  storeSettingsUpdated     StoreTemplateSettings[]
+  storeSiteFills           StoreSiteFill[]
+  storeMessagesChanged     StoreMessage[]          @relation("StoreMessageChangedBy")
+  storeChatSettingsUpdated StoreChatSettings[]     @relation("StoreChatSettingsUpdatedBy")
+  storeChatLines           StoreChatLine[]         @relation("StoreChatLineAuthor")
+  supportConversations     SupportConversation[]   @relation("SupportConversationUser")
+  supportLines             SupportLine[]           @relation("SupportLineUser")
+  storePagesCreated        StorePage[]
+  storePageRuns            StorePageRun[]
+  productsCreated          Product[]
+  productDrafts            ProductDraft[]
+  stockMovements           StockMovement[]
+  typedOrders              Order[]
+  orderEvents              OrderEvent[]
+  exportsAsked             AccountExport[]
 
   decidedProposals ChatProposal[] @relation("ProposalDecidedBy")
 
@@ -94,6 +99,7 @@ model Account {
   credits        CreditBalance?
   creditEntries  CreditEntry[]
   aiCalls        AiCall[]
+  support        SupportConversation[]
 
   @@map("accounts")
 }
@@ -161,6 +167,8 @@ model Workspace {
   chatProposals ChatProposal[]
 
   autoApprovals RoleAutoApproval[]
+
+  support SupportConversation[]
 
   @@index([accountId])
   @@map("workspaces")

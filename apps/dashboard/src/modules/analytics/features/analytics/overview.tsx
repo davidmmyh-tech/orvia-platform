@@ -1,47 +1,19 @@
 import { Loader } from "@orvistra/ui/app/loader";
-import { StatCard } from "@orvistra/ui/app/stat-card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from "@orvistra/ui/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@orvistra/ui/ui/tooltip";
-import { TrendingDown, TrendingUp } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import type { Overview, Patterns, Range, Scope, Tile, TileMetric } from "../../shared/analytics.service";
+import type { Overview, Patterns, Scope, Tile, TileMetric } from "../../shared/analytics.service";
 import { LoadFailed, Num, Panel } from "../../shared/parts";
 import { PostLine } from "../../shared/post-line";
 import { type Point, SeriesChart } from "../../shared/series-chart";
-import { type AnalyticsFormat, useAnalyticsFormat } from "../../shared/use-analytics-format";
+import { TileCard, written } from "../../shared/tile-card";
+import { useAnalyticsFormat } from "../../shared/use-analytics-format";
 import { usePatterns } from "./use-analytics";
 
 const ENGAGEMENTS = ["likes", "comments", "shares", "saves"] as const;
 const SIDE_BY_SIDE = ["followers", "reach", "engagements", "engagementRate", "posts"] as const satisfies readonly TileMetric[];
 
 const tileOf = (tiles: Tile[], metric: TileMetric) => tiles.find((tile) => tile.metric === metric);
-const written = (metric: TileMetric, format: AnalyticsFormat) => (metric === "engagementRate" ? format.share : format.short);
-
-/** One number of the period, with how far it moved from the period before and which channels it leaves out. */
-function TileCard({ tile, range }: { tile: Tile; range: Range }) {
-  const { t } = useT();
-  const format = useAnalyticsFormat();
-  const Arrow = tile.change !== null && tile.change < 0 ? TrendingDown : TrendingUp;
-  return (
-    <StatCard
-      label={t(`analytics.metric.${tile.metric}`)}
-      value={<Num value={tile.value} format={written(tile.metric, format)} />}
-      hint={
-        <>
-          {tile.change === null ? (
-            <p>{t(tile.value === null ? "analytics.notGiven.long" : "analytics.change.none")}</p>
-          ) : (
-            <p className="flex items-center gap-1">
-              {tile.change !== 0 && <Arrow aria-hidden className="size-3.5 shrink-0" />}
-              <span>{t(range.days === 1 ? "analytics.change.day" : "analytics.change.days", { change: format.moved(tile.change), days: range.days })}</span>
-            </p>
-          )}
-          {tile.value !== null && tile.leftOut.length > 0 && <p>{t("analytics.leftOut", { channels: format.list(tile.leftOut.map((channel) => t(`brief.channel.${channel}`))) })}</p>}
-        </>
-      }
-    />
-  );
-}
 
 /** When posts do best: weekdays down, the hours of the day across, each hour that held a post shaded by its posts' mean engagement rate. */
 function BestTimes({ patterns }: { patterns: Patterns }) {

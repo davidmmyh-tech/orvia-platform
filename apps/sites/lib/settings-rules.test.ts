@@ -13,12 +13,14 @@ const valid = {
 describe("readSettings", () => {
   it("reads every setting", () => {
     expect(readSettings(valid)).toEqual({
-      settings: { storesDomain: "stores.test", apiUrl: "http://api.internal:4000", internalKey: valid.STOREFRONT_INTERNAL_KEY, cacheRedisUrl: valid.CACHE_REDIS_URL, trustedProxies: 1, editorOrigins: ["https://app.orvistra.test", "http://localhost:5173"], indexable: false, publicFilesDir: null },
+      settings: { storesDomain: "stores.test", apiUrl: "http://api.internal:4000", internalKey: valid.STOREFRONT_INTERNAL_KEY, cacheRedisUrl: valid.CACHE_REDIS_URL, trustedProxies: 1, editorOrigins: ["https://app.orvistra.test", "http://localhost:5173"], indexable: false, publicFilesDir: null, realtimeUrl: null },
     });
   });
 
   it("reads the storage's public folder when this server has one", () => {
     expect(readSettings({ ...valid, PUBLIC_FILES_DIR: " /data/public " })).toMatchObject({ settings: { publicFilesDir: "/data/public" } });
+    expect(readSettings({ ...valid, REALTIME_URL: "https://api.orvistra.test" })).toMatchObject({ settings: { realtimeUrl: "https://api.orvistra.test" } });
+    expect(readSettings({ ...valid, REALTIME_URL: "https://api.orvistra.test/v1" })).toHaveProperty("problems");
   });
 
   it("takes an empty cache address and an empty proxy count as unset", () => {

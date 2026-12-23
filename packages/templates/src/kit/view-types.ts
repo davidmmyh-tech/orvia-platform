@@ -174,6 +174,12 @@ export interface ViewProps<S> {
    * the kit's plain cart. Null on every other page.
    */
   cart?: CartPageView | null;
+  /**
+   * On the contact page: the platform's message form (`contact-form.tsx`), ready, in the store's
+   * look. Every template places it under the ways to reach the store, as it is handed. Null on
+   * every other page, and while the store takes no messages (docs/features/sites/messages.md).
+   */
+  contact?: ReactNode;
 }
 
 export interface TemplateView<S> {

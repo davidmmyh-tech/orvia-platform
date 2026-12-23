@@ -1,7 +1,7 @@
 /** The sites module's reads with their cache keys. */
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
-import { getAccountWebsites, getCatalogNumbers, getCheckoutNumbers, getDomainNumbers, getDraftNumbers, getPageNumbers, getPaymentNumbers, getStoreDomain, getStoreNumbers, listStoreReports, listStores, type StoreListFilter, type StoreReportStatus } from "./sites.service";
+import { getAccountWebsites, getCatalogNumbers, getCheckoutNumbers, getDomainNumbers, getDraftNumbers, getInboxNumbers, getPageNumbers, getPaymentNumbers, getStoreDomain, getStoreNumbers, listStoreReports, listStores, type StoreListFilter, type StoreReportStatus } from "./sites.service";
 
 export const accountWebsitesKey = (accountId: string) => ["sites", "accounts", accountId, "websites"] as const;
 
@@ -26,6 +26,7 @@ export const catalogNumbersQuery = queryOptions({ queryKey: [...STORES, "catalog
 export const paymentNumbersQuery = queryOptions({ queryKey: [...STORES, "payment-numbers"], queryFn: ({ signal }) => getPaymentNumbers(signal) });
 export const checkoutNumbersQuery = queryOptions({ queryKey: [...STORES, "checkout-numbers"], queryFn: ({ signal }) => getCheckoutNumbers(signal) });
 export const draftNumbersQuery = queryOptions({ queryKey: [...STORES, "draft-numbers"], queryFn: ({ signal }) => getDraftNumbers(signal) });
+export const inboxNumbersQuery = queryOptions({ queryKey: [...STORES, "inbox-numbers"], queryFn: ({ signal }) => getInboxNumbers(signal) });
 export const pageNumbersQuery = queryOptions({ queryKey: [...STORES, "page-numbers"], queryFn: ({ signal }) => getPageNumbers(signal) });
 export const domainNumbersQuery = queryOptions({ queryKey: [...STORES, "domain-numbers"], queryFn: ({ signal }) => getDomainNumbers(signal) });
 /** One store's own domain, read when its dialog opens. */

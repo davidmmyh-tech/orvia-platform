@@ -62,6 +62,15 @@ export const AuditAction = {
   storeUnpublished: "store.unpublished",
   /** A store's template was changed, by its owner or an admin: a public store looks different at once (sites/templates.md). */
   storeTemplateChanged: "store.template_changed",
+  /** A store's live chat was switched on or off, or its hours changed, by its owner or an admin (sites/messages.md). */
+  storeChatSettingsChanged: "store.chat_settings_changed",
+  /** Support (support-chat.md): ids only, never the words. */
+  supportTaken: "support.taken",
+  supportAssigned: "support.assigned",
+  supportReplied: "support.replied",
+  supportNoted: "support.noted",
+  supportClosed: "support.closed",
+  supportHoursChanged: "support.hours_changed",
   roleAutoApproveChanged: "team.auto_approve_changed",
   /** Staff took a store away from the public, or gave it back, with a reason (sites/abuse-controls.md). */
   storeSuspended: "store.suspended",
@@ -150,6 +159,9 @@ export const AuditTarget = {
   account: "account",
   workspace: "workspace",
   store: "store",
+  supportConversation: "support_conversation",
+  /** Support's hours (target id `support`). */
+  supportHours: "support_hours",
   order: "order",
   discount: "discount",
   shopper: "shopper",

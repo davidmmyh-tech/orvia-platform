@@ -139,6 +139,8 @@ export interface PageExtra {
   platform?: ReactNode;
   /** On the cart page: the cart, ready for a template that draws its own (`cartPageView`). */
   cart?: CartPageView | null;
+  /** On the contact page: the message form, ready (`contactFormFor`), while the store takes messages. */
+  contact?: ReactNode;
 }
 
 /**
@@ -173,6 +175,7 @@ export function viewProps(site: Site, page: ShownPage, base: string, extra: Page
     custom: extra.custom ?? null,
     platform: extra.platform ?? null,
     cart: extra.cart ?? null,
+    contact: page === "contact" ? (extra.contact ?? null) : null,
     menu: storeMenu(site, page, base, extra, t),
     address: (path) => `${base}${languagePrefix(site.language, site.facts.defaultLanguage)}${path}`,
     // The same page in the store's other languages; a page that is not there leads to that language's home.

@@ -4,7 +4,7 @@ import { LogoTile } from "@orvistra/brand";
 import { AgentAvatar } from "@orvistra/ui/app/agent-avatar";
 import { Loader } from "@orvistra/ui/app/loader";
 import { formatNumber } from "@orvistra/content";
-import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
 import { Textarea } from "@orvistra/ui/ui/textarea";
 import { cn } from "@orvistra/ui/lib/utils";
@@ -26,7 +26,7 @@ import { ACCEPTED_TYPES } from "@/lib/files/upload-rules";
 import { useUploadPictures } from "@/lib/files/use-file-library";
 import { useT } from "@/lib/i18n";
 import { RICH_TEXT_CLASS, RichText } from "@/lib/rich-text";
-import { useStickToBottom } from "@/lib/use-stick-to-bottom";
+import { useStickToBottom } from "@orvistra/ui/lib/use-stick-to-bottom";
 import { creditsLeft, storageUse } from "@/lib/limits";
 import type { Me } from "@/lib/session";
 import type { ChatLead, ChatMessage, ChatPicture, ChatReplies } from "../../shared/chat.service";
@@ -213,7 +213,8 @@ export function ChatPage({
           )}
           {replies === "unavailable" && (
             <Alert>
-              <AlertDescription>{t("chat.unavailable")}</AlertDescription>
+              <AlertTitle>{t("chat.unavailable")}</AlertTitle>
+              <AlertDescription>{t("chat.unavailable.detail")}</AlertDescription>
             </Alert>
           )}
           {replies === "open" && !access.briefReady && (

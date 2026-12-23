@@ -57,6 +57,8 @@ export type EmailParams = {
   /** `retryOn`: the next try, or null after the last one (the subscription then ends). */
   subscription_ending: { name: string; packageName: string; endsOn: string; link: string };
   /** To the owner: staff gave the account something on top of its plan (gifts.md). `message`: staff's words, as written. */
+  /** To a user, when support answered and they had no dashboard open (support-chat.md). Never the answer's words. */
+  support_replied: { name: string; link: string };
   gift_received: { name: string; feature: LimitFeature; quantity: number; message: string | null; link: string };
   // Someone asked the owner to choose a plan (free-account.md). `requester`: their name.
   plan_requested: { name: string; requester: string; link: string };

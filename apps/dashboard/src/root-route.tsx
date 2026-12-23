@@ -3,6 +3,7 @@ import {
   BrandMark,
   brandLinkClassName,
   sideNavLinkClassName,
+  SideNavGroup,
 } from "@orvistra/ui/app/app-shell";
 import { FullPageError } from "@orvistra/ui/app/full-page-error";
 import { ThemeSwitch } from "@orvistra/ui/app/theme-switch";
@@ -18,7 +19,8 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import { AppSearch } from "./lib/nav/app-search";
-import { type NavContext, pagesFor } from "./lib/nav/workspace-pages";
+import { useNavGroups } from "./lib/nav/use-nav-groups";
+import { currentPageId, type NavContext, navGroupsFor, type WorkspacePage } from "./lib/nav/workspace-pages";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
 import { CreditsIndicator } from "./lib/credits-indicator";
 import { GiftNotice } from "./lib/gift-notice";
@@ -34,13 +36,16 @@ import { PlanStatus } from "./lib/plan-banner";
 import { UserMenu } from "./lib/user-menu";
 import { WorkspaceMenu } from "./lib/workspace-menu";
 import { OrdersBadge } from "./modules/catalog";
+import { InboxMenu, MessagesBadge } from "./modules/inbox";
+import { HelpMenu } from "./modules/support";
+import { useLiveConnection } from "./lib/realtime";
 
 /** The root renders pages only. Signed-in pages sit under signedInRoute; sign-in and sign-up under the root. */
 export const rootRoute = createRootRoute({ component: Outlet });
 
 /**
  * The signed-in layout (design/UserDashboard.dc.html): a top bar with the workspace being worked
- * in, the account's AI credits left and the light/dark switch, a side bar with the work (home, campaigns, the team, the calendar), and the person's menu at its foot, which also
+ * in, the account's AI credits left and the light/dark switch, a side bar with the workspace's pages in their groups (Home, then setup, work, social, store, selling), and the person's menu at its foot, which also
  * holds managing the account: Members and Workspaces for the owner and admins of the workspace's
  * account, its settings for its owner.
  */
@@ -68,8 +73,16 @@ function AppShell() {
   // The brand, the files and the storage bar (brand-assets.md) go with their flag too.
   const brandOpen = useFlag("brand_assets");
   const sitesOpen = useFlag("sites");
+  const messagesOpen = useFlag("store_messages");
+  const supportOpen = useFlag("support_chat");
+  // One live connection for the signed-in page (realtime.md): modules hear from it what to read again.
+  useLiveConnection((messagesOpen && sitesOpen) || supportOpen);
   // What decides the workspace's pages, for the side menu and the search alike.
-  const nav: NavContext = useMemo(() => ({ role, flags: { team: teamOpen, publishing: publishingOpen, brief: briefOpen, brand: brandOpen, sites: sitesOpen } }), [role, teamOpen, publishingOpen, briefOpen, brandOpen, sitesOpen]);
+  const nav: NavContext = useMemo(() => ({ role, flags: { team: teamOpen, publishing: publishingOpen, brief: briefOpen, brand: brandOpen, sites: sitesOpen, messages: messagesOpen } }), [role, teamOpen, publishingOpen, briefOpen, brandOpen, sitesOpen, messagesOpen]);
+  const menu = useMemo(() => navGroupsFor(nav), [nav]);
+  // One page is marked at a time: the deepest the address is under (Tasks, not Your team above it).
+  const currentId = workspaceId ? currentPageId([...menu.top, ...menu.groups.flatMap((group) => group.pages)], workspaceId, pathname) : null;
+  const groups = useNavGroups(menu.groups.find((group) => group.pages.some((page) => page.id === currentId))?.id);
   // A campaign's page is a workspace of its own: its chat fills the space beside the side bar, edge to edge.
   // So is the team room, and the chat with the Team lead: its list beside the open chat.
   // And a site's editors: its settings beside the store's own page, and a custom page on its canvas.
@@ -103,6 +116,10 @@ function AppShell() {
             )}
             {/* The account's state: a chip, not a banner over every page (owner, 2026-12-21). On the go-live pages the marketing notice says it instead. */}
             {current && !(isGoLivePage(pathname) && !current.usage.includesMarketing) && <PlanStatus account={current} />}
+            {/* Shoppers' new messages across every workspace, not only this one (sites/messages.md). */}
+            {messagesOpen && sitesOpen && <InboxMenu currentId={workspaceId ?? null} />}
+            {/* Orvistra's support, from any page; a new conversation keeps the workspace it was written from (support-chat.md). */}
+            {supportOpen && <HelpMenu workspaceId={workspaceId ?? me.workspaces[0]?.id ?? null} />}
             <AppSearch me={me} workspaceId={workspaceId ?? null} account={current} nav={nav} onSignOut={() => void leave()} />
             {current && <CreditsIndicator account={current} />}
             <ThemeSwitch />
@@ -110,24 +127,35 @@ function AppShell() {
         </>
       }
       nav={
-        <>
-          {/* The workspace's pages, from the one list the command search reads too (lib/nav/workspace-pages.ts). */}
-          {workspaceId &&
-            pagesFor(nav).map((page) => (
-              <Link
-                key={page.id}
-                to={page.to as "/w/$workspaceId"}
-                params={{ workspaceId }}
-                {...(page.search ? { search: page.search as never } : {})}
-                activeOptions={{ exact: page.exact === true }}
-                className={sideNavLinkClassName}
-              >
-                <page.icon aria-hidden />
-                {t(page.label)}
-                {page.id === "orders" && <OrdersBadge workspaceId={workspaceId} />}
-              </Link>
+        // The workspace's pages in their groups, from the one list the command search reads too (lib/nav/workspace-pages.ts).
+        workspaceId && (
+          <>
+            {menu.top.map((page) => (
+              <PageLink key={page.id} page={page} workspaceId={workspaceId} current={page.id === currentId} />
             ))}
-        </>
+            {menu.groups.map((group) => (
+              <SideNavGroup
+                key={group.id}
+                label={t(`nav.group.${group.id}`)}
+                open={groups.isOpen(group.id)}
+                onOpenChange={(open) => groups.setOpen(group.id, open)}
+                // Orders waiting and new messages still show on a closed group.
+                hint={
+                  group.pages.some((page) => page.id === "orders" || page.id === "messages") ? (
+                    <>
+                      {group.pages.some((page) => page.id === "orders") && <OrdersBadge workspaceId={workspaceId} />}
+                      {group.pages.some((page) => page.id === "messages") && <MessagesBadge workspaceId={workspaceId} />}
+                    </>
+                  ) : undefined
+                }
+              >
+                {group.pages.map((page) => (
+                  <PageLink key={page.id} page={page} workspaceId={workspaceId} current={page.id === currentId} />
+                ))}
+              </SideNavGroup>
+            ))}
+          </>
+        )
       }
       user={(placement) => (
         <UserMenu
@@ -156,6 +184,29 @@ function AppShell() {
         <Outlet />
       )}
     </Shell>
+  );
+}
+
+/** One page's link in the side menu. */
+function PageLink({ page, workspaceId, current }: { page: WorkspacePage; workspaceId: string; current: boolean }) {
+  const { t } = useT();
+  return (
+    <Link
+      to={page.to as "/w/$workspaceId"}
+      params={{ workspaceId }}
+      {...(page.search ? { search: page.search as never } : {})}
+      // Marked by the menu's own rule (currentPageId), not the router's, which also marks every page above it
+      // and sets aria-current over ours: held to the exact address, it can only agree with the menu.
+      activeProps={{}}
+      activeOptions={{ exact: true }}
+      aria-current={current ? "page" : undefined}
+      className={current ? `${sideNavLinkClassName} active` : sideNavLinkClassName}
+    >
+      <page.icon aria-hidden />
+      {t(page.label)}
+      {page.id === "orders" && <OrdersBadge workspaceId={workspaceId} />}
+      {page.id === "messages" && <MessagesBadge workspaceId={workspaceId} />}
+    </Link>
   );
 }
 

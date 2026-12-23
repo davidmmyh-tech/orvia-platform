@@ -4,11 +4,12 @@ import { ApiCookieAuth, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import type { AuthenticatedStaff } from "../../domain/authenticated-staff";
-import { CurrentStaff } from "../../domain/decorators";
+import { AnyStaff, CurrentStaff } from "../../domain/decorators";
 import { StaffProfileDto } from "../../domain/staff-profile.dto";
 
 @ApiTags("auth", "admin")
 @ApiCookieAuth("orvistra_staff_session")
+@AnyStaff()
 @Controller("auth/staff")
 export class StaffMeController {
   @Get("me")

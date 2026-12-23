@@ -1,6 +1,7 @@
 import { isTemplateKey } from "@orvistra/templates";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { contactFormFor } from "@/components/contact-form-for";
 import { StorePage } from "@/components/store-page";
 import { readShop } from "@/lib/catalog-page";
 import { demoStoreId } from "@/lib/demo-rules";
@@ -26,5 +27,5 @@ export default async function DemoPage({ params }: Props) {
   const site = inLanguage(await readSite(storeId, "now"), lang);
   const page = pageAt(path);
   const base = `/${template}`;
-  return <StorePage site={site} page={page} base={base} catalog={await readShop(storeId, "now", lang, base, page === "home", `https://demo.${settings().storesDomain}${base}`)} />;
+  return <StorePage site={site} page={page} base={base} contact={page === "contact" ? contactFormFor(site, null) : null} catalog={await readShop(storeId, "now", lang, base, page === "home", `https://demo.${settings().storesDomain}${base}`)} />;
 }

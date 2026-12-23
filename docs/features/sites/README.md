@@ -17,6 +17,7 @@ A workspace can have a store: its own site on its own host, built in the dashboa
 | For search engines: each page's title, description, one address and languages, the sitemap and robots.txt per host, who the store is on its home page; the brief's link set to the store's address on publish | sites, api, dashboard | [seo.md](seo.md) |
 | The demo stores: each template shown live with its own sample store, opened from the landing; nothing acts | sites, landing | [demo.md](demo.md) |
 | The abuse controls: suspension, visitors' reports, taking an address back, the footer no store can remove, the admin's list | api, sites, admin, dashboard | [abuse-controls.md](abuse-controls.md) |
+| Messages and live chat: the contact form with its type, the chat bubble and its hours, the inbox across workspaces (planned) | api, sites, dashboard, admin | [messages.md](messages.md) |
 
 ## What every part keeps
 

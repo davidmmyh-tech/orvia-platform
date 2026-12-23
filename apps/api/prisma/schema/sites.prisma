@@ -45,6 +45,9 @@ model Store {
   specDefinitions  SpecDefinition[]
   productDrafts    ProductDraft[]
   reports          StoreReport[]
+  messages         StoreMessage[]
+  chats            StoreChat[]
+  chatSettings     StoreChatSettings?
   shippingWays     ShippingWay[]
   carts            Cart[]
   orders           Order[]

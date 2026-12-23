@@ -133,7 +133,9 @@ test.describe("a list of products", () => {
     await page.getByRole("navigation", { name: "Sort by" }).getByRole("link", { name: "Price: high to low" }).click();
     await expect(page).toHaveURL(/sort=price_desc/);
     await expect(cards.first()).toContainText("Test backpack");
-    // A way of looking at the list is not another page to list: it names the category.
+    // A way of looking at the list is not another page to list: it names the category. The sort
+    // was drawn in place; what a search engine reads is the address loaded on its own.
+    await page.goto(page.url());
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${ORIGIN_1}/categories/bags`);
 
@@ -188,9 +190,9 @@ test.describe("the catalog beside the store's pages", () => {
     await expect(page).toHaveURL(previewUrl(STORE_1_PREVIEW_TOKEN, CATALOG.tote.path));
     await expect(page.locator("h1")).toHaveText("Test tote");
     await expect(page.getByRole("group", { name: "Size" }).getByRole("link", { name: "Large" })).toHaveAttribute("href", `/${STORE_1_PREVIEW_TOKEN}${CATALOG.tote.path}?variant=${CATALOG.tote.large}`);
-    // A draft with no product has an empty list, said as such.
+    // A draft with no product shows its template's samples in the preview, and says so (sites/editor.md).
     await page.goto(previewUrl(DRAFT_STORE.previewToken, "/products"));
-    await expect(page.locator("main")).toContainText("There are no products here yet.");
+    await expect(page.getByText("Your store has no products yet: these are samples, to see every page. Nobody else sees them.")).toBeVisible();
     const missing = await page.goto(previewUrl(STORE_1_PREVIEW_TOKEN, "/products/test-tote-ffffffff"));
     expect(missing?.status()).toBe(404);
     await expect(page.getByTestId("preview-banner")).toBeVisible();

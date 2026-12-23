@@ -1,5 +1,6 @@
 import { LogoTile } from "@orvistra/brand";
-import type { ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
+import { type ReactNode, useId } from "react";
 import { LanguageSwitch } from "./language-switch";
 
 /** Class for header nav links: muted, and full color on the active page (the router adds `.active`). */
@@ -12,6 +13,37 @@ export const navLinkClassName =
  */
 export const sideNavLinkClassName =
   "flex min-h-11 shrink-0 items-center gap-3 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:bg-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary [&_svg]:size-[18px] [&_svg]:shrink-0 [&.active]:bg-nav-active [&.active]:text-nav-active-foreground";
+
+/**
+ * A set of side nav links under a heading that opens and closes it, so a long menu reads as a few
+ * short sets. `hint` shows beside a closed heading (a count waiting inside). The app keeps whether
+ * it is open. When the side bar folds into a top bar (below 1024px) the links always run on in its
+ * one row and the heading is not shown. Hand-built rather than shadcn's Collapsible, whose closed
+ * content is `hidden` on every screen size and would take the links out of that row.
+ */
+export function SideNavGroup({ label, open, onOpenChange, hint, children }: { label: string; open: boolean; onOpenChange: (open: boolean) => void; hint?: ReactNode; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div className="contents lg:flex lg:flex-col lg:pt-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => onOpenChange(!open)}
+        className="hidden min-h-9 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-muted-foreground outline-none hover:bg-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary lg:flex"
+      >
+        <span className="truncate">{label}</span>
+        <span className="ms-auto flex items-center gap-2">
+          {!open && hint}
+          <ChevronDown aria-hidden className={`size-4 shrink-0 transition-transform motion-reduce:transition-none ${open ? "" : "-rotate-90 rtl:rotate-90"}`} />
+        </span>
+      </button>
+      <div id={id} role="group" aria-label={label} className={open ? "contents lg:flex lg:flex-col lg:gap-1" : "contents lg:hidden"}>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 /** Class for the home link that wraps BrandMark. */
 export const brandLinkClassName = "flex items-center gap-2.5 font-display text-lg font-bold";

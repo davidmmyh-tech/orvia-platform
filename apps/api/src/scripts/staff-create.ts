@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+import { StaffRole } from "@/generated/prisma/enums";
 import { CreateStaffService } from "@/modules/admin/staff/staff.module";
 import { runStaffCommand } from "./staff-cli";
 
@@ -14,14 +15,15 @@ const { values } = parseArgs({
   },
 });
 
-if (!values.username || !values.name || (values.role !== "admin" && values.role !== "editor")) {
-  process.stderr.write('Usage: staff-create --username <username> --name "<display name>" [--role admin|editor]\n');
+const ROLES: readonly string[] = Object.values(StaffRole);
+if (!values.username || !values.name || !ROLES.includes(values.role ?? "")) {
+  process.stderr.write(`Usage: staff-create --username <username> --name "<display name>" [--role ${ROLES.join("|")}]\n`);
   process.exit(1);
 }
 
 void runStaffCommand(async (app) => {
   const { account, generatedPassword } = await app
     .get(CreateStaffService)
-    .create({ username: values.username!.toLowerCase(), displayName: values.name!, role: values.role as "admin" | "editor" }, null);
+    .create({ username: values.username!.toLowerCase(), displayName: values.name!, role: values.role as StaffRole }, null);
   return `Created ${account.role} "${account.username}".\nPassword (shown once, pass it on directly): ${generatedPassword}`;
 });

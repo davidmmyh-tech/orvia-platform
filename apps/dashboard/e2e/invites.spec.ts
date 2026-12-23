@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
 import { expect, test } from "./test";
-import { goFromMenu, LABELS, MENU_LABELS, openUserMenu, openWorkspaceMenu, PASSWORD, signIn, signOut, signUpAndVerify, useArabic } from "./journeys";
+import { goFromMenu, LABELS, MENU_LABELS, openUserMenu, openWorkspaceMenu, PASSWORD, signIn, signOut, signUpAndVerify, useArabic, expectHome, onAPlan } from "./journeys";
 import { emailTo, linkIn, uniqueEmail } from "./outbox";
 
 const COPY = {
@@ -68,7 +68,7 @@ async function joinAsNewPerson(page: Page, locale: "en" | "ar", memberEmail: str
   await page.getByLabel(c.confirm).fill(PASSWORD);
   await page.getByRole("button", { name: c.join }).click();
   await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole("heading", { level: 1, name: second })).toBeVisible();
+  await expectHome(page, second);
 
   // A member: no adding workspaces, and no admin pages.
   await openWorkspaceMenu(page, locale);
@@ -95,13 +95,14 @@ async function startOwnAccount(page: Page, locale: "en" | "ar", business: string
   await dialog.getByLabel(l.business).fill(business);
   await dialog.getByRole("button", { name: s.submit }).click();
   await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole("heading", { level: 1, name: business })).toBeVisible();
+  await expectHome(page, business);
 }
 
 test.describe("members and workspaces (docs/features/customer-accounts/members-and-workspaces.md)", () => {
   test("someone who joined by invite starts their own account, and moves between the two", async ({ page }, testInfo) => {
     const member = uniqueEmail(testInfo, "member");
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 50");
+    await onAPlan(page);
     await inviteToSecondWorkspace(page, "en", "Test Business 51", member);
     await joinAsNewPerson(page, "en", member, "Test Business 51");
 
@@ -112,7 +113,7 @@ test.describe("members and workspaces (docs/features/customer-accounts/members-a
     await expect(page.getByRole("menu").getByText("Your account")).toBeVisible();
     await expect(page.getByRole("menu").getByText("Shared by Test Owner")).toBeVisible();
     await page.getByRole("menuitem", { name: "Test Business 51" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Test Business 51" })).toBeVisible();
+    await expectHome(page, "Test Business 51");
     // Only what they were given in the shared account.
     await openWorkspaceMenu(page);
     await expect(page.getByRole("menuitem", { name: "Test Business 50" })).toHaveCount(0);
@@ -123,13 +124,14 @@ test.describe("members and workspaces (docs/features/customer-accounts/members-a
     await expect(page.getByRole("heading", { level: 2, name: START.en.card })).toHaveCount(0);
     await expect(page.getByText("Shared by Test Owner")).toBeVisible();
     await page.getByRole("link", { name: "Open Test Business 52" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Test Business 52" })).toBeVisible();
+    await expectHome(page, "Test Business 52");
   });
 
   test("in Arabic: starting your own account after joining another", async ({ page }, testInfo) => {
     await useArabic(page);
     const member = uniqueEmail(testInfo, "member");
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 53", "ar");
+    await onAPlan(page);
     await inviteToSecondWorkspace(page, "ar", "Test Business 54", member);
     await joinAsNewPerson(page, "ar", member, "Test Business 54");
     await startOwnAccount(page, "ar", "Test Business 55");
@@ -140,6 +142,7 @@ test.describe("members and workspaces (docs/features/customer-accounts/members-a
     const owner = uniqueEmail(testInfo, "owner");
     const member = uniqueEmail(testInfo, "member");
     await signUpAndVerify(page, owner, "Test Business 5");
+    await onAPlan(page);
     await inviteToSecondWorkspace(page, "en", "Test Business 6", member);
     await joinAsNewPerson(page, "en", member, "Test Business 6");
 
@@ -153,6 +156,7 @@ test.describe("members and workspaces (docs/features/customer-accounts/members-a
     const owner = uniqueEmail(testInfo, "owner");
     const member = uniqueEmail(testInfo, "member");
     await signUpAndVerify(page, owner, "Test Business 14");
+    await onAPlan(page);
     await inviteToSecondWorkspace(page, "en", "Test Business 15", member);
     await joinAsNewPerson(page, "en", member, "Test Business 15");
     await signOut(page);
@@ -184,6 +188,7 @@ test.describe("members and workspaces (docs/features/customer-accounts/members-a
     const owner = uniqueEmail(testInfo, "owner");
     const member = uniqueEmail(testInfo, "member");
     await signUpAndVerify(page, owner, "Test Business 12");
+    await onAPlan(page);
     await inviteToSecondWorkspace(page, "en", "Test Business 13", member);
     await joinAsNewPerson(page, "en", member, "Test Business 13");
     await signOut(page);
@@ -211,6 +216,7 @@ test.describe("members and workspaces (docs/features/customer-accounts/members-a
     const owner = uniqueEmail(testInfo, "owner");
     const member = uniqueEmail(testInfo, "member");
     await signUpAndVerify(page, owner, "Test Business 7", "ar");
+    await onAPlan(page);
     await inviteToSecondWorkspace(page, "ar", "Test Business 8", member);
     expect((await emailTo(member, "invite")).html).toContain('dir="rtl"');
     await joinAsNewPerson(page, "ar", member, "Test Business 8");
