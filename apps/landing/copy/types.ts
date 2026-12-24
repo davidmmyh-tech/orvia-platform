@@ -88,6 +88,15 @@ export type LandingCopy = {
    * come from the API (`packages_listPublic`'s `free`); `{count}`, `{mb}`, `{users}` and
    * `{workspaces}` are replaced by them, never typed here.
    */
+  /** The pricing section's own controls (the packages' words are the CMS's). */
+  pricingView: {
+    /** The filter shown when there are many packages of more than one kind. */
+    kinds: { label: string; all: string; marketing: string; website: string; bundle: string };
+    /** A card's longer list; `{count}` is how many lines it has. */
+    more: string;
+    less: string;
+  };
+
   freeCard: {
     name: string;
     description: string;

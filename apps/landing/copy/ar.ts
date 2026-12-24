@@ -213,6 +213,12 @@ export const ar: LandingCopy = {
     },
   },
 
+  pricingView: {
+    kinds: { label: "نوع الباقة", all: "الكل", marketing: "تسويق", website: "متجر", bundle: "تسويق ومتجر" },
+    more: "اعرض الكل ({count})",
+    less: "اعرض أقل",
+  },
+
   freeCard: {
     name: "ابدأ ببلاش",
     description: "من غير كارت، ومن غير مدة. اختار باقة لما تكون جاهز تفتح للناس.",

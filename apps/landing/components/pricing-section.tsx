@@ -46,6 +46,7 @@ export async function PricingSection({ locale }: { locale: Locale }) {
 
   const cards: PricingCard[] = packages.map((pkg) => ({
     key: pkg.key,
+    kind: pkg.kind,
     name: t(pkg.name, locale),
     description: t(pkg.description, locale),
     // Every option the package has, from its own facts (never typed into the card), then the lines staff wrote.
@@ -95,6 +96,7 @@ export async function PricingSection({ locale }: { locale: Locale }) {
           closed={subscriptionsOpen ? null : { ...copy.plansClosed, contactHref: localizeHref("/contact", locale), phone: CONTACT.phone }}
           labels={{
             badge: t(pricing.badge, locale),
+            view: copy.pricingView,
             periodSwitch: t(pricing.switchLabels.period, locale),
             periods: {
               month_1: { label: t(pricing.periods.month_1.label, locale), suffix: t(pricing.periods.month_1.suffix, locale) },

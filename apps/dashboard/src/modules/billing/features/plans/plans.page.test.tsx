@@ -69,6 +69,10 @@ describe("PlansPage", () => {
     renderWithRouter(<PlansPage accountId="a1" onDone={vi.fn()} />, path);
 
     const list = await screen.findByRole("list", { name: "What's included" });
+    // A long list shows its first lines; the rest open in place.
+    expect(list.querySelectorAll("li")).toHaveLength(6);
+    fireEvent.click(screen.getByRole("button", { name: "Show all 9" }));
+    expect(screen.getByRole("button", { name: "Show less" })).toHaveAttribute("aria-expanded", "true");
     expect([...list.querySelectorAll("li")].map((li) => li.textContent)).toEqual([
       "Going live on social: connect your accounts and post",
       "Store websites included: 1",
@@ -80,6 +84,24 @@ describe("PlansPage", () => {
       "Unused credits carry over, up to 200",
       "Storage (MB): 1024",
     ]);
+  });
+
+  it("with four packages of more than one kind, they can be narrowed to a kind", async () => {
+    const of = (id: string, kind: string) => ({ ...packages.packages[0], id, key: id, kind, name: { en: `Plan ${id}`, ar: `Plan ${id}` } });
+    mockApi({
+      "GET /v1/accounts/a1/subscription": () => ok(state(null)),
+      "GET /v1/packages": () => ok({ ...packages, packages: [of("p1", "marketing"), of("p2", "marketing"), of("p3", "website"), of("p4", "bundle")] }),
+      "GET /v1/auth/me": () => apiError(401, "unauthorized"),
+    });
+    renderWithRouter(<PlansPage accountId="a1" onDone={vi.fn()} />, path);
+
+    expect(await screen.findAllByRole("heading", { level: 2 })).toHaveLength(4);
+    const kinds = screen.getByRole("group", { name: "Kind of plan" });
+    expect([...kinds.querySelectorAll("button")].map((button) => button.textContent)).toEqual(["All", "Marketing", "Store", "Marketing and store"]);
+    fireEvent.click(screen.getByRole("button", { name: "Store" }));
+    expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Plan p3"]);
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(4);
   });
 
   it("opens paying for the package chosen on the landing, at its period; one not on sale opens nothing", async () => {

@@ -8,12 +8,48 @@ import { Button } from "@orvistra/ui/ui/button";
 import { Card, CardContent } from "@orvistra/ui/ui/card";
 import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
+import { useState } from "react";
 import type { ChosenPlan } from "@/lib/chosen-plan";
 import { useT } from "@/lib/i18n";
 import type { Subscription } from "../../shared/billing.service";
 import { useBillingFormat } from "../../shared/use-billing-format";
 import { SubscribeDialog } from "./subscribe.dialog";
 import { usePlans } from "./use-plans";
+
+/** The kinds a package on sale can be, as the API answers them (`kind`). */
+const KINDS = ["marketing", "website", "bundle"] as const;
+/** From this many packages, of more than one kind, the person can narrow them to a kind (the landing's pricing does the same). */
+const FILTER_FROM = 4;
+/** A card shows this many lines of what it includes; the rest open in place. */
+const FACTS_SHOWN = 6;
+/** Columns for the number of packages shown: up to four sit in one row; more wrap in rows of three. */
+const gridFor = (count: number): string =>
+  count === 4 ? "md:grid-cols-2 xl:grid-cols-4" : count === 2 ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3";
+
+/** What a package includes: its first lines, and the rest opened in place. */
+function Facts({ lines }: { lines: { key: string; text: string }[] }) {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  // One line over the limit is shown rather than hidden behind a button.
+  const long = lines.length > FACTS_SHOWN + 1;
+  return (
+    <div className="flex flex-col gap-2">
+      <ul aria-label={t("billing.limits.title")} className="flex flex-col gap-2 text-sm">
+        {(long && !open ? lines.slice(0, FACTS_SHOWN) : lines).map((line) => (
+          <li key={line.key} className="flex items-start gap-2">
+            <Check className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
+            {line.text}
+          </li>
+        ))}
+      </ul>
+      {long && (
+        <Button variant="link" size="sm" className="h-auto self-start p-0" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? t("billing.plans.facts.less") : t("billing.plans.facts.all", { count: lines.length })}
+        </Button>
+      )}
+    </div>
+  );
+}
 
 /**
  * Choosing a package and period, at the prices the API answers (EGP).
@@ -32,6 +68,7 @@ export function PlansPage({
   const { t } = useT();
   const { money, date, text } = useBillingFormat();
   const { state, packages, live, period, setPeriod } = usePlans(accountId, chosen);
+  const [kind, setKind] = useState<"all" | (typeof KINDS)[number]>("all");
 
   /** One thing a package includes, in words: the same list the landing's cards show (packageFacts). */
   const factText = (fact: PackageFact): string => {
@@ -76,9 +113,11 @@ export function PlansPage({
       : !paymentsOpen
         ? t("billing.plans.unavailable")
         : null;
-  const offered = billingPeriods.filter((p) =>
-    packages.data.packages.some((pkg) => pkg.prices.some((price) => price.period === p)),
-  );
+  const all = packages.data.packages;
+  const offered = billingPeriods.filter((p) => all.some((pkg) => pkg.prices.some((price) => price.period === p)));
+  const kinds = KINDS.filter((value) => all.some((pkg) => pkg.kind === value));
+  const filtered = all.length >= FILTER_FROM && kinds.length > 1;
+  const shown = filtered && kind !== "all" ? all.filter((pkg) => pkg.kind === kind) : all;
 
   return (
     <section className="space-y-6">
@@ -100,6 +139,15 @@ export function PlansPage({
           <AlertDescription>{blocked}</AlertDescription>
         </Alert>
       )}
+      {filtered && (
+        <div role="group" aria-label={t("billing.plans.kind")} className="flex flex-wrap gap-2">
+          {(["all", ...kinds] as const).map((value) => (
+            <Button key={value} variant={value === kind ? "default" : "outline"} size="sm" aria-pressed={value === kind} onClick={() => setKind(value)}>
+              {t(`billing.plans.kind.${value}`)}
+            </Button>
+          ))}
+        </div>
+      )}
       {offered.length > 1 && (
         <div role="group" aria-label={t("billing.plans.period")} className="flex flex-wrap gap-2">
           {offered.map((p) => (
@@ -115,9 +163,9 @@ export function PlansPage({
           ))}
         </div>
       )}
-      {packages.data.packages.length === 0 && <p>{t("billing.plans.none")}</p>}
-      <div className="grid gap-4 md:grid-cols-3">
-        {packages.data.packages.map((pkg) => {
+      {all.length === 0 && <p>{t("billing.plans.none")}</p>}
+      <div className={`grid gap-4 ${gridFor(shown.length)}`}>
+        {shown.map((pkg) => {
           const price = pkg.prices.find((p) => p.period === period);
           const discount = periodDiscount(pkg.prices, period);
           const current = live?.package.id === pkg.id && live.period === period;
@@ -147,14 +195,7 @@ export function PlansPage({
                     {t("billing.plans.save", { percent: discount.percent })}
                   </Badge>
                 )}
-                <ul aria-label={t("billing.limits.title")} className="flex flex-col gap-2 text-sm">
-                  {packageFacts(pkg).map((fact) => (
-                    <li key={fact.kind} className="flex items-start gap-2">
-                      <Check className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
-                      {factText(fact)}
-                    </li>
-                  ))}
-                </ul>
+                <Facts lines={packageFacts(pkg).map((fact) => ({ key: fact.kind, text: factText(fact) }))} />
                 <div className="mt-auto">
                   {price && !current && !next && !blocked && (
                     <SubscribeDialog

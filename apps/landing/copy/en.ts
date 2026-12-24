@@ -218,6 +218,12 @@ export const en: LandingCopy = {
     },
   },
 
+  pricingView: {
+    kinds: { label: "Kind of plan", all: "All", marketing: "Marketing", website: "Store", bundle: "Marketing and store" },
+    more: "Show all {count}",
+    less: "Show less",
+  },
+
   freeCard: {
     name: "Start free",
     description: "No card, and no time limit. Choose a plan when you are ready to go live.",
