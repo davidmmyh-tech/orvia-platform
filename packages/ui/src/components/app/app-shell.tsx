@@ -140,7 +140,7 @@ function SideShell({ brand, topBar, user, nav, navLabel, actions, children, flus
           <div className="flex items-center gap-2 lg:hidden">{user ? user("corner") : fallback}</div>
         </div>
         {nav && (
-          <nav aria-label={navLabel} className="-mx-1 flex gap-1 overflow-x-auto px-1 lg:mx-0 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-x-visible lg:overflow-y-auto lg:px-0">
+          <nav aria-label={navLabel} className="-mx-1 flex gap-1 overflow-x-auto px-1 lg:mx-0 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:px-0">
             {nav}
           </nav>
         )}

@@ -37,7 +37,7 @@ describe("MenuSettingsDialog", () => {
     const dialog = await screen.findByRole("dialog", { name: "Show only what you use" });
     expect(dialog).toHaveTextContent("Nothing is switched off or deleted");
     // Each group says which pages it holds, and all start on, whatever the plan.
-    expect(screen.getByText("Your website, Products, Discounts")).toBeInTheDocument();
+    expect(screen.getByText("Your website, Products, Discounts, Marketplaces")).toBeInTheDocument();
     expect(screen.getAllByRole("switch").every((each) => each.getAttribute("aria-checked") === "true")).toBe(true);
     expect(shown()).toEqual(["setup", "work", "social", "store", "selling"]);
 

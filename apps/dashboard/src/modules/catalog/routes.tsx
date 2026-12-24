@@ -9,7 +9,9 @@ import { OrderPage } from "./features/order/order.page";
 import { OrdersPage } from "./features/orders/orders.page";
 import { RevenuePage } from "./features/revenue/revenue.page";
 import { SalesPage } from "./features/sales/sales.page";
+import { CouriersPage } from "./features/couriers/couriers.page";
 import { DiscountsPage } from "./features/discounts/discounts.page";
+import { MarketplacesPage } from "./features/marketplaces/marketplaces.page";
 import { ShoppersPage } from "./features/shoppers/shoppers.page";
 import { ProductPage } from "./features/product/product.page";
 import { ProductsPage } from "./features/products/products.page";
@@ -259,6 +261,44 @@ const discountsRoute = createRoute({
   },
 });
 
+/** Handing orders to a courier: coming, so the page only says so. */
+const couriersRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/couriers",
+  beforeLoad: ({ context, params }) => opens(context.me.workspaces, params.workspaceId),
+  component: function CouriersRoute() {
+    const { workspaceId } = couriersRoute.useParams();
+    return (
+      <FlagClosed flag="sites">
+        <CouriersPage shippingLink={shippingLink(workspaceId)} />
+      </FlagClosed>
+    );
+  },
+});
+
+/** The store's products on marketplaces too (plans/16-marketplaces.md): coming, so the page only says so. */
+const marketplacesRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/marketplaces",
+  beforeLoad: ({ context, params }) => opens(context.me.workspaces, params.workspaceId),
+  component: function MarketplacesRoute() {
+    const { workspaceId } = marketplacesRoute.useParams();
+    return (
+      <FlagClosed flag="sites">
+        <MarketplacesPage
+          productsLink={(label) => (
+            <Button asChild variant="outline">
+              <Link to="/w/$workspaceId/products" params={{ workspaceId }}>
+                {label}
+              </Link>
+            </Button>
+          )}
+        />
+      </FlagClosed>
+    );
+  },
+});
+
 /** The store's own payment account, for paying online (commerce/online-payment.md): the owner and admins. */
 const paymentsRoute = createRoute({
   getParentRoute: () => signedInRoute,
@@ -274,4 +314,4 @@ const paymentsRoute = createRoute({
   },
 });
 
-export const catalogRoutes = [productsRoute, settingsRoute, shippingRoute, paymentsRoute, productRoute, ordersRoute, orderRoute, shoppersRoute, salesRoute, revenueRoute, discountsRoute] as const;
+export const catalogRoutes = [productsRoute, settingsRoute, shippingRoute, paymentsRoute, productRoute, ordersRoute, orderRoute, shoppersRoute, salesRoute, revenueRoute, discountsRoute, marketplacesRoute, couriersRoute] as const;

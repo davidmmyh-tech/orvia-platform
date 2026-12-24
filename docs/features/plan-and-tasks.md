@@ -117,6 +117,16 @@ A locked workspace ([renewing-lines.md](billing/renewing-lines.md)) is skipped: 
 - **A picture that is approved is still a temporary file** until someone saves it to the library (later-decisions.md).
 - **The team makes text and pictures only** (decided 2026-12-15): every role, the Team lead's plan, the campaign chat and a conversation with a role are told so in one text (`MAKES_NOTE`). For a video they offer the script, the shot list, the caption and a cover picture.
 
+## Notices
+
+Decided 2026-12-24 (the owner: a toast when something was queued or done, with a link to where to view it).
+
+- **What is told**, on any page of the workspace, as a toast at the bottom of the page: work that started ("Your team is on it"), a draft ready ("Ready for your review"), a draft approved by its role's auto-approve ("Done, and approved for you"), and work that failed ("This didn't work"). One task shows its role and what it makes; several of one kind at once are one toast with their count.
+- **Each has the way there**: **View**, **Review** or **See why** opens the Tasks page on that group (being made, needs you, done), or the product studio for one 3D model.
+- **What is not told**: what was already there when the page opened, and what the person did themselves (approving, asking for changes, approving a preview into the full model).
+- **How it knows**: the dashboard reads the workspace's tasks (`tasks_list`) every 5 seconds while something is being made and every 30 seconds otherwise, and compares them with the last reading (`task-notice-rules.ts`); the worker that runs tasks has no live connection to speak through (realtime.md). Something the person started is seen at once, since their action reads the tasks again. Only while the tab is in view, behind `agents`, and not during onboarding.
+- **The toast itself** is shadcn's Sonner in `@orvistra/ui/ui/sonner`, drawn as the component sheet's toast: a bar in the ink colour with its action as a link (`--orvistra-toast-link`). The shell renders its place once; other work that finishes while the person is elsewhere tells it the same way: the Store manager's drafts ([store-manager.md](commerce/store-manager.md)) and a custom design request ([custom-designs.md](sites/custom-designs.md)), each with its own rules in its module and the shared cut of a title in `lib/notices.ts`.
+
 ## Routes
 
 **Pages**

@@ -33,6 +33,7 @@
   --color-brand: var(--orvistra-blue);
   --color-brand-deep: var(--orvistra-blue-deep);
   --color-brand-text: var(--orvistra-blue-text);
+  --color-toast-link: var(--orvistra-toast-link);
   --color-brand-line: var(--orvistra-blue-line);
   --color-brand-yellow: var(--orvistra-yellow);
   --color-on-yellow: var(--orvistra-on-yellow);

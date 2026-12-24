@@ -102,6 +102,10 @@ stateDiagram-v2
 - Kept 90 days, and deleted with its store or its product ([data-retention.md](../data-retention.md)).
 - Counters: `product_drafts_made`, `product_drafts_failed`.
 
+## Notices
+
+Decided 2026-12-24, with the team's ([plan-and-tasks.md](../plan-and-tasks.md), Notices). On any page of the workspace a toast says when the Store manager started on a product, when a draft is ready ("A product is ready for your review") and when one failed, with **View**, **Review** or **See why** leading to the products page, where drafts are answered. Several at once are one toast with their count. Not told: what was already there, and a part the person asked again. The dashboard reads the drafts (`catalog_listDrafts`) every 3 seconds while one is being made and every 30 otherwise, and compares two readings (`draft-notice-rules.ts`). Behind `sites` and `agents`.
+
 ## Actions
 
 All on the Store manager's card of the products pages; anyone in the workspace. Nothing is optimistic: each waits for the API, and the list is read again every few seconds while a draft is being prepared.

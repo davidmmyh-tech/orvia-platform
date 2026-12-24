@@ -207,7 +207,7 @@ export const en: LandingCopy = {
     },
     next: {
       label: "Coming next",
-      items: ["Online payment through your own gateway", "Revenue by campaign and channel", "Your own domain", "More templates"],
+      items: ["Online payment through your own gateway", "Revenue by campaign and channel", "Your own domain", "Your products on marketplaces such as Amazon, noon and Jumia", "More templates"],
     },
     mock: {
       title: "Orders",

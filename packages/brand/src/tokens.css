@@ -22,6 +22,7 @@
   --orvistra-blue: #2f5bff; /* primary actions, focus, selected */
   --orvistra-blue-deep: #1e40d6; /* the mark's tile, pressed */
   --orvistra-blue-text: #2f5bff; /* blue text and ghost buttons */
+  --orvistra-toast-link: #8fa8ff; /* the action on a toast, whose bar is the ink colour (design/Components.dc.html, toastLink) */
   --orvistra-yellow: #ffc83d; /* the conductor dot, highlight button */
   --orvistra-on-yellow: #0f1222; /* text on yellow, in both themes */
   --orvistra-yellow-ink: #e0a400; /* the dot on light grounds */
@@ -102,6 +103,7 @@
   --orvistra-body: #c9cce0;
   --orvistra-blue: #3d66ff;
   --orvistra-blue-text: #8fa8ff;
+  --orvistra-toast-link: #2f5bff;
   --orvistra-blue-line: #2a3f8f;
   --orvistra-focus-ring: #1c2c66;
   --orvistra-danger: #c9442a;

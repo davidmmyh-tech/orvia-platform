@@ -4,6 +4,14 @@ import { defineMessages } from "@orvistra/i18n";
 export const designMessages = defineMessages("design", {
   en: {
     title: "A design of your own",
+    "notice.price": "Your design is accepted, and its price is ready",
+    "notice.price.open": "See the price",
+    "notice.started": "Your design is accepted: our designers started",
+    "notice.started.open": "View",
+    "notice.ready": "Your design is ready",
+    "notice.ready.open": "See it",
+    "notice.declined": "We couldn't take your design request",
+    "notice.declined.open": "See why",
     intro:
       "Our designers make your store a design no other store has. Tell us what you like, with links or pictures, and we tell you the price before anything is paid.",
     "card.intro": "Want a look no other store has? Ask our designers for a design of your own.",
@@ -114,6 +122,14 @@ export const designMessages = defineMessages("design", {
   },
   ar: {
     title: "تصميم خاص بيك",
+    "notice.price": "تصميمك اتقبل، وسعره جاهز",
+    "notice.price.open": "شوف السعر",
+    "notice.started": "تصميمك اتقبل: المصممين بتوعنا بدأوا",
+    "notice.started.open": "شوف",
+    "notice.ready": "تصميمك جاهز",
+    "notice.ready.open": "شوفه",
+    "notice.declined": "ما قدرناش ناخد طلب التصميم",
+    "notice.declined.open": "شوف ليه",
     intro:
       "المصممين بتوعنا بيعملوا لمتجرك تصميم مفيش متجر تاني عنده. قول لنا إيه اللي عاجبك، بلينكات أو صور، وهنقول لك السعر قبل ما تدفع أي حاجة.",
     "card.intro": "عايز شكل مفيش متجر تاني عنده؟ اطلب من المصممين بتوعنا تصميم خاص بيك.",

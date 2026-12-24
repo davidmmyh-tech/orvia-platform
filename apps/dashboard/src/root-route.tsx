@@ -6,6 +6,8 @@ import {
   SideNavGroup,
 } from "@orvistra/ui/app/app-shell";
 import { FullPageError } from "@orvistra/ui/app/full-page-error";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Toaster } from "@orvistra/ui/ui/sonner";
 import { useQuery } from "@tanstack/react-query";
 import {
   createRootRoute,
@@ -35,9 +37,11 @@ import { LockedBanner } from "./lib/locked-banner";
 import { isGoLivePage, MarketingBanner } from "./lib/marketing-banner";
 import { UserMenu } from "./lib/user-menu";
 import { WorkspaceMenu } from "./lib/workspace-menu";
-import { OrdersBadge } from "./modules/catalog";
+import { DraftToasts, OrdersBadge } from "./modules/catalog";
 import { InboxMenu, MessagesBadge } from "./modules/inbox";
+import { DesignToasts } from "./modules/site";
 import { HelpMenu } from "./modules/support";
+import { TaskToasts } from "./modules/team";
 import { useLiveConnection } from "./lib/realtime";
 
 /** The root renders pages only. Signed-in pages sit under signedInRoute; sign-in and sign-up under the root. */
@@ -50,7 +54,7 @@ export const rootRoute = createRootRoute({ component: Outlet });
  * account, its settings for its owner.
  */
 function AppShell() {
-  const { t, setLocale } = useT();
+  const { t, setLocale, locale } = useT();
   const router = useRouter();
   const me = useMe();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -184,6 +188,12 @@ function AppShell() {
         {current && isGoLivePage(pathname) && <MarketingBanner account={current} />}
         {lockedWorkspace && <LockedBanner workspace={lockedWorkspace} role={role ?? null} />}
       </div>
+      {/* What happens while the person is elsewhere is told here, on every page: the team's work as it moves. */}
+      <Toaster dir={locale === "ar" ? "rtl" : "ltr"} closeLabel={t("nav.notices.close")} regionLabel={t("nav.notices")} />
+      {workspaceId && teamOpen && !onboarding && !suspension && <TaskToasts key={workspaceId} workspaceId={workspaceId} />}
+      {workspaceId && teamOpen && sitesOpen && !onboarding && !suspension && <DraftToasts key={`drafts:${workspaceId}`} workspaceId={workspaceId} />}
+      {/* A custom design's requests are the owner's and admins' to read. */}
+      {workspaceId && sitesOpen && !onboarding && !suspension && (role === "owner" || role === "admin") && <DesignToasts key={`designs:${workspaceId}`} workspaceId={workspaceId} />}
       <MenuSettingsDialog open={customizing} onOpenChange={setCustomizing} groups={menu.groups} isHidden={hiding.isHidden} setHidden={hiding.setHidden} />
       {suspension && accountId ? (
         <AccountSuspended suspension={suspension} accountId={accountId} owner={role === "owner"} />
@@ -210,7 +220,13 @@ function PageLink({ page, workspaceId, current }: { page: WorkspacePage; workspa
       className={current ? `${sideNavLinkClassName} active` : sideNavLinkClassName}
     >
       <page.icon aria-hidden />
-      {t(page.label)}
+      {/* In the side bar a long name is cut rather than widening the menu; in the top bar the link is as wide as its name. */}
+      <span className="min-w-0 truncate">{t(page.label)}</span>
+      {page.soon && (
+        <Badge variant="off" className="ms-auto shrink-0 px-1.5 text-[11px]">
+          {t("nav.soon")}
+        </Badge>
+      )}
       {page.id === "orders" && <OrdersBadge workspaceId={workspaceId} />}
       {page.id === "messages" && <MessagesBadge workspaceId={workspaceId} />}
     </Link>

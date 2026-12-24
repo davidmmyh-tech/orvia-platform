@@ -7,7 +7,7 @@
  * The API refuses on its own; this only keeps what a person cannot use out of sight. Pure.
  */
 import type { LucideIcon } from "lucide-react";
-import { BarChart3, CalendarDays, Coins, Contact, Files, Globe, Inbox, LayoutDashboard, ListChecks, Megaphone, MessagesSquare, Package, Palette, Percent, Receipt, Share2, Store, TrendingUp, Users } from "lucide-react";
+import { BarChart3, CalendarDays, Coins, Contact, Files, Globe, Inbox, LayoutDashboard, ListChecks, Megaphone, MessagesSquare, Package, Palette, Percent, Receipt, Share2, ShoppingBag, Store, TrendingUp, Truck, Users } from "lucide-react";
 import type { MessageKey } from "../i18n";
 
 /** What decides what a person sees in a workspace: the flags staff set, and their role in its account. */
@@ -33,6 +33,8 @@ export interface WorkspacePage {
   to: string;
   label: MessageKey;
   icon: LucideIcon;
+  /** Not built yet: the menu marks it "Soon", and its page only says what is coming. */
+  soon?: boolean;
   /** Current only on the page itself, not on the pages under it (the chat: every page's path starts with it). */
   exact?: boolean;
   /** What the link always carries (a page whose search has defaults). */
@@ -123,9 +125,13 @@ export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
     ],
   },
   { id: "discounts", group: "store", to: "/w/$workspaceId/discounts", label: "nav.discounts", icon: Percent, show: (ctx) => ctx.flags.sites },
+  // Coming (plans/16-marketplaces.md): the store's products on marketplaces too.
+  { id: "marketplaces", group: "store", to: "/w/$workspaceId/marketplaces", label: "nav.marketplaces", icon: ShoppingBag, soon: true, show: (ctx) => ctx.flags.sites },
 
   // Selling: the orders, what shoppers write, who placed the orders, and the money.
   { id: "orders", group: "selling", to: "/w/$workspaceId/orders", label: "nav.orders", icon: Receipt, show: (ctx) => ctx.flags.sites },
+  // Coming: handing an order to a courier from here.
+  { id: "couriers", group: "selling", to: "/w/$workspaceId/couriers", label: "nav.couriers", icon: Truck, soon: true, show: (ctx) => ctx.flags.sites },
   { id: "messages", group: "selling", to: "/w/$workspaceId/messages", label: "nav.messages", icon: Inbox, show: (ctx) => ctx.flags.sites && ctx.flags.messages },
   { id: "shoppers", group: "selling", to: "/w/$workspaceId/shoppers", label: "nav.shoppers", icon: Contact, show: (ctx) => ctx.flags.sites && managers(ctx) },
   { id: "sales", group: "selling", to: "/w/$workspaceId/sales", label: "nav.sales", icon: TrendingUp, show: (ctx) => ctx.flags.sites },
