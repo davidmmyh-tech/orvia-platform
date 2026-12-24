@@ -9,6 +9,7 @@ export const ENTRY_LABELS: Record<ContentKey, string> = {
   contact: "Contact page",
   "legal.privacy": "Privacy policy",
   "legal.terms": "Terms of service",
+  "legal.refund": "Refund and exchange policy",
 };
 
 export const REFRESH_STATUS_LABELS: Record<LandingRefresh["status"], string> = {

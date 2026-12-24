@@ -48,6 +48,7 @@ export const contentSchemas = {
   contact: contactPageSchema,
   "legal.privacy": legalDocumentSchema,
   "legal.terms": legalDocumentSchema,
+  "legal.refund": legalDocumentSchema,
 } as const;
 
 export type ContentKey = keyof typeof contentSchemas;

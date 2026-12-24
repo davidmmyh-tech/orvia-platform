@@ -8291,7 +8291,7 @@ export interface components {
             finishedAt: string | null;
         };
         /** @enum {string} */
-        ContentKey: "contact" | "legal.privacy" | "legal.terms";
+        ContentKey: "contact" | "legal.privacy" | "legal.terms" | "legal.refund";
         ContentEntrySummaryDto: {
             /** @example contact */
             key: components["schemas"]["ContentKey"];
@@ -17872,6 +17872,10 @@ export interface components {
             };
             /** @description LegalDocument. */
             "legal.terms": {
+                [key: string]: unknown;
+            };
+            /** @description LegalDocument. */
+            "legal.refund": {
                 [key: string]: unknown;
             };
         };

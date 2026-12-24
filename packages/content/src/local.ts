@@ -1,4 +1,4 @@
-import { contact, privacy, terms } from "./legal.ts";
+import { contact, privacy, refund, terms } from "./legal.ts";
 import type { ContentByKey } from "./schemas.ts";
 
 /**
@@ -10,4 +10,5 @@ export const localContent: ContentByKey = {
   contact,
   "legal.privacy": privacy,
   "legal.terms": terms,
+  "legal.refund": refund,
 };

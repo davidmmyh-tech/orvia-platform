@@ -64,7 +64,7 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | landing | `/`, `/ar` (home, with pricing) | anyone | an English page sends a visitor in Egypt to `/ar` unless they chose English (Who sees what) |
 | landing | `/contact`, `/ar/contact` | anyone | — |
-| landing | `/privacy`, `/ar/privacy`; `/terms`, `/ar/terms` | anyone | — |
+| landing | `/privacy`, `/ar/privacy`; `/terms`, `/ar/terms`; `/refund`, `/ar/refund` | anyone | — |
 | admin | `/cms` (entries and landing refreshes) | signed-in staff | signed out: `/login?redirect=<path>` |
 | admin | `/cms/$entryKey` (editor and version history) | signed-in staff | signed out: `/login?redirect=<path>`; unknown key: not found |
 
@@ -127,7 +127,7 @@ stateDiagram-v2
 
 ## Rules and edge cases
 
-- Entry keys: `contact`, `legal.privacy`, `legal.terms`. The list shows only these; a stored row of another key (the old `landing`) is left alone and not listed.
+- Entry keys: `contact`, `legal.privacy`, `legal.terms`, `legal.refund` (the refund policy for what an account pays Orvistra, added 2026-12-24; a store's own returns policy is the store's). A new key is stored by the deploy's `content-seed` step. The list shows only these; a stored row of another key (the old `landing`) is left alone and not listed.
 - **Pricing is not CMS content.** The pricing section (its text, each package's card and prices) is edited under Packages, and a change there refreshes the landing like a publish ([billing/packages-and-prices.md](billing/packages-and-prices.md)). `content:seed` also seeds the section's text.
 - Every save is validated against the entry's schema; failures return `validation_failed` with field paths and rules (`tooLong`, `unknownField`, `invalid`). Drafts may hold empty strings; publishing needs every string filled, in both languages, every link set.
 - Links: `#section`, `/page`, `https://` or `mailto:`. Anything else (`http:`, `javascript:`) is refused.

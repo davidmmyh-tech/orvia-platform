@@ -70,7 +70,10 @@ async function content(): Promise<ContentByKey> {
   return apiUrl ? fetchPublished(apiUrl) : localContent;
 }
 
-export async function getLegalDocument(slug: "privacy" | "terms"): Promise<LegalDocument> {
+/** The legal pages, by the last part of their address. */
+export type LegalSlug = "privacy" | "terms" | "refund";
+
+export async function getLegalDocument(slug: LegalSlug): Promise<LegalDocument> {
   return (await content())[`legal.${slug}`];
 }
 

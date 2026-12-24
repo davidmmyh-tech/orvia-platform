@@ -66,6 +66,17 @@ services:
     restart: "no"
     depends_on: { postgres: { condition: service_healthy } }
 
+  # Stores any landing entry the release added (a new legal page) as its first published version;
+  # entries that exist are left as staff last published them. Without it the landing's CMS pages
+  # answer an error until someone runs the script by hand (docs/features/landing-cms.md).
+  content-seed:
+    <<: *app
+    command: ["node", "dist/scripts/content-seed.js"]
+    restart: "no"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
   api:
     <<: *app
     command: ["node", "dist/main.js"]
@@ -74,6 +85,7 @@ services:
       edge: { aliases: [api-production] }
     depends_on:
       migrate: { condition: service_completed_successfully }
+      content-seed: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/health"]

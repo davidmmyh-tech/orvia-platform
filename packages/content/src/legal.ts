@@ -264,11 +264,119 @@ export const contact: ContactPage = {
     },
     {
       label: { en: "Address", ar: "العنوان" },
-      value: { en: "[Legal entity name], [Registered address]", ar: "[الاسم القانوني للشركة]، [العنوان المسجل]" },
+      value: { en: "3 Hassan Bali, Hadayek Helwan, Cairo, Egypt", ar: "٣ حسن بالي، حدائق حلوان، القاهرة، مصر" },
     },
   ],
   note: {
     en: "A contact form will appear here once the Orvistra backend is live.",
     ar: "سيظهر نموذج التواصل هنا عند تشغيل الخلفية الخاصة بأورفيسترا.",
   },
+};
+
+/**
+ * Orvistra's refund and exchange policy (the page the payment provider's checklist asks for, with an address in Egypt) for what an account pays Orvistra (docs/features/billing/
+ * subscriptions-and-payments.md, Refunds): by request, decided by staff, and what a refund ends.
+ * How the amount is set and the time limits are not decided yet: bracketed until they are.
+ */
+export const refund: LegalDocument = {
+  title: { en: "Refund and exchange policy", ar: "سياسة الاستبدال والاسترجاع" },
+  updated: { en: "Last updated 24 December 2026", ar: "آخر تحديث ٢٤ ديسمبر ٢٠٢٦" },
+  intro: {
+    en: "This policy covers what you pay Orvistra: your plan, and what you add to it. It says how to get your money back and how to change what you bought. All prices and refunds are in Egyptian pounds (EGP).",
+    ar: "تغطي هذه السياسة ما تدفعه لأورفيسترا: خطتك وما تضيفه إليها. وتوضح كيف تسترجع ما دفعته وكيف تستبدل ما اشتريته. جميع الأسعار والمبالغ المستردة بالجنيه المصري.",
+  },
+  sections: [
+    {
+      heading: { en: "What you pay for", ar: "ما الذي تدفع مقابله" },
+      paragraphs: [
+        {
+          en: "A plan is paid for one period at a time. Nothing renews by itself and no card is kept: you choose to pay each period. You may also pay for an extra workspace, a workspace's website, extra people, credit packs and a custom design.",
+          ar: "تُدفع الخطة عن فترة واحدة في كل مرة. لا يتجدد شيء تلقائيًا ولا نحتفظ ببيانات أي بطاقة: أنت من يختار الدفع عن كل فترة. ويمكنك أيضًا الدفع مقابل مساحة عمل إضافية، أو موقع لمساحة عمل، أو أشخاص إضافيين، أو باقات رصيد، أو تصميم خاص.",
+        },
+        {
+          en: "The free account costs nothing, so there is nothing to refund on it.",
+          ar: "الحساب المجاني بلا مقابل، ولذلك لا يوجد ما يُسترد عنه.",
+        },
+      ],
+    },
+    {
+      heading: { en: "How to ask for a refund", ar: "كيف تطلب الاسترداد" },
+      paragraphs: [
+        {
+          en: "The account's owner asks from the payment itself, on the billing page, and says why. One request can be open for a payment at a time. You can also write to us at support@orvistra.com.",
+          ar: "يطلب مالك الحساب الاسترداد من عملية الدفع نفسها في صفحة الفوترة، مع ذكر السبب. ولا يكون لعملية الدفع الواحدة أكثر من طلب مفتوح في الوقت نفسه. ويمكنك كذلك مراسلتنا على support@orvistra.com.",
+        },
+        {
+          en: "We review every request and answer it. [Time limit for asking, and how long a review takes, to be confirmed before launch.]",
+          ar: "نراجع كل طلب ونرد عليه. [تُحدَّد مهلة تقديم الطلب ومدة المراجعة قبل الإطلاق.]",
+        },
+      ],
+    },
+    {
+      heading: { en: "How much is refunded", ar: "قيمة المبلغ المسترد" },
+      paragraphs: [
+        {
+          en: "A refund is never more than what was paid. We look at the payment, the period it covers and how much of it has passed. [How time and use set the amount to be confirmed before launch.]",
+          ar: "لا يزيد المبلغ المسترد على ما دُفع. ننظر في عملية الدفع والفترة التي تغطيها وما انقضى منها. [تُحدَّد طريقة احتساب المبلغ بحسب المدة والاستخدام قبل الإطلاق.]",
+        },
+      ],
+    },
+    {
+      heading: { en: "What a refund ends", ar: "ما الذي ينتهي بالاسترداد" },
+      paragraphs: [
+        {
+          en: "A refund of a period that has started ends the plan at once. A refund of a period paid ahead cancels that period only: the current one runs to its end.",
+          ar: "استرداد قيمة فترة بدأت بالفعل ينهي الخطة فورًا. واسترداد قيمة فترة مدفوعة مقدمًا يلغي تلك الفترة فقط، وتستمر الفترة الحالية حتى نهايتها.",
+        },
+        {
+          en: "A refund of an extra workspace or of a workspace's website ends it: the workspace is locked or the store is no longer public. A refund of extra people removes them from what the account allows. A refund of a credit pack covers the credits not spent yet. A custom design can be refunded until it is delivered, and the request is then cancelled.",
+          ar: "استرداد قيمة مساحة عمل إضافية أو موقع لمساحة عمل ينهيها: تُقفل مساحة العمل أو يتوقف ظهور المتجر للعامة. واسترداد قيمة الأشخاص الإضافيين يخصمهم من العدد المسموح به للحساب. واسترداد قيمة باقة رصيد يشمل الرصيد غير المستخدم فقط. ويمكن استرداد قيمة التصميم الخاص إلى أن يُسلَّم، ويُلغى الطلب عندئذ.",
+        },
+        {
+          en: "Nothing you made is deleted by a refund: your content stays, and what goes beyond the account's limits can be read but not added to.",
+          ar: "لا يُحذف شيء مما أنشأته بسبب الاسترداد: يبقى محتواك، وما يتجاوز حدود الحساب يمكن الاطلاع عليه دون الإضافة إليه.",
+        },
+      ],
+    },
+    {
+      heading: { en: "Exchange", ar: "الاستبدال" },
+      paragraphs: [
+        {
+          en: "Orvistra is a service used online: nothing is shipped to you, so there is nothing to send back or to exchange by post.",
+          ar: "أورفيسترا خدمة تُستخدم عبر الإنترنت: لا يُشحن إليك شيء، ولذلك لا يوجد ما يُعاد أو يُستبدل بالبريد.",
+        },
+        {
+          en: "To exchange your package for another, the account's owner changes it on the billing page, which says when the change starts and what it costs. Once a coming period is paid, its package is fixed until that period starts; to change it before then, ask for a refund of that payment.",
+          ar: "لاستبدال باقتك بباقة أخرى، يغيّرها مالك الحساب من صفحة الفوترة، وهي توضح موعد بدء التغيير وتكلفته. وبعد سداد قيمة فترة قادمة تبقى باقتها ثابتة حتى تبدأ تلك الفترة؛ ولتغييرها قبل ذلك اطلب استرداد قيمة تلك الدفعة.",
+        },
+      ],
+    },
+    {
+      heading: { en: "How the money comes back", ar: "كيف يعود المبلغ" },
+      paragraphs: [
+        {
+          en: "A refund goes back through the payment provider to the way you paid. We never hold your card's details. [How long the provider takes to be confirmed before launch.]",
+          ar: "يعود المبلغ عبر مزود خدمة الدفع إلى وسيلة الدفع التي استخدمتها. ونحن لا نحتفظ ببيانات بطاقتك. [تُحدَّد المدة التي يستغرقها مزود الدفع قبل الإطلاق.]",
+        },
+      ],
+    },
+    {
+      heading: { en: "Purchases from a store", ar: "المشتريات من المتاجر" },
+      paragraphs: [
+        {
+          en: "This policy is not about what you buy from a store built on Orvistra. That purchase is between you and the store: its own returns policy applies, and the store answers for it.",
+          ar: "لا تتناول هذه السياسة ما تشتريه من متجر مبني على أورفيسترا. فهذه عملية شراء بينك وبين المتجر: تسري عليها سياسة الاسترجاع الخاصة به، وهو المسؤول عنها.",
+        },
+      ],
+    },
+    {
+      heading: { en: "Contact", ar: "التواصل" },
+      paragraphs: [
+        {
+          en: "Questions about a payment or a refund: support@orvistra.com, or 3 Hassan Bali, Hadayek Helwan, Cairo, Egypt.",
+          ar: "للأسئلة حول عملية دفع أو استرداد: support@orvistra.com، أو ٣ حسن بالي، حدائق حلوان، القاهرة، مصر.",
+        },
+      ],
+    },
+  ],
 };

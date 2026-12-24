@@ -89,4 +89,7 @@ export class PublishedContentDto {
 
   @ApiProperty({ name: "legal.terms", description: "LegalDocument.", type: "object", additionalProperties: true })
   "legal.terms": Record<string, unknown>;
+
+  @ApiProperty({ name: "legal.refund", description: "LegalDocument.", type: "object", additionalProperties: true })
+  "legal.refund": Record<string, unknown>;
 }

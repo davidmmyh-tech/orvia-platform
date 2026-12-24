@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { getContactPage, getLegalDocument } from "@/lib/content";
+import { getContactPage, getLegalDocument, type LegalSlug } from "@/lib/content";
 import { pathFor, t, type Locale } from "@orvistra/content";
 import { copyFor } from "@/copy";
 import { HomePage } from "@/components/home/home-page";
@@ -12,7 +12,7 @@ import { ContactPageView } from "@/components/contact-page";
  * The route files only pick the locale and the slug.
  */
 
-export type PageSlug = "" | "privacy" | "terms" | "contact";
+export type PageSlug = "" | LegalSlug | "contact";
 
 /** Metadata for a page in a locale, with links to the same page in the other language. */
 export async function pageMetadata(locale: Locale, slug: PageSlug): Promise<Metadata> {
@@ -43,7 +43,7 @@ export async function LegalView({
   slug,
 }: {
   locale: Locale;
-  slug: "privacy" | "terms";
+  slug: LegalSlug;
 }) {
   const doc = await getLegalDocument(slug);
   return <LegalDocumentView doc={doc} locale={locale} />;

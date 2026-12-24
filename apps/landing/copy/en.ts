@@ -279,9 +279,11 @@ export const en: LandingCopy = {
     links: [
       { label: "Privacy", href: "/privacy" },
       { label: "Terms", href: "/terms" },
+      { label: "Refunds & exchange", href: "/refund" },
       { label: "Contact", href: "/contact" },
     ],
     email: "Email us",
     phone: "Call us",
+    address: "Address",
   },
 };

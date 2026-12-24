@@ -40589,7 +40589,8 @@
         "enum": [
           "contact",
           "legal.privacy",
-          "legal.terms"
+          "legal.terms",
+          "legal.refund"
         ]
       },
       "ContentEntrySummaryDto": {
@@ -64994,12 +64995,18 @@
             "type": "object",
             "description": "LegalDocument.",
             "additionalProperties": true
+          },
+          "legal.refund": {
+            "type": "object",
+            "description": "LegalDocument.",
+            "additionalProperties": true
           }
         },
         "required": [
           "contact",
           "legal.privacy",
-          "legal.terms"
+          "legal.terms",
+          "legal.refund"
         ]
       },
       "PublicLimitDto": {

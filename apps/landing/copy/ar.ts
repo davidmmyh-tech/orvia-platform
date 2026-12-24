@@ -274,9 +274,11 @@ export const ar: LandingCopy = {
     links: [
       { label: "الخصوصية", href: "/privacy" },
       { label: "الشروط", href: "/terms" },
+      { label: "الاستبدال والاسترجاع", href: "/refund" },
       { label: "كلمنا", href: "/contact" },
     ],
     email: "ابعتلنا إيميل",
     phone: "كلمنا في التليفون",
+    address: "العنوان",
   },
 };

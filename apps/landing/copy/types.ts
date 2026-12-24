@@ -114,5 +114,5 @@ export type LandingCopy = {
   closing: { title: string; subtitle: string; cta: CopyLink };
 
   /** `email` and `phone` name the footer's contact links for screen readers; the details are in lib/contact.ts. */
-  footer: { copyright: string; links: CopyLink[]; email: string; phone: string };
+  footer: { copyright: string; links: CopyLink[]; email: string; phone: string; address: string };
 };

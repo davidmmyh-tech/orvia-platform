@@ -36,7 +36,7 @@ describe("Landing CMS (integration)", () => {
       expect(await t.app.get(SeedContentService).seed()).toEqual([]);
       const { browser } = await signedInEditor();
       const res = await browser.get("/v1/admin/content/entries").expect(200);
-      expect(res.body.data.map((entry: { key: string }) => entry.key)).toEqual(["contact", "legal.privacy", "legal.terms"]);
+      expect(res.body.data.map((entry: { key: string }) => entry.key)).toEqual(["contact", "legal.privacy", "legal.terms", "legal.refund"]);
       expect(res.body.data[0]).toMatchObject({ draftVersion: 1, publishedVersion: 1, hasUnpublishedChanges: false, draftUpdatedByName: null });
     });
 
@@ -45,7 +45,7 @@ describe("Landing CMS (integration)", () => {
       await t.prisma.contentEntry.create({ data: { key: "landing", draft: {}, draftUpdatedAt: t.clock.now() } });
       const { browser } = await signedInEditor();
       const res = await browser.get("/v1/admin/content/entries").expect(200);
-      expect(res.body.data.map((entry: { key: string }) => entry.key)).toEqual(["contact", "legal.privacy", "legal.terms"]);
+      expect(res.body.data.map((entry: { key: string }) => entry.key)).toEqual(["contact", "legal.privacy", "legal.terms", "legal.refund"]);
       await browser.get("/v1/admin/content/entries/landing").expect(404);
     });
 
