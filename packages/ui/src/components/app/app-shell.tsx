@@ -12,11 +12,13 @@ export const navLinkClassName =
  * muted, tinted blue on the active page. Put the icon first, then the label.
  */
 export const sideNavLinkClassName =
-  "flex min-h-11 shrink-0 items-center gap-3 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:bg-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary [&_svg]:size-[18px] [&_svg]:shrink-0 [&.active]:bg-nav-active [&.active]:text-nav-active-foreground";
+  "flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:bg-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary [&_svg]:size-[18px] [&_svg]:shrink-0 [&.active]:bg-nav-active [&.active]:text-nav-active-foreground";
 
 /**
  * A set of side nav links under a heading that opens and closes it, so a long menu reads as a few
- * short sets. `hint` shows beside a closed heading (a count waiting inside). The app keeps whether
+ * short sets. The heading reads as the set's name, not as a page: a small label in
+ * capitals under a dividing line, with no icon. Its links keep the menu's full width, so a name is
+ * not cut. `hint` shows beside a closed heading (a count waiting inside). The app keeps whether
  * it is open. When the side bar folds into a top bar (below 1024px) the links always run on in its
  * one row and the heading is not shown. Hand-built rather than shadcn's Collapsible, whose closed
  * content is `hidden` on every screen size and would take the links out of that row.
@@ -24,21 +26,21 @@ export const sideNavLinkClassName =
 export function SideNavGroup({ label, open, onOpenChange, hint, children }: { label: string; open: boolean; onOpenChange: (open: boolean) => void; hint?: ReactNode; children: ReactNode }) {
   const id = useId();
   return (
-    <div className="contents lg:flex lg:flex-col lg:pt-2">
+    <div className="contents lg:mt-2 lg:flex lg:flex-col lg:gap-0.5 lg:border-t lg:border-border lg:pt-2">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => onOpenChange(!open)}
-        className="hidden min-h-9 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-muted-foreground outline-none hover:bg-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary lg:flex"
+        className="hidden min-h-8 items-center gap-2 rounded-lg px-3 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase outline-none hover:bg-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary lg:flex"
       >
         <span className="truncate">{label}</span>
         <span className="ms-auto flex items-center gap-2">
           {!open && hint}
-          <ChevronDown aria-hidden className={`size-4 shrink-0 transition-transform motion-reduce:transition-none ${open ? "" : "-rotate-90 rtl:rotate-90"}`} />
+          <ChevronDown aria-hidden className={`size-3.5 shrink-0 transition-transform motion-reduce:transition-none ${open ? "" : "-rotate-90 rtl:rotate-90"}`} />
         </span>
       </button>
-      <div id={id} role="group" aria-label={label} className={open ? "contents lg:flex lg:flex-col lg:gap-1" : "contents lg:hidden"}>
+      <div id={id} role="group" aria-label={label} className={open ? "contents lg:flex lg:flex-col lg:gap-0.5 lg:[&>a]:min-h-10" : "contents lg:hidden"}>
         {children}
       </div>
     </div>
@@ -85,7 +87,7 @@ type ShellProps = {
   children: ReactNode;
   /**
    * header: brand, nav and actions in a top bar (dashboard).
-   * side: a 240px side bar with the nav as a column and the actions at its foot (admin and
+   * side: a 256px side bar with the nav as a column and the actions at its foot (admin and
    * dashboard, design/AdminDashboard.dc.html and UserDashboard.dc.html). Below 1024px the side bar
    * folds into a top bar.
    */
@@ -134,7 +136,7 @@ function SideShell({ brand, topBar, user, nav, navLabel, actions, children, flus
   );
   return (
     <div className={flush ? "flex h-dvh flex-col overflow-hidden lg:flex-row" : "min-h-dvh lg:flex"}>
-      <aside className="flex shrink-0 flex-col gap-4 border-b border-border bg-card px-4 py-3 lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:gap-7 lg:border-e lg:border-b-0 lg:py-6">
+      <aside className="flex shrink-0 flex-col gap-4 border-b border-border bg-card px-4 py-3 lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:px-3 lg:gap-7 lg:border-e lg:border-b-0 lg:py-6">
         <div className="flex items-center justify-between gap-3 px-2">
           {brand}
           <div className="flex items-center gap-2 lg:hidden">{user ? user("corner") : fallback}</div>

@@ -220,7 +220,7 @@ function PageLink({ page, workspaceId, current }: { page: WorkspacePage; workspa
       className={current ? `${sideNavLinkClassName} active` : sideNavLinkClassName}
     >
       <page.icon aria-hidden />
-      {/* In the side bar a long name is cut rather than widening the menu; in the top bar the link is as wide as its name. */}
+      {/* The side bar is wide enough for every name; one longer still is cut rather than widening the menu. */}
       <span className="min-w-0 truncate">{t(page.label)}</span>
       {page.soon && (
         <Badge variant="off" className="ms-auto shrink-0 px-1.5 text-[11px]">
