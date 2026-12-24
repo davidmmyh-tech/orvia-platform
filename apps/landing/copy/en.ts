@@ -292,5 +292,7 @@ export const en: LandingCopy = {
     email: "Email us",
     phone: "Call us",
     address: "Address",
+    headings: { product: "Product", company: "Company", contact: "Contact" },
   },
+  menu: { open: "Open the menu", close: "Close the menu" },
 };

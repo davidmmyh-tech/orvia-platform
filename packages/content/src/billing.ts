@@ -73,3 +73,44 @@ export function formatNumber(value: number, locale: Locale | "en" | "ar"): strin
   return new Intl.NumberFormat(locale, { numberingSystem: "latn" }).format(value);
 }
 
+
+/** What `packageFacts` reads of a package: its options, as the public list answers them. */
+export type PackageOptions = {
+  includesMarketing: boolean;
+  websitesCovered: number;
+  includesOwnDomain: boolean;
+  customDesigns: number;
+  limits: Record<"users" | "workspaces" | "aiCredits" | "storageMb", { unlimited: boolean; max?: number | null }>;
+  rollover: { enabled: boolean; cap: number | null };
+};
+
+/** One thing a package includes. `max` null: unlimited. */
+export type PackageFact =
+  | { kind: "marketing" | "ownDomain" }
+  | { kind: "websites" | "customDesigns"; count: number }
+  | { kind: "users" | "workspaces" | "aiCredits" | "storageMb"; max: number | null }
+  | { kind: "rollover"; cap: number };
+
+/**
+ * Everything a package includes, in the order it is listed, worked out from its own options: the
+ * landing's cards and the dashboard's plans page both list these, each in its own words, so an
+ * option staff set is never missing from one of them. A switch that is off and a count of 0 are
+ * left out; every limit is listed.
+ */
+export function packageFacts(pkg: PackageOptions): PackageFact[] {
+  const limit = (kind: "users" | "workspaces" | "aiCredits" | "storageMb"): PackageFact => {
+    const value = pkg.limits[kind];
+    return { kind, max: value.unlimited ? null : (value.max ?? 0) };
+  };
+  return [
+    ...(pkg.includesMarketing ? [{ kind: "marketing" } as const] : []),
+    ...(pkg.websitesCovered > 0 ? [{ kind: "websites", count: pkg.websitesCovered } as const] : []),
+    ...(pkg.includesOwnDomain ? [{ kind: "ownDomain" } as const] : []),
+    ...(pkg.customDesigns > 0 ? [{ kind: "customDesigns", count: pkg.customDesigns } as const] : []),
+    limit("users"),
+    limit("workspaces"),
+    limit("aiCredits"),
+    ...(pkg.rollover.enabled && pkg.rollover.cap !== null ? [{ kind: "rollover", cap: pkg.rollover.cap } as const] : []),
+    limit("storageMb"),
+  ];
+}

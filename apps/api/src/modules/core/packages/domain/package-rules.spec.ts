@@ -39,8 +39,8 @@ describe("package rules", () => {
     expect(missingForPublish(content)).toEqual(["name.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "limits.storageMb", "prices"]);
   });
 
-  it("needs the landing card: a feature, every feature and the button in both languages", () => {
-    expect(missingForPublish({ ...ready(), card: emptyCard() })).toEqual(["card.features", "card.cta.en", "card.cta.ar"]);
+  it("needs the landing card's button, and every extra line it has in both languages; no line is needed", () => {
+    expect(missingForPublish({ ...ready(), card: emptyCard() })).toEqual(["card.cta.en", "card.cta.ar"]);
     const card = { ...ready().card, features: [{ en: "Fine", ar: "" }] };
     expect(missingForPublish({ ...ready(), card })).toEqual(["card.features.0.ar"]);
   });

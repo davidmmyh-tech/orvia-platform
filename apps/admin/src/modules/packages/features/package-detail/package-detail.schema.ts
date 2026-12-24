@@ -143,9 +143,8 @@ export const MAX_FEATURES = 12;
 
 export const cardSchema = (complete: boolean) =>
   z.object({
-    features: complete
-      ? z.array(featureSchema).min(1, "Add at least one feature.").max(MAX_FEATURES)
-      : z.array(featureSchema).max(MAX_FEATURES),
+    // Extra lines only: what the package includes is written on the card from its options.
+    features: z.array(featureSchema).max(MAX_FEATURES),
     cta: z.object({ en: text(40, complete), ar: text(40, complete) }),
     highlighted: z.boolean(),
   });

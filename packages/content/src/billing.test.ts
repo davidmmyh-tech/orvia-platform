@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatMoney, periodDiscount, type PriceCell } from "./billing";
 import { publicPackagesSchema } from "./schemas";
 import { localPackages } from "./packages";
+import { packageFacts } from "./billing";
 
 const prices: PriceCell[] = [
   { period: "month_1", amount: 10_000 },
@@ -48,5 +49,35 @@ describe("billing helpers", () => {
       expect(pkg.prices.length).toBeGreaterThan(0);
       for (const price of pkg.prices) expect(price.currency).toBe("EGP");
     }
+  });
+});
+
+describe("packageFacts", () => {
+  const options = {
+    includesMarketing: true,
+    websitesCovered: 2,
+    includesOwnDomain: true,
+    customDesigns: 1,
+    limits: { users: { unlimited: false, max: 3 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1024 } },
+    rollover: { enabled: true, cap: 200 },
+  };
+
+  it("lists every option a package has, in order", () => {
+    expect(packageFacts(options)).toEqual([
+      { kind: "marketing" },
+      { kind: "websites", count: 2 },
+      { kind: "ownDomain" },
+      { kind: "customDesigns", count: 1 },
+      { kind: "users", max: 3 },
+      { kind: "workspaces", max: null },
+      { kind: "aiCredits", max: 500 },
+      { kind: "rollover", cap: 200 },
+      { kind: "storageMb", max: 1024 },
+    ]);
+  });
+
+  it("leaves out a switch that is off and a count of 0, and keeps every limit", () => {
+    const facts = packageFacts({ ...options, includesMarketing: false, websitesCovered: 0, includesOwnDomain: false, customDesigns: 0, rollover: { enabled: false, cap: null } });
+    expect(facts.map((fact) => fact.kind)).toEqual(["users", "workspaces", "aiCredits", "storageMb"]);
   });
 });

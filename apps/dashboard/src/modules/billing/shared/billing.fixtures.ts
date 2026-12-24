@@ -46,8 +46,12 @@ const pkg = (n: number, key: string, monthly: number, yearly: number) => ({
   key,
   name: { en: `Test ${key}`, ar: `اختبار ${key}` },
   description: { en: "A test package.", ar: "باقة اختبار." },
-  limits,
+  limits: { ...limits, storageMb: { unlimited: false, max: 1024 } },
   rollover: { enabled: false, cap: null },
+  websitesCovered: n,
+  includesMarketing: true,
+  includesOwnDomain: false,
+  customDesigns: 0,
   prices: [
     { period: "month_1", amount: monthly, currency: "EGP" },
     { period: "month_12", amount: yearly, currency: "EGP" },

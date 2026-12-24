@@ -95,6 +95,22 @@ export type PackageCard = z.infer<typeof packageCardSchema>;
 
 const periodLabelSchema = z.strictObject({ label: localizedTextSchema(40), suffix: localizedTextSchema(40) });
 
+/** A limit's line on a card: with a number, and with none. */
+const limitTextSchema = z.strictObject({ limited: localizedTextSchema(80), unlimited: localizedTextSchema(80) });
+
+/**
+ * The words of the lines added 2026-12-24, used where an answer has none yet: an API from before
+ * them, or its cached copy (a deploy restarts the landing and the API apart). The migration that
+ * added them stores the same words.
+ */
+export const DEFAULT_CUSTOM_DESIGNS_TEXT = { en: "Free custom designs: {count}", ar: "تصميمات خاصة مجانية: {count}" };
+export const DEFAULT_LIMITS_TEXT = {
+  users: { limited: { en: "Team members: {count}", ar: "أفراد الفريق: {count}" }, unlimited: { en: "Unlimited team members", ar: "أفراد فريق من غير حد" } },
+  workspaces: { limited: { en: "Workspaces: {count}", ar: "مساحات العمل: {count}" }, unlimited: { en: "Unlimited workspaces", ar: "مساحات عمل من غير حد" } },
+  credits: { limited: { en: "AI credits each month: {count}", ar: "رصيد الذكاء الاصطناعي كل شهر: {count}" }, unlimited: { en: "Unlimited AI credits", ar: "رصيد ذكاء اصطناعي من غير حد" } },
+  rollover: { en: "Unused credits carry over, up to {count}", ar: "الرصيد اللي ما اتصرفش بيتنقل للشهر اللي بعده، لحد {count}" },
+};
+
 /** The pricing section's own text. Live once saved, so every string is filled. */
 export const pricingTextSchema = z.strictObject({
   title: localizedTextSchema(120),
@@ -109,7 +125,20 @@ export const pricingTextSchema = z.strictObject({
   /** A card's storage line, written from the package's own storage limit; `{mb}` is replaced by it. */
   storage: z.strictObject({ limited: localizedTextSchema(60), unlimited: localizedTextSchema(60) }),
   /** What a card says it includes, from the package's own facts: the marketing team, the websites it covers (`{count}`), and a store at the merchant's own domain. */
-  includes: z.strictObject({ marketing: localizedTextSchema(80), website: localizedTextSchema(80), ownDomain: localizedTextSchema(80) }),
+  includes: z.strictObject({
+    marketing: localizedTextSchema(80),
+    website: localizedTextSchema(80),
+    ownDomain: localizedTextSchema(80),
+    /** Free custom designs, given once (`{count}`). */
+    customDesigns: localizedTextSchema(80).default(DEFAULT_CUSTOM_DESIGNS_TEXT),
+  }),
+  /** A card's lines for the package's other limits; `{count}` is replaced by the limit, or by the cap for `rollover`. */
+  limits: z.strictObject({
+    users: limitTextSchema,
+    workspaces: limitTextSchema,
+    credits: limitTextSchema,
+    rollover: localizedTextSchema(80),
+  }).default(DEFAULT_LIMITS_TEXT),
 });
 export type PricingText = z.infer<typeof pricingTextSchema>;
 
@@ -140,6 +169,8 @@ export const publicPackageSchema = z.strictObject({
   includesMarketing: z.boolean(),
   /** Whether a store may open at the merchant's own domain. */
   includesOwnDomain: z.boolean(),
+  /** Free custom designs, given once with the first payment. 0: none. */
+  customDesigns: z.number().int().min(0).default(0),
   kind: z.enum(["marketing", "website", "bundle", "none"]),
   prices: z.array(priceSchema),
   card: packageCardSchema,

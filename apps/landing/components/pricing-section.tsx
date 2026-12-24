@@ -1,9 +1,36 @@
-import { formatNumber, localizeHref, t, type Locale } from "@orvistra/content";
+import { formatNumber, localizeHref, t, type Locale, type PricingText } from "@orvistra/content";
+import { type PackageFact, packageFacts } from "@orvistra/content/billing";
 import { getPackages } from "@/lib/content";
 import { CONTACT } from "@/lib/contact";
 import { dashboardLinks } from "@/lib/dashboard";
 import { copyFor } from "@/copy";
 import { PricingCards, type FreeCard, type PricingCard } from "./pricing-cards";
+
+/** One thing a package includes, in the section's words (edited under Packages, Landing text). */
+function factLine(fact: PackageFact, pricing: PricingText, locale: Locale): string {
+  const counted = (words: PricingText["title"], count: number, slot = "{count}") => t(words, locale).replace(slot, formatNumber(count, locale));
+  const limited = (words: PricingText["storage"], max: number | null, slot?: string) => (max === null ? t(words.unlimited, locale) : counted(words.limited, max, slot));
+  switch (fact.kind) {
+    case "marketing":
+      return t(pricing.includes.marketing, locale);
+    case "websites":
+      return counted(pricing.includes.website, fact.count);
+    case "ownDomain":
+      return t(pricing.includes.ownDomain, locale);
+    case "customDesigns":
+      return counted(pricing.includes.customDesigns, fact.count);
+    case "users":
+      return limited(pricing.limits.users, fact.max);
+    case "workspaces":
+      return limited(pricing.limits.workspaces, fact.max);
+    case "aiCredits":
+      return limited(pricing.limits.credits, fact.max);
+    case "rollover":
+      return counted(pricing.limits.rollover, fact.cap);
+    case "storageMb":
+      return limited(pricing.storage, fact.max, "{mb}");
+  }
+}
 
 /**
  * Async server component: reads the section's text and the active packages, in order, with their
@@ -21,17 +48,8 @@ export async function PricingSection({ locale }: { locale: Locale }) {
     key: pkg.key,
     name: t(pkg.name, locale),
     description: t(pkg.description, locale),
-    // The storage line is written from the package's own limit, never typed into the card.
-    features: [
-      // What the package includes, from its own facts: never typed into the card.
-      ...(pkg.includesMarketing ? [t(pricing.includes.marketing, locale)] : []),
-      ...(pkg.websitesCovered > 0 ? [t(pricing.includes.website, locale).replace("{count}", formatNumber(pkg.websitesCovered, locale))] : []),
-      ...(pkg.includesOwnDomain ? [t(pricing.includes.ownDomain, locale)] : []),
-      pkg.limits.storageMb.unlimited
-        ? t(pricing.storage.unlimited, locale)
-        : t(pricing.storage.limited, locale).replace("{mb}", formatNumber(pkg.limits.storageMb.max, locale)),
-      ...pkg.card.features.map((feature) => t(feature, locale)),
-    ],
+    // Every option the package has, from its own facts (never typed into the card), then the lines staff wrote.
+    features: [...packageFacts(pkg).map((fact) => factLine(fact, pricing, locale)), ...pkg.card.features.map((feature) => t(feature, locale))],
     cta: t(pkg.card.cta, locale),
     href: start,
     highlighted: pkg.card.highlighted,

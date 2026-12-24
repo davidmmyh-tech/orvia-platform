@@ -88,7 +88,7 @@ describe("Packages and prices (integration)", () => {
       await create("test-one");
       const pkg = await create("test-two");
       expect(pkg).toMatchObject({ status: "draft", currentVersion: 1, revision: 1, sortOrder: 1, prices: [] });
-      expect(pkg.missing).toEqual(["description.en", "description.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "limits.storageMb", "prices", "card.features", "card.cta.en", "card.cta.ar"]);
+      expect(pkg.missing).toEqual(["description.en", "description.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "limits.storageMb", "prices", "card.cta.en", "card.cta.ar"]);
       expect(await auditOf("package.created")).toHaveLength(2);
     });
 
@@ -164,9 +164,9 @@ describe("Packages and prices (integration)", () => {
     it("needs a landing card to publish, and saves it in place, never as a new version", async () => {
       let pkg = await setCard(await update(await create(), details), { features: [], cta: { en: "Start", ar: "" }, highlighted: false });
       pkg = await setPrices(pkg, PRICES);
-      expect(pkg.missing).toEqual(["card.features", "card.cta.ar"]);
+      expect(pkg.missing).toEqual(["card.cta.ar"]);
       const refused = await admin.post(`${PACKAGES}/${pkg.id}/publish`).expect(409);
-      expect(refused.body.details).toEqual([{ field: "card.features", rule: "required" }, { field: "card.cta.ar", rule: "required" }]);
+      expect(refused.body.details).toEqual([{ field: "card.cta.ar", rule: "required" }]);
 
       pkg = await setCard(pkg, card);
       const active: Pkg = (await admin.post(`${PACKAGES}/${pkg.id}/publish`).expect(200)).body.data;
@@ -188,7 +188,7 @@ describe("Packages and prices (integration)", () => {
       const pkg = await published();
       await t.prisma.package.update({ where: { id: pkg.id }, data: { card: { features: [], cta: { en: "", ar: "" }, highlighted: false } } });
       const saved = await update(pkg, { rollover: { enabled: false, cap: null } });
-      expect(saved.missing).toEqual(["card.features", "card.cta.en", "card.cta.ar"]);
+      expect(saved.missing).toEqual(["card.cta.en", "card.cta.ar"]);
       expect((await setPrices(saved, [], 409)).details).toEqual([{ field: "prices", rule: "required" }]);
     });
 

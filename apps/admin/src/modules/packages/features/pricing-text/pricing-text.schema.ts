@@ -10,6 +10,7 @@ const text = (max: number) =>
   z.string().trim().min(1, "validation.required").max(max, "validation.tooLong");
 const localized = (max: number) => z.object({ en: text(max), ar: text(max) });
 const period = z.object({ label: localized(40), suffix: localized(40) });
+const limit = z.object({ limited: localized(80), unlimited: localized(80) });
 
 export const pricingTextSchema = z.object({
   text: z.object({
@@ -20,7 +21,8 @@ export const pricingTextSchema = z.object({
     periods: z.object({ month_1: period, month_3: period, month_6: period, month_12: period }),
     saving: localized(60),
     storage: z.object({ limited: localized(60), unlimited: localized(60) }),
-    includes: z.object({ marketing: localized(80), website: localized(80), ownDomain: localized(80) }),
+    includes: z.object({ marketing: localized(80), website: localized(80), ownDomain: localized(80), customDesigns: localized(80) }),
+    limits: z.object({ users: limit, workspaces: limit, credits: limit, rollover: localized(80) }),
   }),
 });
 export type PricingTextValues = z.infer<typeof pricingTextSchema>;
@@ -84,6 +86,20 @@ export const TEXT_SECTIONS: TextSection[] = [
       { path: "includes.marketing", label: "Marketing line", hint: "Shown on a card whose package includes the marketing team, for example “Your marketing team and social posting”." },
       { path: "includes.website", label: "Websites line", hint: "Shown on a card whose package covers websites. {count} is filled in, for example “Store websites included: {count}”." },
       { path: "includes.ownDomain", label: "Own domain line", hint: "Shown on a card whose package lets a store open at the merchant's own domain, for example “Your store at your own domain”." },
+      { path: "includes.customDesigns", label: "Free custom designs line", hint: "Shown on a card whose package gives free custom designs. {count} is filled in, for example “Free custom designs: {count}”." },
+    ],
+  },
+  {
+    id: "limits",
+    title: "People, workspaces and AI credits",
+    fields: [
+      { path: "limits.users.limited", label: "People line", hint: "Shown on every card, written from the package's limit. {count} is filled in, for example “Team members: {count}”." },
+      { path: "limits.users.unlimited", label: "People line, unlimited" },
+      { path: "limits.workspaces.limited", label: "Workspaces line", hint: "{count} is filled in, for example “Workspaces: {count}”." },
+      { path: "limits.workspaces.unlimited", label: "Workspaces line, unlimited" },
+      { path: "limits.credits.limited", label: "AI credits line", hint: "The package's monthly AI credits. {count} is filled in, for example “AI credits each month: {count}”." },
+      { path: "limits.credits.unlimited", label: "AI credits line, unlimited" },
+      { path: "limits.rollover", label: "Rollover line", hint: "Shown on a card whose package carries unused credits over. {count} is the cap, for example “Unused credits carry over, up to {count}”." },
     ],
   },
   {

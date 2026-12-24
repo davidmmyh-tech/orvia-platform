@@ -287,5 +287,7 @@ export const ar: LandingCopy = {
     email: "ابعتلنا إيميل",
     phone: "كلمنا في التليفون",
     address: "العنوان",
+    headings: { product: "المنتج", company: "الشركة", contact: "كلمنا" },
   },
+  menu: { open: "افتح القايمة", close: "اقفل القايمة" },
 };

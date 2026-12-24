@@ -126,5 +126,15 @@ export type LandingCopy = {
   closing: { title: string; subtitle: string; cta: CopyLink };
 
   /** `email` and `phone` name the footer's contact links for screen readers; the details are in lib/contact.ts. */
-  footer: { copyright: string; links: CopyLink[]; email: string; phone: string; address: string };
+  footer: {
+    copyright: string;
+    links: CopyLink[];
+    email: string;
+    phone: string;
+    address: string;
+    /** Above each column: the page's sections (`nav`), `links`, and how to reach us. */
+    headings: { product: string; company: string; contact: string };
+  };
+  /** The header's menu button on a narrow screen, for screen readers. */
+  menu: { open: string; close: string };
 };

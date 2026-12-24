@@ -381,7 +381,7 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
           <fieldset className="space-y-2">
             <legend className="mb-2 text-sm font-medium">Features</legend>
             {features.rows.length === 0 && (
-              <p className="text-sm text-muted-foreground">No features yet.</p>
+              <p className="text-sm text-muted-foreground">No extra lines. The card already lists what the package includes, from its limits and options.</p>
             )}
             <ul className="space-y-2">
               {features.rows.map((row, index) => {

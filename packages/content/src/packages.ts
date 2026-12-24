@@ -1,4 +1,5 @@
 import type { PublicPackages } from "./billing.ts";
+import { DEFAULT_CUSTOM_DESIGNS_TEXT, DEFAULT_LIMITS_TEXT } from "./schemas.ts";
 
 /**
  * PLACEHOLDER pricing section. Names, prices, limits and card copy are not real; they exist to
@@ -30,7 +31,9 @@ export const localPackages: PublicPackages = {
       marketing: { en: "Your marketing team and social posting", ar: "فريق التسويق بتاعك والنشر على السوشيال ميديا" },
       website: { en: "Store websites included: {count}", ar: "مواقع المتاجر اللي في الباقة: {count}" },
       ownDomain: { en: "Your store at your own domain", ar: "متجرك على الدومين بتاعك" },
+      customDesigns: DEFAULT_CUSTOM_DESIGNS_TEXT,
     },
+    limits: DEFAULT_LIMITS_TEXT,
   },
   packages: [
     {
@@ -43,6 +46,7 @@ export const localPackages: PublicPackages = {
       websitesCovered: 0,
       includesMarketing: true,
       includesOwnDomain: false,
+      customDesigns: 0,
       kind: "marketing",
       prices: [
         { period: "month_1", amount: 150_000, currency: "EGP" },
@@ -68,6 +72,7 @@ export const localPackages: PublicPackages = {
       websitesCovered: 0,
       includesMarketing: true,
       includesOwnDomain: false,
+      customDesigns: 0,
       kind: "marketing",
       prices: [
         { period: "month_1", amount: 450_000, currency: "EGP" },
@@ -94,6 +99,7 @@ export const localPackages: PublicPackages = {
       websitesCovered: 0,
       includesMarketing: true,
       includesOwnDomain: false,
+      customDesigns: 0,
       kind: "marketing",
       prices: [
         { period: "month_1", amount: 1_050_000, currency: "EGP" },

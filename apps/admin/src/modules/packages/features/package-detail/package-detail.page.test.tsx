@@ -122,7 +122,7 @@ describe("PackageDetailPage", () => {
     });
   });
 
-  it("keeps an active package's card: a feature and the button text", async () => {
+  it("keeps an active package's button text; its extra lines may all be removed", async () => {
     const requests = mockApi({ "GET /v1/admin/packages/p1": () => ok(activePackage) });
     render("p1");
     fireEvent.click(await screen.findByRole("button", { name: "Edit Landing card" }));
@@ -132,7 +132,7 @@ describe("PackageDetailPage", () => {
       target: { value: "" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Add at least one feature.")).toBeInTheDocument();
+    expect(await screen.findByText(/No extra lines/)).toBeInTheDocument();
     expect(requests.filter((r) => r.method === "PUT")).toHaveLength(0);
   });
 });

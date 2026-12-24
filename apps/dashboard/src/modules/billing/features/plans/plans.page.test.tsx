@@ -59,6 +59,29 @@ describe("PlansPage", () => {
     expect(sent.startKey).toMatch(/^[0-9a-f-]{36}$/);
   });
 
+  it("lists everything each package includes, from its own options", async () => {
+    mockApi({
+      "GET /v1/accounts/a1/subscription": () => ok(state(null)),
+      "GET /v1/packages": () =>
+        ok({ ...packages, packages: [{ ...packages.packages[0], includesOwnDomain: true, customDesigns: 2, rollover: { enabled: true, cap: 200 } }] }),
+      "GET /v1/auth/me": () => apiError(401, "unauthorized"),
+    });
+    renderWithRouter(<PlansPage accountId="a1" onDone={vi.fn()} />, path);
+
+    const list = await screen.findByRole("list", { name: "What's included" });
+    expect([...list.querySelectorAll("li")].map((li) => li.textContent)).toEqual([
+      "Going live on social: connect your accounts and post",
+      "Store websites included: 1",
+      "Your store at your own domain",
+      "Free custom designs: 2",
+      "People: 3",
+      "Workspaces: 1",
+      "AI credits each month: Unlimited",
+      "Unused credits carry over, up to 200",
+      "Storage (MB): 1024",
+    ]);
+  });
+
   it("opens paying for the package chosen on the landing, at its period; one not on sale opens nothing", async () => {
     mockApi({
       "GET /v1/accounts/a1/subscription": () => ok(state(null)),

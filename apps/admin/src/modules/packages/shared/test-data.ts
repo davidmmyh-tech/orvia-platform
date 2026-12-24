@@ -46,7 +46,7 @@ export const draftPackage: Package = {
   limits: { users: null, workspaces: null, aiCredits: null, storageMb: null },
   prices: [],
   card: { features: [], cta: { en: "", ar: "" }, highlighted: false },
-  missing: ["description.en", "description.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "limits.storageMb", "prices", "card.features", "card.cta.en", "card.cta.ar"],
+  missing: ["description.en", "description.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "limits.storageMb", "prices", "card.cta.en", "card.cta.ar"],
   versions: [{ version: 1, savedAt: "2026-01-05T09:00:00.000Z", savedBy: "Test Admin" }],
 };
 

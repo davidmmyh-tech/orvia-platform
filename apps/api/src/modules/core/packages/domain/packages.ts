@@ -37,7 +37,8 @@ import {
 import { PackagesEvent } from "./packages.events";
 
 /** Cache of GET /v1/packages. Cleared on every change the public can see. */
-export const PUBLIC_PACKAGES_CACHE_KEY = "packages:public";
+// The number changes with the answer's shape, so a copy cached before a deploy is never answered after it.
+export const PUBLIC_PACKAGES_CACHE_KEY = "packages:public:2";
 const PUBLIC_CACHE_TTL_MS = 60_000;
 /** What of the public list is cached: everything a package change clears. */
 type PublicSection = Omit<PublicPackagesDto, "subscriptionsOpen">;
@@ -402,6 +403,7 @@ export class Packages {
           websitesCovered: content.websitesCovered,
           includesMarketing: content.includesMarketing,
           includesOwnDomain: content.includesOwnDomain,
+          customDesigns: content.customDesigns,
           kind: packageKind(content),
           prices: priceRows(content),
           card: content.card,

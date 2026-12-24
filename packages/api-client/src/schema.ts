@@ -17929,6 +17929,11 @@ export interface components {
              */
             includesOwnDomain: boolean;
             /**
+             * @description Free custom designs, given once with the account's first payment for a package that includes any. 0: none.
+             * @example 0
+             */
+            customDesigns: number;
+            /**
              * @description What the package is, worked out from the marketing switch and the websites it covers. `none`: it sells nothing and cannot be published.
              * @example marketing
              * @enum {string}

@@ -107,7 +107,7 @@ export function missingForPublish(content: PackageContent): string[] {
   // A package that includes neither marketing nor a website sells nothing.
   if (packageKind(content) === "none") missing.push("kind");
   if (content.prices.length === 0) missing.push("prices");
-  if (content.card.features.length === 0) missing.push("card.features");
+  // The card's own lines are extra: what a package includes is written from its options (packageFacts).
   const texts: [string, LocalizedText][] = [...content.card.features.map((feature, index): [string, LocalizedText] => [`card.features.${String(index)}`, feature]), ["card.cta", content.card.cta]];
   for (const [path, text] of texts) {
     for (const locale of ["en", "ar"] as const) if (!text[locale].trim()) missing.push(`${path}.${locale}`);

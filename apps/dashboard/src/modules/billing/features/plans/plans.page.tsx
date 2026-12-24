@@ -1,11 +1,13 @@
 import { errorKeyOf } from "@orvistra/api-client/form";
 import { billingPeriods, periodDiscount, CURRENCY } from "@orvistra/content";
+import { type PackageFact, packageFacts } from "@orvistra/content/billing";
 import { PageLoader } from "@orvistra/ui/app/loader";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Badge } from "@orvistra/ui/ui/badge";
 import { Button } from "@orvistra/ui/ui/button";
 import { Card, CardContent } from "@orvistra/ui/ui/card";
 import { Link } from "@tanstack/react-router";
+import { Check } from "lucide-react";
 import type { ChosenPlan } from "@/lib/chosen-plan";
 import { useT } from "@/lib/i18n";
 import type { Subscription } from "../../shared/billing.service";
@@ -30,6 +32,25 @@ export function PlansPage({
   const { t } = useT();
   const { money, date, text } = useBillingFormat();
   const { state, packages, live, period, setPeriod } = usePlans(accountId, chosen);
+
+  /** One thing a package includes, in words: the same list the landing's cards show (packageFacts). */
+  const factText = (fact: PackageFact): string => {
+    switch (fact.kind) {
+      case "marketing":
+      case "ownDomain":
+        return t(`billing.plans.fact.${fact.kind}`);
+      case "websites":
+      case "customDesigns":
+        return t(`billing.plans.fact.${fact.kind}`, { count: fact.count });
+      case "rollover":
+        return t("billing.plans.fact.rollover", { count: fact.cap });
+      default:
+        return t("billing.plans.fact.limit", {
+          name: t(`billing.limits.${fact.kind}`),
+          value: fact.max === null ? t("billing.limits.unlimited") : fact.max,
+        });
+    }
+  };
 
   const failed = state.error ?? packages.error;
   if (failed) {
@@ -126,6 +147,14 @@ export function PlansPage({
                     {t("billing.plans.save", { percent: discount.percent })}
                   </Badge>
                 )}
+                <ul aria-label={t("billing.limits.title")} className="flex flex-col gap-2 text-sm">
+                  {packageFacts(pkg).map((fact) => (
+                    <li key={fact.kind} className="flex items-start gap-2">
+                      <Check className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
+                      {factText(fact)}
+                    </li>
+                  ))}
+                </ul>
                 <div className="mt-auto">
                   {price && !current && !next && !blocked && (
                     <SubscribeDialog

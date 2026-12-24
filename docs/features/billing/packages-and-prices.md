@@ -49,7 +49,7 @@ stateDiagram-v2
 - **Draft:** edited in place (one version, changed until publish), and may be incomplete. Can be deleted; nothing refers to it.
 - **Active:** each save creates the next version. A save cannot take away anything publishing needs (`package_not_publishable`). A package published before it had a card can still save its other sections; the page lists what it is still missing.
 - **Archived:** no new subscribers; existing ones keep it until renewal, when they move to the replacement staff named, if any (part C). Read-only (`conflict`) until restored. Never deleted. Restoring makes it active again, with no replacement.
-- **Publish needs** a name and description in both languages, every limit, a landing card (at least one feature, every feature and the button text in both languages) and at least one billing period with a price (`package_not_publishable`; `details` lists what is missing, and the admin shows it on the package's page).
+- **Publish needs** a name and description in both languages, every limit, a landing card (the button text, and every extra line it has, in both languages) and at least one billing period with a price (`package_not_publishable`; `details` lists what is missing, and the admin shows it on the package's page).
 
 ### Prices
 
@@ -77,7 +77,8 @@ Decided 2026-12-20 (plan 12). A package can be sold for the marketing team, for 
 
 ### Landing card
 
-- Each package's card: the list of features (up to 12, edited one line at a time), the button text, and "most popular", which shows the section's badge. Edited in the Landing card section of the package's page (`packages_setCard`). Saved in place, live at once for an active package; the audit record keeps each change.
+- **What a card lists** (decided 2026-12-24): first everything the package includes, written from its own options by `packageFacts` (`@orvistra/content/billing`) in the section's words: the marketing line, the websites it covers, its own domain, free custom designs, people, workspaces, monthly AI credits, rollover and storage. A switch that is off and a count of 0 are left out; every limit is listed. The dashboard's plans page lists the same facts in its own words, so an option staff set is never missing from one of them. Then the card's own extra lines, for what is not an option; none is needed.
+- Each package's card: the extra lines (up to 12, edited one line at a time), the button text, and "most popular", which shows the section's badge. Edited in the Landing card section of the package's page (`packages_setCard`). Saved in place, live at once for an active package; the audit record keeps each change.
 
 ### Landing text
 
@@ -158,7 +159,7 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | Create a package | `/packages`, New package dialog (key, name in both languages); `admin` | `packages_create` | waits; dialog cannot close | opens the new draft; `package_key_taken`, `validation_failed` under the fields |
 | Edit details, limits, credits, rollover | `/packages/{id}`, one section at a time (Details; Limits and AI credits) from locked summaries, Save or Cancel; `admin` | `packages_update` | waits | saved (draft) or a new version (active); `package_version_conflict` (reload), `package_not_publishable` (active), `validation_failed`, `conflict` (archived) |
-| Edit the landing card | `/packages/{id}`, Landing card section: features are summary rows (Add, Edit one line at a time with Done, Remove, move up or down), button text, Most popular; Save or Cancel; `admin` | `packages_setCard` | waits | saved in place, landing refreshed (active); `package_version_conflict` (reload), `package_not_publishable` (active: keeps a feature and the button text), `validation_failed`, `conflict` (archived) |
+| Edit the landing card | `/packages/{id}`, Landing card section: features are summary rows (Add, Edit one line at a time with Done, Remove, move up or down), button text, Most popular; Save or Cancel; `admin` | `packages_setCard` | waits | saved in place, landing refreshed (active); `package_version_conflict` (reload), `package_not_publishable` (active: keeps the button text), `validation_failed`, `conflict` (archived) |
 | Edit prices | `/packages/{id}`, Edit prices: one row per period, empty = not sold; `admin` | `packages_setPrices` | waits; dialog cannot close | saved or a new version, landing refreshed; each period's discount shows beside its cell as it is typed; `package_version_conflict`, `validation_failed` under the cells |
 | Publish | `/packages/{id}`, confirm; `admin` | `packages_publish` | waits | active; `package_not_publishable` (lists what is missing) |
 | Archive | `/packages/{id}`, dialog: replacement (an active package, optional); `admin` | `packages_archive` | waits | archived, left off the landing; `validation_failed` (replacement not active, or itself) |
