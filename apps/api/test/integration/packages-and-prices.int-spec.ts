@@ -293,6 +293,14 @@ describe("Packages and prices (integration)", () => {
       expect(await auditOf("vat_note.updated")).toHaveLength(1);
     });
 
+    it("says whether a plan can be bought, at once when new subscriptions are paused", async () => {
+      await published();
+      await t.setFlag("customer_subscriptions", true);
+      expect((await t.http().get("/v1/packages").expect(200)).body.data.subscriptionsOpen).toBe(true);
+      await t.setFlag("customer_subscriptions", false);
+      expect((await t.http().get("/v1/packages").expect(200)).body.data.subscriptionsOpen).toBe(false);
+    });
+
     it("shows a price change at once (the cache is cleared)", async () => {
       const pkg = await published();
       await t.http().get("/v1/packages").expect(200);

@@ -109,6 +109,18 @@ export type LandingCopy = {
     cta: string;
   };
 
+  /** The pricing section while a plan cannot be bought yet (`packages_listPublic`'s `subscriptionsOpen` is false). */
+  plansClosed: {
+    /** On each package's button, which is off. */
+    cta: string;
+    /** Under the cards. */
+    note: string;
+    /** The button to the contact page, beside the note. */
+    demo: string;
+    /** Before the phone number (lib/contact.ts). */
+    call: string;
+  };
+
   faq: { title: string; items: { question: string; answer: string }[] };
 
   closing: { title: string; subtitle: string; cta: CopyLink };

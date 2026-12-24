@@ -23,15 +23,16 @@ const FETCH_ATTEMPTS = 2;
 
 /**
  * One cached read of the API, under CONTENT_TAG: a publish, or a package or price change
- * (billing/packages-and-prices.md), refreshes both reads at once.
+ * (billing/packages-and-prices.md), refreshes both reads at once. `maxAgeSeconds`: also read
+ * again once the copy is that old, for what changes with no refresh.
  */
-async function fetchCached<T>(url: string, parse: (data: unknown) => T): Promise<T> {
+async function fetchCached<T>(url: string, parse: (data: unknown) => T, maxAgeSeconds?: number): Promise<T> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= FETCH_ATTEMPTS; attempt += 1) {
     try {
       const res = await fetch(url, {
         cache: "force-cache",
-        next: { tags: [CONTENT_TAG] },
+        next: { tags: [CONTENT_TAG], ...(maxAgeSeconds ? { revalidate: maxAgeSeconds } : {}) },
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       });
       if (!res.ok) throw new Error(`CMS answered ${res.status}`);
@@ -51,8 +52,14 @@ const apiPath = (apiUrl: string, path: string) => `${apiUrl.replace(/\/$/, "")}$
 const fetchPublished = (apiUrl: string): Promise<ContentByKey> =>
   fetchCached(apiPath(apiUrl, "/v1/content/published"), (data) => publishedContentSchema.parse(data));
 
+/**
+ * Whether a plan can be bought (`subscriptionsOpen`) changes with no refresh: payments switched
+ * on or off, new subscriptions paused. So the packages are read again once a minute.
+ */
+const PACKAGES_MAX_AGE_SECONDS = 60;
+
 const fetchPackages = (apiUrl: string): Promise<PublicPackages> =>
-  fetchCached(apiPath(apiUrl, "/v1/packages"), (data) => publicPackagesSchema.parse(data));
+  fetchCached(apiPath(apiUrl, "/v1/packages"), (data) => publicPackagesSchema.parse(data), PACKAGES_MAX_AGE_SECONDS);
 
 /**
  * After a publish (app/api/revalidate): reads the content once, so the refresh runs now

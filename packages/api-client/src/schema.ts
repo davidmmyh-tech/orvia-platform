@@ -17970,6 +17970,8 @@ export interface components {
             free: components["schemas"]["PublicFreeAccountDto"];
             /** @description What prices include; null: no note. */
             vatNote: components["schemas"]["VatNoteTextDto"] | null;
+            /** @description A new subscription can be started now: payments are running (not disabled) and new subscriptions are open (flag customer_subscriptions). False: show the packages, offer no way to subscribe. */
+            subscriptionsOpen: boolean;
         };
         /**
          * @description `store`: public now. `unavailable`: published, and not to be shown now (its workspace lost its website or is locked, or every store is switched off). `moved`: the address was given up by a store that is public at `movedTo`.

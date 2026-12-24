@@ -42,7 +42,10 @@ type Labels = {
   vatNote: string | null;
 };
 
-type Props = { locale: Locale; cards: PricingCard[]; free: FreeCard; labels: Labels };
+/** While no plan can be bought (payments off or new subscriptions paused): the packages' buttons are off and say so. */
+export type PlansClosed = { cta: string; note: string; demo: string; call: string; contactHref: string; phone: { shown: string; dialled: string } };
+
+type Props = { locale: Locale; cards: PricingCard[]; free: FreeCard; labels: Labels; closed: PlansClosed | null };
 
 /** Columns for the number of cards, so four sit in one row on wide screens. */
 const GRID: Record<number, string> = { 1: "md:grid-cols-1 max-w-md", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-2 xl:grid-cols-4" };
@@ -56,7 +59,7 @@ function periodsIn(cards: PricingCard[]): BillingPeriod[] {
  * The cards and the billing period switch, in EGP. Every period's price is in
  * the page, so switching needs no request. A card without the chosen period shows its shortest one.
  */
-export function PricingCards({ locale, cards, free, labels }: Props) {
+export function PricingCards({ locale, cards, free, labels, closed }: Props) {
   const [chosen, setChosen] = useState<BillingPeriod | null>(null);
   const offered = periodsIn(cards);
   const period = chosen && offered.includes(chosen) ? chosen : (offered[0] ?? "month_1");
@@ -127,7 +130,13 @@ export function PricingCards({ locale, cards, free, labels }: Props) {
                 <Features items={card.features} />
               </CardContent>
               {/* A package published before it had a card has no button text yet. */}
-              {card.cta && (
+              {closed ? (
+                <CardFooter>
+                  <Button disabled variant="outline" className="h-11 w-full rounded-[10px] font-semibold">
+                    {closed.cta}
+                  </Button>
+                </CardFooter>
+              ) : card.cta && (
                 <CardFooter>
                   <Button
                     asChild
@@ -143,6 +152,22 @@ export function PricingCards({ locale, cards, free, labels }: Props) {
         })}
       </div>
 
+      {closed && (
+        <div className="flex flex-col gap-4 rounded-[20px] border border-border p-6 md:flex-row md:items-center md:justify-between">
+          <p className="font-medium">{closed.note}</p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <Button asChild className="h-11 rounded-[10px] bg-brand px-5 font-semibold text-white hover:bg-brand/90">
+              <Link href={closed.contactHref}>{closed.demo}</Link>
+            </Button>
+            <p className="text-sm text-muted-foreground">
+              {closed.call}{" "}
+              <a href={`tel:${closed.phone.dialled}`} dir="ltr" className="font-semibold text-foreground underline-offset-4 hover:underline">
+                {closed.phone.shown}
+              </a>
+            </p>
+          </div>
+        </div>
+      )}
       {vatNote && <p className="text-sm text-muted-foreground">{vatNote}</p>}
     </div>
   );

@@ -234,6 +234,13 @@ export const en: LandingCopy = {
     cta: "Start free",
   },
 
+  plansClosed: {
+    cta: "Opening soon",
+    note: "Plans are not open yet. Start free now, or talk to us and we will show you around.",
+    demo: "Contact us for a demo",
+    call: "Or call us:",
+  },
+
   faq: {
     title: "Questions",
     items: [

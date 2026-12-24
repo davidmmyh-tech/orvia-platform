@@ -6,6 +6,7 @@
 import { Module } from "@nestjs/common";
 import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.module";
 import { ContentModule } from "@/modules/core/content/content.module";
+import { FlagsModule } from "@/modules/core/flags/flags.module";
 import { AddOnPrices } from "./domain/add-on-prices";
 import { FreeAccountSettings } from "./domain/free-account-settings";
 import { Packages } from "./domain/packages";
@@ -29,7 +30,7 @@ export { FreeAccountStateDto, MAX_FREE_AI_CREDITS, SetFreeAccountSettingDto } fr
 export { ArchivePackageDto, CreatePackageDto, PackageDto, PricingTextDto, ReorderPackagesDto, SetCardDto, SetPricesDto, SetPricingTextDto, UpdatePackageDto, VatNoteDto } from "./domain/package.dto";
 
 @Module({
-  imports: [ContentModule, EntitlementsModule],
+  imports: [ContentModule, EntitlementsModule, FlagsModule],
   providers: [Packages, AddOnPrices, FreeAccountSettings],
   exports: [Packages, AddOnPrices, FreeAccountSettings],
 })

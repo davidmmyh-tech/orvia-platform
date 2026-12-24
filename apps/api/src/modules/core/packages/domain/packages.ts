@@ -8,6 +8,8 @@ import type { PackageStatus } from "@/generated/prisma/enums";
 import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/audit.module";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
+import { PAYMENT_ADAPTERS, type PaymentAdapters } from "@/infra/providers/payments/payment-provider.port";
+import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { LandingRefreshes } from "@/modules/core/content/content.module";
 import { DEFAULT_BASE_STORAGE_MB, FREE_ACCOUNT_SETTING_ID, FREE_USERS, NO_PLAN_WORKSPACES, STORAGE_SETTING_ID } from "@/modules/core/entitlements/entitlements.module";
 import { invalidFields, keyTaken, notPublishable, orderChanged, packageNotFound, versionConflict, wrongStatus } from "./errors";
@@ -37,6 +39,8 @@ import { PackagesEvent } from "./packages.events";
 /** Cache of GET /v1/packages. Cleared on every change the public can see. */
 export const PUBLIC_PACKAGES_CACHE_KEY = "packages:public";
 const PUBLIC_CACHE_TTL_MS = 60_000;
+/** What of the public list is cached: everything a package change clears. */
+type PublicSection = Omit<PublicPackagesDto, "subscriptionsOpen">;
 
 const include = {
   replacement: { select: { id: true, key: true } },
@@ -95,6 +99,8 @@ export class Packages {
     private readonly refreshes: LandingRefreshes,
     private readonly logger: PinoLogger,
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
+    private readonly flags: FeatureFlags,
+    @Inject(PAYMENT_ADAPTERS) private readonly adapters: PaymentAdapters,
   ) {
     this.logger.setContext(Packages.name);
   }
@@ -368,7 +374,13 @@ export class Packages {
 
   /** The section's text and active packages at their current version, for the landing and (part C) the dashboard. */
   async publicList(): Promise<PublicPackagesDto> {
-    const cached = await this.cache.get<PublicPackagesDto>(PUBLIC_PACKAGES_CACHE_KEY);
+    // Asked each time, never cached with the list: the flag changes with no package change.
+    const subscriptionsOpen = this.adapters.active !== null && (await this.flags.isEnabled("customer_subscriptions"));
+    return { ...(await this.publicSection()), subscriptionsOpen };
+  }
+
+  private async publicSection(): Promise<PublicSection> {
+    const cached = await this.cache.get<PublicSection>(PUBLIC_PACKAGES_CACHE_KEY);
     if (cached) return cached;
     const rows = await this.prisma.package.findMany({ where: { status: "active" }, include, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] });
     const text = await this.prisma.pricingText.findUnique({ where: { id: "landing" } });
@@ -376,7 +388,7 @@ export class Packages {
       this.prisma.freeAccountSetting.findUnique({ where: { id: FREE_ACCOUNT_SETTING_ID }, select: { aiCredits: true } }),
       this.prisma.storageSetting.findUnique({ where: { id: STORAGE_SETTING_ID }, select: { baseStorageMb: true } }),
     ]);
-    const result: PublicPackagesDto = {
+    const result: PublicSection = {
       text: (text?.text as Record<string, unknown> | undefined) ?? null,
       packages: rows.map((row) => {
         const content = contentOf(this.currentOf(row), row.card);

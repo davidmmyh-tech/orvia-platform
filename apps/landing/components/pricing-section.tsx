@@ -1,5 +1,6 @@
 import { formatNumber, localizeHref, t, type Locale } from "@orvistra/content";
 import { getPackages } from "@/lib/content";
+import { CONTACT } from "@/lib/contact";
 import { dashboardLinks } from "@/lib/dashboard";
 import { copyFor } from "@/copy";
 import { PricingCards, type FreeCard, type PricingCard } from "./pricing-cards";
@@ -10,7 +11,7 @@ import { PricingCards, type FreeCard, type PricingCard } from "./pricing-cards";
  * The period switch runs in the browser (PricingCards).
  */
 export async function PricingSection({ locale }: { locale: Locale }) {
-  const { text: pricing, packages, free, vatNote } = await getPackages();
+  const { text: pricing, packages, free, vatNote, subscriptionsOpen } = await getPackages();
   // Not set up yet in the admin: no section, rather than one without its words.
   if (!pricing) return null;
   // Sign-up in the dashboard: a package's button adds its choice there (PricingCards); without an address, the page's #start.
@@ -38,7 +39,8 @@ export async function PricingSection({ locale }: { locale: Locale }) {
   }));
 
   // The free account's card, first (billing/free-account.md): the words are the landing's, the numbers the API's.
-  const words = copyFor(locale).freeCard;
+  const copy = copyFor(locale);
+  const words = copy.freeCard;
   const n = (value: number) => formatNumber(value, locale);
   const freeCard: FreeCard = {
     name: words.name,
@@ -72,6 +74,7 @@ export async function PricingSection({ locale }: { locale: Locale }) {
           locale={locale}
           free={freeCard}
           cards={cards}
+          closed={subscriptionsOpen ? null : { ...copy.plansClosed, contactHref: localizeHref("/contact", locale), phone: CONTACT.phone }}
           labels={{
             badge: t(pricing.badge, locale),
             periodSwitch: t(pricing.switchLabels.period, locale),

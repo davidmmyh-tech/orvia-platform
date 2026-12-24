@@ -169,5 +169,7 @@ export const publicPackagesSchema = z.strictObject({
   free: publicFreeAccountSchema,
   /** What prices include ("Prices include VAT"); null until staff write it. */
   vatNote: localizedTextSchema(200).nullable(),
+  /** A new subscription can be started now (payments on, new subscriptions open). False, or an API from before it answered this (a deploy restarts the landing and the API apart): the landing's plan buttons are off. */
+  subscriptionsOpen: z.boolean().default(false),
 });
 export type PublicPackages = z.infer<typeof publicPackagesSchema>;

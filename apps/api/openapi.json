@@ -65225,13 +65225,18 @@
                 "$ref": "#/components/schemas/VatNoteTextDto"
               }
             ]
+          },
+          "subscriptionsOpen": {
+            "type": "boolean",
+            "description": "A new subscription can be started now: payments are running (not disabled) and new subscriptions are open (flag customer_subscriptions). False: show the packages, offer no way to subscribe."
           }
         },
         "required": [
           "text",
           "packages",
           "free",
-          "vatNote"
+          "vatNote",
+          "subscriptionsOpen"
         ]
       },
       "StoreLookupKind": {

@@ -113,4 +113,5 @@ export const localPackages: PublicPackages = {
   // The free account: placeholder numbers; the API answers staff's settings (billing/free-account.md).
   free: { users: 1, workspaces: 1, aiCredits: 200, storageMb: 100 },
   vatNote: { en: "[Placeholder] What prices include is confirmed before launch.", ar: "[مؤقت] هنأكد الأسعار شاملة إيه قبل الإطلاق." },
+  subscriptionsOpen: true,
 };

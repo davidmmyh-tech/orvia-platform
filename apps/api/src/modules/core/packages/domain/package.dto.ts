@@ -474,4 +474,7 @@ export class PublicPackagesDto {
 
   @ApiProperty({ type: VatNoteTextDto, nullable: true, description: "What prices include; null: no note." })
   vatNote: VatNoteTextDto | null;
+
+  @ApiProperty({ description: "A new subscription can be started now: payments are running (not disabled) and new subscriptions are open (flag customer_subscriptions). False: show the packages, offer no way to subscribe." })
+  subscriptionsOpen: boolean;
 }
