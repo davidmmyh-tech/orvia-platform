@@ -28,6 +28,8 @@ export const PUBLISH_REASONS = [
   /** The account lost its sign-in. */
   "reconnect_needed",
   "text_too_long",
+  /** Its words still hold a blank to fill in, such as "[link]". */
+  "fill_in_needed",
   /** The channel takes no post without a picture. */
   "picture_needed",
   /** The picture's shape or size is outside what the channel takes. */
@@ -118,6 +120,9 @@ export interface AccountFacts {
   tiktokAudience: string | null;
 }
 
+/** A blank left for a person in a post's words: "[link to the store]", "[price]". A post goes out as written, so one holds it back. */
+export const hasBlank = (text: string): boolean => /\[[^\][\n]{2,80}\]/.test(text);
+
 /** What stands in the post's way, first things first; null when nothing does. */
 export function blockerFor(post: PostFacts, account: AccountFacts | null): PublishReason | null {
   if (!post.channel) return "no_channel";
@@ -126,6 +131,7 @@ export function blockerFor(post: PostFacts, account: AccountFacts | null): Publi
   if (post.channel === "tiktok" && !account.tiktokAudience) return "choices_needed";
   const rule = CHANNEL_RULES[post.channel];
   // Counted as the channels count: by character, not by byte.
+  if (hasBlank(post.text)) return "fill_in_needed";
   if ([...post.text].length > rule.textMax) return "text_too_long";
   if (!post.picture) return rule.pictureRequired ? "picture_needed" : null;
   const { width, height } = post.picture;

@@ -1,4 +1,4 @@
-import { type AccountFacts, blockerFor, CHANNEL_RULES, type PostFacts, postText, reasonForFailure, takesStoreLink } from "./channel-rules";
+import { type AccountFacts, blockerFor, CHANNEL_RULES, hasBlank, type PostFacts, postText, reasonForFailure, takesStoreLink } from "./channel-rules";
 
 const connected: AccountFacts = { state: "connected", tiktokAudience: null };
 const square = { width: 1024, height: 1024 };
@@ -36,6 +36,13 @@ describe("blockerFor", () => {
     expect(blockerFor(post({ channel: "instagram" }), null)).toBe("no_account");
     expect(blockerFor(post({ channel: "instagram" }), { ...connected, state: "reconnect_needed" })).toBe("reconnect_needed");
     expect(blockerFor(post({ channel: "instagram" }), connected)).toBe("picture_needed");
+  });
+
+  it("a post with a blank left to fill in does not go out", () => {
+    expect(blockerFor(post({ text: "Shop now [link to online store]" }), connected)).toBe("fill_in_needed");
+    expect(hasBlank("Available [at online store/physical shop/marketplaces]")).toBe(true);
+    expect(hasBlank("Gift sets are back :] and [x]")).toBe(false);
+    expect(hasBlank("Free delivery (Cairo only)")).toBe(false);
   });
 
   it("TikTok waits for the person's choices, then needs a picture", () => {

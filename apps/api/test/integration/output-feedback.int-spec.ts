@@ -128,7 +128,7 @@ describe("Feedback on outputs (integration)", () => {
   async function made(workspaceId: string) {
     const now = t.clock.now();
     const by = { model: "simulated-chat", provider: "simulated" };
-    const chat = await t.prisma.roleChat.create({ data: { workspaceId, role: "copywriter", scope: "general", createdAt: now, updatedAt: now } });
+    const chat = await t.prisma.roleChat.create({ data: { workspaceId, role: "social", scope: "general", createdAt: now, updatedAt: now } });
     await t.prisma.roleChatMessage.create({ data: { chatId: chat.id, role: "user", content: "A line for the spring sale?", createdAt: now } });
     const talk = await t.prisma.roleChatMessage.create({ data: { chatId: chat.id, role: "assistant", content: "Spring, at last.", credits: 2, ...by, createdAt: new Date(now.getTime() + 1) } });
     const campaign = await t.prisma.campaign.create({ data: { workspaceId, goal: "Sell the spring bags", title: "Spring", createdAt: now, updatedAt: now } });
@@ -150,7 +150,7 @@ describe("Feedback on outputs (integration)", () => {
       const a = await withReply();
       const m = await made(a.workspaceId);
       const kinds = [
-        ["role_reply", m.talk.id, { action: "team.talk", role: "copywriter", credits: 2, model: "simulated-chat" }, "A line for the spring sale?"],
+        ["role_reply", m.talk.id, { action: "team.talk", role: "social", credits: 2, model: "simulated-chat" }, "A line for the spring sale?"],
         ["campaign_plan", m.plan.id, { action: "team.plan", credits: 4 }, "Sell the spring bags"],
         ["task_draft", m.draft.id, { action: "team.task", role: "designer", credits: 9 }, "Pictures for the posts"],
         ["draft_picture", m.picture.id, { action: "team.design", role: "designer", credits: null, model: "simulated-image" }, "Pictures for the posts"],

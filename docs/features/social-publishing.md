@@ -74,7 +74,7 @@ stateDiagram-v2
     published --> [*]
 ```
 
-A failed or missed post carries one reason: `no_channel`, `no_account`, `choices_needed`, `reconnect_needed`, `text_too_long`, `picture_needed`, `picture_shape`, `duplicate`, `channel_refused`, `channel_limit`, `service_down`, `missed`, `plan_required` (the account has no paying plan that includes marketing; checked before each send). The app turns each into its text. A scheduled post is answered with what stands in its way now, under the same keys. A post that went out, or is going out, can no longer be changed or moved (`post_published`); it can still be removed from the calendar, which removes nothing on the channel.
+A failed or missed post carries one reason: `no_channel`, `no_account`, `choices_needed`, `reconnect_needed`, `text_too_long`, `fill_in_needed` (its words still hold a blank in brackets, such as "[link]": a post goes out as written, so it waits until a person fills it in or removes it; `hasBlank`), `picture_needed`, `picture_shape`, `duplicate`, `channel_refused`, `channel_limit`, `service_down`, `missed`, `plan_required` (the account has no paying plan that includes marketing; checked before each send). The app turns each into its text. A scheduled post is answered with what stands in its way now, under the same keys. A post that went out, or is going out, can no longer be changed or moved (`post_published`); it can still be removed from the calendar, which removes nothing on the channel.
 
 ## Data
 
@@ -153,7 +153,7 @@ Ships with `social_publishing` off. The worker must be running: it is what sends
 
 ## Notes
 
-- **The simulator keeps no state**: every id it gives says what it stands for, so the API and the worker, two programs, agree. Its sign-in sends the person straight back. A post's text can carry a marker (`SIMULATED_SOCIAL_MARKERS`: `[sim:refuse]`, `[sim:slow]`, `[sim:down]`, `[sim:duplicate]`, `[sim:reconnect]`) to see each outcome.
+- **The simulator keeps no state**: every id it gives says what it stands for, so the API and the worker, two programs, agree. Its sign-in sends the person straight back. A post's text can carry a marker (`SIMULATED_SOCIAL_MARKERS`: `{sim:refuse}`, `{sim:slow}`, `{sim:down}`, `{sim:duplicate}`, `{sim:reconnect}`) to see each outcome.
 - **A workspace's time zone** (later-decisions.md) is not needed for this: every post already holds an instant.
 - **No limit per workspace** is planned: the vendor is used for our own testing with two accounts (2026-12-15). Revisit before real workspaces connect.
 - **Not yet run against the real service**: the adapter is tested against a fake built from the vendor's published API (docs/providers/zernio/README.md, To confirm).

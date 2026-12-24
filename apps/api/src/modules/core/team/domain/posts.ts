@@ -5,6 +5,7 @@ import { ErrorCode } from "@/common/errors/error-codes";
 import type { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
+import { Files } from "@/modules/core/files/files.module";
 import { PostPublisher } from "@/modules/core/social/social.module";
 import type { PostDto, PostsDto, SavePostDto } from "./post.dto";
 import { pictureForPost } from "./design-rules";
@@ -33,6 +34,7 @@ export class Posts {
   constructor(
     private readonly prisma: PrismaService,
     private readonly publisher: PostPublisher,
+    private readonly files: Files,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -46,7 +48,8 @@ export class Posts {
    * so a post a person removed does not come back. Every post is scheduled at once, with no step for
    * the person: on the day the Social manager planned, or the day after the post before it
    * (plannedDays). Day 1 is tomorrow on the clock of whoever approved last (`utcOffsetMinutes`;
-   * UTC when the worker stores them). Answers how many were stored.
+   * UTC when the worker stores them). A picture a post uses is kept (`keepUsed`). Answers how many
+   * were stored.
    */
   async storeForCampaign(workspaceId: string, campaignId: string, utcOffsetMinutes = 0): Promise<number> {
     const tasks = await this.prisma.campaignTask.findMany({
@@ -72,7 +75,24 @@ export class Posts {
     if (rows.length === 0) return 0;
     const { count } = await this.prisma.post.createMany({ data: rows, skipDuplicates: true });
     if (count > 0) this.logger.info({ event: PostEvent.stored, workspaceId, campaignId, posts: count }, "Campaign posts stored");
+    await this.keepUsed(workspaceId, campaignId, [...new Set(rows.flatMap((row) => (row.fileId ? [row.fileId] : [])))]);
     return count;
+  }
+
+  /**
+   * Keeps the pictures a campaign's posts use (decided 2026-12-24): one the team made is temporary
+   * and would be deleted within days, leaving a planned post with no picture. The same saving as a
+   * person's, counted in the account's storage from now. Where storage refuses it, the posts stay
+   * as they are and the picture stays temporary, for a person to save once there is room.
+   */
+  private async keepUsed(workspaceId: string, campaignId: string, fileIds: string[]): Promise<void> {
+    for (const fileId of fileIds) {
+      try {
+        await this.files.keepAmong(workspaceId, [fileId], null);
+      } catch (error) {
+        this.logger.warn({ event: PostEvent.pictureNotKept, workspaceId, campaignId, fileId, errorCode: error instanceof AppException ? error.errorCode : "unknown" }, "A post's picture was not kept");
+      }
+    }
   }
 
   /**

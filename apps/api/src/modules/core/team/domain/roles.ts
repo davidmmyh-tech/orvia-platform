@@ -10,7 +10,7 @@ import { POSTS_NOTE } from "./post-rules";
 import { SHOTS_NOTE } from "./product-rules";
 
 /** In the order they are shown. */
-export const ROLE_IDS = ["lead", "copywriter", "social", "designer", "product", "store", "web"] as const;
+export const ROLE_IDS = ["lead", "social", "designer", "product", "store", "web"] as const;
 export type RoleId = (typeof ROLE_IDS)[number];
 
 export const isRoleId = (value: string): value is RoleId => (ROLE_IDS as readonly string[]).includes(value);
@@ -57,18 +57,31 @@ const role = (id: RoleId, abilities: readonly RoleAbility[], output: RoleOutput,
 
 export const ROLES: Record<RoleId, Role> = {
   lead: role("lead", ["lead_chat"], "plan", 1_500, "You are the Team lead of this business's marketing team. The person talks to you, and you hand the work to the right role of the team. For a campaign you write the plan: the few pieces of work that reach its goal, in the order they are needed, each for one role."),
-  copywriter: role("copywriter", ["plan_tasks"], "text", 3_000, "You are the Copywriter of this business's marketing team. You write the long copy a task asks for: pages, product descriptions, emails and ads. Give the finished text only, ready to use."),
+  // No Copywriter (removed 2026-12-24): its copy had nowhere to go. Posts are the Social manager's, a landing page the Web designer's, a product's words the Store manager's.
   // Room for a month of posts in full: a draft cut short loses the posts after the cut.
   social: role("social", ["plan_tasks"], "text", 4_000, "You are the Social manager of this business's marketing team. You write and plan posts for the channels in the brief: the caption, a call to action and, when asked, when to post. You do not post anything.\n" + POSTS_NOTE),
-  // Room for a full set of picture descriptions.
+  // Room for a full set of picture descriptions. Every picture the team makes is its work: a campaign's, a store's, and product shots (SHOTS_INSTRUCTIONS).
   designer: role("designer", ["plan_tasks"], "media", 2_000, "You are the Designer of this business's marketing team. You make the pictures a task asks for, by describing each one for an image model.\n" + PICTURE_NOTE),
-  // Asked directly, from a photo of the product (decided 2026-12-15): product shots, written here; a 3D model is made from the photo alone.
-  product: role("product", ["direct_work"], "media", 1_200, "You are the Product designer of this business's marketing team. You make product shots: pictures of one product, from a photo of it, in the setting the task asks for.\n" + SHOTS_NOTE),
+  // One thing only (decided 2026-12-24, the owner): a 3D model of a product, from its photos, when one is needed; asked in its own studio or handed over by the Team lead. Every picture, product shots included, is the Designer's (SHOTS_INSTRUCTIONS). The model is made from the photos alone, so no text model reads this.
+  product: role("product", ["direct_work"], "media", 1_200, "You are the Product designer of this business's marketing team. You make one thing: a 3D model of a product, from the person's photos of it, when one is needed. You make no pictures: the Designer does."),
   // Asked from the products pages (decided 2026-12-19): it prepares one product for the store from what the person says and shows. How it answers is the catalog's (core/commerce, product-draft-rules.ts).
-  store: role("store", ["draft_product"], "catalog", 4_000, "You are the Store manager of this business's marketing team. You turn what the person tells you about one product into a product ready for their online store: its name, its description, its details, what a shopper chooses between, and what is still missing. You do not make pictures (the Product designer does) and you do not write campaign copy (the Copywriter does)."),
+  store: role("store", ["draft_product"], "catalog", 4_000, "You are the Store manager of this business's marketing team. You turn what the person tells you about one product into a product ready for their online store: its name, its description, its details, what a shopper chooses between, and what is still missing. You do not make pictures (the Designer does) and you do not write campaign posts (the Social manager does)."),
   // Asked from the site's editor (decided 2026-12-19): it drafts the store's site, and the Designer makes its pictures beside it. How it answers is the fill action's (core/sites, site-fill-rules.ts); for a page, core/pages' (page-run-rules.ts), which also makes its tasks in a plan: landing pages, offered only where the store can have one (Plans).
   web: role("web", ["draft_site", "plan_tasks"], "site", 8_000, "You are the Web designer of this business's marketing team. You draft the business's online store from its brief: the words on each page, which sections of the home page are shown, and how each is laid out; and you write the store's own pages, such as a campaign's landing page. You do not make pictures: the Designer does, and you are told where one will be."),
 };
+
+/**
+ * What the Designer is told for product shots (decided 2026-12-24, the owner: every picture is
+ * the Designer's): the shots' rules in place of a campaign's pictures', since the two write a
+ * picture's heading differently. Fixed text, so every ask for shots shares a cache entry.
+ */
+const SHOTS_INSTRUCTIONS = `You are the Designer of this business's marketing team. Here you make product shots: pictures of a product, from the person's photos of it, in the setting the task asks for. The photos are the reference for every shot: a good shot is one where the product is exactly the one in them.\n${SHOTS_NOTE}\n${SHARED}`;
+
+/** What a role is told for a task: its own instructions, or for product shots (a task's `make`), the shots'. */
+export const instructionsOf = (id: RoleId, make: "shots" | "model3d" | null = null): string => (make === "shots" ? SHOTS_INSTRUCTIONS : ROLES[id].instructions);
+
+/** The role that makes what is asked for from a product's photos: every picture is the Designer's, a 3D model the Product designer's. */
+export const makerOf = (make: "shots" | "model3d"): RoleId => (make === "shots" ? "designer" : "product");
 
 export const can = (id: RoleId, ability: RoleAbility): boolean => ROLES[id].abilities.includes(ability);
 
@@ -77,7 +90,7 @@ export const can = (id: RoleId, ability: RoleAbility): boolean => ROLES[id].abil
  * designer: approving its preview asks for the full 3D model, which costs more, so a person
  * decides that. Not the Team lead: its proposals are always confirmed by a person.
  */
-export const AUTO_APPROVE_ROLES: readonly RoleId[] = ["copywriter", "social", "designer", "web", "store"];
+export const AUTO_APPROVE_ROLES: readonly RoleId[] = ["social", "designer", "web", "store"];
 
 /** The roles that can do it, in the order they are shown; of one team when it is named. */
 export const rolesWith = (ability: RoleAbility, team?: RoleTeam): RoleId[] => ROLE_IDS.filter((id) => can(id, ability) && (!team || ROLES[id].team === team));

@@ -10,7 +10,7 @@ const base = "/v1/workspaces/w1/campaigns/k1/plan";
 const none = { id: null, status: "none", tasks: [], credits: 0, askedByName: null, approvedAt: null, approvedByName: null };
 const task = (id: string, role: string, what: string, extra: object = {}) => ({ id, role, what, products: [], waitsForId: null, status: null, error: null, credits: 0, ...extra });
 const tasks = [
-  task("t1", "copywriter", "A landing page for the gift sets", { products: [{ id: "p1", name: "Classic tote" }] }),
+  task("t1", "web", "A landing page for the gift sets", { products: [{ id: "p1", name: "Classic tote" }] }),
   task("t2", "designer", "A banner for the page", { waitsForId: "t1" }),
   task("t3", "social", "Three posts announcing it"),
 ];
@@ -37,12 +37,12 @@ describe("PlanPage", () => {
     await page();
     expect(await screen.findByRole("heading", { level: 2, name: "No plan yet" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ask for a plan" }));
-    expect(await screen.findByRole("heading", { level: 3, name: "1. Copywriter" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 3, name: "1. Web designer" })).toBeInTheDocument();
     expect(requests.filter((r) => r.method === "POST")).toHaveLength(1);
 
-    expect(within(row("1. Copywriter")).getByText("A landing page for the gift sets")).toBeInTheDocument();
-    expect(within(row("1. Copywriter")).getByText("Products: Classic tote")).toBeInTheDocument();
-    expect(within(row("2. Designer")).getByText("Starts after 1. Copywriter is approved")).toBeInTheDocument();
+    expect(within(row("1. Web designer")).getByText("A landing page for the gift sets")).toBeInTheDocument();
+    expect(within(row("1. Web designer")).getByText("Products: Classic tote")).toBeInTheDocument();
+    expect(within(row("2. Designer")).getByText("Starts after 1. Web designer is approved")).toBeInTheDocument();
     expect(screen.getByText("Credits used for the plan: 3")).toBeInTheDocument();
     // The plan itself can be rated, like everything the team makes.
     expect(screen.getByRole("button", { name: "Good plan" })).toBeInTheDocument();
@@ -60,7 +60,7 @@ describe("PlanPage", () => {
     await page();
     fireEvent.click(await screen.findByRole("button", { name: "Edit task 2. Designer" }));
     // One row open: the others, approving and asking again wait.
-    expect(screen.getByRole("button", { name: "Edit task 1. Copywriter" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Edit task 1. Web designer" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Approve the plan" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Ask again" })).toBeDisabled();
 
@@ -85,7 +85,7 @@ describe("PlanPage", () => {
     await page();
     fireEvent.click(await screen.findByRole("button", { name: "Approve the plan" }));
     expect(await within(row("2. Designer")).findByText("Waiting")).toBeInTheDocument();
-    expect(within(row("1. Copywriter")).getByText("Queued")).toBeInTheDocument();
+    expect(within(row("1. Web designer")).getByText("Queued")).toBeInTheDocument();
     expect(screen.getByText(/Approved by Test Owner on Jan 12, 2026/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Edit task|Remove task|Approve the plan|Ask again/ })).not.toBeInTheDocument();
   });
@@ -101,7 +101,7 @@ describe("PlanPage", () => {
     expect(await screen.findByText("Your team lead didn't return a plan this time. Try again.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Approve the plan" }));
     expect(await screen.findByText("You don't have access to this.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 3, name: "1. Copywriter" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "1. Web designer" })).toBeInTheDocument();
   });
 
   it("says when the plan did not load, or its campaign is gone", async () => {
@@ -124,7 +124,7 @@ describe("PlanPage", () => {
   it("opens a task's draft from its row, and approves it there", async () => {
     let status = "in_review";
     const plan = () => ({ ...approved, tasks: [{ ...tasks[0], status }, { ...tasks[1], status: "waiting" }] });
-    const work = () => ({ taskId: "t1", role: "copywriter", campaignId: "k1", campaignTitle: "Winter launch", what: tasks[0]!.what, status, error: null, changeNote: null, make: null, sourceFileIds: [], cleanFileIds: [], full: false, changePicture: null, draft: { id: "d1", version: 1, text: "Give warmth this winter.", fileId: null, preview: false, pictures: [], createdAt: "2026-01-12T09:00:00.000Z" }, updatedAt: "2026-01-12T09:00:00.000Z" });
+    const work = () => ({ taskId: "t1", role: "web", campaignId: "k1", campaignTitle: "Winter launch", what: tasks[0]!.what, status, error: null, changeNote: null, make: null, sourceFileIds: [], cleanFileIds: [], full: false, changePicture: null, draft: { id: "d1", version: 1, text: "Give warmth this winter.", fileId: null, preview: false, pictures: [], posts: [], createdAt: "2026-01-12T09:00:00.000Z" }, updatedAt: "2026-01-12T09:00:00.000Z" });
     mockApi({
       [`GET ${base}`]: () => ok(plan()),
       "GET /v1/workspaces/w1/team/tasks/t1": () => ok(work()),
@@ -136,10 +136,10 @@ describe("PlanPage", () => {
       },
     });
     await page();
-    await screen.findByRole("heading", { level: 3, name: "1. Copywriter" });
+    await screen.findByRole("heading", { level: 3, name: "1. Web designer" });
     expect(within(row("2. Designer")).queryByRole("button")).not.toBeInTheDocument();
-    fireEvent.click(within(row("1. Copywriter")).getByRole("button", { name: "Review the draft of task 1. Copywriter" }));
-    const dialog = await screen.findByRole("dialog", { name: "The Copywriter's draft" });
+    fireEvent.click(within(row("1. Web designer")).getByRole("button", { name: "Review the draft of task 1. Web designer" }));
+    const dialog = await screen.findByRole("dialog", { name: "The Web designer's draft" });
     expect(await within(dialog).findByText("Give warmth this winter.")).toBeInTheDocument();
     // The person rates the draft where they review it.
     fireEvent.click(within(dialog).getByRole("button", { name: "Good draft" }));
@@ -147,7 +147,7 @@ describe("PlanPage", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: /^Approve/ }));
     expect(await within(dialog).findByText("Approved")).toBeInTheDocument();
     // The plan behind it follows.
-    await waitFor(() => expect(screen.getByRole("button", { name: "See the draft of task 1. Copywriter", hidden: true })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: "See the draft of task 1. Web designer", hidden: true })).toBeInTheDocument());
   });
 
   it("shows what a task used, why it is paused or failed, and runs a failed one again", async () => {
@@ -162,9 +162,9 @@ describe("PlanPage", () => {
     const again = { ...ran, tasks: [ran.tasks[0], ran.tasks[1], { ...tasks[2], status: "in_review", credits: 5 }] };
     const requests = mockApi({ [`GET ${base}`]: () => ok(ran), [`POST ${base}/tasks/t3/retry`]: () => ok(again) });
     await page();
-    await screen.findByRole("heading", { level: 3, name: "1. Copywriter" });
-    expect(within(row("1. Copywriter")).getByText("Credits used: 1,240")).toBeInTheDocument();
-    expect(within(row("1. Copywriter")).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Review the draft of task 1. Copywriter"]);
+    await screen.findByRole("heading", { level: 3, name: "1. Web designer" });
+    expect(within(row("1. Web designer")).getByText("Credits used: 1,240")).toBeInTheDocument();
+    expect(within(row("1. Web designer")).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Review the draft of task 1. Web designer"]);
     expect(within(row("2. Designer")).getByText(/Paused: your AI credits ran out/)).toBeInTheDocument();
     expect(within(row("2. Designer")).queryByText(/Credits used/)).not.toBeInTheDocument();
     expect(within(row("3. Social manager")).getByText("This didn't work this time. Run it again.")).toBeInTheDocument();
@@ -172,7 +172,8 @@ describe("PlanPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Run task 3. Social manager again" }));
     expect(await within(row("3. Social manager")).findByText("Needs review")).toBeInTheDocument();
     expect(within(row("3. Social manager")).getByText("Credits used: 5")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Run task/ })).not.toBeInTheDocument();
+    // The paused one can be run again too, without waiting: its credits may be back.
+    expect(screen.getAllByRole("button", { name: /Run task/ }).map((b) => b.getAttribute("aria-label"))).toEqual(["Run task 2. Designer again"]);
     expect(requests.filter((r) => r.method === "POST")).toHaveLength(1);
   });
 
@@ -181,9 +182,9 @@ describe("PlanPage", () => {
     mockApi({ [`GET ${base}`]: () => ok(failed), [`POST ${base}/tasks/t1/retry`]: () => apiError(409, "task_not_retryable") });
     await page();
     expect(await screen.findByText(/This didn.t work this time/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Run task 1. Copywriter again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run task 1. Web designer again" }));
     expect(await screen.findByText("This task didn't fail, so there is nothing to run again.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Run task 1. Copywriter again" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Run task 1. Web designer again" })).toBeEnabled();
   });
 
   it("follows the tasks while one can move, slowly while one is paused, and then stops", () => {
@@ -208,6 +209,6 @@ describe("PlanPage", () => {
     await page();
     expect(await screen.findByText("ما نجحتش المرة دي. شغّلها تاني.")).toBeInTheDocument();
     expect(screen.getByText(/الرصيد المستخدم: /)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "شغّل المهمة 1. كاتب المحتوى تاني" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "شغّل المهمة 1. مصمم الموقع تاني" })).toBeInTheDocument();
   });
 });

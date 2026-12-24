@@ -1,14 +1,28 @@
 import { splitPictures } from "./design-rules";
 import { PLAN_MAKERS } from "./plan-rules";
 import { conceptPrompt, photoLimits, PRODUCT_PHOTOS_MAX, PRODUCT_PICTURE_OPENING, productAskProblem, productPicturePrompt, SHOTS_NOTE, soldAs } from "./product-rules";
-import { ROLE_IDS, ROLES } from "./roles";
+import { instructionsOf, makerOf, ROLE_IDS, ROLES } from "./roles";
 
-/** docs/features/team-roles.md, The Product designer */
-describe("the Product designer's rules", () => {
-  it("is on the team and is never given a plan's work", () => {
+/** docs/features/team-roles.md, Product shots and 3D models */
+describe("what is made from a product's photos", () => {
+  it("the Product designer is on the team and is never given a plan's work", () => {
     expect(ROLE_IDS).toContain("product");
     expect(ROLES.product).toMatchObject({ output: "media", abilities: ["direct_work"] });
     expect(PLAN_MAKERS).not.toContain("product");
+  });
+
+  it("every picture is the Designer's, product shots included; the Product designer makes only a 3D model", () => {
+    expect(makerOf("shots")).toBe("designer");
+    expect(makerOf("model3d")).toBe("product");
+    expect(ROLES.product.instructions).toContain("a 3D model of a product");
+    expect(ROLES.product.instructions).toContain("You make no pictures");
+    expect(ROLES.product.instructions).not.toContain(SHOTS_NOTE);
+    // For shots the Designer is told the shots' rules, not a campaign's pictures'; for anything else, its own.
+    expect(instructionsOf("designer", "shots")).toContain("You are the Designer");
+    expect(instructionsOf("designer", "shots")).toContain("The photos are the reference for every shot");
+    expect(instructionsOf("designer", "shots")).not.toContain("posts <numbers>");
+    expect(instructionsOf("designer")).toBe(ROLES.designer.instructions);
+    expect(instructionsOf("designer", "model3d")).toBe(ROLES.designer.instructions);
   });
 
   it("shots need a photo and the setting; a 3D model needs a photo: a product is never drawn from words", () => {
@@ -36,7 +50,7 @@ describe("the Product designer's rules", () => {
   });
 
   it("asks for shots in the shape a set of pictures is read from", () => {
-    expect(ROLES.product.instructions).toContain(SHOTS_NOTE);
+    expect(instructionsOf("designer", "shots")).toContain(SHOTS_NOTE);
     expect(splitPictures("A note.\n### Picture: | wide\nThe product from the photo, unchanged, on a counter.\n### Picture: | tall\nThe same, from above.")).toEqual([
       { forPosts: [], format: "wide", prompt: "The product from the photo, unchanged, on a counter." },
       { forPosts: [], format: "tall", prompt: "The same, from above." },

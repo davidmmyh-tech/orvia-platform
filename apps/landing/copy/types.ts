@@ -10,8 +10,8 @@ import type { AgentId } from "@orvistra/brand";
 /** A link: "#section" on the home page, or "/page". */
 export type CopyLink = { label: string; href: string };
 
-/** The roles the landing shows. The Analyst is not a role (team-roles.md). */
-export type LandingRole = Exclude<AgentId, "analyst">;
+/** The roles the landing shows. The Analyst and the Copywriter are not roles of the team (team-roles.md). */
+export type LandingRole = Exclude<AgentId, "analyst" | "copywriter">;
 
 export type HeroRow = "plan" | "posts" | "site" | "products";
 export type FlowStep = "brief" | "make" | "post" | "store" | "sell";

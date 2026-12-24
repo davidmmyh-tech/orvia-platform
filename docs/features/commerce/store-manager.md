@@ -36,7 +36,7 @@ Decided with the owner, 2026-12-19:
 - **Up to 5 products per request.** Each is its own run and its own charge, so a wrong request costs at most five.
 - **A proposed new category or spec is approved with the product.** The draft marks it as new; approving creates it, unless the person leaves it out (`withoutNewCategory`, `withoutNewSpecs`). There is no second queue.
 - **It looks at the first 4 pictures** when the model in use reads pictures. Nothing is estimated beforehand; the real credits are on the draft after each run.
-- **Its line** on the team page: "Turns what you tell it into a product ready for your store: its name, details, options and what is still missing." Pictures are the Product designer's; campaign copy is the Copywriter's.
+- **Its line** on the team page: "Turns what you tell it into a product ready for your store: its name, details, options and what is still missing." Pictures are the Product designer's; a campaign's posts are the Social manager's.
 - **Its colour and shape are new** (a green, a price tag): the identity file has six roles' colours and this is the seventh. It is in `@orvistra/brand` and not drawn in the identity file yet.
 
 How it works:

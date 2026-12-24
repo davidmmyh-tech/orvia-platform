@@ -1,14 +1,16 @@
 /**
- * The rules of the Product designer's work (docs/features/team-roles.md, The Product designer):
- * what it can be asked to make, what an ask needs, and what it is told about its shots. It is
- * asked directly by a person, from photos of the product or, for a 3D model, a description; no
- * plan gives it work. A 3D model is made twice: a cheap preview, then the full model once the
- * person approved the preview. Pure, so each rule is tested alone.
+ * The rules of what is made from a product's photos (docs/features/team-roles.md, Product shots
+ * and 3D models): product shots, the Designer's, and a 3D model, the Product designer's (decided
+ * 2026-12-24, the owner: every picture is the Designer's, and the Product designer makes only a
+ * 3D model, when one is needed). What can be asked for, what an ask needs, and what the Designer
+ * is told about shots. Always from the person's photos of the product, never from a description;
+ * no plan gives this work. A 3D model is made twice: a cheap preview, then the full model once
+ * the person approved the preview. Pure, so each rule is tested alone.
  */
 import type { TaskMake as StoredMake } from "@/generated/prisma/client";
 import { DESIGN_FORMAT_IDS } from "./design-rules";
 
-/** What it makes: pictures of the product in a setting, or a 3D model of it. */
+/** What is made from the photos: pictures of the product in a setting, or a 3D model of it. */
 export const PRODUCT_MAKES = ["shots", "model3d"] as const;
 export type ProductMake = (typeof PRODUCT_MAKES)[number];
 // The database keeps the same list as an enum: these fail to compile when one has a value the other lacks.
@@ -89,7 +91,7 @@ export const conceptPrompt = (described: string, note = ""): string =>
  */
 const PRODUCT_HEADING = /^#{1,6}\s*product\b[^:\n]*:?\s*(.*)$/i;
 
-/** How the Product designer said the product is sold (one item, or how many together and how), from its writing; empty when it said nothing. */
+/** How the Designer said the product is sold (one item, or how many together and how), from its writing; empty when it said nothing. */
 export function soldAs(writing: string): string {
   const lines = writing.replace(/\r\n/g, "\n").split("\n");
   const at = lines.findIndex((line) => PRODUCT_HEADING.test(line.trim()));
@@ -120,7 +122,7 @@ export const productPicturePrompt = (sold: string, fromPhoto: boolean): string =
   ].join("\n");
 
 /**
- * Said to the Product designer with every ask for shots. The image model is given the same photo
+ * Said to the Designer with every ask for product shots (roles.ts, SHOTS_INSTRUCTIONS). The image model is given the same photo
  * and keeps the product as it is, so the words describe everything around it.
  */
 export const SHOTS_NOTE = [

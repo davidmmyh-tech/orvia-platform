@@ -62,5 +62,7 @@ the two halves GPM (products) and GOP (orders).
 
 ## Before it can be built
 
-- A seller's shop on staging to test against (asked of Jumia's account manager for that seller).
+- A Jumia Egypt vendor who will help, since no way to get a staging account is published: that
+  Settings > Applications is there and for which role, the seller contract shown in their account
+  (its terms are on no public page), and whether a limited user's token is held to its roles.
 - Read `text-files/error-messages.html` in a browser and record the creation errors here.

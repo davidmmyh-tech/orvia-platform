@@ -3,7 +3,7 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { ArrayMaxSize, ArrayUnique, IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from "class-validator";
 import { DESIGN_FORMAT_IDS, DESIGN_PICTURES_MAX, type DesignFormat } from "./design-rules";
-import { UTC_OFFSET_MAX, UTC_OFFSET_MIN } from "./post-rules";
+import { POST_CHANNELS, type PostChannel, UTC_OFFSET_MAX, UTC_OFFSET_MIN } from "./post-rules";
 import { TASK_STATUSES, type TaskStatusName } from "./plan.dto";
 import { PRODUCT_MAKES, PRODUCT_NOTE_MAX, PRODUCT_PHOTOS_MAX, type ProductMake } from "./product-rules";
 import { ROLE_IDS, type RoleId } from "./roles";
@@ -23,6 +23,27 @@ export class TaskPictureDto {
   forPosts: number[];
 }
 
+/** One post of a Social manager's draft, in its parts, as it will be stored when the campaign is created (posts-and-calendar.md). */
+export class DraftPostDto {
+  @ApiProperty({ enum: POST_CHANNELS, enumName: "PostChannel", nullable: true, description: "Null when the draft names none." })
+  channel: PostChannel | null;
+
+  @ApiProperty({ description: "The words that are published." })
+  caption: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  callToAction: string | null;
+
+  @ApiProperty({ type: [String], description: "Without their #." })
+  hashtags: string[];
+
+  @ApiProperty({ type: Number, nullable: true, description: "The day of the campaign it goes out, from 1. Null when the draft gives none.", example: 3 })
+  day: number | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "The time of day, `HH:mm`. Null when the draft gives none.", example: "18:30" })
+  time: string | null;
+}
+
 export class TaskDraftDto {
   @ApiProperty({ format: "uuid", description: "This draft, to rate it (`feedback_rate`, kind `task_draft`)." })
   id: string;
@@ -38,6 +59,9 @@ export class TaskDraftDto {
 
   @ApiProperty({ type: [TaskPictureDto], description: "Every picture the draft made, in order. Empty for text." })
   pictures: TaskPictureDto[];
+
+  @ApiProperty({ type: [DraftPostDto], description: "The Social manager's draft read into its posts, in order, by the reader that stores them (`splitPosts`), so a person reviews what will go out. Empty for every other role; `text` stays the draft as written." })
+  posts: DraftPostDto[];
 
   @ApiProperty({ description: "A 3D model's cheap preview, made to judge the shape: approving it asks for the full model. False for everything else.", example: false })
   preview: boolean;
@@ -68,10 +92,10 @@ export class TaskWorkDto {
   @ApiProperty({ description: "Approved by its role's auto-approve, not by a person (team-roles.md, Auto-approve)." })
   approvedAutomatically: boolean;
 
-  @ApiProperty({ enum: PRODUCT_MAKES, enumName: "ProductMake", nullable: true, description: "Asked of the Product designer: product shots, or a 3D model. Null for a plan's task." })
+  @ApiProperty({ enum: PRODUCT_MAKES, enumName: "ProductMake", nullable: true, description: "Asked for from a product's photos: product shots (the Designer's task) or a 3D model (the Product designer's). Null for a plan's task." })
   make: ProductMake | null;
 
-  @ApiProperty({ type: [String], format: "uuid", description: "Asked of the Product designer: the photos of the product, workspace files, the main one first; for a 3D model asked for in words, the picture it was drawn as, once drawn. Empty for a plan's task. A file may have been deleted since." })
+  @ApiProperty({ type: [String], format: "uuid", description: "The photos of the product the work starts from, workspace files, the main one first: for product shots and a 3D model, the photos asked with; for a campaign's pictures, the photos the person sent in its chat. Empty when none was given. A file may have been deleted since." })
   sourceFileIds: string[];
 
   @ApiProperty({ type: [String], format: "uuid", description: "A 3D model: the product alone on a plain ground, as it was drawn from each photo or from the words; what the model is made from. Empty until drawn." })
@@ -108,7 +132,7 @@ export class RoleOutputsDto {
 }
 
 export class AskProductDto {
-  @ApiProperty({ enum: PRODUCT_MAKES, enumName: "ProductMake", description: "`shots`: pictures of the product in the setting the note describes. `model3d`: a 3D model of the product, made from the photo alone." })
+  @ApiProperty({ enum: PRODUCT_MAKES, enumName: "ProductMake", description: "`shots`: pictures of the product in the setting the note describes, made by the Designer. `model3d`: a 3D model of the product, made from the photos alone by the Product designer." })
   @IsIn(PRODUCT_MAKES)
   make: ProductMake;
 
@@ -145,9 +169,6 @@ export class ProductOptionsDto {
 
   @ApiProperty({ type: ProductMakeOptionsDto })
   model3d: ProductMakeOptionsDto;
-
-  @ApiProperty({ description: "A 3D model can be asked for in words alone: the product is drawn first, then modelled from that picture." })
-  model3dFromWords: boolean;
 }
 
 export class ApproveTaskDto {

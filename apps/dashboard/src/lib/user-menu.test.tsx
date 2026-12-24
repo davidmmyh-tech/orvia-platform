@@ -18,6 +18,7 @@ function Shell({
   onSignOut = () => {},
   ownedAccountId = null as string | null,
   managedAccountId = null as string | null,
+  onCustomizeMenu = undefined as (() => void) | undefined,
 }) {
   const current = useQuery({ ...meQuery, initialData: me, staleTime: Infinity }).data ?? me;
   return (
@@ -26,6 +27,7 @@ function Shell({
       managedAccountId={managedAccountId}
       ownedAccountId={ownedAccountId}
       onSignOut={onSignOut}
+      {...(onCustomizeMenu ? { onCustomizeMenu } : {})}
     />
   );
 }
@@ -53,6 +55,19 @@ describe("UserMenu", () => {
     expect(await screen.findByRole("menuitem", { name: "Switch to light mode" })).toBeInTheDocument();
     window.localStorage.clear();
     delete document.documentElement.dataset.theme;
+  });
+
+  it("offers to customize the side menu only where there is one", async () => {
+    const onCustomizeMenu = vi.fn();
+    const first = await renderWithRouter(<Shell />);
+    open();
+    expect(await screen.findByRole("menuitem", { name: "Your profile" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Customize the menu" })).not.toBeInTheDocument();
+    first.unmount();
+    await renderWithRouter(<Shell onCustomizeMenu={onCustomizeMenu} />);
+    open();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Customize the menu" }));
+    expect(onCustomizeMenu).toHaveBeenCalledTimes(1);
   });
 
   it("shows who is signed in, their profile, managing the account they own, and signs out", async () => {

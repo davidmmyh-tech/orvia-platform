@@ -9,7 +9,7 @@ import { createTestApp, newBrowser, type TestApp } from "./helpers";
 const LIMITS = { users: { unlimited: false, max: 3 }, workspaces: { unlimited: false, max: 2 }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1024 } };
 /** The simulated model costs a micro-dollar a token both ways; one credit covers $0.0001. */
 const SETTINGS = { textModel: null, creditMicroUsd: 100, dailyCapMicroUsd: 50_000_000, balanceAlertMicroUsd: null };
-const TASKS = [{ role: "copywriter", what: "A landing page for the gift sets", products: [], waitsFor: null }];
+const TASKS = [{ role: "social", what: "A landing page for the gift sets", products: [], waitsFor: null }];
 const MINUTE = 60_000;
 let keys = 0;
 const startKey = () => `00000000-0000-4000-8000-${String(++keys).padStart(12, "0")}`;

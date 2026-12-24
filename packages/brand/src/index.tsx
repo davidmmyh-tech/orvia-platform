@@ -9,7 +9,7 @@ export const brand = {
 
 /**
  * The agents, in the design's order. Colors are the design's agent colors; the Product designer
- * wears the Analyst's (decided 2026-12-15: the Analyst is not a role of the team). The Store
+ * wears the Analyst's (decided 2026-12-15: the Analyst is not a role of the team; nor is the Copywriter since 2026-12-24, its colour and shape stay the identity's). The Store
  * manager's green and its shape are new (the owner asked for them, 2026-12-19): the identity file
  * has six, and this seventh is not drawn there yet.
  */

@@ -80,7 +80,6 @@ describe("The Product designer (integration)", () => {
     expect((await a.browser.get(`${a.work}/options`).expect(200)).body.data).toEqual({
       shots: { available: true, maxPhotos: 4, recommendedPhotos: 4 },
       model3d: { available: true, maxPhotos: 6, recommendedPhotos: 4 },
-      model3dFromWords: true,
     });
     // A 3D model that takes one photo: one is offered.
     const model = SIMULATED_MEDIA_MODELS.model3d;
@@ -88,13 +87,13 @@ describe("The Product designer (integration)", () => {
     await t.prisma.aiMediaModel.deleteMany({ where: { model } });
     expect((await a.browser.get(`${a.work}/options`).expect(200)).body.data.model3d).toEqual({ available: true, maxPhotos: 1, recommendedPhotos: 1 });
     await t.setFlag("ai_media", false);
-    expect((await a.browser.get(`${a.work}/options`).expect(200)).body.data).toMatchObject({ shots: { available: false, maxPhotos: 0 }, model3dFromWords: false });
+    expect((await a.browser.get(`${a.work}/options`).expect(200)).body.data).toMatchObject({ shots: { available: false, maxPhotos: 0 }, model3d: { available: false } });
   });
 
-  it("makes product shots from the photos and the note; approving keeps them in the workspace's files", async () => {
+  it("makes product shots from the photos and the note, as the Designer's work; approving keeps them in the workspace's files", async () => {
     const a = await setUp(2);
     const asked = (await a.browser.post(a.work, { make: "shots", fileIds: a.fileIds, note: "On a marble counter in morning light" }).expect(201)).body.data;
-    expect(asked).toMatchObject({ role: "product", make: "shots", campaignId: null, campaignTitle: null, sourceFileIds: a.fileIds, status: "queued", what: "On a marble counter in morning light", draft: null });
+    expect(asked).toMatchObject({ role: "designer", make: "shots", campaignId: null, campaignTitle: null, sourceFileIds: a.fileIds, status: "queued", what: "On a marble counter in morning light", draft: null });
     expect((await queue().getJobs(["waiting"])).map((job) => job.data.workspaceId)).toEqual([a.workspaceId]);
     const before = await balance(a.accountId);
 
@@ -115,8 +114,11 @@ describe("The Product designer (integration)", () => {
     const pictureId = made.draft.pictures[0].fileId as string;
     expect((await file(pictureId)).expiresAt).not.toBeNull();
     // It shows in the role's work, and counts as waiting for review in the team.
-    expect((await a.browser.get(`${a.team}/roles/product/outputs?status=in_review`).expect(200)).body.data.outputs.map((each: { taskId: string }) => each.taskId)).toEqual([asked.taskId]);
-    expect((await a.browser.get(a.team).expect(200)).body.data.roles.find((role: { id: string }) => role.id === "product").tasks).toMatchObject({ inReview: 1 });
+    // Every picture is the Designer's: the shots are its work, written by it under the shots' rules, and none of the Product designer's.
+    expect((await a.browser.get(`${a.team}/roles/designer/outputs?status=in_review`).expect(200)).body.data.outputs.map((each: { taskId: string }) => each.taskId)).toEqual([asked.taskId]);
+    expect((await a.browser.get(`${a.team}/roles/product/outputs`).expect(200)).body.data.outputs).toEqual([]);
+    expect((await a.browser.get(a.team).expect(200)).body.data.roles.find((role: { id: string }) => role.id === "designer").tasks).toMatchObject({ inReview: 1 });
+    expect((await t.prisma.aiCall.findMany({ select: { role: true } })).every((call) => call.role === "designer")).toBe(true);
 
     // A member reviews but does not save files: keeping is for those who manage them.
     const member = await fx.member(a.accountId, [a.workspaceId]);
@@ -147,11 +149,11 @@ describe("The Product designer (integration)", () => {
       const body = (await a.browser.post(a.work, { make, fileIds: [], note: "A glass jar of honey with a wooden lid, on a shelf" }).expect(400)).body;
       expect(body).toMatchObject({ errorCode: "validation_failed", details: [{ field: "fileIds", rule: "isNotEmpty" }] });
     }
-    expect(await t.prisma.campaignTask.count({ where: { role: "product" } })).toBe(0);
+    expect(await t.prisma.campaignTask.count()).toBe(0);
     expect(media().requests).toEqual([]);
   });
 
-  it("draws and charges nothing when the Product designer writes no shot: the photo does not show what was asked for", async () => {
+  it("draws and charges nothing when the Designer writes no shot: the photo does not show what was asked for", async () => {
     const a = await setUp(1);
     const asked = (await a.browser.post(a.work, { make: "shots", fileIds: a.fileIds, note: "The glass bottle on a shelf" }).expect(201)).body.data;
     writes("The photo shows a can, not the glass bottle the task asks for. A photo of the bottle is needed.");

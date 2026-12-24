@@ -206,6 +206,7 @@ describe("ChatPage", () => {
     mockApi({ [`GET ${base}/c1`]: empty });
     await page();
     expect(await screen.findByText("What can your team do for you?")).toBeInTheDocument();
+    expect(screen.getByText("Everything starts here")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "A caption for a new product" }));
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue(
       "A caption for a new product",

@@ -65,7 +65,7 @@ export function EditProposalDialog({ workspaceId, conversationId, proposal, onCl
                   <li key={at} className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
                       <label htmlFor={`p-${proposal.id}-task-${at}`} className="text-sm font-medium">
-                        {at + 1}. {t(`roles.${task.role as "copywriter"}.name`)}
+                        {at + 1}. {t(`roles.${task.role as "social"}.name`)}
                       </label>
                       {tasks.length > 1 && (
                         <Button type="button" variant="ghost" size="icon-sm" aria-label={t("chat.proposal.edit.remove", { n: String(at + 1) })} onClick={() => removeTask(at)}>

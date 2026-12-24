@@ -12,7 +12,7 @@ type Browser = Awaited<ReturnType<typeof newBrowser>>;
 
 const SETTINGS = { textModel: null, creditMicroUsd: 100, dailyCapMicroUsd: 50_000_000, balanceAlertMicroUsd: null };
 const TASKS = [
-  { role: "copywriter", what: "A landing page for the gift sets", products: ["Classic tote"], waitsFor: null },
+  { role: "social", what: "A landing page for the gift sets", products: ["Classic tote"], waitsFor: null },
   { role: "social", what: "Three posts announcing it", products: [], waitsFor: null },
 ];
 

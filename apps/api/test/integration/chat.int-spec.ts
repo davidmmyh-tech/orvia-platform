@@ -188,7 +188,7 @@ describe("AI and chat (integration)", () => {
   describe("proposals", () => {
     const base = (a: { workspaceId: string }) => `/v1/workspaces/${a.workspaceId}/chat`;
     // The simulated model repeats what it is asked, so a message that holds a block comes back with it.
-    const campaignBlock = '```proposal campaign {"goal": "Spring sale", "tasks": [{"role": "copywriter", "what": "A page for the sale"}, {"role": "social", "what": "Three posts", "waitsFor": 1}]} ```';
+    const campaignBlock = '```proposal campaign {"goal": "Spring sale", "tasks": [{"role": "social", "what": "A page for the sale"}, {"role": "social", "what": "Three posts", "waitsFor": 1}]} ```';
 
     beforeEach(async () => {
       for (const flag of ["agents", "sites", "site_pages"]) await t.setFlag(flag, true);
@@ -206,7 +206,7 @@ describe("AI and chat (integration)", () => {
       const { done } = await proposed(a, `${campaignBlock} \`\`\`proposal campaign {"goal": ""} \`\`\` \`\`\`proposal poem {"lines": 3} \`\`\``);
       expect(done.data.content).toBe("Test reply: Plan it");
       expect(done.data.proposals).toEqual([
-        { id: expect.any(String), kind: "campaign", payload: { goal: "Spring sale", tasks: [{ role: "copywriter", what: "A page for the sale" }, { role: "social", what: "Three posts", waitsFor: 1 }] }, status: "open", errorCode: null, result: null, canConfirm: true },
+        { id: expect.any(String), kind: "campaign", payload: { goal: "Spring sale", tasks: [{ role: "social", what: "A page for the sale" }, { role: "social", what: "Three posts", waitsFor: 1 }] }, status: "open", errorCode: null, result: null, notes: ["no_social_account"], canConfirm: true },
       ]);
       expect(await t.prisma.chatProposal.count()).toBe(1);
       // Nothing is made before it is confirmed.
@@ -229,6 +229,23 @@ describe("AI and chat (integration)", () => {
       expect(await t.prisma.chatProposal.count({ where: { messageId: old.id } })).toBe(1);
     });
 
+    it("a campaign proposed again takes the place of the one still open: the chat holds one plan to decide on", async () => {
+      await saveSettings();
+      const a = await account();
+      const { chat, done } = await proposed(a, campaignBlock);
+      type Card = { id: string; status: string; payload: { goal: string } };
+      const first = (done.data.proposals as Card[])[0]!.id;
+      const again = '```proposal campaign {"goal": "Spring sale, posts only", "tasks": [{"role": "social", "what": "Three posts"}]} ```';
+      await a.browser.post(`${base(a)}/conversations/${chat.id}/messages`, { content: `No page ${again}` }).expect(201);
+      const second = ((await reply(a.browser, `${base(a)}/conversations/${chat.id}`)).at(-1)!.data.proposals as Card[])[0]!;
+      expect(second).toMatchObject({ status: "open", payload: { goal: "Spring sale, posts only" } });
+      const kept = await t.prisma.chatProposal.findMany({ select: { id: true, status: true, decidedById: true } });
+      expect(kept).toHaveLength(2);
+      expect(kept).toEqual(expect.arrayContaining([{ id: first, status: "dismissed", decidedById: null }, { id: second.id, status: "open", decidedById: null }]));
+      // What was put aside is decided: it cannot be confirmed in place of the new one.
+      expect((await a.browser.post(`${base(a)}/proposals/${first}/confirm`).expect(409)).body.errorCode).toBe("proposal_decided");
+    });
+
     it("confirming a campaign starts it from this chat with the proposed tasks, approved; it cannot be confirmed twice", async () => {
       await saveSettings();
       const a = await account();
@@ -237,7 +254,7 @@ describe("AI and chat (integration)", () => {
       const confirmed = (await a.browser.post(`${base(a)}/proposals/${id}/confirm`).expect(200)).body.data;
       expect(confirmed).toMatchObject({ status: "confirmed", result: { target: "campaign", id: expect.any(String) } });
       const campaign = await t.prisma.campaign.findUniqueOrThrow({ where: { id: confirmed.result.id }, select: { goal: true, conversation: { select: { id: true } }, plan: { select: { status: true } }, tasks: { orderBy: { position: "asc" }, select: { role: true, what: true, status: true } } } });
-      expect(campaign).toEqual({ goal: "Spring sale", conversation: { id: chat.id }, plan: { status: "approved" }, tasks: [{ role: "copywriter", what: "A page for the sale", status: "queued" }, { role: "social", what: "Three posts", status: "waiting" }] });
+      expect(campaign).toEqual({ goal: "Spring sale", conversation: { id: chat.id }, plan: { status: "approved" }, tasks: [{ role: "social", what: "A page for the sale", status: "queued" }, { role: "social", what: "Three posts", status: "waiting" }] });
       expect((await a.browser.post(`${base(a)}/proposals/${id}/confirm`).expect(409)).body.errorCode).toBe("proposal_decided");
       expect((await a.browser.post(`${base(a)}/proposals/${id}/dismiss`).expect(409)).body.errorCode).toBe("proposal_decided");
       // The chat shows the card as it ended.
@@ -640,6 +657,23 @@ describe("AI and chat (integration)", () => {
       // The newer pictures are read once each, as words.
       expect(await t.prisma.aiCall.count({ where: { action: "chat.picture" } })).toBe(3);
       expect(model().requests.at(-1)!.images ?? []).toHaveLength(0);
+    });
+
+    it("a reference sent early in a long chat is told again with every reply, by its file id", async () => {
+      const a = await withFiles(1);
+      const { id } = await startChat(a.browser, a.workspaceId, { content: "This is the product", fileIds: [a.ids[0]!] });
+      await reply(a.browser, `${a.chat}/${id}`);
+      // The chat goes on until the message with the photo is no longer among those read.
+      const from = t.clock.now().getTime();
+      for (let at = 0; at < 8; at += 1) await t.prisma.chatMessage.create({ data: { conversationId: id, role: at % 2 === 0 ? "user" : "assistant", content: `Later ${String(at)}`, createdAt: new Date(from + (at + 1) * 1000) } });
+      t.clock.advance(60_000);
+      await a.browser.post(`${a.chat}/${id}/messages`, { content: "Now shots of it on a shelf" }).expect(201);
+      await reply(a.browser, `${a.chat}/${id}`);
+      const asked = model().requests.find((request) => request.turns.at(-1)?.content === "Now shots of it on a shelf")!;
+      expect(asked.turns.some((turn) => turn.content.startsWith("This is the product"))).toBe(false);
+      expect(asked.turns[1]!.content).toContain(`[Pictures the person sent earlier in this chat, as words; they are still theirs to work from, and a proposal names one by its file id]\n1. (file id ${a.ids[0]}) Test reply: Describe this picture.`);
+      // Nothing is read again for it.
+      expect(await t.prisma.aiCall.count({ where: { action: "chat.picture" } })).toBe(1);
     });
 
     it("a file deleted later shows as removed, and the model no longer reads it", async () => {

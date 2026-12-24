@@ -242,9 +242,9 @@ describe("Social publishing (integration)", () => {
     it("what the channel answers is kept as the post's reason; an account that lost its sign-in is marked", async () => {
       const a = await setUp();
       await connect(a, "facebook", "page-1");
-      const refused = await post(a, { caption: "No [sim:refuse]" });
-      const duplicate = await post(a, { caption: "Again [sim:duplicate]" });
-      const reconnect = await post(a, { caption: "Lost [sim:reconnect]" });
+      const refused = await post(a, { caption: "No {sim:refuse}" });
+      const duplicate = await post(a, { caption: "Again {sim:duplicate}" });
+      const reconnect = await post(a, { caption: "Lost {sim:reconnect}" });
 
       await publisher().sweep();
       expect((await stored(refused)).publishReason).toBe("channel_refused");
@@ -260,7 +260,7 @@ describe("Social publishing (integration)", () => {
     it("when the provider cannot be reached the post is tried three times, further apart, then fails", async () => {
       const a = await setUp();
       await connect(a, "facebook", "page-1");
-      const id = await post(a, { caption: "Down [sim:down]" });
+      const id = await post(a, { caption: "Down {sim:down}" });
 
       await publisher().sweep();
       expect(await stored(id)).toMatchObject({ publishState: "scheduled", publishAttempts: 1 });
@@ -278,8 +278,8 @@ describe("Social publishing (integration)", () => {
     it("a post the provider is still publishing gets its answer by webhook, once; or by asking after a few minutes", async () => {
       const a = await setUp();
       await connect(a, "facebook", "page-1");
-      const byWebhook = await post(a, { caption: "One [sim:slow]" });
-      const byAsking = await post(a, { caption: "Two [sim:slow]" });
+      const byWebhook = await post(a, { caption: "One {sim:slow}" });
+      const byAsking = await post(a, { caption: "Two {sim:slow}" });
       await publisher().sweep();
       const ref = (await stored(byWebhook)).providerPostRef!;
       expect(await stored(byWebhook)).toMatchObject({ publishState: "publishing" });
@@ -332,7 +332,7 @@ describe("Social publishing (integration)", () => {
       const a = await setUp();
       await connect(a, "facebook", "page-1");
       await post(a);
-      await post(a, { caption: "Secret words [sim:refuse]" });
+      await post(a, { caption: "Secret words {sim:refuse}" });
       await post(a, { channel: "instagram" });
       await post(a, { minutes: 500 });
       await publisher().sweep();

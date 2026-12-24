@@ -14,14 +14,14 @@ import { Files } from "@/modules/core/files/files.module";
 import { fitContext } from "./ai-cost-rules";
 import { AiRunner } from "./ai-runner";
 import { ChatEvent } from "./ai.events";
-import { campaignContext, CHAT_PAGE, PICTURE_ACTION, PICTURE_WORDS_TOKENS, pictureTurns, PICTURES_NOTE, withPictureWords, CHAT_ROLE, chatContext, chatSystemTurn, chatWindow, mayDelete, REPLY_ACTION, titleOf } from "./campaign-rules";
+import { campaignContext, earlierPictures, CHAT_PAGE, PICTURE_ACTION, PICTURE_WORDS_TOKENS, pictureTurns, PICTURES_NOTE, withPictureWords, CHAT_ROLE, chatContext, chatSystemTurn, chatWindow, mayDelete, REPLY_ACTION, titleOf } from "./campaign-rules";
 import { Campaigns } from "./campaigns";
 import { ChatSummaries } from "./chat-summaries";
 import { OutputFeedbacks } from "./output-feedback";
 import { proposalNote, showable, splitProposals } from "./proposal-rules";
 import { ProposalKinds } from "./proposal-kinds";
 import { Proposals } from "./proposals";
-import { foundTurn, mayBeRead, READ_ROUNDS, readingNote, readsIn, withoutReads } from "./reading-rules";
+import { foundTurn, mayBeRead, READ_ROUNDS, readingNote, readsIn, readStart, withoutReads } from "./reading-rules";
 import { splitChoices } from "./reply-choices";
 import { WorkspaceReaders } from "./workspace-readers";
 import type { Prisma } from "@/generated/prisma/client";
@@ -248,8 +248,10 @@ export class Chats {
       while (fitted[1]?.role === "assistant" && fitted.length > 2) fitted.splice(1, 1);
       const [system, ...kept] = fitted;
       // The goal and the summary change, so they are a turn of their own and the system turn stays the same from call to call.
-      // What the chat is about: its campaign's goal, and the summary of what left the window. The latest messages follow.
-      const context = campaign ? campaignContext(campaign.goal, summary) : chatContext(summary);
+      // What the chat is about: its campaign's goal, the summary of what left the window, and the pictures sent in what left it. The latest messages follow.
+      // A picture sent before the messages read is told again, with its file id: a reference the person chose is never lost to a long chat.
+      const earlier = earlierPictures(history.slice(0, history.length - kept.length).flatMap((m) => (m.role === "user" ? m.files.map((file) => ({ fileId: file.fileId, words: words.get(file.id) ?? file.description })) : [])));
+      const context = campaign ? campaignContext(campaign.goal, summary, earlier) : chatContext(summary, earlier);
       const turns = [system!, ...(context ? [context] : []), ...kept];
       // People come back to a chat within the hour, so its system turn is worth keeping in the provider's cache.
       const ask = (asked: TextTurn[]) => this.runner.start({ accountId: caller.accountId, workspaceId, action: REPLY_ACTION, role: CHAT_ROLE, turns: asked, maxOutputTokens: MAX_REPLY_TOKENS, cache: "1h" });
@@ -284,6 +286,8 @@ export class Chats {
               this.prisma.chatConversation.update({ where: { id: conversationId }, data: { updatedAt: now }, select: { id: true } }),
               ...(campaign ? [this.prisma.campaign.update({ where: { id: campaign.id }, data: { updatedAt: now, creditsUsed: { increment: outcome.credits } }, select: { id: true } })] : []),
             ]);
+            // The plan proposed again replaces the one still open: the chat shows one plan to decide on.
+            if (kept.length > 0) await this.proposals.putAside(conversationId, message.id, kept.map(({ kind }) => kind));
             this.logger.info({ event: ChatEvent.replied, accountId: caller.accountId, conversationId, status: outcome.status, credits: outcome.credits, proposals: kept.length }, "Chat replied");
             return { ...toMessage(message), proposals: (await this.proposals.ofMessages(caller, [message.id])).get(message.id) ?? [] };
           } finally {
@@ -330,7 +334,7 @@ export class Chats {
         held += piece;
         if (mayBeRead(held)) return;
         // Shown up to a proposal block, and nothing that could still start one.
-        const upTo = showable(held, work.kinds);
+        const upTo = Math.min(showable(held, work.kinds), readStart(held));
         if (upTo > sent) {
           work.onText(held.slice(sent, upTo));
           sent = upTo;

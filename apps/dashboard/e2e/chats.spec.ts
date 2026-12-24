@@ -44,12 +44,12 @@ test.describe("the chat with your Team lead", () => {
     await prepareWorkspace(page);
     await page.getByRole("link", { name: "Chat", exact: true }).click();
     // The simulated model repeats the message, so a message holding a block comes back with it.
-    const block = "```proposal campaign {\"goal\": \"Spring sale\", \"tasks\": [{\"role\": \"copywriter\", \"what\": \"A page for the sale\"}, {\"role\": \"social\", \"what\": \"Three posts\", \"waitsFor\": 1}]} ```";
+    const block = "```proposal campaign {\"goal\": \"Spring sale\", \"tasks\": [{\"role\": \"web\", \"what\": \"A page for the sale\"}, {\"role\": \"social\", \"what\": \"Three posts\", \"waitsFor\": 1}]} ```";
     await page.getByRole("textbox", { name: "Message" }).fill(`Plan our spring sale ${block}`);
     await page.getByRole("textbox", { name: "Message" }).press("Enter");
     const card = page.getByRole("region", { name: "A campaign for your team" });
     await expect(card).toBeVisible();
-    await expect(card.getByRole("listitem")).toHaveText(["1.Copywriter: A page for the sale", "2.Social manager: Three posts (after task 1)"]);
+    await expect(card.getByRole("listitem")).toHaveText(["1.Web designer: A page for the sale", "2.Social manager: Three posts (after task 1)"]);
     // The reply shows its words only: the block is the card.
     await expect(page.getByText("Test reply: Plan our spring sale", { exact: true })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("proposal.png") });

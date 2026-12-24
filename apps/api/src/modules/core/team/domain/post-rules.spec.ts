@@ -135,6 +135,6 @@ describe("post rules", () => {
     expect(ROLES.social.instructions).toContain("**Caption:**");
     expect(ROLES.social.instructions).toContain("You set the schedule");
     expect(ROLES.social.instructions).toContain("Never write a weekday name, a choice of times, a bracket or a blank to fill in.");
-    expect(ROLES.copywriter.instructions).not.toContain("### Post:");
+    expect(ROLES.web.instructions).not.toContain("### Post:");
   });
 });

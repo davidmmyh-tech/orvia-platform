@@ -23,6 +23,7 @@ import {
   LayoutGrid,
   LogOut,
   Moon,
+  SlidersHorizontal,
   Sun,
   UserRound,
   Users,
@@ -50,13 +51,15 @@ type Props = {
   /** The account the user owns: its settings. */
   ownedAccountId: string | null;
   onSignOut: () => void;
+  /** Opens the choice of what the side menu shows; left out where there is no side menu to choose for. */
+  onCustomizeMenu?: () => void;
   /** compact: the avatar alone (the folded bar on small screens). */
   compact?: boolean;
 };
 
 /**
  * The signed-in person's menu, at the foot of the side bar: who they are, their profile and
- * language (saved on the profile), light or dark (kept in this browser); managing the account (members, workspaces and billing for its
+ * language (saved on the profile), light or dark and what the side menu shows (kept in this browser); managing the account (members, workspaces and billing for its
  * owner and admins, settings for its owner); and sign out.
  */
 export function UserMenu({
@@ -64,6 +67,7 @@ export function UserMenu({
   managedAccountId,
   ownedAccountId,
   onSignOut,
+  onCustomizeMenu,
   compact = false,
 }: Props) {
   const { t } = useT();
@@ -131,6 +135,12 @@ export function UserMenu({
             {dark ? <Sun aria-hidden /> : <Moon aria-hidden />}
             {t(dark ? "common.theme.light" : "common.theme.dark")}
           </DropdownMenuItem>
+          {onCustomizeMenu && (
+            <DropdownMenuItem onSelect={onCustomizeMenu}>
+              <SlidersHorizontal aria-hidden />
+              {t("nav.customize")}
+            </DropdownMenuItem>
+          )}
         </DropdownMenuGroup>
         {(managedAccountId || ownedAccountId) && (
           <>

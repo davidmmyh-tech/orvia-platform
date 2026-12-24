@@ -1,4 +1,4 @@
-import { foundTurn, mayBeRead, READ_TEXT_MAX, readingNote, readsIn, withoutReads } from "./reading-rules";
+import { foundTurn, mayBeRead, READ_TEXT_MAX, readingNote, readStart, readsIn, withoutReads } from "./reading-rules";
 
 /** docs/features/ai-and-chat.md, Reading */
 describe("reading the workspace", () => {
@@ -30,6 +30,23 @@ describe("reading the workspace", () => {
     expect(readsIn("Your tote sells best. READ products")).toBeNull();
     expect(readsIn("")).toBeNull();
     expect(readsIn("Reading your products now")).toBeNull();
+  });
+
+  it("reads the read lines an answer ends with, after its words", () => {
+    expect(readsIn("Let me check what we have:\n\nREAD campaigns: awareness\nREAD products:\nREAD posts:")).toEqual([
+      { name: "campaigns", query: "awareness" },
+      { name: "products", query: "" },
+      { name: "posts", query: "" },
+    ]);
+  });
+
+  it("shows no read line, wherever it stands, and holds one back while it streams", () => {
+    expect(withoutReads("I will check.\n\nREAD products:\nREAD posts:")).toBe("I will check.");
+    expect(withoutReads("One.\nREAD orders\nTwo.")).toBe("One.\nTwo.");
+    expect(readStart("I will check.\n\nREAD prod")).toBe(15);
+    expect(readStart("I will check.\nRE")).toBe(14);
+    expect(readStart("I will check.\nReady when you are")).toBe(32);
+    expect(readStart("Plain words")).toBe(11);
   });
 
   it("takes stray read lines off an answer that is shown", () => {

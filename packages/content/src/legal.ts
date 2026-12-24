@@ -149,8 +149,8 @@ export const terms: LegalDocument = {
       heading: { en: "The service", ar: "الخدمة" },
       paragraphs: [
         {
-          en: "Orvistra lets you hire marketing agents, such as a team lead, copywriters, designers and analysts. Agents create drafts and work plans. Nothing is published or sent on your behalf until you approve it.",
-          ar: "تتيح لك أورفيسترا توظيف وكلاء تسويق، مثل قائد الفريق وكتّاب المحتوى والمصممين والمحللين. يُنشئ الوكلاء المسودات وخطط العمل. لا يُنشر أو يُرسل شيء نيابةً عنك قبل موافقتك عليه.",
+          en: "Orvistra lets you hire marketing agents, such as a team lead, social media managers and designers. Agents create drafts and work plans. Nothing is published or sent on your behalf until you approve it.",
+          ar: "تتيح لك أورفيسترا توظيف وكلاء تسويق، مثل قائد الفريق ومديري وسائل التواصل الاجتماعي والمصممين. يُنشئ الوكلاء المسودات وخطط العمل. لا يُنشر أو يُرسل شيء نيابةً عنك قبل موافقتك عليه.",
         },
       ],
     },

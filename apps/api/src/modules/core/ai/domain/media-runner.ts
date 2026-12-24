@@ -40,6 +40,8 @@ export interface ImageAction extends MediaActionBase {
   format: ImageFormat;
   quality?: string;
   inputs?: MediaInput[];
+  /** What is done to the picture between the model and the workspace's files (a business's logo put on it). It answers a picture of the same `format`; one that throws leaves nothing stored. */
+  finish?: (bytes: Buffer) => Promise<Buffer>;
 }
 export interface Model3dAction extends MediaActionBase {
   kind: "model3d";
@@ -167,7 +169,8 @@ export class MediaRunner {
         const costMicroUsd = made ? (made.costMicroUsd ?? holdMicroUsd) : 0;
         if (made) {
           try {
-            file = await this.files.storeMade({ workspaceId: input.workspaceId, userId: input.userId, working: input.working, bytes: made.file.bytes, type: input.kind === "image" ? (IMAGE_MIME[input.format].mimeType as "image/png") : "model/gltf-binary" });
+            const bytes = input.kind === "image" && input.finish ? await input.finish(made.file.bytes) : made.file.bytes;
+            file = await this.files.storeMade({ workspaceId: input.workspaceId, userId: input.userId, working: input.working, bytes, type: input.kind === "image" ? (IMAGE_MIME[input.format].mimeType as "image/png") : "model/gltf-binary" });
           } catch (err) {
             errorCode = STORE_FAILED;
             this.logger.error({ event: AiEvent.mediaNotStored, accountId: input.accountId, workspaceId: input.workspaceId, action: input.action, taskId: made.taskId, costMicroUsd, errorCode: err instanceof AppException ? err.errorCode : "unknown", ...(err instanceof AppException ? {} : { err }) }, "A made file was not kept");

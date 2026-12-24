@@ -353,6 +353,8 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
     it("for the day before is compared with what was counted, by model; a gap alerts staff once", async () => {
       await save();
       const a = await account();
+      // Three chats: more than the account's 100 credits cover.
+      await t.prisma.creditBalance.update({ where: { accountId: a.accountId }, data: { packs: 500 } });
       const counted = (await ask(a, "Hello +costed")).call.costMicroUsd + (await ask(a, "Again +costed")).call.costMicroUsd;
       // Priced from the rates alone: not the provider's bill, so not compared.
       await ask(a, "Hello");

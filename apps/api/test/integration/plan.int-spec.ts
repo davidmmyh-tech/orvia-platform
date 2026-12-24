@@ -10,7 +10,7 @@ type Browser = Awaited<ReturnType<typeof newBrowser>>;
 const SETTINGS = { textModel: null, creditMicroUsd: 100, dailyCapMicroUsd: 50_000_000, balanceAlertMicroUsd: null };
 
 const TASKS = [
-  { role: "copywriter", what: "A landing page for the gift sets", products: ["Classic tote", "Nothing we sell"], waitsFor: null },
+  { role: "social", what: "A landing page for the gift sets", products: ["Classic tote", "Nothing we sell"], waitsFor: null },
   { role: "designer", what: "A banner for the page", products: [], waitsFor: 1 },
   { role: "social", what: "Three posts announcing it", waitsFor: null },
 ];
@@ -67,7 +67,7 @@ describe("A campaign's plan (integration)", () => {
         id: expect.any(String),
         status: "draft",
         tasks: [
-          { id: expect.any(String), role: "copywriter", what: "A landing page for the gift sets", products: [{ id: tote.id, name: "Classic tote" }], waitsForId: null, status: null, error: null, credits: 0 },
+          { id: expect.any(String), role: "social", what: "A landing page for the gift sets", products: [{ id: tote.id, name: "Classic tote" }], waitsForId: null, status: null, error: null, credits: 0 },
           { id: expect.any(String), role: "designer", what: "A banner for the page", products: [], waitsForId: page.id, status: null, error: null, credits: 0 },
           { id: expect.any(String), role: "social", what: "Three posts announcing it", products: [], waitsForId: null, status: null, error: null, credits: 0 },
         ],
@@ -89,7 +89,7 @@ describe("A campaign's plan (integration)", () => {
       // The Team lead read the brief first, then the campaign, the roles it may use and the products.
       const [request] = (t.app.get(TEXT_MODEL) as SimulatedTextModel).requests.slice(-1);
       expect(request!.turns[0]!.content).toMatch(/^You are the Team lead[\s\S]*BRAND BRIEF\nBrand name: /);
-      expect(request!.turns[1]!.content).toMatch(/^\[Campaign goal\]\nWinter launch, push the gift sets\n\n\[Summary of the conversation so far\][\s\S]*\[Roles you may give work to\]\ncopywriter, social, designer\n\n\[Products\]\nClassic tote$/);
+      expect(request!.turns[1]!.content).toMatch(/^\[Campaign goal\]\nWinter launch, push the gift sets\n\n\[Summary of the conversation so far\][\s\S]*\[Roles you may give work to\]\nsocial, designer\n\n\[Products\]\nClassic tote$/);
       expect(request!.maxOutputTokens).toBe(1_500);
     });
 
@@ -98,7 +98,7 @@ describe("A campaign's plan (integration)", () => {
       await a.browser.post(a.plan).expect(200);
       await a.browser.post(a.plan, { note: "  A page for the gift sets first  " }).expect(200);
       const turn = (t.app.get(TEXT_MODEL) as SimulatedTextModel).requests.at(-1)!.turns[1]!.content;
-      expect(turn).toContain('[The plan as it is now]\n{"tasks":[{"role":"copywriter"');
+      expect(turn).toContain('[The plan as it is now]\n{"tasks":[{"role":"social"');
       expect(turn).toContain("[What to change, from the person]\nA page for the gift sets first");
       expect((await a.browser.post(a.plan, { note: "x".repeat(1_001) }).expect(400)).body.errorCode).toBe("validation_failed");
     });
@@ -107,9 +107,9 @@ describe("A campaign's plan (integration)", () => {
       const a = await setUp(planOf([TASKS[0]]));
       const { conversationId } = (await a.browser.get(a.campaign).expect(200)).body.data;
       await a.browser.post(`/v1/workspaces/${a.workspaceId}/chat/conversations/${conversationId}/messages`, { content: "Keep it warm and short" }).expect(201);
-      expect((await a.browser.post(a.plan).expect(200)).body.data.tasks).toMatchObject([{ role: "copywriter" }]);
+      expect((await a.browser.post(a.plan).expect(200)).body.data.tasks).toMatchObject([{ role: "social" }]);
       const turn = (t.app.get(TEXT_MODEL) as SimulatedTextModel).requests.at(-1)!.turns[1]!.content;
-      expect(turn).toContain("[Latest messages]\nBusiness: Keep it warm and short\n\n[Roles you may give work to]\ncopywriter, social, designer\n\n");
+      expect(turn).toContain("[Latest messages]\nBusiness: Keep it warm and short\n\n[Roles you may give work to]\nsocial, designer\n\n");
     });
 
     it("asks once more when the answer is not a plan, then gives up; both are charged and nothing is saved", async () => {
@@ -187,7 +187,7 @@ describe("A campaign's plan (integration)", () => {
         { ...draft.tasks[2], status: "queued" },
       ]);
       expect(await t.prisma.campaignTask.findMany({ orderBy: { position: "asc" }, select: { role: true, status: true, waitsForId: true, workspaceId: true } })).toEqual([
-        { role: "copywriter", status: "queued", waitsForId: null, workspaceId: a.workspaceId },
+        { role: "social", status: "queued", waitsForId: null, workspaceId: a.workspaceId },
         { role: "designer", status: "waiting", waitsForId: draft.tasks[0].id, workspaceId: a.workspaceId },
         { role: "social", status: "queued", waitsForId: null, workspaceId: a.workspaceId },
       ]);

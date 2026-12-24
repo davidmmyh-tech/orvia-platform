@@ -4519,7 +4519,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * What the Product designer can be asked for now
+         * What can be asked for from a product's photos now
          * @description Whether shots and 3D models can be made now, and how many photos of the product the models in use take (staff choose the models). The page offers no more photos than this.
          */
         get: operations["productWork_options"];
@@ -4541,8 +4541,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Ask the Product designer for shots or a 3D model
-         * @description Queues a task of no campaign; the worker makes it, and it is read and reviewed like any task (`task_get`, `roleOutputs_list`). Shots: a small set of pictures of the product in the setting the note describes, reviewed like the Designer's pictures. A 3D model: a cheap preview first (`draft.preview`); approving the preview (`task_approve`) makes the full model, and approving that keeps it. Credits are held when each is made, not here: with none left the task waits (`error`).
+         * Ask for product shots or a 3D model of a product
+         * @description Queues a task of no campaign, the Designer's for shots (`role` `designer`) and the Product designer's for a 3D model (`role` `product`); the worker makes it, and it is read and reviewed like any task (`task_get`, `roleOutputs_list`). Shots: a small set of pictures of the product in the setting the note describes, reviewed like the Designer's pictures. A 3D model: a cheap preview first (`draft.preview`); approving the preview (`task_approve`) makes the full model, and approving that keeps it. Credits are held when each is made, not here: with none left the task waits (`error`).
          */
         post: operations["productWork_ask"];
         delete?: never;
@@ -10836,7 +10836,7 @@ export interface components {
             tasks: number;
         };
         /** @enum {string} */
-        RoleId: "lead" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
+        RoleId: "lead" | "social" | "designer" | "product" | "store" | "web";
         /**
          * @description The team the role belongs to.
          * @enum {string}
@@ -10958,7 +10958,7 @@ export interface components {
             posts: number;
         };
         /** @enum {string} */
-        PostPublishReason: "no_channel" | "no_account" | "choices_needed" | "reconnect_needed" | "text_too_long" | "picture_needed" | "picture_shape" | "duplicate" | "channel_refused" | "channel_limit" | "service_down" | "missed" | "plan_required";
+        PostPublishReason: "no_channel" | "no_account" | "choices_needed" | "reconnect_needed" | "text_too_long" | "fill_in_needed" | "picture_needed" | "picture_shape" | "duplicate" | "channel_refused" | "channel_limit" | "service_down" | "missed" | "plan_required";
         PostReasonCountDto: {
             reason: components["schemas"]["PostPublishReason"];
             /** @example 3 */
@@ -13366,6 +13366,11 @@ export interface components {
              */
             id: string | null;
         };
+        /**
+         * @description What to know before confirming, while it is open: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it).
+         * @enum {string}
+         */
+        ProposalNote: "no_social_account" | "pictures_without_product";
         ChatProposalDto: {
             /** Format: uuid */
             id: string;
@@ -13383,6 +13388,8 @@ export interface components {
             /** @description Why confirming was refused, when it was. */
             errorCode: string | null;
             result: components["schemas"]["ProposalResultDto"] | null;
+            /** @description What to know before confirming, while it is open: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it). */
+            notes: components["schemas"]["ProposalNote"][];
             /** @description Whether the caller may confirm it: some work is the owner's and admins' (the site, a page). */
             canConfirm: boolean;
         };
@@ -14010,7 +14017,7 @@ export interface components {
             on: boolean;
         };
         /**
-         * @description Asked of the Product designer: product shots, or a 3D model. Null for a plan's task.
+         * @description Asked for from a product's photos: product shots (the Designer's task) or a 3D model (the Product designer's). Null for a plan's task.
          * @enum {string}
          */
         ProductMake: "shots" | "model3d";
@@ -14041,6 +14048,25 @@ export interface components {
              */
             forPosts: number[];
         };
+        DraftPostDto: {
+            /** @description Null when the draft names none. */
+            channel: components["schemas"]["PostChannel"] | null;
+            /** @description The words that are published. */
+            caption: string;
+            callToAction: string | null;
+            /** @description Without their #. */
+            hashtags: string[];
+            /**
+             * @description The day of the campaign it goes out, from 1. Null when the draft gives none.
+             * @example 3
+             */
+            day: number | null;
+            /**
+             * @description The time of day, `HH:mm`. Null when the draft gives none.
+             * @example 18:30
+             */
+            time: string | null;
+        };
         TaskDraftDto: {
             /**
              * Format: uuid
@@ -14061,6 +14087,8 @@ export interface components {
             fileId: string | null;
             /** @description Every picture the draft made, in order. Empty for text. */
             pictures: components["schemas"]["TaskPictureDto"][];
+            /** @description The Social manager's draft read into its posts, in order, by the reader that stores them (`splitPosts`), so a person reviews what will go out. Empty for every other role; `text` stays the draft as written. */
+            posts: components["schemas"]["DraftPostDto"][];
             /**
              * @description A 3D model's cheap preview, made to judge the shape: approving it asks for the full model. False for everything else.
              * @example false
@@ -14096,9 +14124,9 @@ export interface components {
             chatId: string | null;
             /** @description Approved by its role's auto-approve, not by a person (team-roles.md, Auto-approve). */
             approvedAutomatically: boolean;
-            /** @description Asked of the Product designer: product shots, or a 3D model. Null for a plan's task. */
+            /** @description Asked for from a product's photos: product shots (the Designer's task) or a 3D model (the Product designer's). Null for a plan's task. */
             make: components["schemas"]["ProductMake"] | null;
-            /** @description Asked of the Product designer: the photos of the product, workspace files, the main one first; for a 3D model asked for in words, the picture it was drawn as, once drawn. Empty for a plan's task. A file may have been deleted since. */
+            /** @description The photos of the product the work starts from, workspace files, the main one first: for product shots and a 3D model, the photos asked with; for a campaign's pictures, the photos the person sent in its chat. Empty when none was given. A file may have been deleted since. */
             sourceFileIds: string[];
             /** @description A 3D model: the product alone on a plain ground, as it was drawn from each photo or from the words; what the model is made from. Empty until drawn. */
             cleanFileIds: string[];
@@ -14149,11 +14177,9 @@ export interface components {
         ProductOptionsDto: {
             shots: components["schemas"]["ProductMakeOptionsDto"];
             model3d: components["schemas"]["ProductMakeOptionsDto"];
-            /** @description A 3D model can be asked for in words alone: the product is drawn first, then modelled from that picture. */
-            model3dFromWords: boolean;
         };
         AskProductDto: {
-            /** @description `shots`: pictures of the product in the setting the note describes. `model3d`: a 3D model of the product, made from the photo alone. */
+            /** @description `shots`: pictures of the product in the setting the note describes, made by the Designer. `model3d`: a 3D model of the product, made from the photos alone by the Product designer. */
             make: components["schemas"]["ProductMake"];
             /** @description Photos of the product, pictures of the workspace's files, the main one first: the same product from several sides, or one of each item of a set. Always needed, at least one (`isNotEmpty`): a product's picture is never made from words alone. The model in use may take fewer (`productWork_options`); the first ones are used. */
             fileIds?: string[];
@@ -32561,7 +32587,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                roleId: "lead" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
+                roleId: "lead" | "social" | "designer" | "product" | "store" | "web";
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };
@@ -32620,7 +32646,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                roleId: "lead" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
+                roleId: "lead" | "social" | "designer" | "product" | "store" | "web";
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };

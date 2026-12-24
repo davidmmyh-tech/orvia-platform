@@ -6,6 +6,7 @@ import { ChatMessageStatus, ChatRole } from "@/generated/prisma/enums";
 import { AI_IMAGE_MAX_COUNT } from "./ai-image-rules";
 import { CHAT_COMPACT_DAYS, CHAT_ROLE, CHAT_TITLE_MAX } from "./campaign-rules";
 import { OutputFeedbackDto } from "./output-feedback.dto";
+import { PROPOSAL_NOTES, type ProposalNote } from "./proposal-kinds";
 
 export const MAX_MESSAGE_LENGTH = 8_000;
 
@@ -78,6 +79,9 @@ export class ChatProposalDto {
 
   @ApiProperty({ type: ProposalResultDto, nullable: true })
   result: ProposalResultDto | null;
+
+  @ApiProperty({ enum: PROPOSAL_NOTES, enumName: "ProposalNote", isArray: true, description: "What to know before confirming, while it is open: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it)." })
+  notes: ProposalNote[];
 
   @ApiProperty({ description: "Whether the caller may confirm it: some work is the owner's and admins' (the site, a page)." })
   canConfirm: boolean;

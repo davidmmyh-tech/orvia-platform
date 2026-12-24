@@ -1,10 +1,10 @@
-import { isPauseCode, isStuck, lookNote, TASK_STUCK_MINUTES, taskRequest, taskSystemTurn } from "./task-rules";
+import { afterLostRun, isPauseCode, isStuck, lookNote, TASK_RECOVERIES, TASK_STUCK_MINUTES, taskRequest, taskSystemTurn } from "./task-rules";
 import { ROLES } from "./roles";
 
 describe("task rules", () => {
   it("starts a task's request with the role's instructions and the brief, so the same role shares a cache entry", () => {
-    const turn = taskSystemTurn("copywriter", "Brand name: Tote House");
-    expect(turn).toEqual({ role: "system", content: `${ROLES.copywriter.instructions}\n\nBrand name: Tote House` });
+    const turn = taskSystemTurn("web", "Brand name: Tote House");
+    expect(turn).toEqual({ role: "system", content: `${ROLES.web.instructions}\n\nBrand name: Tote House` });
   });
 
   it("asks with the campaign, the products and the approved draft, and ends with the task", () => {
@@ -36,6 +36,28 @@ describe("task rules", () => {
     expect(["credits_exhausted", "plan_required", "ai_unavailable", "ai_media_closed", "brief_incomplete"].every(isPauseCode)).toBe(true);
     expect(isPauseCode("validation_failed")).toBe(false);
     expect(isPauseCode("photo_missing")).toBe(false);
+  });
+
+  it("the Designer of a campaign shows a product from its photo, or not at all", () => {
+    const ask = (product: "photo" | "none" | null) => taskRequest({ goal: "Launch", summary: "", what: "Pictures", products: ["Cola"], startFrom: null, product }).content;
+    expect(ask("photo")).toContain("draws the product from it, unchanged");
+    expect(ask("none")).toContain("no picture shows the product");
+    expect(ask(null)).not.toContain("[The product]");
+    const told = taskSystemTurn("designer", "BRIEF").content;
+    expect(told).toContain("a product is shown only from its photo");
+    expect(told).toContain("No post is left without a picture");
+    expect(taskSystemTurn("social", "BRIEF").content).toContain("never a placeholder, a bracket or a blank");
+    // Product shots are the Designer's too, told by the shots' rules; the brief still closes the turn.
+    const shots = taskSystemTurn("designer", "BRIEF", "shots").content;
+    expect(shots).toContain("Here you make product shots");
+    expect(shots).not.toContain("No post is left without a picture");
+    expect(shots.endsWith("\n\nBRIEF")).toBe(true);
+  });
+
+  it("a task that lost its run starts again a few times, then fails", () => {
+    expect(afterLostRun(1)).toBe("queued");
+    expect(afterLostRun(TASK_RECOVERIES)).toBe("queued");
+    expect(afterLostRun(TASK_RECOVERIES + 1)).toBe("failed");
   });
 
   it("calls a task stuck only while it works, past the limit", () => {

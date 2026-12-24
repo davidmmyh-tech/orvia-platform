@@ -64,7 +64,7 @@ export function AuthBrandPanel() {
         <div className="space-y-3 rounded-2xl bg-background p-5 text-foreground [@media(max-height:860px)]:hidden motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:fill-mode-both motion-safe:delay-700 motion-safe:duration-700">
           <div className="flex items-center justify-between gap-3">
             <span className="flex items-center gap-2.5 text-[13px] font-medium text-muted-foreground">
-              <AgentAvatar id="copywriter" size={28} />
+              <AgentAvatar id="social" size={28} />
               {t("auth.brand.approval.from")}
             </span>
             <Badge variant="warn">{t("auth.brand.approval.status")}</Badge>

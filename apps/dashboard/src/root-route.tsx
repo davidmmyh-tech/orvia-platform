@@ -16,9 +16,11 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppSearch } from "./lib/nav/app-search";
 import { onboardingHold } from "./lib/onboarding";
+import { MenuSettingsDialog } from "./lib/nav/menu-settings.dialog";
+import { useHiddenGroups } from "./lib/nav/use-hidden-groups";
 import { useNavGroups } from "./lib/nav/use-nav-groups";
 import { currentPageId, type NavContext, navGroupsFor, type WorkspacePage } from "./lib/nav/workspace-pages";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
@@ -80,7 +82,12 @@ function AppShell() {
   const menu = useMemo(() => navGroupsFor(nav), [nav]);
   // One page is marked at a time: the deepest the address is under (Tasks, not Your team above it).
   const currentId = workspaceId ? currentPageId([...menu.top, ...menu.groups.flatMap((group) => group.pages)], workspaceId, pathname) : null;
-  const groups = useNavGroups(menu.groups.find((group) => group.pages.some((page) => page.id === currentId))?.id);
+  const currentGroup = menu.groups.find((group) => group.pages.some((page) => page.id === currentId))?.id;
+  const groups = useNavGroups(currentGroup);
+  // What the person chose not to see in this workspace's menu (use-hidden-groups.ts). The group of the page they are on still shows: the current page is never hidden.
+  const hiding = useHiddenGroups(workspaceId ?? undefined);
+  const shownGroups = menu.groups.filter((group) => !hiding.isHidden(group.id) || group.id === currentGroup);
+  const [customizing, setCustomizing] = useState(false);
   // A campaign's page is a workspace of its own: its chat fills the space beside the side bar, edge to edge.
   // So is the team room, and the chat with the Team lead: its list beside the open chat.
   // And a site's editors: its settings beside the store's own page, and a custom page on its canvas.
@@ -131,7 +138,7 @@ function AppShell() {
             {menu.top.map((page) => (
               <PageLink key={page.id} page={page} workspaceId={workspaceId} current={page.id === currentId} />
             ))}
-            {menu.groups.map((group) => (
+            {shownGroups.map((group) => (
               <SideNavGroup
                 key={group.id}
                 label={t(`nav.group.${group.id}`)}
@@ -161,6 +168,7 @@ function AppShell() {
           managedAccountId={accountId && (role === "owner" || role === "admin") ? accountId : null}
           ownedAccountId={ownedAccountId}
           onSignOut={() => void leave()}
+          {...(workspaceId && !onboarding && menu.groups.length > 0 ? { onCustomizeMenu: () => setCustomizing(true) } : {})}
           compact={placement === "corner"}
         />
       )}
@@ -176,6 +184,7 @@ function AppShell() {
         {current && isGoLivePage(pathname) && <MarketingBanner account={current} />}
         {lockedWorkspace && <LockedBanner workspace={lockedWorkspace} role={role ?? null} />}
       </div>
+      <MenuSettingsDialog open={customizing} onOpenChange={setCustomizing} groups={menu.groups} isHidden={hiding.isHidden} setHidden={hiding.setHidden} />
       {suspension && accountId ? (
         <AccountSuspended suspension={suspension} accountId={accountId} owner={role === "owner"} />
       ) : (

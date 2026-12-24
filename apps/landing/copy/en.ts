@@ -23,12 +23,11 @@ export const en: LandingCopy = {
 
   roles: {
     lead: { name: "Team lead", summary: "Takes what you ask for, hands it to the right role, and plans your campaigns." },
-    copywriter: { name: "Copywriter", summary: "Pages, product copy, emails and ads, in your voice." },
     social: { name: "Social manager", summary: "Writes your posts and puts each one on its day." },
     designer: { name: "Designer", summary: "Pictures for your posts, ads and store, on brand." },
     web: { name: "Web designer", summary: "Writes your store's pages and chooses their sections and layout." },
     store: { name: "Store manager", summary: "Turns your words and photos into products ready for your store." },
-    product: { name: "Product designer", summary: "Studio shots of your products, and 3D models you can download." },
+    product: { name: "Product designer", summary: "3D models of your products, made from your photos, that you can download." },
   },
 
   hero: {
@@ -49,7 +48,7 @@ export const en: LandingCopy = {
         products: { task: "3 products ready for you", status: "Review" },
       },
       approval: {
-        from: "Copywriter sent you a draft",
+        from: "Social manager sent you a draft",
         draft: "Gifts made slowly, for people you love",
         approve: "Approve",
         requestChanges: "Request changes",

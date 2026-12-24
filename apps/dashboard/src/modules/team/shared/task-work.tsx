@@ -13,8 +13,9 @@ import { PictureTile } from "@/lib/files/picture-tile";
 import { PictureViewerDialog } from "@/lib/files/picture-viewer.dialog";
 import { ModelPanel } from "@/lib/model/model-panel";
 import { useT } from "@/lib/i18n";
-import { RICH_TEXT_CLASS, RichText } from "@/lib/rich-text";
 import { CHANGE_NOTE_MAX } from "./change-note.schema";
+import { DraftPosts } from "./draft-posts";
+import { DraftText } from "./draft-text";
 import { isMoving } from "./task-queries";
 import type { TaskWork } from "./task.service";
 import { useTaskReview } from "./use-task-review";
@@ -173,12 +174,9 @@ export function TaskWorkCard({ workspaceId, work }: { workspaceId: string; work:
               })}
             </ul>
           )}
-          {draft.text !== "" && (
-            <div dir="auto" className={RICH_TEXT_CLASS}>
-              {draft.pictures.length > 0 && <p className="text-[13px] font-medium text-muted-foreground">{t("team.work.madeFrom")}</p>}
-              <RichText>{draft.text}</RichText>
-            </div>
-          )}
+          {/* What is read is shown first and short: a draft of posts as its posts, a set as its pictures; the text behind them is one click away. */}
+          {draft.posts.length > 0 && <DraftPosts posts={draft.posts} />}
+          {draft.text !== "" && <DraftText text={draft.text} behind={draft.posts.length > 0 ? t("team.work.asWritten") : draft.pictures.length > 0 ? t("team.work.madeFrom") : undefined} />}
           {/* A landing page: its words are above, and the page itself is the store's, a draft until it is published there. */}
           {draft.pageId && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-subtle px-3 py-2">
@@ -207,7 +205,7 @@ export function TaskWorkCard({ workspaceId, work }: { workspaceId: string; work:
             </Alert>
           )}
           <div className="flex flex-wrap gap-2">
-            {work.status === "failed" && (
+            {(work.status === "failed" || (work.status === "queued" && work.error !== null)) && (
               <Button variant="outline" size="sm" loading={review.acting === "retry"} disabled={busy} aria-label={t("team.task.retry.named", { task: title })} onClick={() => review.act("retry")}>
                 <RefreshCw aria-hidden />
                 {t("team.task.retry")}

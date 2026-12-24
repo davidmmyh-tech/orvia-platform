@@ -4,14 +4,22 @@
  * tested alone.
  */
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
-import { type RoleId, ROLES } from "./roles";
+import { instructionsOf, type RoleId } from "./roles";
 
 /** The actions' names in the ledger and the AI call records: a role's writing, and the Designer's picture. */
 export const TASK_ACTION = "team.task";
 export const DESIGN_ACTION = "team.design";
 
-/** A task working longer than this is stuck: its worker died or lost it. Staff retry or cancel it. */
+/** A task working longer than this is stuck: its run is alive and not ending, or the sweep could not recover it. Staff retry or cancel it. */
 export const TASK_STUCK_MINUTES = 30;
+/**
+ * How many times a task whose run died (its worker stopped: a deploy, a crash) is started again by
+ * itself. Past that it fails: a task that takes its worker down each time must not run, and
+ * charge, for ever.
+ */
+export const TASK_RECOVERIES = 2;
+/** What a task that lost its run does next: once more, or failed. `recoveries`: how many times it was recovered, this one included. */
+export const afterLostRun = (recoveries: number): "queued" | "failed" => (recoveries <= TASK_RECOVERIES ? "queued" : "failed");
 /** A paused task is tried again by itself after this long. */
 export const TASK_PAUSE_MINUTES = 10;
 /** The longest note a person writes when asking for changes to a draft. */
@@ -29,22 +37,36 @@ export type TaskError = (typeof TASK_ERRORS)[number];
 
 export const isPauseCode = (code: string): code is (typeof PAUSE_CODES)[number] => (PAUSE_CODES as readonly string[]).includes(code);
 
-/** The system turn of a task: the role's instructions, then the brief. Fixed per workspace and role, so the provider's cache can hit. */
-export const taskSystemTurn = (role: RoleId, brief: string): TextTurn => ({ role: "system", content: `${ROLES[role].instructions}\n\n${brief}` });
+/** The system turn of a task: the role's instructions (for product shots, the shots': `make`), then the brief. Fixed per workspace, role and make, so the provider's cache can hit. */
+export const taskSystemTurn = (role: RoleId, brief: string, make: "shots" | "model3d" | null = null): TextTurn => ({ role: "system", content: `${instructionsOf(role, make)}\n\n${brief}` });
 
 /**
- * Said to whoever makes a picture for a business whose store has a template (the Designer, the
- * Product designer): the template's look, in its own words (`look` in @orvistra/templates), and
+ * Said to whoever makes a picture for a business whose store has a template (the Designer, for a
+ * campaign's pictures and for product shots): the template's look, in its own words (`look` in @orvistra/templates), and
  * how far it goes. One text, for a task and for a store's own pictures.
  */
 export const lookNote = (look: string): string =>
   `[The store's look]\n${look}\nThe business's online store is drawn in this look, so a picture made for the business fits it: where the task leaves the setting, the light, the mood or the composition open, choose them from this look. What the task and the person ask for comes first, and the brand's own colours and style in the brief still lead. A product in a photo is never changed to fit.`;
 
-/** What a role works from: the campaign (none for work asked directly), the task, its products and, when it waited for one, that task's approved draft (for the Designer after the Social manager, its posts, numbered); for the Product designer, that the product's photo is the one to show; and, when changes were asked for, its last draft and the note. */
-export function taskRequest(input: { goal: string | null; summary: string; what: string; products: readonly string[]; startFrom: string | null; posts?: string | null; photo?: boolean | "none"; look?: string | null; redo?: { draft: string; note: string; picture?: number | null } | null }): TextTurn {
+/** Said to the Designer of a campaign that was given the product's photo: each picture is drawn from it. */
+export const PRODUCT_FROM_PHOTO =
+  '[The product]\nThe image model is given the person\'s photo of the product with every picture, and draws the product from it, unchanged. So every picture shows the product: write it as "the product in the photo", say only where it stands, how many, the setting, the light and what is around it, and never describe its look, pack, label, colour or size.';
+/** Said to the Designer of a campaign whose business has a logo: it is put on each picture afterwards (LOGO_MARK), so the picture leaves its place free and draws none. */
+export const LOGO_PLACED =
+  "[The logo]\nThe business's own logo is put on every picture after it is drawn: in the top left corner, the same size and the same place on all of them. So in every picture, say that the top left corner is calm and plain, with no text, no face and nothing of the product there. Never ask for a logo, a wordmark or the business's name drawn as a sign: the real one is added.";
+/** Said to the Designer of a campaign with no photo of the product: nothing is made up in its place. */
+export const PRODUCT_NOT_SHOWN =
+  "[The product]\nNo photo of the product was given, so no picture shows the product, its pack, its bottle or can, or its label: drawing it would make it up. Show what goes with it instead: the moment it is for, the setting, the people it is for (hands and figures, no face of a real person), what it is made from when the brief says, or a design of the brand's colours and the picture's words. Say in a note before the first picture that the pictures do not show the product because no photo of it was sent.";
+
+/** What a role works from: the campaign (none for work asked directly), the task, its products and, when it waited for one, that task's approved draft (for the Designer after the Social manager, its posts, numbered); for product shots, that the product's photos are what every shot shows; and, when changes were asked for, its last draft and the note. */
+export function taskRequest(input: { goal: string | null; summary: string; what: string; products: readonly string[]; startFrom: string | null; posts?: string | null; photo?: boolean | "none"; product?: "photo" | "none" | null; logo?: boolean; look?: string | null; redo?: { draft: string; note: string; picture?: number | null } | null }): TextTurn {
   const parts = input.goal === null ? [] : [`[Campaign goal]\n${input.goal}`];
   if (input.photo === "none") parts.push("[The product]\nNo photo of the product was given. A picture of it is drawn first from your Product block, and every shot is drawn from that picture.");
   else if (input.photo) parts.push("[The product]\nThe product is the one in the photo, or with several photos, what they show. The image model is given the same photos: every shot shows only this, unchanged.");
+  // The Designer in a campaign: a product is shown from its photo or not at all, never from words.
+  if (input.product === "photo") parts.push(PRODUCT_FROM_PHOTO);
+  else if (input.product === "none") parts.push(PRODUCT_NOT_SHOWN);
+  if (input.logo) parts.push(LOGO_PLACED);
   if (input.summary) parts.push(`[Summary of the conversation so far]\n${input.summary}`);
   if (input.products.length > 0) parts.push(`[Products this task is about]\n${input.products.join("\n")}`);
   // The Designer after the Social manager: the posts, numbered, in place of the draft they came from.

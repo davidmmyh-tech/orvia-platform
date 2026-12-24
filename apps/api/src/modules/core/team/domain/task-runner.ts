@@ -11,7 +11,7 @@ import { REDIS } from "@/infra/redis/redis.module";
 import { AiRunner, AutoApprovals, cairoOffsetMinutes, Campaigns, MediaRunner, type MadeBy, madeBy } from "@/modules/core/ai/ai.module";
 import type { MediaInput } from "@/infra/providers/media/media.port";
 import { Briefs } from "@/modules/core/brief/brief.module";
-import { Files } from "@/modules/core/files/files.module";
+import { Files, logoToShow, withLogo } from "@/modules/core/files/files.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { DESIGN_FORMAT_DEFAULT, DESIGN_FORMATS, type DesignFormat, joinPictures, postsForDesign, redonePicture, type SplitPicture, splitPictures } from "./design-rules";
 import { LandingPages } from "./landing-pages";
@@ -19,17 +19,33 @@ import { splitPosts } from "./post-rules";
 import { Posts } from "./posts";
 import { cleanPrompt, conceptPrompt, isProductPhotoType, PRODUCT_CONCEPT_ACTION, PRODUCT_MODEL_ACTION, PRODUCT_PREVIEW_ACTION, PRODUCT_PICTURE_OPENING, PRODUCT_SHOT_ACTION, PRODUCT_SHOTS_MAX, productPicturePrompt, soldAs } from "./product-rules";
 import { AUTO_APPROVE_ROLES, isRoleId, type RoleId, ROLES } from "./roles";
-import { DESIGN_ACTION, isPauseCode, TASK_ACTION, TASK_PAUSE_MINUTES, type TaskError, taskRequest, taskSystemTurn } from "./task-rules";
+import { afterLostRun, DESIGN_ACTION, isPauseCode, TASK_ACTION, TASK_PAUSE_MINUTES, type TaskError, taskRequest, taskSystemTurn } from "./task-rules";
 import { StoreLooks } from "./store-looks";
 import { Tasks } from "./tasks";
 import { TaskEvent } from "./team.events";
 
-/** One run per workspace at a time, on every worker; renewed before each task, and gone by itself if the worker dies. */
-const LOCK_MS = 30 * 60_000;
+/**
+ * One run per workspace at a time, on every worker. The lock is the run's sign of life: the run
+ * renews it every LOCK_BEAT_MS for as long as its process lives, so it is gone LOCK_MS after the
+ * worker dies, and a task still "working" in a workspace with no lock has lost its run.
+ */
+const LOCK_MS = 2 * 60_000;
+const LOCK_BEAT_MS = 30_000;
+/** Renews the lock only while it is still this run's. */
+const RENEW = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('pexpire', KEYS[1], ARGV[2]) end return 0";
+const lockOf = (workspaceId: string) => `team-tasks:${workspaceId}`;
+/** How often a task was recovered, kept a day: long enough to stop a task that keeps taking its worker down. */
+const recoveriesOf = (taskId: string) => `team-tasks:recoveries:${taskId}`;
+const RECOVERIES_KEPT_SECONDS = 24 * 60 * 60;
 /** The most tasks one job runs before it lets go; what is left is picked up by the next. */
 const MAX_PER_RUN = 20;
 /** The most workspaces one sweep wakes. */
 const SWEEP_WORKSPACES = 200;
+
+/** The action a picture is recorded as: a product shot when it is drawn for an ask for shots, from its photos; a campaign's picture otherwise. Both are the Designer's. */
+/** A business's logo, as `withLogo` takes it. */
+type Logo = { main: Buffer; dark: Buffer | null };
+const DESIGN_ACTION_FOR = (shotPhotos: MediaInput[] | null): string => (shotPhotos ? PRODUCT_SHOT_ACTION : DESIGN_ACTION);
 
 /** A waiting task whose time has come: what it waited for is approved, or is gone. */
 const READY: Prisma.CampaignTaskWhereInput = { status: "waiting", OR: [{ waitsForId: null }, { waitsFor: { status: "approved" } }] };
@@ -37,7 +53,7 @@ const READY: Prisma.CampaignTaskWhereInput = { status: "waiting", OR: [{ waitsFo
 const taskSelect = { id: true, workspaceId: true, campaignId: true, role: true, what: true, productIds: true, waitsForId: true, changeNote: true, changePicture: true, make: true, sourceFileIds: true, cleanFileIds: true, seed: true, full: true, askedById: true, plan: { select: { approvedById: true } }, workspace: { select: { accountId: true } } } as const;
 type Task = Prisma.CampaignTaskGetPayload<{ select: typeof taskSelect }>;
 
-/** What a task made: its text and, for the Designer and the Product designer's shots, the set of pictures drawn from it; or a 3D model. */
+/** What a task made: its text and, for the Designer (a campaign's pictures, product shots), the set of pictures drawn from it; or a 3D model. */
 interface Made {
   text: string;
   /** The model that wrote the text, or made the 3D model. */
@@ -58,7 +74,7 @@ class TaskStop extends Error {
 
 /**
  * Runs tasks into drafts (docs/features/plan-and-tasks.md), in the worker: one at a time per
- * workspace, each one AI action by its role (for the Designer and the Product designer's shots,
+ * workspace, each one AI action by its role (for the Designer's pictures and product shots,
  * the prompt and then each picture; for a 3D model, the model alone).
  * A task is taken by one run only, so a job run twice makes nothing twice. Credits are held by
  * the runners before a model is called. Never logs a task's or a draft's text.
@@ -91,6 +107,7 @@ export class TaskRunner {
    */
   async sweep(): Promise<number> {
     if (!(await this.flags.isEnabled("agents"))) return 0;
+    await this.recoverLost();
     // Campaigns that are created and have no posts stored yet (docs/features/posts-and-calendar.md).
     await this.posts.catchUp();
     const retryBefore = new Date(this.clock.now().getTime() - TASK_PAUSE_MINUTES * 60_000);
@@ -105,11 +122,46 @@ export class TaskRunner {
     return rows.length;
   }
 
+  /**
+   * Tasks whose run died (the worker stopped mid-task: a deploy, a crash): "working" in a workspace
+   * no run holds. Each is queued again, up to TASK_RECOVERIES times, then failed. What the dead
+   * run already spent stays spent; a run that was alive after all finds its task taken back and
+   * drops its draft (TaskEvent.lost). Answers how many were queued again.
+   */
+  async recoverLost(): Promise<number> {
+    const working = await this.prisma.campaignTask.findMany({ where: { status: "working", startedAt: { not: null } }, orderBy: { startedAt: "asc" }, take: SWEEP_WORKSPACES, select: { id: true, workspaceId: true, campaignId: true, role: true, startedAt: true } });
+    const held = new Map<string, boolean>();
+    let recovered = 0;
+    for (const task of working) {
+      if (!held.has(task.workspaceId)) held.set(task.workspaceId, (await this.redis.exists(lockOf(task.workspaceId))) === 1);
+      if (held.get(task.workspaceId)) continue;
+      const key = recoveriesOf(task.id);
+      const recoveries = await this.redis.incr(key);
+      if (recoveries === 1) await this.redis.expire(key, RECOVERIES_KEPT_SECONDS);
+      const next = afterLostRun(recoveries);
+      // Only as it was read: a run that ended it meanwhile, or staff who took it back, are left alone.
+      const { count } = await this.prisma.campaignTask.updateMany({
+        where: { id: task.id, status: "working", startedAt: task.startedAt },
+        data: next === "queued" ? { status: "queued", error: null, startedAt: null, updatedAt: this.clock.now() } : { status: "failed", error: "failed", updatedAt: this.clock.now() },
+      });
+      if (count === 0) continue;
+      const base = { workspaceId: task.workspaceId, campaignId: task.campaignId, taskId: task.id, role: task.role, recoveries };
+      if (next === "queued") {
+        recovered += 1;
+        this.logger.warn({ event: TaskEvent.recovered, ...base }, "Task lost its run: queued again");
+      } else this.logger.error({ event: TaskEvent.gaveUp, ...base }, "Task lost its run again: failed");
+    }
+    return recovered;
+  }
+
   /** Runs the workspace's ready tasks, oldest first, until none is left. Answers how many drafts were made. */
   async runWorkspace(workspaceId: string): Promise<number> {
-    const lock = `team-tasks:${workspaceId}`;
+    const lock = lockOf(workspaceId);
     const token = randomUUID();
     if ((await this.redis.set(lock, token, "PX", LOCK_MS, "NX")) !== "OK") return 0;
+    // A failed beat is the next one's to make up: the lock outlives three of them.
+    const beat = setInterval(() => void this.redis.eval(RENEW, 1, lock, token, LOCK_MS).catch(() => undefined), LOCK_BEAT_MS);
+    beat.unref();
     try {
       const tried: string[] = [];
       let made = 0;
@@ -119,11 +171,11 @@ export class TaskRunner {
         const task = await this.prisma.campaignTask.findFirst({ where: { ...IN_USE_WORKSPACE, workspaceId, id: { notIn: tried }, OR: [{ status: { in: ["queued", "changes_requested"] } }, READY] }, orderBy: [{ createdAt: "asc" }, { position: "asc" }], select: taskSelect });
         if (!task) break;
         tried.push(task.id);
-        await this.redis.pexpire(lock, LOCK_MS);
         if (await this.runOne(task)) made += 1;
       }
       return made;
     } finally {
+      clearInterval(beat);
       if ((await this.redis.get(lock)) === token) await this.redis.del(lock);
     }
   }
@@ -183,7 +235,7 @@ export class TaskRunner {
     return true;
   }
 
-  /** The role's work: a text, and for the Designer and the Product designer the pictures made from it, or a 3D model. Null when a model gave nothing usable. */
+  /** The role's work: a text, for the Designer the pictures made from it, and for the Product designer a 3D model. Null when a model gave nothing usable. */
   private async make(task: Task, spent: { credits: number }): Promise<Made | null> {
     const { workspaceId, campaignId } = task;
     const accountId = task.workspace.accountId;
@@ -198,8 +250,12 @@ export class TaskRunner {
     };
     if (task.make === "model3d") return this.model(task, who, charge);
     if (ROLES[role].output === "site") return this.landingPage(task, who, charge);
-    // Asked of the Product designer: every shot is made from the product's photos, as many as the image model takes. None given: the product is drawn first, from words.
+    // Product shots, the Designer's (roles.ts, makerOf): every shot is made from the product's photos, the person's reference, as many as the image model takes. An ask always has one (productAskProblem).
     const photos = !task.make ? null : task.sourceFileIds.length === 0 ? [] : (await this.photosOf(workspaceId, task.sourceFileIds)).slice(0, Math.max(1, (await this.media.limits("image"))?.maxInputs ?? 1));
+    // The Designer of a campaign, given the product's photos (plan-and-tasks.md, The Designer's pictures): every picture is drawn from them. None, or none the image model can take: the product is not shown at all.
+    const reference = role === "designer" && !task.make && task.sourceFileIds.length > 0 ? await this.referenceOf(workspaceId, task.sourceFileIds) : null;
+    // The Designer of a campaign puts the business's logo on what it makes, when there is one (plan-and-tasks.md, The Designer's pictures).
+    const logo = role === "designer" && !task.make ? await this.logoOf(workspaceId) : null;
     // Throws `brief_incomplete`: the task waits for the brief.
     const [brief, { products }] = await Promise.all([this.briefs.compiled(workspaceId), this.briefs.get(workspaceId)]);
     const context = campaignId ? await this.campaigns.forPlanning(workspaceId, campaignId, 0) : null;
@@ -213,14 +269,15 @@ export class TaskRunner {
     // Whoever makes a picture is told what the store looks like, so the picture belongs on its pages.
     const look = ROLES[role].output === "media" ? await this.looks.of(workspaceId) : null;
     // The writer is shown the photo when the model in use reads pictures; the image model is given it either way.
-    const shown = photos && (await this.runner.readsImages()) === true ? photos.map((photo) => photo.bytes) : [];
+    const shown = (photos ?? reference) && (await this.runner.readsImages()) === true ? (photos ?? reference)!.map((photo) => photo.bytes) : [];
+    const product = role === "designer" && !task.make ? (reference ? "photo" : task.productIds.length > 0 ? "none" : null) : null;
 
     const started = await this.runner.start({
       accountId,
       workspaceId,
       action: TASK_ACTION,
       role,
-      turns: [taskSystemTurn(role, brief), taskRequest({ goal: context?.goal ?? null, summary: context?.summary ?? "", photo: photos === null ? false : photos.length === 0 ? "none" : true, what: task.what, products: products.filter((product) => task.productIds.includes(product.id)).map((product) => product.name), startFrom: startFrom?.text ?? null, posts, look, redo })],
+      turns: [taskSystemTurn(role, brief, task.make), taskRequest({ goal: context?.goal ?? null, summary: context?.summary ?? "", photo: photos === null ? false : photos.length === 0 ? "none" : true, what: task.what, products: products.filter((product) => task.productIds.includes(product.id)).map((product) => product.name), startFrom: startFrom?.text ?? null, posts, product, logo: logo !== null, look, redo })],
       maxOutputTokens: ROLES[role].maxOutputTokens,
       cache: "1h",
       ...(shown.length > 0 ? { images: shown } : {}),
@@ -237,7 +294,7 @@ export class TaskRunner {
       // A shot made again starts from the set's picture of the product, like the others; that picture itself, from the photos.
       const first = last.pictures[0];
       const from = photos && task.changePicture !== 1 && first?.fileId && first.prompt.startsWith(PRODUCT_PICTURE_OPENING) ? await this.photosOf(workspaceId, [first.fileId]) : photos;
-      const drawn = await this.draw(who, again, from);
+      const drawn = await this.draw(who, again, from ?? reference, DESIGN_ACTION_FOR(from), logo);
       await charge(drawn.credits);
       if (!drawn.file) return null;
       // The rest of the set is kept: the same pictures, in the new draft. One whose file is gone is left out.
@@ -248,10 +305,10 @@ export class TaskRunner {
     const pictures: Made["pictures"] = [];
     // An ask for product shots is a small set, and only what stands under a picture's heading is drawn.
     const asked = splitPictures(text, photos !== null).slice(0, photos ? PRODUCT_SHOTS_MAX : undefined);
-    // The Product designer wrote no shot: the photo does not show what was asked for (SHOTS_NOTE). Nothing is drawn from its note.
+    // The Designer wrote no shot: the photo does not show what was asked for (SHOTS_NOTE). Nothing is drawn from its note.
     if (photos && asked.length === 0) throw new TaskStop("photo_mismatch");
     // A photo of the product as it is sold is the reference: the shots are drawn straight from it. Only with no such reference (no
-    // photo, or the Product designer said the product is sold another way than the photo shows) is the product drawn first, alone:
+    // photo, or the Designer said the product is sold another way than the photo shows) is the product drawn first, alone:
     // the set's first picture, and what every shot is then drawn from.
     let from = photos;
     const sold = photos ? soldAs(text) : "";
@@ -265,7 +322,7 @@ export class TaskRunner {
     }
     for (const picture of asked) {
       try {
-        const drawn = await this.draw(who, picture, from);
+        const drawn = await this.draw(who, picture, from ?? reference, DESIGN_ACTION_FOR(from), logo);
         await charge(drawn.credits);
         if (drawn.file) pictures.push({ ...picture, fileId: drawn.file.id, by: madeBy(drawn) });
       } catch (error) {
@@ -350,10 +407,41 @@ export class TaskRunner {
     return photos;
   }
 
-  /** Draws one picture in its format; a model that does not take that shape draws it square. With `photos`, a shot of the product in them. */
-  private async draw(who: { accountId: string; workspaceId: string; userId: string | null }, picture: SplitPicture, photos: MediaInput[] | null = null) {
+  /** The product's photos as the image model takes them, for a campaign's pictures; null when none is left or the model takes no picture. */
+  private async referenceOf(workspaceId: string, fileIds: readonly string[]): Promise<MediaInput[] | null> {
+    const most = (await this.media.limits("image"))?.maxInputs ?? 0;
+    if (most < 1) return null;
+    try {
+      return (await this.photosOf(workspaceId, fileIds)).slice(0, most);
+    } catch (error) {
+      // The photos are gone: the pictures are made without the product, not refused.
+      if (error instanceof TaskStop) return null;
+      throw error;
+    }
+  }
+
+  /** The workspace's logo as it is put on a picture: the one its pages show, and the one for dark backgrounds when there is one. Null: no logo. */
+  private async logoOf(workspaceId: string): Promise<Logo | null> {
+    const logos = await this.files.logos(workspaceId);
+    const shown = logoToShow(logos);
+    const main = shown ? await this.files.pictureBytes(workspaceId, shown.id) : null;
+    if (!main) return null;
+    const dark = logos.dark ? await this.files.pictureBytes(workspaceId, logos.dark.id) : null;
+    return { main: main.bytes, dark: dark?.bytes ?? null };
+  }
+
+  /** Draws one picture in its format; a model that does not take that shape draws it square. With `photos`, the product in them is what it shows. With `logo`, it is put on the picture before it is stored. */
+  private async draw(who: { accountId: string; workspaceId: string; userId: string | null }, picture: SplitPicture, photos: MediaInput[] | null = null, action: string = photos ? PRODUCT_SHOT_ACTION : DESIGN_ACTION, logo: Logo | null = null) {
+    // A logo that cannot be put (its file does not read) costs the person nothing: the picture is kept as it was drawn.
+    const finish = logo
+      ? (bytes: Buffer) =>
+          withLogo(bytes, logo).catch((err: unknown) => {
+            this.logger.warn({ event: TaskEvent.logoNotPlaced, workspaceId: who.workspaceId, err }, "The logo was not put on a picture");
+            return bytes;
+          })
+      : undefined;
     const ask = (format: DesignFormat) =>
-      this.media.start({ kind: "image", ...who, action: photos ? PRODUCT_SHOT_ACTION : DESIGN_ACTION, prompt: picture.prompt, width: DESIGN_FORMATS[format][0], height: DESIGN_FORMATS[format][1], format: "png", ...(photos ? { inputs: photos } : {}) });
+      this.media.start({ kind: "image", ...who, action, prompt: picture.prompt, width: DESIGN_FORMATS[format][0], height: DESIGN_FORMATS[format][1], format: "png", ...(photos ? { inputs: photos } : {}), ...(finish ? { finish } : {}) });
     try {
       return await (await ask(picture.format)).run();
     } catch (error) {

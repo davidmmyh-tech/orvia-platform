@@ -40,15 +40,15 @@ export type SimulatedSocialWebhookBody = { type: "post"; postRef: string } | { t
  */
 export const SIMULATED_SOCIAL_MARKERS = {
   /** The provider is down. */
-  down: "[sim:down]",
+  down: "{sim:down}",
   /** The same content already went out. */
-  duplicate: "[sim:duplicate]",
+  duplicate: "{sim:duplicate}",
   /** The account must be connected again. */
-  reconnect: "[sim:reconnect]",
+  reconnect: "{sim:reconnect}",
   /** The channel refuses the content. */
-  refuse: "[sim:refuse]",
+  refuse: "{sim:refuse}",
   /** Still publishing when the call answers; published when read later. */
-  slow: "[sim:slow]",
+  slow: "{sim:slow}",
 } as const;
 
 /** The places the simulated sign-in of each channel can connect. None: the account connects at once. */

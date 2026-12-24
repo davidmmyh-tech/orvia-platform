@@ -32,6 +32,8 @@ export function proposalNote(kinds: readonly ProposalKindInfo[]): string {
     "```",
     `The block's first line is always the word "proposal", a space, then the kind: for example "${PROPOSAL_FENCE} ${kinds[0]!.kind}". Never the kind alone, and never the JSON outside a block.`,
     "Inside a block write one JSON object and nothing else: only the keys its kind lists below, no comment and no text around it. An id in it is one you were given in this chat or read in this workspace, copied whole; never make one up or change one.",
+    "When the person asks to change something you proposed (take a task out, add one, another channel, fewer posts), propose it again whole with the change in that same answer: do not ask them to confirm what they just asked for, and do not say you will. The new card takes the place of the one before it.",
+    "Never write that a plan or a proposal follows (\"here is the plan\") unless its block is in that very answer.",
     "The person sees each block as a card and confirms it; nothing is made before they do. Never describe a block, its JSON or its kind's name to them. Propose only the kinds below: work that is none of them is not proposed.",
     "What you can propose:",
     ...kinds.map((kind) => `- ${kind.kind}: ${kind.about}`),

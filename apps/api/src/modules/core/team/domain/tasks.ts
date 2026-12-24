@@ -15,6 +15,7 @@ import { Posts } from "./posts";
 import { Files } from "@/modules/core/files/files.module";
 import { PRODUCT_SEED_MAX } from "./product-rules";
 import type { RoleId } from "./roles";
+import { splitPosts } from "./post-rules";
 import { TASK_ERRORS, TASK_STUCK_MINUTES, type TaskError } from "./task-rules";
 import type { RoleOutputsDto, TaskWorkDto } from "./task-work.dto";
 import { TaskEvent } from "./team.events";
@@ -52,7 +53,8 @@ const toWork = (task: WorkRow): TaskWorkDto => ({
   error: (TASK_ERRORS as readonly string[]).includes(task.error ?? "") ? (task.error as TaskError) : null,
   changeNote: task.changeNote,
   changePicture: task.changePicture,
-  draft: task.drafts[0] ?? null,
+  // The Social manager's draft is also given as its posts, read by the one reader that stores them.
+  draft: task.drafts[0] ? { ...task.drafts[0], posts: task.role === "social" ? splitPosts(task.drafts[0].text) : [] } : null,
   updatedAt: task.updatedAt,
 });
 
@@ -96,7 +98,7 @@ export class Tasks {
     await this.queue.add("run", { workspaceId, requestId: currentRequestId() }, { attempts: 1, removeOnComplete: true, removeOnFail: 50 });
   }
 
-  /** A person runs a failed task of a campaign again. `task_not_retryable` when it did not fail. */
+  /** A person runs a failed or paused task of a campaign again. `task_not_retryable` when it is neither. */
   async retry(workspaceId: string, campaignId: string, taskId: string): Promise<void> {
     const task = await this.prisma.campaignTask.findFirst({ where: { id: taskId, workspaceId, campaignId }, select: { id: true } });
     if (!task) throw notFound();
@@ -206,7 +208,7 @@ export class Tasks {
     return this.work(workspaceId, taskId);
   }
 
-  /** A person runs again work they asked for directly that failed. `task_not_retryable` for a plan's task (its campaign's plan runs it again) and for one that did not fail. */
+  /** A person runs again work they asked for directly that failed or is paused. `task_not_retryable` for a plan's task (its campaign's plan runs it again) and for one that is neither. */
   async retryOwn(workspaceId: string, taskId: string): Promise<TaskWorkDto> {
     const task = await this.prisma.campaignTask.findFirst({ where: { id: taskId, workspaceId }, select: { campaignId: true } });
     if (!task) throw notFound();
@@ -259,8 +261,10 @@ export class Tasks {
   }
 
   /**
-   * Puts a failed task back in the queue; with `stuck`, also one working longer than
-   * TASK_STUCK_MINUTES. Whatever its lost run still writes is dropped (TaskRunner).
+   * Puts a failed task back in the queue, and a paused one (queued with its reason: no credits, no
+   * plan, AI unavailable) at once, without waiting for the sweep to come back to it; with `stuck`,
+   * also one working longer than TASK_STUCK_MINUTES. Whatever its lost run still writes is dropped
+   * (TaskRunner). A paused task whose reason still holds pauses again with it.
    */
   async requeue(taskId: string, stuck: boolean): Promise<TaskChange> {
     const task = await this.prisma.campaignTask.findUnique({ where: { id: taskId }, select: { id: true, workspaceId: true, campaignId: true, role: true, status: true } });
@@ -268,7 +272,7 @@ export class Tasks {
     const now = this.clock.now();
     const since = new Date(now.getTime() - TASK_STUCK_MINUTES * 60_000);
     const { count } = await this.prisma.campaignTask.updateMany({
-      where: { id: taskId, OR: [{ status: "failed" }, ...(stuck ? [{ status: "working" as const, startedAt: { lt: since } }] : [])] },
+      where: { id: taskId, OR: [{ status: "failed" }, { status: "queued", error: { not: null } }, ...(stuck ? [{ status: "working" as const, startedAt: { lt: since } }] : [])] },
       data: { status: "queued", error: null, startedAt: null, updatedAt: now },
     });
     if (count === 0) throw notRetryable();

@@ -23,6 +23,7 @@ const WHY: Record<PublishReason, string> = {
   choices_needed: "TikTok: the person has not chosen who sees their posts",
   reconnect_needed: "The account lost its sign-in",
   text_too_long: "The text is longer than the channel takes",
+  fill_in_needed: "The text still has a blank in [brackets]",
   picture_needed: "The channel takes no post without a picture",
   picture_shape: "The picture's shape or size is outside what the channel takes",
   duplicate: "The same content already went to this account",

@@ -7,6 +7,8 @@ import { signedInRoute, useMe } from "@/root-route";
 import { RoleHistoryPage } from "./features/history/role-history.page";
 import { PlanPage } from "./features/plan/plan.page";
 import { RoomPage } from "./features/room/room.page";
+import { ProductPage } from "./features/product/product.page";
+import { workspaceLeftBytes } from "@/lib/limits";
 
 /**
  * Your team (team-roles.md, Routes): the team room, edge to edge in the shell. A workspace the
@@ -34,6 +36,24 @@ const teamRoute = createRoute({
   },
 });
 
+
+/** The product studio (team-roles.md, The product studio): asking the Product designer for a 3D model and reviewing what it made, behind the same flag. */
+const productRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/team/product",
+  beforeLoad: ({ context, params }) => {
+    if (!context.me.workspaces.some((w) => w.id === params.workspaceId)) throw redirect({ to: "/" });
+  },
+  component: function ProductRoute() {
+    const { workspaceId } = productRoute.useParams();
+    const me = useMe();
+    return (
+      <FlagClosed flag="agents">
+        <ProductPage key={workspaceId} workspaceId={workspaceId} leftBytes={workspaceLeftBytes(me, workspaceId)} />
+      </FlagClosed>
+    );
+  },
+});
 
 /** One role's work history (team-roles.md, Routes): every task it was given, behind the same flag. */
 const historyRoute = createRoute({
@@ -93,4 +113,4 @@ const planRoute = createRoute({
   },
 });
 
-export const teamRoutes = [teamRoute, tasksRoute, historyRoute, planRoute] as const;
+export const teamRoutes = [teamRoute, productRoute, tasksRoute, historyRoute, planRoute] as const;

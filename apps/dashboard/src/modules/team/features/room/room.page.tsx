@@ -7,12 +7,12 @@ import { Button } from "@orvistra/ui/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { FolderOpen, History, Package, PanelsTopLeft } from "lucide-react";
+import { Box, FolderOpen, History, Package, PanelsTopLeft } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { RoleTasks, useRoleTasksText } from "../../shared/role-tasks";
 import { teamQuery } from "../../shared/team-queries";
-import type { TeamRole } from "../../shared/team.service";
+import type { RoleId, TeamRole } from "../../shared/team.service";
 import { can } from "../../shared/use-team-role";
 import type { RoomColors } from "./room-scene";
 import { RoleWorkDialog } from "./role-work.dialog";
@@ -21,6 +21,7 @@ import { RoleWorkDialog } from "./role-work.dialog";
  * The pages this app has for a role that is asked for work directly (`direct_work`). Which roles
  * are asked that way is the API's to say; which of them has a page here is this app's.
  */
+const STUDIOS: Partial<Record<RoleId, "/w/$workspaceId/team/product">> = { product: "/w/$workspaceId/team/product" };
 
 /** Three.js is large: it is fetched only when the room is opened. */
 const RoomScene = lazy(() => import("./room-scene"));
@@ -75,8 +76,8 @@ type Doing = { roleId: TeamRole["id"]; what: "choose" | "work" };
 /**
  * Your team as a room (team-roles.md, The room): the page is the room, edge to edge, with the
  * people on the team at their desks and walking. Choosing a person offers what can be done with
- * them: talk to them, see and review their work, and open their work history. The Product
- * designer's work is a page of its own, the product studio. Every person has a name tag that is
+ * them: see and review their work, and open their work history. The Product designer's work is a
+ * page of its own, the product studio, where its 3D models are asked for and reviewed. Every person has a name tag that is
  * a real button; where 3D cannot be drawn the same buttons stand as a plain list. UI only.
  */
 export function RoomPage({ workspaceId, manages }: { workspaceId: string; /** The owner or an admin: they switch a role's auto-approve. */ manages: boolean }) {
@@ -113,6 +114,8 @@ export function RoomPage({ workspaceId, manages }: { workspaceId: string; /** Th
   const elsewhere = draftsSite || draftsProduct;
   /** Work of its own to review and look back on: every role's but one that is only asked from another page. */
   const hasWork = !elsewhere || can(chosen ?? undefined, "plan_tasks");
+  /** The page where the chosen role is asked for work directly, when it is asked that way and has one. */
+  const studio = chosen && can(chosen, "direct_work") ? STUDIOS[chosen.id] : undefined;
   const choose = (roleId: string) => setDoing({ roleId: roleId as TeamRole["id"], what: "choose" });
   const shown = roles.map((role) => {
     const name = t(`roles.${role.id}.name`);
@@ -199,7 +202,15 @@ export function RoomPage({ workspaceId, manages }: { workspaceId: string; /** Th
                   </Link>
                 </Button>
               )}
-              {hasWork && (
+              {studio && (
+                <Button asChild size="lg" className="justify-start">
+                  <Link to={studio} params={{ workspaceId }}>
+                    <Box aria-hidden />
+                    {t(chosen.tasks.inReview > 0 ? "team.product.studio.review" : "team.product.studio.open")}
+                  </Link>
+                </Button>
+              )}
+              {!studio && hasWork && (
                 <Button size="lg" variant="outline" className="justify-start" onClick={() => setDoing({ roleId: chosen.id, what: "work" })}>
                   <FolderOpen aria-hidden />
                   {t(chosen.tasks.inReview > 0 ? "team.room.review" : "team.room.work", { role: t(`roles.${chosen.id}.name`) })}

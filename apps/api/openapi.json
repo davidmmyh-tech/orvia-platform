@@ -20254,7 +20254,6 @@
             "schema": {
               "enum": [
                 "lead",
-                "copywriter",
                 "social",
                 "designer",
                 "product",
@@ -20357,7 +20356,6 @@
             "schema": {
               "enum": [
                 "lead",
-                "copywriter",
                 "social",
                 "designer",
                 "product",
@@ -20527,7 +20525,7 @@
             "orvistra_customer_session": []
           }
         ],
-        "summary": "What the Product designer can be asked for now",
+        "summary": "What can be asked for from a product's photos now",
         "tags": [
           "team"
         ]
@@ -20535,7 +20533,7 @@
     },
     "/v1/workspaces/{workspaceId}/team/product-work": {
       "post": {
-        "description": "Queues a task of no campaign; the worker makes it, and it is read and reviewed like any task (`task_get`, `roleOutputs_list`). Shots: a small set of pictures of the product in the setting the note describes, reviewed like the Designer's pictures. A 3D model: a cheap preview first (`draft.preview`); approving the preview (`task_approve`) makes the full model, and approving that keeps it. Credits are held when each is made, not here: with none left the task waits (`error`).",
+        "description": "Queues a task of no campaign, the Designer's for shots (`role` `designer`) and the Product designer's for a 3D model (`role` `product`); the worker makes it, and it is read and reviewed like any task (`task_get`, `roleOutputs_list`). Shots: a small set of pictures of the product in the setting the note describes, reviewed like the Designer's pictures. A 3D model: a cheap preview first (`draft.preview`); approving the preview (`task_approve`) makes the full model, and approving that keeps it. Credits are held when each is made, not here: with none left the task waits (`error`).",
         "operationId": "productWork_ask",
         "parameters": [
           {
@@ -20633,7 +20631,7 @@
             "orvistra_customer_session": []
           }
         ],
-        "summary": "Ask the Product designer for shots or a 3D model",
+        "summary": "Ask for product shots or a 3D model of a product",
         "tags": [
           "team"
         ]
@@ -46885,7 +46883,6 @@
         "type": "string",
         "enum": [
           "lead",
-          "copywriter",
           "social",
           "designer",
           "product",
@@ -47161,6 +47158,7 @@
           "choices_needed",
           "reconnect_needed",
           "text_too_long",
+          "fill_in_needed",
           "picture_needed",
           "picture_shape",
           "duplicate",
@@ -52935,6 +52933,14 @@
           "id"
         ]
       },
+      "ProposalNote": {
+        "type": "string",
+        "enum": [
+          "no_social_account",
+          "pictures_without_product"
+        ],
+        "description": "What to know before confirming, while it is open: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it)."
+      },
       "ChatProposalDto": {
         "type": "object",
         "properties": {
@@ -52974,6 +52980,13 @@
               }
             ]
           },
+          "notes": {
+            "type": "array",
+            "description": "What to know before confirming, while it is open: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it).",
+            "items": {
+              "$ref": "#/components/schemas/ProposalNote"
+            }
+          },
           "canConfirm": {
             "type": "boolean",
             "description": "Whether the caller may confirm it: some work is the owner's and admins' (the site, a page)."
@@ -52986,6 +52999,7 @@
           "status",
           "errorCode",
           "result",
+          "notes",
           "canConfirm"
         ]
       },
@@ -54585,7 +54599,7 @@
           "shots",
           "model3d"
         ],
-        "description": "Asked of the Product designer: product shots, or a 3D model. Null for a plan's task."
+        "description": "Asked for from a product's photos: product shots (the Designer's task) or a 3D model (the Product designer's). Null for a plan's task."
       },
       "DesignFormat": {
         "type": "string",
@@ -54638,6 +54652,55 @@
           "forPosts"
         ]
       },
+      "DraftPostDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "nullable": true,
+            "description": "Null when the draft names none.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostChannel"
+              }
+            ]
+          },
+          "caption": {
+            "type": "string",
+            "description": "The words that are published."
+          },
+          "callToAction": {
+            "type": "string",
+            "nullable": true
+          },
+          "hashtags": {
+            "description": "Without their #.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "day": {
+            "type": "number",
+            "nullable": true,
+            "description": "The day of the campaign it goes out, from 1. Null when the draft gives none.",
+            "example": 3
+          },
+          "time": {
+            "type": "string",
+            "nullable": true,
+            "description": "The time of day, `HH:mm`. Null when the draft gives none.",
+            "example": "18:30"
+          }
+        },
+        "required": [
+          "channel",
+          "caption",
+          "callToAction",
+          "hashtags",
+          "day",
+          "time"
+        ]
+      },
       "TaskDraftDto": {
         "type": "object",
         "properties": {
@@ -54668,6 +54731,13 @@
               "$ref": "#/components/schemas/TaskPictureDto"
             }
           },
+          "posts": {
+            "description": "The Social manager's draft read into its posts, in order, by the reader that stores them (`splitPosts`), so a person reviews what will go out. Empty for every other role; `text` stays the draft as written.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftPostDto"
+            }
+          },
           "preview": {
             "type": "boolean",
             "description": "A 3D model's cheap preview, made to judge the shape: approving it asks for the full model. False for everything else.",
@@ -54690,6 +54760,7 @@
           "text",
           "fileId",
           "pictures",
+          "posts",
           "preview",
           "pageId",
           "createdAt"
@@ -54734,7 +54805,7 @@
           },
           "make": {
             "nullable": true,
-            "description": "Asked of the Product designer: product shots, or a 3D model. Null for a plan's task.",
+            "description": "Asked for from a product's photos: product shots (the Designer's task) or a 3D model (the Product designer's). Null for a plan's task.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/ProductMake"
@@ -54742,7 +54813,7 @@
             ]
           },
           "sourceFileIds": {
-            "description": "Asked of the Product designer: the photos of the product, workspace files, the main one first; for a 3D model asked for in words, the picture it was drawn as, once drawn. Empty for a plan's task. A file may have been deleted since.",
+            "description": "The photos of the product the work starts from, workspace files, the main one first: for product shots and a 3D model, the photos asked with; for a campaign's pictures, the photos the person sent in its chat. Empty when none was given. A file may have been deleted since.",
             "type": "array",
             "items": {
               "type": "string",
@@ -54877,23 +54948,18 @@
           },
           "model3d": {
             "$ref": "#/components/schemas/ProductMakeOptionsDto"
-          },
-          "model3dFromWords": {
-            "type": "boolean",
-            "description": "A 3D model can be asked for in words alone: the product is drawn first, then modelled from that picture."
           }
         },
         "required": [
           "shots",
-          "model3d",
-          "model3dFromWords"
+          "model3d"
         ]
       },
       "AskProductDto": {
         "type": "object",
         "properties": {
           "make": {
-            "description": "`shots`: pictures of the product in the setting the note describes. `model3d`: a 3D model of the product, made from the photo alone.",
+            "description": "`shots`: pictures of the product in the setting the note describes, made by the Designer. `model3d`: a 3D model of the product, made from the photos alone by the Product designer.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/ProductMake"

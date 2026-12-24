@@ -3,7 +3,7 @@ import { can, CHAT_LEAD, isRoleId, ROLE_ABILITIES, ROLE_IDS, ROLE_TEAMS, ROLES, 
 
 describe("roles", () => {
   it("are the seven the team has, in the order they are shown", () => {
-    expect(ROLE_IDS).toEqual(["lead", "copywriter", "social", "designer", "product", "store", "web"]);
+    expect(ROLE_IDS).toEqual(["lead", "social", "designer", "product", "store", "web"]);
     expect(Object.keys(ROLES)).toEqual([...ROLE_IDS]);
     expect(isRoleId("designer")).toBe(true);
     expect(isRoleId("analyst")).toBe(false);
@@ -20,7 +20,7 @@ describe("roles", () => {
       expect(role.instructions).toContain("the person reviews and approves it");
     }
     expect(new Set(ROLE_IDS.map((id) => ROLES[id].instructions)).size).toBe(ROLE_IDS.length);
-    expect(ROLE_IDS.map((id) => ROLES[id].output)).toEqual(["plan", "text", "text", "media", "media", "catalog", "site"]);
+    expect(ROLE_IDS.map((id) => ROLES[id].output)).toEqual(["plan", "text", "media", "media", "catalog", "site"]);
   });
 
   it("each declares its team and what it can do, from the abilities there are", () => {
@@ -30,7 +30,7 @@ describe("roles", () => {
       for (const ability of ROLES[id].abilities) expect(ROLE_ABILITIES).toContain(ability);
       expect(new Set(ROLES[id].abilities).size).toBe(ROLES[id].abilities.length);
     }
-    expect(rolesWith("plan_tasks")).toEqual(["copywriter", "social", "designer", "web"]);
+    expect(rolesWith("plan_tasks")).toEqual(["social", "designer", "web"]);
     expect(rolesWith("direct_work")).toEqual(["product"]);
     // The Web designer is asked from the site's editor, and by a plan for a landing page; it has no page of its own.
     expect(rolesWith("draft_site")).toEqual(["web"]);

@@ -15,7 +15,7 @@ import { useTeamTasks } from "./use-team-tasks";
 const n = (value: number) => value.toLocaleString("en");
 const time = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 
-const ROLE_NAMES: Record<RoleId, string> = { lead: "Team lead", copywriter: "Copywriter", social: "Social manager", designer: "Designer", product: "Product designer", store: "Store manager", web: "Web designer" };
+const ROLE_NAMES: Record<RoleId, string> = { lead: "Team lead", social: "Social manager", designer: "Designer", product: "Product designer", store: "Store manager", web: "Web designer" };
 /** A role's name. One the API answers before this page has a name for it is shown by its id, never as an empty place. */
 const roleName = (role: string): string => (ROLE_NAMES as Record<string, string | undefined>)[role] ?? role;
 const STATUS: Record<TaskStatus, string> = {

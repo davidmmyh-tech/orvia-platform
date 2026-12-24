@@ -232,6 +232,8 @@ export function ChatPage({
             {/* A chat with nothing in it yet opens like a blank page: the question, the composer under it, ways to start. */}
             {blank && (
               <div className="space-y-2 text-center">
+                {/* The chat is where all work begins (decided 2026-12-24): said once, above the question. */}
+                <p className="text-[13px] font-semibold text-brand-text">{t("chat.empty.eyebrow")}</p>
                 <h2 className="font-display text-3xl font-semibold">{t("chat.empty.title")}</h2>
                 <p className="mx-auto max-w-lg text-muted-foreground">{t("chat.empty.body")}</p>
               </div>

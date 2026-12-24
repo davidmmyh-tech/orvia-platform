@@ -15,7 +15,7 @@ const notFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUN
 const decided = () => new AppException(ErrorCode.proposal_decided, HttpStatus.CONFLICT, "The proposal was already confirmed or dismissed");
 const refused = () => new AppException(ErrorCode.forbidden, HttpStatus.FORBIDDEN, "Only the owner and admins confirm this work");
 
-const select = { id: true, kind: true, payload: true, status: true, errorCode: true, result: true, message: { select: { conversationId: true } } } as const;
+const select = { id: true, workspaceId: true, kind: true, payload: true, status: true, errorCode: true, result: true, message: { select: { conversationId: true } } } as const;
 type Row = Prisma.ChatProposalGetPayload<{ select: typeof select }>;
 
 /**
@@ -82,7 +82,7 @@ export class Proposals {
     if (messageIds.length === 0) return new Map();
     const rows = await this.prisma.chatProposal.findMany({ where: { messageId: { in: [...messageIds] } }, orderBy: { createdAt: "asc" }, select: { ...select, messageId: true } });
     const out = new Map<string, ChatProposalDto[]>();
-    for (const { messageId, ...row } of rows) out.set(messageId, [...(out.get(messageId) ?? []), this.toDto(row, caller)]);
+    for (const { messageId, ...row } of rows) out.set(messageId, [...(out.get(messageId) ?? []), await this.toDto(row, caller)]);
     return out;
   }
 
@@ -144,10 +144,25 @@ export class Proposals {
     return row;
   }
 
-  private toDto(row: Row, caller: Membership): ChatProposalDto {
+  /**
+   * A kind a chat holds one of (`replaces`) was proposed again in `messageId`: the ones still
+   * open before it in the conversation are put aside, by nobody (`decidedById` stays empty).
+   */
+  async putAside(conversationId: string, messageId: string, kinds: readonly string[]): Promise<number> {
+    const replacing = [...new Set(kinds)].filter((kind) => this.kinds.of(kind)?.replaces);
+    if (replacing.length === 0) return 0;
+    const { count } = await this.prisma.chatProposal.updateMany({ where: { kind: { in: replacing }, status: { in: ["open", "failed"] }, messageId: { not: messageId }, message: { conversationId } }, data: { status: "dismissed", decidedAt: this.clock.now() } });
+    return count;
+  }
+
+  private async toDto(row: Row, caller: Membership): Promise<ChatProposalDto> {
     const kind = this.kinds.of(row.kind);
     // A confirmation cut short by a restart shows as open again: it can be tried again.
     const status = (row.status === "confirming" ? "open" : row.status) as ProposalStatus;
-    return { id: row.id, kind: row.kind, payload: row.payload as Record<string, unknown>, status, errorCode: row.errorCode, result: (row.result as ChatProposalDto["result"]) ?? null, canConfirm: !!kind && (!kind.managersOnly || manages(caller.role)) };
+    // Said only while there is still something to decide; a note that cannot be worked out is left out, never in the way.
+    const parsed = status === "open" || status === "failed" ? kind?.schema.safeParse(row.payload) : null;
+    const notes = parsed?.success && kind?.notes ? await kind.notes(row.workspaceId, parsed.data).catch(() => []) : [];
+    return {
+      notes, id: row.id, kind: row.kind, payload: row.payload as Record<string, unknown>, status, errorCode: row.errorCode, result: (row.result as ChatProposalDto["result"]) ?? null, canConfirm: !!kind && (!kind.managersOnly || manages(caller.role)) };
   }
 }

@@ -48,7 +48,7 @@ export { MINE_MAX, OutputFeedbacks } from "./domain/output-feedback";
 export { type FeedbackTarget, FeedbackTargets, type RatedOutput, type ShownOutput } from "./domain/feedback-targets";
 export { type MadeBy, madeBy } from "./domain/made-by";
 export { ChatCompaction } from "./domain/chat-compaction";
-export { type ProposalAsk, type ProposalKind, ProposalKinds, type ProposalResult } from "./domain/proposal-kinds";
+export { PROPOSAL_NOTES, type ProposalAsk, type ProposalKind, ProposalKinds, type ProposalNote, type ProposalResult } from "./domain/proposal-kinds";
 export { Proposals } from "./domain/proposals";
 export { AutoApprovals, cairoOffsetMinutes } from "./domain/auto-approvals";
 export { type Asker, asText, type WorkspaceReader, WorkspaceReaders } from "./domain/workspace-readers";

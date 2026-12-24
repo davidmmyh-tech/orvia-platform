@@ -9,7 +9,7 @@ import type { Page } from "@playwright/test";
  */
 const PLAN = JSON.stringify({
   tasks: [
-    { role: "copywriter", what: "A landing page for the gift sets", products: ["Classic tote"], waitsFor: null },
+    { role: "web", what: "A landing page for the gift sets", products: ["Classic tote"], waitsFor: null },
     { role: "designer", what: "A banner for the page", products: [], waitsFor: 1 },
     { role: "social", what: "Three posts announcing it", products: [], waitsFor: null },
   ],
@@ -49,9 +49,9 @@ test.describe("a campaign's plan (docs/features/plan-and-tasks.md)", () => {
     await expect(page.getByRole("heading", { level: 2, name: "No plan yet" })).toBeVisible();
     await page.getByRole("button", { name: "Ask for a plan" }).click();
     const tasks = page.getByRole("list", { name: "Tasks" });
-    await expect(tasks.getByRole("heading", { level: 3 })).toHaveText(["1. Copywriter", "2. Designer", "3. Social manager"]);
+    await expect(tasks.getByRole("heading", { level: 3 })).toHaveText(["1. Web designer", "2. Designer", "3. Social manager"]);
     await expect(tasks.getByText("Products: Classic tote")).toBeVisible();
-    await expect(tasks.getByText("Starts after 1. Copywriter is approved")).toBeVisible();
+    await expect(tasks.getByText("Starts after 1. Web designer is approved")).toBeVisible();
     await expect(page.getByText(/^Credits used for the plan: [1-9]\d*$/)).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("plan-draft.png"), fullPage: true });
 
@@ -66,7 +66,7 @@ test.describe("a campaign's plan (docs/features/plan-and-tasks.md)", () => {
 
     await page.getByRole("button", { name: "Approve the plan" }).click();
     await expect(tasks.getByText("Waiting")).toBeVisible();
-    // The worker runs the Copywriter's task; the page follows it without a reload.
+    // The worker runs the Web designer's task; the page follows it without a reload.
     await expect(tasks.getByText("Needs review")).toBeVisible({ timeout: 45_000 });
     await expect(tasks.getByText(/^Credits used: [1-9]\d*$/)).toBeVisible();
     await expect(page.getByText(/Approved by Test Owner on /)).toBeVisible();
@@ -77,10 +77,10 @@ test.describe("a campaign's plan (docs/features/plan-and-tasks.md)", () => {
     await page.reload();
     await expect(tasks.getByText("Waiting")).toBeVisible();
 
-    // The draft is read from its row and sent back with a note; the Copywriter writes it again.
+    // The draft is read from its row and sent back with a note; the Web designer writes it again.
     const plan = page.url();
-    await page.getByRole("button", { name: "Review the draft of task 1. Copywriter" }).click();
-    const draft = page.getByRole("dialog", { name: "The Copywriter's draft" });
+    await page.getByRole("button", { name: "Review the draft of task 1. Web designer" }).click();
+    const draft = page.getByRole("dialog", { name: "The Web designer's draft" });
     await expect(draft.getByText(/Draft 1 · /)).toBeVisible();
     await draft.getByRole("button", { name: /^Ask for changes/ }).click();
     await draft.getByLabel("What should change?").fill("Shorter, and open with the free delivery.");
@@ -93,17 +93,17 @@ test.describe("a campaign's plan (docs/features/plan-and-tasks.md)", () => {
     // The team room says who has something to review, and it is approved there.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.getByRole("link", { name: "Your team", exact: true }).click();
-    await page.getByRole("button", { name: "Open the Copywriter: 1 to review" }).click();
+    await page.getByRole("button", { name: "Open the Web designer: 1 to review" }).click();
     await page.screenshot({ path: testInfo.outputPath("room-to-review.png") });
-    await page.getByRole("button", { name: "Review the Copywriter's work" }).click();
-    const work = page.getByRole("dialog", { name: "The Copywriter's work" });
+    await page.getByRole("button", { name: "Review the Web designer's work" }).click();
+    const work = page.getByRole("dialog", { name: "The Web designer's work" });
     await work.getByRole("button", { name: /^Approve/ }).click();
     // Decided: it leaves the list of what waits, and stays in the history.
     await expect(work.getByText("Nothing to review right now.")).toBeVisible();
     await work.getByRole("link", { name: "View work history" }).click();
-    await expect(page.getByRole("list", { name: "The Copywriter's work history" }).getByText("Approved", { exact: true })).toBeVisible();
+    await expect(page.getByRole("list", { name: "The Web designer's work history" }).getByText("Approved", { exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Back to your team" }).click();
-    await expect(page.getByRole("button", { name: /Open the Copywriter: / })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Open the Web designer: / })).toHaveCount(0);
     // The Designer's task waited for it: it is no longer waiting.
     await page.goto(plan);
     await expect(tasks.getByText("Approved", { exact: true })).toBeVisible();

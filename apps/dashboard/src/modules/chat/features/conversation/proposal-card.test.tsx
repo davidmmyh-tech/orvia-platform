@@ -9,10 +9,11 @@ const base = "/v1/workspaces/w1/chat/proposals/p1";
 const campaign = (extra: Partial<ChatProposal> = {}): ChatProposal => ({
   id: "p1",
   kind: "campaign",
-  payload: { goal: "Spring sale", tasks: [{ role: "copywriter", what: "A page for the sale" }, { role: "social", what: "Three posts", waitsFor: 1 }] },
+  payload: { goal: "Spring sale", tasks: [{ role: "web", what: "A page for the sale" }, { role: "social", what: "Three posts", waitsFor: 1 }] },
   status: "open",
   errorCode: null,
   result: null,
+  notes: [],
   canConfirm: true,
   ...extra,
 });
@@ -30,9 +31,16 @@ describe("ProposalCard", () => {
     await card(campaign());
     const section = screen.getByRole("region", { name: "A campaign for your team" });
     expect(within(section).getByText("Spring sale")).toBeInTheDocument();
-    expect(within(section).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["1.Copywriter: A page for the sale", "2.Social manager: Three posts (after task 1)"]);
+    expect(within(section).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["1.Web designer: A page for the sale", "2.Social manager: Three posts (after task 1)"]);
     fireEvent.click(within(section).getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(requests.some((request) => request.method === "POST" && request.url.endsWith("/confirm"))).toBe(true));
+  });
+
+  it("says what confirming will not do by itself, while there is still something to decide", async () => {
+    mockApi({});
+    await card(campaign({ notes: ["no_social_account", "pictures_without_product"] }));
+    expect(screen.getByText(/No social account is connected yet/)).toBeInTheDocument();
+    expect(screen.getByText(/You sent no photo of the product/)).toBeInTheDocument();
   });
 
   it("once confirmed, says it is with the team and leads to the work", async () => {
@@ -72,9 +80,9 @@ describe("ProposalCard", () => {
     await card(campaign());
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     const dialog = await screen.findByRole("dialog", { name: "Change before confirming" });
-    fireEvent.change(within(dialog).getByRole("textbox", { name: "1. Copywriter" }), { target: { value: "A page for the gift sets" } });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "1. Web designer" }), { target: { value: "A page for the gift sets" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove task 2" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(sent).toEqual({ payload: { goal: "Spring sale", tasks: [{ role: "copywriter", what: "A page for the gift sets", waitsFor: null }] } }));
+    await waitFor(() => expect(sent).toEqual({ payload: { goal: "Spring sale", tasks: [{ role: "web", what: "A page for the gift sets", waitsFor: null }] } }));
   });
 });

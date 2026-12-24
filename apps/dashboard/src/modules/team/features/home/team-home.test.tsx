@@ -27,8 +27,8 @@ describe("NeedsYou", () => {
   });
 
   it("lists the first few to review, counts the rest, and opens a review in place", async () => {
-    const items = ["t1", "t2", "t3", "t4", "t5", "t6"].map((id) => task(id, "copywriter"));
-    const requests = mockApi({ [TASKS]: () => ok({ items, needsYou: 7 }), [`${TASKS}/t1`]: () => ok(task("t1", "copywriter")) });
+    const items = ["t1", "t2", "t3", "t4", "t5", "t6"].map((id) => task(id, "web"));
+    const requests = mockApi({ [TASKS]: () => ok({ items, needsYou: 7 }), [`${TASKS}/t1`]: () => ok(task("t1", "web")) });
     await renderWithRouter(<NeedsYou workspaceId="w1" />, "/w/w1");
     const section = await screen.findByRole("region", { name: "Waiting for you" });
     expect(await within(section).findAllByRole("button", { name: /^Work t/ })).toHaveLength(5);
@@ -43,11 +43,11 @@ describe("NeedsYou", () => {
 /** workspace-home.md, Your team now */
 describe("TeamNow", () => {
   it("shows where each role's tasks are, and who has nothing in hand", async () => {
-    mockApi({ [TEAM]: () => ok({ roles: [{ id: "copywriter", team: "marketing", abilities: [], tasks: { ...NONE, inReview: 2, working: 1 }, autoApprove: null }, { id: "designer", team: "marketing", abilities: [], tasks: NONE, autoApprove: null }] }) });
+    mockApi({ [TEAM]: () => ok({ roles: [{ id: "web", team: "marketing", abilities: [], tasks: { ...NONE, inReview: 2, working: 1 }, autoApprove: null }, { id: "designer", team: "marketing", abilities: [], tasks: NONE, autoApprove: null }] }) });
     await renderWithRouter(<TeamNow workspaceId="w1" />, "/w/w1");
-    const copywriter = (await screen.findByText("Copywriter")).closest("li")!;
-    expect(copywriter).toHaveTextContent("2 to review");
-    expect(copywriter).toHaveTextContent("Working on 1");
+    const web = (await screen.findByText("Web designer")).closest("li")!;
+    expect(web).toHaveTextContent("2 to review");
+    expect(web).toHaveTextContent("Working on 1");
     expect(screen.getByText("Designer").closest("li")).toHaveTextContent("Nothing in hand");
   });
 

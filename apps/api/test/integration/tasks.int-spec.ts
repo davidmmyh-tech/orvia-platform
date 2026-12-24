@@ -1,5 +1,9 @@
 import { getQueueToken } from "@nestjs/bullmq";
 import type { Queue } from "bullmq";
+import type { Redis } from "ioredis";
+import sharp from "sharp";
+import { REDIS } from "@/infra/redis/redis.module";
+import { Files, LOGO_MARK } from "@/modules/core/files/files.module";
 import { Posts, RUN_TASKS_QUEUE, TASK_STUCK_MINUTES, TaskRunner } from "@/modules/core/team/team.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { prepareWorkspace, startCampaign } from "./chat-fixtures";
@@ -12,7 +16,7 @@ const SETTINGS = { textModel: null, creditMicroUsd: 100, dailyCapMicroUsd: 50_00
 const PICTURE_CREDITS = 100;
 
 const TASKS = [
-  { role: "copywriter", what: "A landing page for the gift sets", products: ["Classic tote"], waitsFor: null },
+  { role: "social", what: "A landing page for the gift sets", products: ["Classic tote"], waitsFor: null },
   { role: "designer", what: "A banner for the page", products: [], waitsFor: 1 },
   { role: "social", what: "Three posts announcing it", products: [], waitsFor: null },
 ];
@@ -111,7 +115,8 @@ describe("Running a campaign's tasks (integration)", () => {
       const banner = (await plan(a))[1]!;
       expect(banner).toMatchObject({ status: "in_review", error: null });
       const draft = await t.prisma.taskDraft.findFirstOrThrow({ where: { taskId: a.ids[1]! } });
-      expect(draft.text).toContain("[Approved draft to start from] The approved page text");
+      // The Designer after the Social manager is given its posts, numbered.
+      expect(draft.text).toContain("[Posts to make pictures for] Post 1 (no channel): The approved page text");
       const file = await t.prisma.workspaceFile.findUniqueOrThrow({ where: { id: draft.fileId! } });
       expect(file).toMatchObject({ workspaceId: a.workspaceId, mimeType: "image/png", width: 1024, height: 1024, uploadedById: a.owner.id });
       // Temporary until someone saves it, like every file the team makes.
@@ -119,6 +124,25 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(banner.credits).toBeGreaterThan(PICTURE_CREDITS);
       expect(draft.credits).toBe(banner.credits);
       expect(await t.prisma.aiCall.count({ where: { action: "team.design", kind: "image", status: "complete" } })).toBe(1);
+      // A business with no logo: none is spoken of, none is put.
+      expect(draft.text).not.toContain("[The logo]");
+    });
+
+    it("the Designer of a campaign puts the business's logo on each picture, at its one place, and is told to leave that corner free", async () => {
+      const a = await setUp([{ role: "designer", what: "A banner", products: [], waitsFor: null }]);
+      const logo = await sharp({ create: { width: 300, height: 100, channels: 3, background: { r: 200, g: 0, b: 0 } } }).png().toBuffer();
+      await t.setFlag("brand_assets", true);
+      await a.browser.upload(`/v1/workspaces/${a.workspaceId}/files`, { kind: "logo", slot: "main" }, { bytes: logo, name: "logo.png" }).expect(201);
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
+      const draft = await t.prisma.taskDraft.findFirstOrThrow({ where: { taskId: a.ids[0]! } });
+      expect(draft.text).toContain("[The logo] The business's own logo is put on every picture after it is drawn: in the top left corner");
+      const made = await t.app.get(Files).pictureBytes(a.workspaceId, draft.fileId!);
+      const margin = Math.round(1024 * LOGO_MARK.margin);
+      const at = async (left: number, top: number) => [...(await sharp(made!.bytes).extract({ left, top, width: 1, height: 1 }).removeAlpha().raw().toBuffer())];
+      expect(await sharp(made!.bytes).metadata()).toMatchObject({ format: "png", width: 1024, height: 1024 });
+      expect(await at(margin + 2, margin + 2)).toEqual([200, 0, 0]);
+      expect(await at(margin - 3, margin - 3)).not.toEqual([200, 0, 0]);
+      expect(await at(1000, 1000)).not.toEqual([200, 0, 0]);
     });
 
     it("one run at a time per workspace, and nothing while the flag is off", async () => {
@@ -145,14 +169,14 @@ describe("Running a campaign's tasks (integration)", () => {
 
     it("the team says where each role's tasks are; approving a draft ends its task and starts the one that waited", async () => {
       const a = await setUp();
-      expect(await counts(a)).toEqual({ copywriter: { ...none, queued: 1 }, social: { ...none, queued: 1 }, designer: { ...none, waiting: 1 }, product: none, store: none, web: none });
+      expect(await counts(a)).toEqual({ social: { ...none, queued: 2 }, designer: { ...none, waiting: 1 }, product: none, store: none, web: none });
       // Nothing to review yet.
       expect((await a.browser.post(`${task(a, a.ids[0]!)}/approve`).expect(409)).body.errorCode).toBe("task_not_in_review");
       await runner().runWorkspace(a.workspaceId);
-      expect(await counts(a)).toMatchObject({ copywriter: { ...none, inReview: 1 }, social: { ...none, inReview: 1 }, designer: { ...none, waiting: 1 } });
+      expect(await counts(a)).toMatchObject({ social: { ...none, inReview: 2 }, designer: { ...none, waiting: 1 } });
 
       const read = (await a.browser.get(task(a, a.ids[0]!)).expect(200)).body.data;
-      expect(read).toMatchObject({ taskId: a.ids[0], role: "copywriter", campaignId: a.campaignId, status: "in_review", error: null, changeNote: null, draft: { version: 1, fileId: null } });
+      expect(read).toMatchObject({ taskId: a.ids[0], role: "social", campaignId: a.campaignId, status: "in_review", error: null, changeNote: null, draft: { version: 1, fileId: null } });
       await queue().drain();
       // Any member approves.
       const member = await fx.member(a.accountId, [a.workspaceId], "member-1@example.test", "member");
@@ -164,7 +188,7 @@ describe("Running a campaign's tasks (integration)", () => {
 
       expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
       expect(await statuses(a)).toEqual(["approved", "in_review", "in_review"]);
-      expect(await counts(a)).toMatchObject({ copywriter: none, designer: { ...none, inReview: 1 } });
+      expect(await counts(a)).toMatchObject({ social: { ...none, inReview: 1 }, designer: { ...none, inReview: 1 } });
       // The role's list puts what waits for review first.
       await a.browser.post(`${task(a, a.ids[2]!)}/approve`).expect(200);
       expect((await a.browser.get(a.campaign).expect(200)).body.data.state).toBe("preparing");
@@ -184,7 +208,7 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(sent).toMatchObject({ status: "changes_requested", changeNote: "Shorter, open with free delivery", draft: { version: 1 } });
       expect(await woken()).toEqual([a.workspaceId]);
       // It counts as in line, and what waits for it still waits.
-      expect((await a.browser.get(`/v1/workspaces/${a.workspaceId}/team`).expect(200)).body.data.roles.find((role: { id: string }) => role.id === "copywriter").tasks).toEqual({ inReview: 0, working: 0, queued: 1, waiting: 0, failed: 0 });
+      expect((await a.browser.get(`/v1/workspaces/${a.workspaceId}/team`).expect(200)).body.data.roles.find((role: { id: string }) => role.id === "social").tasks).toEqual({ inReview: 1, working: 0, queued: 1, waiting: 0, failed: 0 });
 
       const before = (await plan(a))[0]!.credits;
       expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
@@ -286,6 +310,11 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(listed.posts[0]).toMatchObject({ callToAction: "Shop now.", hashtags: ["gifts", "winter"] });
       expect(listed.posts[1]).toMatchObject({ callToAction: null, hashtags: [] });
       expect(listed.posts[0].campaignTitle).toBe("Winter launch, push the gift sets");
+      // A picture a post uses is kept: no longer deleted within days, and counted in the account's storage.
+      const kept = await t.prisma.workspaceFile.findUniqueOrThrow({ where: { id: picture! }, select: { expiresAt: true, sizeBytes: true, variants: { select: { expiresAt: true } } } });
+      expect(kept.expiresAt).toBeNull();
+      expect(kept.variants.map((variant) => variant.expiresAt)).toEqual([null]);
+      expect((await t.prisma.workspace.findUniqueOrThrow({ where: { id: a.workspaceId } })).storageBytes).toBeGreaterThanOrEqual(kept.sizeBytes);
       // Stored once.
       expect(await t.app.get(Posts, { strict: false }).storeForCampaign(a.workspaceId, a.campaignId)).toBe(0);
       expect(await t.prisma.post.count()).toBe(2);
@@ -383,7 +412,7 @@ describe("Running a campaign's tasks (integration)", () => {
       const one = (await a.browser.get(posts(a)).expect(200)).body.data.posts;
       expect(one).toHaveLength(1);
       expect(one[0]).toMatchObject({ channel: null, fileId: null, scheduledAt: "2026-01-06T09:00:00.000Z" });
-      const b = await setUp([TASKS[0]!], 2_000, "owner-3@example.test");
+      const b = await setUp([{ role: "designer", what: "A banner", products: [], waitsFor: null }], 2_000, "owner-3@example.test");
       await runner().runWorkspace(b.workspaceId);
       await approve(b, b.ids[0]!);
       expect((await b.browser.get(posts(b)).expect(200)).body.data).toEqual({ posts: [] });
@@ -405,6 +434,14 @@ describe("Running a campaign's tasks (integration)", () => {
       // A paused task is left alone for a while, then the sweep comes back to it.
       await queue().drain();
       expect(await runner().sweep()).toBe(0);
+      // The person does not have to wait for it: running a paused task again asks the worker now, and with the reason still there it pauses again.
+      expect((await a.browser.post(`${a.plan}/tasks/${a.ids[0]}/retry`).expect(200)).body.data.tasks[0]).toMatchObject({ status: "queued", error: null });
+      expect(await woken()).toEqual([a.workspaceId]);
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(0);
+      expect((await plan(a))[0]).toMatchObject({ status: "queued", error: "credits_exhausted" });
+      await queue().drain();
+      // One that only waits for another task is not paused: there is nothing to run again.
+      expect((await a.browser.post(`${a.plan}/tasks/${a.ids[1]}/retry`).expect(409)).body.errorCode).toBe("task_not_retryable");
       await setCredits(a.accountId, 500);
       t.clock.advance(11 * 60_000);
       expect(await runner().sweep()).toBe(1);
@@ -428,8 +465,9 @@ describe("Running a campaign's tasks (integration)", () => {
 
     it("fails a task whose picture is not made; a person runs it again", async () => {
       const a = await setUp([
+        // No posts in the plan: with some, the Designer's task would wait for them (picturesAfterPosts).
         { role: "designer", what: "A banner +failed", products: [], waitsFor: null },
-        { role: "social", what: "Three posts", products: [], waitsFor: null },
+        { role: "designer", what: "A sign", products: [], waitsFor: null },
       ]);
       expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
       expect((await plan(a)).map((task) => [task.status, task.error])).toEqual([
@@ -468,8 +506,8 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(all.needsYou).toBe(2);
       await a.browser.post(`/v1/workspaces/${a.workspaceId}/team/tasks/${a.ids[2]}/approve`, {}).expect(200);
       all = await list(a);
-      expect(all.items.map((task) => [task.role, task.status])).toEqual([["copywriter", "in_review"], ["designer", "waiting"], ["social", "approved"]]);
-      expect((await list(a, "?group=needs_you")).items.map((task) => task.role)).toEqual(["copywriter"]);
+      expect(all.items.map((task) => [task.role, task.status])).toEqual([["social", "in_review"], ["designer", "waiting"], ["social", "approved"]]);
+      expect((await list(a, "?group=needs_you")).items.map((task) => task.role)).toEqual(["social"]);
       expect((await list(a, "?group=done")).items.map((task) => task.role)).toEqual(["social"]);
       expect((await list(a, "?role=designer")).items.map((task) => task.status)).toEqual(["waiting"]);
       expect((await list(a, `?campaignId=${a.campaignId}`)).items).toHaveLength(3);
@@ -490,16 +528,16 @@ describe("Running a campaign's tasks (integration)", () => {
 
     it("a role switched on has its drafts approved as soon as they are ready, by the same approval, marked as automatic; the others wait for a person", async () => {
       const a = await setUp();
-      const role = (await a.browser.put(`${team(a)}/roles/copywriter/auto-approve`, { on: true }).expect(200)).body.data;
-      expect(role).toMatchObject({ id: "copywriter", autoApprove: true });
+      const role = (await a.browser.put(`${team(a)}/roles/social/auto-approve`, { on: true }).expect(200)).body.data;
+      expect(role).toMatchObject({ id: "social", autoApprove: true });
       // What waited for it starts at once, in the same run, as after a person's approval.
       expect(await runner().runWorkspace(a.workspaceId)).toBe(3);
-      expect(await statuses(a)).toEqual(["approved", "in_review", "in_review"]);
-      const copy = await t.prisma.campaignTask.findUniqueOrThrow({ where: { id: a.ids[0]! } });
-      expect(copy).toMatchObject({ status: "approved", approvedAutomatically: true });
-      expect(await t.prisma.campaignTask.count({ where: { approvedAutomatically: true } })).toBe(1);
+      expect(await statuses(a)).toEqual(["approved", "in_review", "approved"]);
+      const post = await t.prisma.campaignTask.findUniqueOrThrow({ where: { id: a.ids[0]! } });
+      expect(post).toMatchObject({ status: "approved", approvedAutomatically: true });
+      expect(await t.prisma.campaignTask.count({ where: { approvedAutomatically: true } })).toBe(2);
       // Audited.
-      expect(await t.prisma.auditEvent.findFirstOrThrow({ where: { action: "team.auto_approve_changed" } })).toMatchObject({ before: { role: "copywriter", on: false }, after: expect.objectContaining({ role: "copywriter", on: true }) });
+      expect(await t.prisma.auditEvent.findFirstOrThrow({ where: { action: "team.auto_approve_changed" } })).toMatchObject({ before: { role: "social", on: false }, after: expect.objectContaining({ role: "social", on: true }) });
     });
 
     it("the Social manager's approved posts go on the calendar by themselves once the campaign is created", async () => {
@@ -516,11 +554,11 @@ describe("Running a campaign's tasks (integration)", () => {
       expect((await member.browser.put(`${team(a)}/roles/social/auto-approve`, { on: true }).expect(403)).body.errorCode).toBe("forbidden");
       await a.browser.put(`${team(a)}/roles/product/auto-approve`, { on: true }).expect(404);
       await a.browser.put(`${team(a)}/roles/lead/auto-approve`, { on: true }).expect(404);
-      await a.browser.put(`${team(a)}/roles/copywriter/auto-approve`, { on: "yes" }).expect(400);
+      await a.browser.put(`${team(a)}/roles/social/auto-approve`, { on: "yes" }).expect(400);
       const roles = (await member.browser.get(team(a)).expect(200)).body.data.roles as Array<{ id: string; autoApprove: boolean | null }>;
-      expect(Object.fromEntries(roles.map((role) => [role.id, role.autoApprove]))).toEqual({ copywriter: false, social: false, designer: false, product: null, store: false, web: false });
-      await a.browser.put(`${team(a)}/roles/copywriter/auto-approve`, { on: true }).expect(200);
-      await a.browser.put(`${team(a)}/roles/copywriter/auto-approve`, { on: false }).expect(200);
+      expect(Object.fromEntries(roles.map((role) => [role.id, role.autoApprove]))).toEqual({ social: false, designer: false, product: null, store: false, web: false });
+      await a.browser.put(`${team(a)}/roles/social/auto-approve`, { on: true }).expect(200);
+      await a.browser.put(`${team(a)}/roles/social/auto-approve`, { on: false }).expect(200);
       await runner().runWorkspace(a.workspaceId);
       expect(await statuses(a)).toEqual(["in_review", "waiting", "in_review"]);
       expect(await t.prisma.auditEvent.count({ where: { action: "team.auto_approve_changed" } })).toBe(2);
@@ -530,9 +568,10 @@ describe("Running a campaign's tasks (integration)", () => {
   describe("staff", () => {
     it("see the numbers and the tasks that need someone, never a task's text", async () => {
       const a = await setUp([
+        // The posts have their pictures planned, so the banner stays a piece of work of its own (picturesAfterPosts).
+        { role: "social", what: "A secret page", products: [], waitsFor: null },
+        { role: "designer", what: "Pictures for them", products: [], waitsFor: 1 },
         { role: "designer", what: "A banner +failed", products: [], waitsFor: null },
-        { role: "copywriter", what: "A secret page", products: [], waitsFor: null },
-        { role: "social", what: "Posts", products: [], waitsFor: 2 },
       ]);
       await runner().runWorkspace(a.workspaceId);
       const data = (await admin.get("/v1/admin/team-tasks").expect(200)).body.data;
@@ -540,22 +579,22 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(data.byStatus).toHaveLength(8);
       expect([count("failed"), count("in_review"), count("waiting"), count("queued")]).toEqual([1, 1, 1, 0]);
       expect(data).toMatchObject({ stuck: 0, stuckMinutes: TASK_STUCK_MINUTES });
-      expect(data.byRole.map((row: { role: string; tasks: number }) => [row.role, row.tasks])).toEqual([["lead", 0], ["copywriter", 1], ["social", 1], ["designer", 1], ["product", 0], ["store", 0], ["web", 0]]);
+      expect(data.byRole.map((row: { role: string; tasks: number }) => [row.role, row.tasks])).toEqual([["lead", 0], ["social", 1], ["designer", 2], ["product", 0], ["store", 0], ["web", 0]]);
       // Read from the AI call records: each call says which role it was for, and what kind of work it was.
       expect(data.roleDays).toBe(30);
-      const copywriter = data.byRole[1];
-      const calls = await t.prisma.aiCall.findMany({ where: { role: "copywriter" } });
+      const social = data.byRole[1];
+      const calls = await t.prisma.aiCall.findMany({ where: { role: "social" } });
       expect(calls.length).toBeGreaterThan(0);
-      expect(copywriter).toMatchObject({ team: "marketing", calls: calls.length, credits: calls.reduce((sum, call) => sum + call.credits, 0), chatCredits: 0, planCredits: 0, talkCredits: 0 });
-      expect(copywriter.taskCredits).toBe(copywriter.credits);
-      expect(copywriter.credits).toBeGreaterThan(0);
+      expect(social).toMatchObject({ team: "marketing", calls: calls.length, credits: calls.reduce((sum, call) => sum + call.credits, 0), chatCredits: 0, planCredits: 0, talkCredits: 0 });
+      expect(social.taskCredits).toBe(social.credits);
+      expect(social.credits).toBeGreaterThan(0);
       // A task's pictures are its role's too; no call of a task is left without a role.
       expect(await t.prisma.aiCall.count({ where: { action: { in: ["team.task", "team.design"] }, role: null } })).toBe(0);
       expect(await t.prisma.aiCall.count({ where: { role: "designer" } })).toBeGreaterThan(0);
       // Work older than the period is not counted.
-      await t.prisma.aiCall.updateMany({ where: { role: "copywriter" }, data: { createdAt: new Date(t.clock.now().getTime() - 31 * 24 * 60 * 60 * 1000) } });
+      await t.prisma.aiCall.updateMany({ where: { role: "social" }, data: { createdAt: new Date(t.clock.now().getTime() - 31 * 24 * 60 * 60 * 1000) } });
       expect((await admin.get("/v1/admin/team-tasks").expect(200)).body.data.byRole[1]).toMatchObject({ calls: 0, credits: 0 });
-      expect(data.attention).toEqual([expect.objectContaining({ id: a.ids[0], status: "failed", error: "failed", stuck: false, role: "designer", workspaceId: a.workspaceId, accountId: a.accountId })]);
+      expect(data.attention).toEqual([expect.objectContaining({ id: a.ids[2], status: "failed", error: "failed", stuck: false, role: "designer", workspaceId: a.workspaceId, accountId: a.accountId })]);
       expect(JSON.stringify(data)).not.toContain("secret");
 
       const editor = await newBrowser(t);
@@ -566,10 +605,42 @@ describe("Running a campaign's tasks (integration)", () => {
       await a.browser.get("/v1/admin/team-tasks").expect(401);
     });
 
+    it("a task whose run died is queued again by the sweep, a few times, then failed; one a live run holds is left alone", async () => {
+      const a = await setUp([{ role: "social", what: "A page", products: [], waitsFor: null }]);
+      const redis = t.app.get<Redis>(REDIS, { strict: false });
+      const lock = `team-tasks:${a.workspaceId}`;
+      /** The worker died while the task was working. */
+      const die = () => t.prisma.campaignTask.update({ where: { id: a.ids[0]! }, data: { status: "working", startedAt: t.clock.now() } });
+
+      // A run is alive: its lock is there, and its task is not touched.
+      await die();
+      await redis.set(lock, "a-run", "PX", 60_000);
+      expect(await runner().recoverLost()).toBe(0);
+      expect(await statuses(a)).toEqual(["working"]);
+
+      // The lock is gone with the worker: the sweep queues the task again and wakes the workspace.
+      await redis.del(lock);
+      await queue().drain();
+      await runner().sweep();
+      expect(await statuses(a)).toEqual(["queued"]);
+      expect(await woken()).toEqual([a.workspaceId]);
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
+      expect(await statuses(a)).toEqual(["in_review"]);
+      // A run that ended lets go of its workspace.
+      expect(await redis.exists(lock)).toBe(0);
+
+      // A task that keeps losing its run stops: twice more by itself, then failed.
+      await die();
+      expect(await runner().recoverLost()).toBe(1);
+      await die();
+      expect(await runner().recoverLost()).toBe(0);
+      expect((await plan(a))[0]).toMatchObject({ status: "failed", error: "failed" });
+    });
+
     it("run a failed or stuck task again, and cancel one with what waits for it; both audited", async () => {
       const a = await setUp([
-        { role: "copywriter", what: "A page", products: [], waitsFor: null },
-        { role: "social", what: "Posts", products: [], waitsFor: 1 },
+        { role: "social", what: "A page", products: [], waitsFor: null },
+        { role: "designer", what: "Pictures for it", products: [], waitsFor: 1 },
         { role: "designer", what: "A banner +failed", products: [], waitsFor: null },
       ]);
       // The worker died while the first task was working.
@@ -597,13 +668,13 @@ describe("Running a campaign's tasks (integration)", () => {
 
       const events = await t.prisma.auditEvent.findMany({ where: { action: { in: ["task.retried", "task.cancelled"] } }, orderBy: { occurredAt: "asc" } });
       expect(events.map((event) => [event.action, event.targetType, event.targetId, event.before, event.after])).toEqual([
-        ["task.retried", "campaign_task", a.ids[0], { status: "working" }, { status: "queued", workspaceId: a.workspaceId, role: "copywriter" }],
-        ["task.cancelled", "campaign_task", a.ids[0], { status: "queued" }, { status: "cancelled", workspaceId: a.workspaceId, role: "copywriter" }],
+        ["task.retried", "campaign_task", a.ids[0], { status: "working" }, { status: "queued", workspaceId: a.workspaceId, role: "social" }],
+        ["task.cancelled", "campaign_task", a.ids[0], { status: "queued" }, { status: "cancelled", workspaceId: a.workspaceId, role: "social" }],
       ]);
     });
 
     it("a draft that comes back after staff took the task back is dropped", async () => {
-      const a = await setUp([{ role: "copywriter", what: "A page", products: [], waitsFor: null }]);
+      const a = await setUp([{ role: "social", what: "A page", products: [], waitsFor: null }]);
       const run = runner().runWorkspace(a.workspaceId);
       // Not reachable in real time: the run above is on its way while staff cancel.
       await admin.post(`/v1/admin/team-tasks/${a.ids[0]}/cancel`).expect(200);

@@ -112,6 +112,36 @@ export async function webpAtWidths(input: Buffer, widths: readonly number[]): Pr
 }
 
 /**
+ * Where a business's logo sits on a picture made for it (plan-and-tasks.md, The Designer's
+ * pictures): the top left corner, in a box of these shares of the picture's sides, this far from
+ * its edges (a share of its shorter side). One place and one size, so a set reads as one.
+ */
+export const LOGO_MARK = { width: 0.2, height: 0.1, margin: 0.04 } as const;
+
+/**
+ * Puts a business's logo on a picture, at its one place (LOGO_MARK): the logo's own file, whole,
+ * in its own shape, never drawn again. Where that corner is dark, the logo for dark backgrounds
+ * is the one put, when there is one. The answer is a PNG of the picture's size.
+ */
+export async function withLogo(picture: Buffer, logo: { main: Buffer; dark: Buffer | null }): Promise<Buffer> {
+  try {
+    const read = () => sharp(picture, { limitInputPixels: MAX_IMAGE_PIXELS, failOn: "error" });
+    const { width, height } = await read().metadata();
+    const margin = Math.round(Math.min(width, height) * LOGO_MARK.margin);
+    const box = { width: Math.round(width * LOGO_MARK.width), height: Math.round(height * LOGO_MARK.height) };
+    let mark = logo.main;
+    if (logo.dark) {
+      const ground = await read().extract({ left: margin, top: margin, ...box }).flatten({ background: "#ffffff" }).greyscale().stats();
+      if ((ground.channels[0]?.mean ?? 255) < 128) mark = logo.dark;
+    }
+    const sized = await sharp(mark, { limitInputPixels: MAX_IMAGE_PIXELS, failOn: "error" }).rotate().resize({ ...box, fit: "inside" }).png().toBuffer();
+    return await read().composite([{ input: sized, left: margin, top: margin }]).png().toBuffer();
+  } catch (error) {
+    throw new UnreadableImage(error);
+  }
+}
+
+/**
  * A logo as a square PNG of `size`, whole and centred with room around it. `background`: the
  * colour it sits on (a phone's home screen shows no transparency); null leaves it transparent,
  * for a browser tab.

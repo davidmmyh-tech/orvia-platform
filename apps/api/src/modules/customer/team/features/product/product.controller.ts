@@ -9,9 +9,10 @@ import { AskProductDto, ProductOptionsDto, ProductWork, TaskWorkDto, Team } from
 const refusals = "`team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.";
 
 /**
- * Asking the Product designer for work (docs/features/team-roles.md, The Product designer):
- * product shots, or a 3D model, from photos of the product, never from a description alone. No plan gives this
- * role work: a person asks here. Anyone who can open the workspace.
+ * Asking for work from a product's photos (docs/features/team-roles.md, Product shots and 3D
+ * models): product shots, made by the Designer, or a 3D model, made by the Product designer;
+ * never from a description alone. No plan gives this work: a person asks here (the product
+ * studio asks for 3D models) or confirms the Team lead's proposal. Anyone who can open the workspace.
  */
 @ApiTags("team")
 @ApiCookieAuth("orvistra_customer_session")
@@ -27,7 +28,7 @@ export class ProductController {
 
   @Get("options")
   @WorkspaceAccess("member")
-  @ApiOperation({ operationId: "productWork_options", summary: "What the Product designer can be asked for now", description: "Whether shots and 3D models can be made now, and how many photos of the product the models in use take (staff choose the models). The page offers no more photos than this." })
+  @ApiOperation({ operationId: "productWork_options", summary: "What can be asked for from a product's photos now", description: "Whether shots and 3D models can be made now, and how many photos of the product the models in use take (staff choose the models). The page offers no more photos than this." })
   @ApiDataResponse(ProductOptionsDto)
   async options(): Promise<ProductOptionsDto> {
     await this.team.assertOpen();
@@ -38,9 +39,9 @@ export class ProductController {
   @WorkspaceAccess("member")
   @ApiOperation({
     operationId: "productWork_ask",
-    summary: "Ask the Product designer for shots or a 3D model",
+    summary: "Ask for product shots or a 3D model of a product",
     description:
-      "Queues a task of no campaign; the worker makes it, and it is read and reviewed like any task (`task_get`, `roleOutputs_list`). Shots: a small set of pictures of the product in the setting the note describes, reviewed like the Designer's pictures. A 3D model: a cheap preview first (`draft.preview`); approving the preview (`task_approve`) makes the full model, and approving that keeps it. Credits are held when each is made, not here: with none left the task waits (`error`).",
+      "Queues a task of no campaign, the Designer's for shots (`role` `designer`) and the Product designer's for a 3D model (`role` `product`); the worker makes it, and it is read and reviewed like any task (`task_get`, `roleOutputs_list`). Shots: a small set of pictures of the product in the setting the note describes, reviewed like the Designer's pictures. A 3D model: a cheap preview first (`draft.preview`); approving the preview (`task_approve`) makes the full model, and approving that keeps it. Credits are held when each is made, not here: with none left the task waits (`error`).",
   })
   @ApiDataResponse(TaskWorkDto, { status: HttpStatus.CREATED })
   @ApiConflictResponse({ type: ErrorResponse, description: "`role_not_hired`: the Product designer was let go." })

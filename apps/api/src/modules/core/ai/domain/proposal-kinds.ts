@@ -11,6 +11,10 @@ export interface ProposalAsk {
   conversationId: string;
 }
 
+/** What a card says before it is confirmed. `no_social_account`: its posts have no connected channel to go out on. `pictures_without_product`: no photo of the product was sent, so its pictures will not show it. */
+export const PROPOSAL_NOTES = ["no_social_account", "pictures_without_product"] as const;
+export type ProposalNote = (typeof PROPOSAL_NOTES)[number];
+
 /** What confirming made, for the way there: the kind of thing, and its id when it has one. */
 export interface ProposalResult {
   target: "campaign" | "product_drafts" | "product_work" | "site_fill" | "page";
@@ -31,6 +35,16 @@ export interface ProposalKind<T = unknown> extends ProposalKindInfo {
    * it cannot stand without the rest. So a picture is never made up, and never another chat's.
    */
   keepPictures?(payload: T, sent: ReadonlySet<string>): T | null;
+  /**
+   * A chat holds one of it at a time: proposed again (the person asked for a change), the one
+   * still open before it is put aside, so the chat never shows two plans to choose between.
+   */
+  replaces?: boolean;
+  /**
+   * What the person should know before confirming, as keys the apps word (`ProposalNote`): what
+   * confirming will not do by itself. Asked for an open proposal each time it is shown.
+   */
+  notes?(workspaceId: string, payload: T): Promise<ProposalNote[]>;
   /** Only the account's owner and admins confirm it (the same rule as the page it is asked from). */
   managersOnly?: boolean;
   /** Whether it can be proposed now (its flags are on). Off, the model is not told of it. */

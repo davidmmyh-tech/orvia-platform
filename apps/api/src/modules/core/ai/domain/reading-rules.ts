@@ -42,26 +42,43 @@ export function readingNote(readers: readonly ReaderInfo[]): string {
 }
 
 /**
- * The reads an answer asks for: its first lines, while each is a read line. Null
- * when it is an answer to show (it does not start with a read line).
+ * The reads an answer asks for: its first lines, while each is a read line; or, when it opens with
+ * words and then asks ("Let me check:" and read lines, seen 2026-12-24), the read lines it ends
+ * with. Null when it is an answer to show.
  */
 export function readsIn(text: string): ReadAsk[] | null {
-  const lines = text.trim().split(/\r?\n/).map((line) => line.trim());
-  const asks: ReadAsk[] = [];
-  for (const line of lines) {
-    const read = LINE.exec(line);
-    if (!read) break;
-    // A reader the person may not use is still asked for: it answers that it is not available.
-    if (asks.length < READS_PER_ROUND) asks.push({ name: read[1]!, query: (read[2] ?? "").trim().slice(0, QUERY_MAX) });
-  }
-  return LINE.test(lines[0] ?? "") ? asks : null;
+  const lines = text.trim().split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const run = (from: readonly string[]) => {
+    const asks: ReadAsk[] = [];
+    for (const line of from) {
+      const read = LINE.exec(line);
+      if (!read) break;
+      // A reader the person may not use is still asked for: it answers that it is not available.
+      if (asks.length < READS_PER_ROUND) asks.push({ name: read[1]!, query: (read[2] ?? "").trim().slice(0, QUERY_MAX) });
+    }
+    return asks;
+  };
+  if (LINE.test(lines[0] ?? "")) return run(lines);
+  if (!LINE.test(lines.at(-1) ?? "")) return null;
+  let start = lines.length;
+  while (start > 0 && LINE.test(lines[start - 1]!)) start -= 1;
+  return run(lines.slice(start));
 }
 
-/** An answer as it is shown: any read line it still starts with is taken off. */
+/** An answer as it is shown: a read line is never the person's to see, wherever it stands. */
 export function withoutReads(text: string): string {
-  const lines = text.trim().split(/\r?\n/);
-  while (lines.length > 0 && LINE.test(lines[0]!.trim())) lines.shift();
-  return lines.join("\n").trim();
+  return text.trim().split(/\r?\n/).filter((line) => !LINE.test(line.trim())).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/** While an answer streams: where a line that is, or could become, a read line starts; what comes before it can be shown. */
+export function readStart(soFar: string): number {
+  let at = 0;
+  for (const line of soFar.split("\n")) {
+    const start = line.trimStart();
+    if (start.startsWith("READ ") || (at + line.length === soFar.length && start !== "" && "READ ".startsWith(start))) return at;
+    at += line.length + 1;
+  }
+  return soFar.length;
 }
 
 /** While an answer streams: whether what came so far could still be the start of a read line, so it is held back. */

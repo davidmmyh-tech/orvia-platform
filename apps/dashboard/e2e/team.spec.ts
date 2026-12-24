@@ -16,17 +16,17 @@ test.describe("team roles (docs/features/team-roles.md)", () => {
 
     // Everyone is on the team from the start, and each has a name tag that is a button.
     const room = page.getByRole("region", { name: "The team room" });
-    await expect(room.getByRole("button")).toHaveText(["Copywriter", "Social manager", "Designer", "Product designer", "Store manager", "Web designer"]);
+    await expect(room.getByRole("button")).toHaveText(["Web designer", "Social manager", "Designer", "Product designer", "Store manager", "Web designer"]);
     await page.screenshot({ path: testInfo.outputPath("room-still.png") });
 
     // Their work: nothing to review, and the whole history one step away.
-    const person = page.getByRole("dialog", { name: "Copywriter", exact: true });
-    await room.getByRole("button", { name: "Open the Copywriter", exact: true }).click();
-    await person.getByRole("button", { name: "See the Copywriter's work" }).click();
-    await expect(page.getByRole("dialog", { name: "The Copywriter's work" }).getByText("Nothing to review right now.")).toBeVisible();
+    const person = page.getByRole("dialog", { name: "Web designer", exact: true });
+    await room.getByRole("button", { name: "Open the Web designer", exact: true }).click();
+    await person.getByRole("button", { name: "See the Web designer's work" }).click();
+    await expect(page.getByRole("dialog", { name: "The Web designer's work" }).getByText("Nothing to review right now.")).toBeVisible();
     await page.getByRole("link", { name: "View work history" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "The Copywriter's work history" })).toBeVisible();
-    await expect(page.getByText(/When a campaign's plan gives the Copywriter a task/)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "The Web designer's work history" })).toBeVisible();
+    await expect(page.getByText(/When a campaign's plan gives the Web designer a task/)).toBeVisible();
     await page.getByRole("link", { name: "Back to your team" }).click();
 
     // Nobody is let go: the first window offers the work, the history and auto-approve.
@@ -43,7 +43,7 @@ test.describe("team roles (docs/features/team-roles.md)", () => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 63");
     await page.getByRole("link", { name: "Your team", exact: true }).click();
     const room = page.getByRole("region", { name: "The team room" });
-    const tag = room.getByRole("button", { name: "Open the Copywriter", exact: true });
+    const tag = room.getByRole("button", { name: "Open the Web designer", exact: true });
     await expect(tag).toBeVisible();
     const places = new Set<string>();
     for (let i = 0; i < 12; i += 1) {
@@ -53,7 +53,7 @@ test.describe("team roles (docs/features/team-roles.md)", () => {
     }
     // The tag followed its person somewhere.
     expect(places.size).toBeGreaterThan(1);
-    await expect(room.getByRole("button")).toHaveText(["Copywriter", "Social manager", "Designer", "Product designer", "Store manager", "Web designer"]);
+    await expect(room.getByRole("button")).toHaveText(["Web designer", "Social manager", "Designer", "Product designer", "Store manager", "Web designer"]);
     await page.screenshot({ path: testInfo.outputPath("room.png") });
   });
 

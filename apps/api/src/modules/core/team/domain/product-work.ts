@@ -7,15 +7,16 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { MediaRunner } from "@/modules/core/ai/ai.module";
 import { Files } from "@/modules/core/files/files.module";
 import { photoLimits, type ProductMake, productAskProblem } from "./product-rules";
+import { makerOf } from "./roles";
 import type { ProductOptionsDto, TaskWorkDto } from "./task-work.dto";
 import { newSeed, Tasks } from "./tasks";
 import { TaskEvent } from "./team.events";
 
 /**
- * Asking the Product designer for work (docs/features/team-roles.md, The Product designer): a
- * person picks photos of the product, or describes it, and says what to make. The ask becomes a
- * task of no campaign that the worker runs like any other; its result is reviewed like any
- * draft. The note is never logged.
+ * Asking for work from a product's photos (docs/features/team-roles.md, Product shots and 3D
+ * models): product shots, which the Designer makes, or a 3D model, which the Product designer
+ * makes (`makerOf`). The ask becomes a task of no campaign, of that role, that the worker runs
+ * like any other; its result is reviewed like any draft. The note is never logged.
  */
 @Injectable()
 export class ProductWork {
@@ -37,8 +38,6 @@ export class ProductWork {
       // A shot is drawn from the product's photo: an image model that takes no picture cannot make one.
       shots: { available: (image?.maxInputs ?? 0) > 0, ...photoLimits(image?.maxInputs ?? 0) },
       model3d: { available: model3d !== null && model3d.maxInputs > 0, ...photoLimits(model3d?.maxInputs ?? 0) },
-      // In words, the product is drawn first: both models are needed.
-      model3dFromWords: image !== null && model3d !== null && model3d.maxInputs > 0,
     };
   }
 
@@ -53,10 +52,10 @@ export class ProductWork {
     if ((await this.files.picturesAmong(workspaceId, input.fileIds)).size !== input.fileIds.length) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Not a picture of this workspace", [{ field: "fileIds", rule: "exists" }]);
     const now = this.clock.now();
     const task = await this.prisma.campaignTask.create({
-      data: { workspaceId, role: "product", make: input.make, sourceFileIds: input.fileIds, askedById: userId, seed: input.make === "model3d" ? newSeed() : null, what: input.note, productIds: [], position: 0, status: "queued", createdAt: now, updatedAt: now },
+      data: { workspaceId, role: makerOf(input.make), make: input.make, sourceFileIds: input.fileIds, askedById: userId, seed: input.make === "model3d" ? newSeed() : null, what: input.note, productIds: [], position: 0, status: "queued", createdAt: now, updatedAt: now },
       select: { id: true },
     });
-    this.logger.info({ event: TaskEvent.asked, workspaceId, taskId: task.id, role: "product", make: input.make, photos: input.fileIds.length, userId }, "Work asked of the Product designer");
+    this.logger.info({ event: TaskEvent.asked, workspaceId, taskId: task.id, role: makerOf(input.make), make: input.make, photos: input.fileIds.length, userId }, "Work asked for from a product's photos");
     await this.tasks.wake(workspaceId);
     return this.tasks.work(workspaceId, task.id);
   }

@@ -16,6 +16,7 @@ export const PostEvent = {
   stored: "posts.stored",
   saved: "post.saved",
   removed: "post.removed",
+  pictureNotKept: "post.picture_not_kept",
 } as const;
 
 export const TaskEvent = {
@@ -23,6 +24,9 @@ export const TaskEvent = {
   paused: "task.paused",
   failed: "task.failed",
   lost: "task.lost",
+  recovered: "task.recovered",
+  gaveUp: "task.gave_up",
+  logoNotPlaced: "task.logo_not_placed",
   retried: "task.retried",
   cancelled: "task.cancelled",
   asked: "task.asked",

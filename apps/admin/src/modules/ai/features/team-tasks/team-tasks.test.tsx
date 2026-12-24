@@ -13,7 +13,7 @@ const view = (attention: object[], stuck = 0) => ({
   stuckMinutes: 30,
   byRole: [
     work("lead", { calls: 52, credits: 910, chatCredits: 700, planCredits: 160, talkCredits: 50 }),
-    work("copywriter", { tasks: 14, calls: 20, credits: 1840, talkCredits: 40, taskCredits: 1800 }),
+    work("web", { tasks: 14, calls: 20, credits: 1840, talkCredits: 40, taskCredits: 1800 }),
     work("social", { tasks: 9, calls: 9, credits: 300, taskCredits: 300 }),
     work("designer", { tasks: 7, calls: 30, credits: 2100, taskCredits: 2100 }),
     // A role added to the API before this page has a name for it.
@@ -23,7 +23,7 @@ const view = (attention: object[], stuck = 0) => ({
   attention,
 });
 const cells = (name: string) => within(screen.getByRole("rowheader", { name }).closest("tr")!).getAllByRole("cell").map((cell) => cell.textContent);
-const all = [task("t1", {}), task("t2", { role: "copywriter", status: "working", error: null, stuck: true }), task("t3", { role: "social", status: "queued", error: "credits_exhausted", workspaceName: "Second Shop" })];
+const all = [task("t1", {}), task("t2", { role: "web", status: "working", error: null, stuck: true }), task("t3", { role: "social", status: "queued", error: "credits_exhausted", workspaceName: "Second Shop" })];
 const page = () => renderWithApp(<TeamTasks accountLink={(accountId) => <a href={`/accounts/${accountId}`}>Open account</a>} />);
 const row = (name: string) => screen.getByRole("button", { name }).closest("tr")!;
 
@@ -37,7 +37,7 @@ describe("TeamTasks", () => {
     expect(within(stat("Stuck (working over 30 minutes)")).getByText("1")).toBeInTheDocument();
     expect(within(stat("Needs review")).getByText("4")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: "By role, 30 days" })).toBeInTheDocument();
-    expect(cells("Copywriter")).toEqual(["14", "20", "1,840", "0", "0", "40", "1,800", "0", "0"]);
+    expect(cells("Web designer")).toEqual(["14", "20", "1,840", "0", "0", "40", "1,800", "0", "0"]);
     // The Team lead's work is no task: its chat and its plans are counted all the same.
     expect(cells("Team lead")).toEqual(["0", "52", "910", "700", "160", "50", "0", "0", "0"]);
     // A role this page has no name for is shown by its id, never as an empty place.
@@ -46,7 +46,7 @@ describe("TeamTasks", () => {
     const failed = row("Run again: Designer task of Tote House");
     expect(within(failed).getByText("The model gave nothing usable")).toBeInTheDocument();
     expect(within(failed).getByRole("link", { name: "Open account" })).toHaveAttribute("href", "/accounts/a1");
-    expect(within(row("Run again: Copywriter task of Tote House")).getByText("Stuck")).toBeInTheDocument();
+    expect(within(row("Run again: Web designer task of Tote House")).getByText("Stuck")).toBeInTheDocument();
     // A paused task starts again by itself: it can only be cancelled.
     const paused = row("Cancel: Social manager task of Second Shop");
     expect(within(paused).getByText("Paused: the account's credits ran out")).toBeInTheDocument();

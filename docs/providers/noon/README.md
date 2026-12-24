@@ -69,8 +69,27 @@ and a usage plan; the fields are in the guides.
 - The most items in one stock, price or product call, and how long a session lasts.
 - Whether the 1,500 a minute is ours in total or per seller's project.
 
+## How we would use it (plan 16)
+
+- **Listings and prices only:** UpsertProduct, GetContent, the pricing upsert with `country_code: "eg"`
+  and its on switch, and the offer read. No stock and no orders: stock is documented only for an
+  FBPI warehouse, and an ordinary seller has no order API.
+  Stock, and orders as a report, join only if plan 16's stage 0 tests pass.
+- **Only by OAuth, the route noon approves** (decided 2026-12-23, for the sellers' safety): the
+  seller agrees on noon's own page, and what comes back is sealed like a gateway's keys. A seller's
+  own key is never asked for, taken or stored: noon's docs say sellers should never share
+  credentials, noon may suspend an account at its discretion, and that account would be the
+  seller's. Writing is still switched on by the seller.
+
 ## Before it can be built
 
-- Registered as a Partner Integrator, with an approved OAuth client whose callback is on the API's
-  production host.
-- A noon seller account selling in Egypt to test with.
+- **noon's answer to a support case:** how a tool becomes a Partner Integrator, whether an
+  individual in Egypt may or a registered company is required, any contract or fee, and how long
+  the review takes. Without it, noon is not offered to any real seller.
+- Then: our own service account with the OAuth Admin and User Admin roles, an OAuth client of
+  purpose "Integration Access" approved by noon, and a callback address on our own domain.
+- A noon seller in Egypt who will help, running the checks themselves with their own key (it never
+  reaches Orvistra): that a service account can be made on an Egypt account, one read of their
+  listings and prices, and the stock and orders tests of plan 16's stage 0.
+- The adapter and the OAuth flow can be built against the simulator and noon's sandbox while noon
+  answers.

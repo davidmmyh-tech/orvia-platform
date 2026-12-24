@@ -32,13 +32,15 @@ export function ProposalCard({ workspaceId, conversationId, proposal }: { worksp
   const p = proposal.payload as Record<string, unknown>;
   const text = (key: string) => (typeof p[key] === "string" ? (p[key] as string) : "");
   const open = proposal.status === "open" || proposal.status === "failed";
+  // Whose work it is: every picture is the Designer's, product shots included; a 3D model is the Product designer's.
+  const title = t(!kind ? "chat.proposal.kind.other" : kind === "product_work" && p.make !== "model3d" ? "chat.proposal.kind.product_shots" : `chat.proposal.kind.${kind}`);
   const busy = act.confirm.isPending || act.dismiss.isPending;
   const error = act.confirm.error ?? act.dismiss.error;
 
   return (
-    <section aria-label={t(kind ? `chat.proposal.kind.${kind}` : "chat.proposal.kind.other")} className="space-y-3 rounded-2xl border border-border bg-card p-4">
+    <section aria-label={title} className="space-y-3 rounded-2xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[13px] font-semibold text-muted-foreground">{t(kind ? `chat.proposal.kind.${kind}` : "chat.proposal.kind.other")}</p>
+        <p className="text-[13px] font-semibold text-muted-foreground">{title}</p>
         {proposal.status === "confirmed" && <Badge variant="ok">{t("chat.proposal.confirmed")}</Badge>}
         {proposal.status === "dismissed" && <Badge variant="off">{t("chat.proposal.dismissed")}</Badge>}
       </div>
@@ -53,7 +55,7 @@ export function ProposalCard({ workspaceId, conversationId, proposal }: { worksp
               <li key={index} className="flex gap-2">
                 <span className="text-muted-foreground tabular-nums">{index + 1}.</span>
                 <span>
-                  <span className="font-medium">{t(`roles.${task.role as "copywriter"}.name`)}</span>
+                  <span className="font-medium">{t(`roles.${task.role as "social"}.name`)}</span>
                   {": "}
                   <span dir="auto">{task.what}</span>
                   {task.waitsFor ? <span className="text-muted-foreground"> {t("chat.proposal.after", { n: String(task.waitsFor) })}</span> : null}
@@ -93,6 +95,14 @@ export function ProposalCard({ workspaceId, conversationId, proposal }: { worksp
             {text("note")}
           </p>
         </div>
+      )}
+
+      {open && proposal.notes.length > 0 && (
+        <ul className="space-y-1 rounded-xl bg-muted px-3 py-2 text-[13px] text-muted-foreground">
+          {proposal.notes.map((note) => (
+            <li key={note}>{t(`chat.proposal.note.${note}`)}</li>
+          ))}
+        </ul>
       )}
 
       {proposal.status === "failed" && proposal.errorCode && !error && (
@@ -162,7 +172,7 @@ function ResultLink({ workspaceId, result }: { workspaceId: string; result: NonN
   if (result.target === "product_work")
     return (
       <Button {...link}>
-        <Link to="/w/$workspaceId/team/tasks" params={{ workspaceId }} search={{ role: "product" }}>
+        <Link to="/w/$workspaceId/team/tasks" params={{ workspaceId }}>
           {label}
         </Link>
       </Button>

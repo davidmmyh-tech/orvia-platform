@@ -17,7 +17,7 @@ type RowProps = {
   task: PlanTask;
   /** Its place in the plan, from 1. */
   number: number;
-  /** The task it starts after, as "2. Copywriter". */
+  /** The task it starts after, as "2. Social manager". */
   after: string | null;
   /** Edit and Remove are offered: the plan is a draft. */
   editable: boolean;
@@ -83,7 +83,8 @@ export function PlanTaskRow(props: RowProps) {
                 </Button>
               </div>
             )}
-            {task.status === "failed" && (
+            {/* Failed, or paused with its reason (no credits, no plan): run it again now, without waiting for the team to come back to it. */}
+            {(task.status === "failed" || (task.status === "queued" && task.error !== null)) && (
               <div className="pt-1">
                 <Button variant="outline" size="sm" loading={retrying} disabled={locked && !retrying} aria-label={t("team.task.retry.named", { task: name })} onClick={onRetry}>
                   <RotateCw aria-hidden />
