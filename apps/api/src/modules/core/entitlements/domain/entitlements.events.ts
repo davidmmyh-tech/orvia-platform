@@ -37,4 +37,5 @@ export const PlanRequestsEvent = {
 export const FreeAccountEvent = {
   given: "free_account.credits_given",
   notGiven: "free_account.credits_not_given",
+  claimForgotten: "free_account.claim_forgotten",
 } as const;

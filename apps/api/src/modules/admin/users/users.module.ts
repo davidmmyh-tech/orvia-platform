@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AccountsModule } from "@/modules/core/accounts/accounts.module";
 import { CustomerAuthModule } from "@/modules/core/auth/auth.module";
 import { NotificationsModule } from "@/modules/core/notifications/notifications.module";
 import { RecoveryModule } from "@/modules/core/recovery/recovery.module";
@@ -16,7 +17,7 @@ import { VerifyPendingSignupController } from "./features/verify-pending-signup/
  * Part D: accounts, suspension, owner recovery and email suppressions (admin-views-bounces-and-recovery.md).
  */
 @Module({
-  imports: [CustomerAuthModule, NotificationsModule, RecoveryModule],
+  imports: [AccountsModule, CustomerAuthModule, NotificationsModule, RecoveryModule],
   controllers: [ListPendingSignupsController, VerifyPendingSignupController, CustomerAccountsController, RecoveryRequestsController, EmailSuppressionsController],
   providers: [CustomerAccounts, PendingSignups, RecoveryRequests],
 })

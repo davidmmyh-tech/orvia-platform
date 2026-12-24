@@ -139,7 +139,7 @@ describe("The free account and limits (integration)", () => {
       const hold = await credits.hold(a.accountId, 5, "test.action");
       await credits.settle(hold, { credits: 5, detail: {} });
       expect(await balance(a.accountId)).toMatchObject({ packs: 0 });
-      await expect(credits.hold(a.accountId, 1, "test.action")).rejects.toMatchObject({ errorCode: "plan_required" });
+      await expect(credits.hold(a.accountId, 1, "test.action")).rejects.toMatchObject({ errorCode: "credits_exhausted" });
     });
   });
 

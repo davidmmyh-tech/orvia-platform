@@ -36,6 +36,7 @@ export const ChatEvent = {
   proposalFailed: "chat.proposal_failed",
   autoApproveChanged: "team.auto_approve_changed",
   replied: "chat.replied",
+  proposalsAdopted: "chat.proposals_adopted",
   summarised: "chat.summarised",
   summarySkipped: "chat.summary_skipped",
 } as const;

@@ -1,0 +1,22 @@
+description: |-
+  Bad Request. A parameter or the request body is missing or not valid, or the page `token` was not issued
+  by this API.
+content:
+  application/json:
+    schema:
+      $ref: '../../schemas/error-code-name-details.yaml'
+    examples:
+      Invalid field:
+        value:
+          code: 3001
+          name: INVALID_PAYLOAD
+          details: Invalid payload
+          errors:
+            - code: 3001
+              name: INVALID_PAYLOAD
+              details: "'0' rejected for field 'items[0].quantity': must be greater than or equal to 1"
+      Invalid page token:
+        value:
+          code: 4002
+          name: BAD_REQUEST
+          details: Invalid page token

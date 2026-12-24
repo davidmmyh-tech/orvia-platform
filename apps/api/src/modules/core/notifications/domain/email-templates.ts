@@ -5,6 +5,7 @@ import { recoveryEmails } from "./email-templates/recovery";
 import { signInEmails } from "./email-templates/sign-in";
 import { sitesEmails } from "./email-templates/sites";
 import { storesEmails } from "./email-templates/stores";
+import { designsEmails } from "./email-templates/designs";
 import { supportEmails } from "./email-templates/support";
 import type { Catalog, Copy, EmailMessage } from "./email-templates/types";
 
@@ -15,7 +16,7 @@ export type { EmailMessage, EmailParams, EmailSender, EmailTemplate, StoreOrderM
  * (customer-accounts/README.md, Emails): the copy is in `email-templates/`, one file per area.
  * A template missing from every area fails the type check here.
  */
-const catalog: Catalog = { ...signInEmails, ...accountsEmails, ...recoveryEmails, ...billingEmails, ...sitesEmails, ...storesEmails, ...supportEmails };
+const catalog: Catalog = { ...signInEmails, ...accountsEmails, ...recoveryEmails, ...billingEmails, ...sitesEmails, ...storesEmails, ...supportEmails, ...designsEmails };
 
 /** From packages/brand/src/tokens.css (emails cannot load CSS variables): ink, body text, blue, control radius. */
 const BRAND = { ink: "#0f1222", body: "#3a3f55", blue: "#2f5bff", onBlue: "#ffffff", radius: "10px" };

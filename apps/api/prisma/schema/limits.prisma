@@ -7,6 +7,8 @@ enum LimitFeature {
   aiCredits
   /// Storage for the account's files, in MB.
   storageMb
+  /// Free custom designs (docs/features/sites/custom-designs.md): not a limit, a count a gift adds to.
+  customDesigns
 
   @@map("limit_feature")
 }

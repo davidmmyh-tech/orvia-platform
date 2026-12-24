@@ -96,7 +96,7 @@ A refund of an add-on payment (part C's request and staff decision) removes the 
 ## Admin controls
 
 - **Flag `add_ons`** (off by default): off, nothing can be bought; add-ons already bought keep counting. The kill switch for add-on payments.
-- **Credits are always enforced**, like limits: with none left, new AI work is refused (`credits_exhausted`; with no plan, `plan_required`).
+- **Credits are always enforced**, like limits: with none left, new AI work is refused with `credits_exhausted`, with a plan or with none (decided 2026-12-23: an account with no plan has credits of its own, so running short is said as that, never as needing a plan).
 - **Monitoring** (on `/packages/add-ons`): add-ons bought in the last 30 days per feature, totals in EGP, credits spent per day, accounts at 0 credits.
 
 ## Audit and log events

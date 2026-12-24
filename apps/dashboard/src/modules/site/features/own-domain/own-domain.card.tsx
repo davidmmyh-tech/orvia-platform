@@ -21,7 +21,15 @@ type PlansLink = (label: string) => ReactNode;
  * add and where it stands. `canEdit`: the owner and admins. `plansLink`: the way to a plan that
  * includes it, for the owner. UI only; see use-own-domain.
  */
-export function OwnDomainCard({ workspaceId, canEdit, plansLink }: { workspaceId: string; canEdit: boolean; plansLink?: PlansLink }) {
+export function OwnDomainCard({
+  workspaceId,
+  canEdit,
+  plansLink,
+}: {
+  workspaceId: string;
+  canEdit: boolean;
+  plansLink?: PlansLink;
+}) {
   const { t } = useT();
   const own = useOwnDomain(workspaceId);
   return (
@@ -37,9 +45,19 @@ export function OwnDomainCard({ workspaceId, canEdit, plansLink }: { workspaceId
         <CardContent className="min-h-32 space-y-4">
           {own.data ? (
             own.data.domain ? (
-              <Connected workspaceId={workspaceId} domain={own.data.domain} waitDays={own.data.waitDays} canEdit={canEdit} />
+              <Connected
+                workspaceId={workspaceId}
+                domain={own.data.domain}
+                waitDays={own.data.waitDays}
+                canEdit={canEdit}
+              />
             ) : (
-              <NotConnected workspaceId={workspaceId} own={own.data} canEdit={canEdit} plansLink={plansLink} />
+              <NotConnected
+                workspaceId={workspaceId}
+                own={own.data}
+                canEdit={canEdit}
+                plansLink={plansLink}
+              />
             )
           ) : own.isError ? (
             <Alert variant="destructive">
@@ -61,7 +79,17 @@ export function OwnDomainCard({ workspaceId, canEdit, plansLink }: { workspaceId
   );
 }
 
-function NotConnected({ workspaceId, own, canEdit, plansLink }: { workspaceId: string; own: OwnDomain; canEdit: boolean; plansLink?: PlansLink }) {
+function NotConnected({
+  workspaceId,
+  own,
+  canEdit,
+  plansLink,
+}: {
+  workspaceId: string;
+  own: OwnDomain;
+  canEdit: boolean;
+  plansLink?: PlansLink;
+}) {
   const { t } = useT();
   return (
     <>
@@ -70,7 +98,9 @@ function NotConnected({ workspaceId, own, canEdit, plansLink }: { workspaceId: s
         <p className="text-sm text-muted-foreground">{t("domain.closed")}</p>
       ) : !own.included ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">{t(plansLink ? "domain.notInPlan.owner" : "domain.notInPlan")}</p>
+          <p className="text-sm text-muted-foreground">
+            {t(plansLink ? "domain.notInPlan.owner" : "domain.notInPlan")}
+          </p>
           {plansLink?.(t("domain.plans"))}
         </div>
       ) : canEdit ? (
@@ -109,20 +139,38 @@ function ConnectForm({ workspaceId }: { workspaceId: string }) {
   );
 }
 
-function Connected({ workspaceId, domain, waitDays, canEdit }: { workspaceId: string; domain: ConnectedDomain; waitDays: number; canEdit: boolean }) {
+function Connected({
+  workspaceId,
+  domain,
+  waitDays,
+  canEdit,
+}: {
+  workspaceId: string;
+  domain: ConnectedDomain;
+  waitDays: number;
+  canEdit: boolean;
+}) {
   const { t, locale } = useT();
   const check = useCheckDomain(workspaceId);
   const standing = standingOf(domain);
   // Nothing the person adds would help: another store has it, or it cannot be connected at all.
   const hopeless = standing === "taken" || standing === "refused";
-  const time = (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+  const time = (iso: string) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(
+      new Date(iso),
+    );
   const address = <bdi dir="ltr">{domain.hostname}</bdi>;
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
         <p className="font-semibold break-all">
           {standing === "live" ? (
-            <a href={`https://${domain.hostname}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+            <a
+              href={`https://${domain.hostname}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-4"
+            >
               {address}
             </a>
           ) : (
@@ -135,13 +183,20 @@ function Connected({ workspaceId, domain, waitDays, canEdit }: { workspaceId: st
       {domain.status !== "live" && !hopeless && <DomainRecords records={domain.records} />}
       {domain.forwardFrom && !hopeless && (
         <div className="space-y-1 rounded-lg border border-border p-4 text-sm">
-          <h3 className="font-semibold">{t("domain.forward.title", { domain: domain.forwardFrom })}</h3>
-          <p className="text-muted-foreground">{t("domain.forward.body", { domain: domain.forwardFrom, host: domain.hostname })}</p>
+          <h3 className="font-semibold">
+            {t("domain.forward.title", { domain: domain.forwardFrom })}
+          </h3>
+          <p className="text-muted-foreground">
+            {t("domain.forward.body", { domain: domain.forwardFrom, host: domain.hostname })}
+          </p>
         </div>
       )}
       {domain.checkedAt && (
         <p className="text-sm text-muted-foreground tabular-nums">
-          {t("domain.checked", { date: time(domain.checkedAt) })} {isWaiting(domain) && domain.waitsUntil && t("domain.until", { date: time(domain.waitsUntil) })}
+          {t("domain.checked", { date: time(domain.checkedAt) })}{" "}
+          {isWaiting(domain) &&
+            domain.waitsUntil &&
+            t("domain.until", { date: time(domain.waitsUntil) })}
         </p>
       )}
       {check.error != null && (

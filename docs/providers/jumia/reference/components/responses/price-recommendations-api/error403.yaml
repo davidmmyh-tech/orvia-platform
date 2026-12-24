@@ -1,0 +1,14 @@
+description: |-
+  Forbidden. The token is valid, but the shop given in `shopId` is not one of your shops or is not active, or, for
+  [Apply Prices](#tag/Price-Recommendations/operation/post-price-recommendations-apply), your user does not have
+  the permission to change product prices.
+content:
+  application/json:
+    schema:
+      $ref: '../../schemas/error-code-name-details.yaml'
+    examples:
+      Shop not accessible:
+        value:
+          code: 2000
+          name: FORBIDDEN
+          details: 'User seller@example.com does not have access to shops or shops are not active: 550e8400-e29b-41d4-a716-446655440000'

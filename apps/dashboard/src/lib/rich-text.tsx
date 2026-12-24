@@ -1,4 +1,5 @@
-import Markdown from "react-markdown";
+import type { ReactNode } from "react";
+import Markdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 /**
@@ -22,11 +23,18 @@ export const RICH_TEXT_CLASS = [
  * The team's writing, formatted: Markdown as models write it, tables included. A table wider
  * than its place scrolls on its own, so the page never does.
  */
-export function RichText({ children }: { children: string }) {
+/** How the team points at one of the workspace's pictures in its writing: an image whose address is this, then the file's id. */
+const FILE_PREFIX = "file:";
+
+export function RichText({ children, picture }: { children: string; /** Draws a workspace's picture the writing shows, by its file id (a chat reply). Without it, such a picture is left out. */ picture?: (fileId: string, alt: string) => ReactNode }) {
   return (
     <Markdown
       remarkPlugins={[remarkGfm]}
+      // A file's address is ours and is kept; every other address goes through the usual check.
+      urlTransform={(url) => (url.startsWith(FILE_PREFIX) ? url : defaultUrlTransform(url))}
       components={{
+        // Only a workspace's own picture is drawn: the team's writing never loads one from elsewhere.
+        img: ({ src, alt }) => (typeof src === "string" && src.startsWith(FILE_PREFIX) && picture ? <>{picture(src.slice(FILE_PREFIX.length).trim(), alt ?? "")}</> : null),
         table: ({ children: rows }) => (
           <div tabIndex={0} className="overflow-x-auto rounded-table border focus-visible:outline-2 focus-visible:outline-primary">
             <table>{rows}</table>

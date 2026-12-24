@@ -580,7 +580,11 @@ export interface paths {
         get: operations["customerAccounts_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete an account at once
+         * @description Staff admins, by hand: a test account, or one whose owner asked. No grace period and no way back: the account, its workspaces and everything in them are deleted now, as a deletion that came due. The owner's user goes with it when they are in no other account. Its people are emailed. Recorded as `account.deleted` with the staff member as the actor.
+         */
+        delete: operations["customerAccounts_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2524,6 +2528,230 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/design-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Design requests
+         * @description Those in one status, or all that have not ended, oldest in their status first (up to 100); with every status's count and how many are stuck.
+         */
+        get: operations["staffDesignRequests_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/design-requests/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One design request
+         * @description With its references, the account's owner and free designs left, and staff's price reason.
+         */
+        get: operations["staffDesignRequests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/design-requests/{requestId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a request into review
+         * @description The merchant sees someone has it. Audited.
+         */
+        post: operations["staffDesignRequests_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/design-requests/{requestId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept a request
+         * @description With a free design left it goes to work and nothing is charged; otherwise it waits 7 days for payment at the default price or the one given (another price needs a reason). The owner is emailed. Audited.
+         */
+        post: operations["staffDesignRequests_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/design-requests/{requestId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline a request
+         * @description Before it is accepted. The reason is shown to the merchant as written, and emailed. Audited.
+         */
+        post: operations["staffDesignRequests_decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/design-requests/{requestId}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release the design
+         * @description Grants the private template made for it to the account, and the request is ready (first, or after the changes). The owner is emailed. Audited.
+         */
+        post: operations["staffDesignRequests_release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/design-requests/{requestId}/pictures/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A reference picture of a request
+         * @description Its thumbnail with `variant=thumbnail`.
+         */
+        get: operations["staffDesignRequests_picture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/designs/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Custom designs' settings
+         * @description The default price, and the private templates in this release.
+         */
+        get: operations["staffDesigns_settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/designs/settings/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the default price
+         * @description In piastres; null for none. Send the revision read. Audited.
+         */
+        put: operations["staffDesigns_setPrice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customer-accounts/{accountId}/template-grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An account's private templates
+         * @description Each grant with how many of its stores use it, and every private template that can be granted.
+         */
+        get: operations["staffTemplateGrants_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customer-accounts/{accountId}/template-grants/{templateKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Grant a private template
+         * @description The account's stores may choose it. Giving one already given changes nothing. Audited.
+         */
+        put: operations["staffTemplateGrants_give"];
+        post?: never;
+        /**
+         * Take a grant back
+         * @description The account can no longer choose it; a store that uses it keeps it until it chooses another. Audited with the reason.
+         */
+        delete: operations["staffTemplateGrants_revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/register": {
         parameters: {
             query?: never;
@@ -3945,7 +4173,7 @@ export interface paths {
         put?: never;
         /**
          * Draft the brief from a description
-         * @description One AI action reads the description and returns what it could fill, within the brief's lists and caps. Nothing is saved: the person checks and saves each section. It uses credits, also when nothing usable comes back.
+         * @description One AI action reads the description and fills the brief from it, within the brief's lists and caps. A section that comes back with everything its form asks for is saved at once where the brief is still empty (`filled`), and the products when the brief has none; nothing a person saved is replaced, unless `replace` is sent (fill again, after the person confirmed): then a whole section also takes the place of the saved one. The rest is returned as a draft to complete and save. It uses credits, also when nothing usable comes back.
          */
         post: operations["brief_draft"];
         delete?: never;
@@ -5091,6 +5319,46 @@ export interface paths {
         post?: never;
         /** Remove a colour */
         delete: operations["brand_removeColor"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/brand/logo/redraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Have the Designer redraw the main logo
+         * @description The logo the person uploaded is sent to the picture model, which draws the brand's two logos from it, one after the other (each holds credits while it is drawn; a version the credits left do not cover is skipped and said so): the main one, sharp, and the one for dark backgrounds. Each comes back as a transparent PNG and is the brand's logo in its place at once, counted in storage, taking the place of the version drawn before. The uploaded logo is a different file in its own place and is never replaced. It uses credits for what was drawn, also when a version did not come out. The request waits for the pictures.
+         */
+        post: operations["brand_redrawLogo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/brand/identity/from-logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set the colours and fonts from the main logo
+         * @description One call. The colours are read from the logo's pixels (no model, no credits), as `brand_colorsFromLogo` does. At the same time one AI action looks at the logo and names a heading and a body font from `fontChoices`: saved when the brand had no font chosen, returned as a suggestion otherwise (`brand_saveFonts` keeps it). The fonts never stop the colours: with no credits, AI closed or no font found, the colours are still set and `fonts` says why. The fonts use credits, also when none of the list comes back.
+         */
+        post: operations["brand_identityFromLogo"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6786,6 +7054,147 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/design-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's design requests
+         * @description Newest first, with the account's free designs left and whether new requests are taken. A ready design the store switched to shows as delivered.
+         */
+        get: operations["designRequests_list"];
+        put?: never;
+        /**
+         * Ask for a design
+         * @description The store's pages that matter most, notes and 1 to 10 references (a link, a picture uploaded first, or both, each with what they like about it). One per store until it ends.
+         */
+        post: operations["designRequests_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/design-requests/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a reference picture
+         * @description Kept apart from the workspace's files: never listed nor counted in storage. Name it in a request or its changes within a day, or it is deleted.
+         */
+        post: operations["designRequests_uploadPicture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/design-requests/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of the store's design requests */
+        get: operations["designRequests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/design-requests/{requestId}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay for an accepted design
+         * @description At the price staff set, through the payment provider: a real one answers `pending` with its page to pay on, the simulator confirms at once. A payment already waiting is given again; the same key again answers the same payment.
+         */
+        post: operations["designRequests_pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/design-requests/{requestId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a design request
+         * @description Before work starts, and not while a payment of it waits on the provider's page. A free design it used is given back.
+         */
+        post: operations["designRequests_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/design-requests/{requestId}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for the one round of changes
+         * @description Once, while the design is ready the first time (one round, and no more). References are optional.
+         */
+        post: operations["designRequests_requestChanges"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/design-requests/{requestId}/pictures/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A reference picture of the request
+         * @description Its thumbnail with `variant=thumbnail`.
+         */
+        get: operations["designRequests_picture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -8306,7 +8715,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "sites" | "storefront" | "store_payments" | "site_pages" | "own_domains" | "store_messages" | "support_chat" | "onboarding" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "social_publishing" | "retention_paused";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "sites" | "storefront" | "store_payments" | "site_pages" | "own_domains" | "store_messages" | "support_chat" | "custom_designs" | "onboarding" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "social_publishing" | "retention_paused";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -8835,6 +9244,11 @@ export interface components {
              */
             includesOwnDomain: boolean;
             /**
+             * @description Free custom designs it includes, given once per account.
+             * @example 0
+             */
+            customDesigns: number;
+            /**
              * @description What the package is, worked out from the marketing switch and the websites it covers. `none`: it sells nothing and cannot be published.
              * @example marketing
              * @enum {string}
@@ -8891,6 +9305,11 @@ export interface components {
              * @example false
              */
             includesOwnDomain?: boolean;
+            /**
+             * @description Free custom designs it includes (sites/custom-designs.md), given once per account the first time it pays for a package that includes any.
+             * @example 0
+             */
+            customDesigns?: number;
         };
         SetCardDto: {
             /**
@@ -9158,7 +9577,7 @@ export interface components {
             createdAt: string;
         };
         /** @enum {string} */
-        PaymentPurpose: "subscription_start" | "renewal" | "add_on" | "line";
+        PaymentPurpose: "subscription_start" | "renewal" | "add_on" | "line" | "custom_design";
         AdminPaymentDto: {
             /** Format: uuid */
             id: string;
@@ -9186,6 +9605,8 @@ export interface components {
             packageName: components["schemas"]["LocalizedTextDto"] | null;
             /** @description Add-on charges: what was bought. */
             addOn: components["schemas"]["PaymentAddOnDto"] | null;
+            /** @description A custom design for a store (sites/custom-designs.md). */
+            customDesign: boolean;
             /** @description Charges that include renewing lines: what was charged, line by line. Empty otherwise. */
             lines: components["schemas"]["PaymentLineDto"][];
             period: components["schemas"]["BillingPeriod"] | null;
@@ -9577,7 +9998,7 @@ export interface components {
          */
         PlanSource: "subscription" | "none";
         /** @enum {string} */
-        LimitFeature: "users" | "workspaces" | "aiCredits" | "storageMb";
+        PlanFeature: "users" | "workspaces" | "aiCredits" | "storageMb";
         LimitValueDto: {
             /**
              * @description Unlimited is a flag, never a number. True: `max` is ignored.
@@ -9592,7 +10013,7 @@ export interface components {
         };
         UsageRowDto: {
             /** @example workspaces */
-            feature: components["schemas"]["LimitFeature"];
+            feature: components["schemas"]["PlanFeature"];
             /** @description With no plan: people and workspaces as the last plan stated them, 0 monthly credits, and the base storage with what was given. */
             limit: components["schemas"]["LimitValueDto"];
             /**
@@ -9656,6 +10077,8 @@ export interface components {
              */
             baseBytes: number;
         };
+        /** @enum {string} */
+        LimitFeature: "users" | "workspaces" | "aiCredits" | "storageMb" | "customDesigns";
         GiftDto: {
             /** Format: uuid */
             id: string;
@@ -9688,7 +10111,7 @@ export interface components {
             gifts: components["schemas"]["GiftDto"][];
         };
         LimitOverrideDto: {
-            feature: components["schemas"]["LimitFeature"];
+            feature: components["schemas"]["PlanFeature"];
             limit: components["schemas"]["LimitValueDto"];
             /** @description Staff's reason. Never shown to the customer. */
             reason: string;
@@ -9755,10 +10178,10 @@ export interface components {
             gifts: components["schemas"]["AccountGiftDto"][];
         };
         GiveGiftDto: {
-            /** @description What is given: `aiCredits` (credits that never expire), `storageMb`, `users` or `workspaces` (added to the plan's limit). */
+            /** @description What is given: `aiCredits` (credits that never expire), `storageMb`, `users` or `workspaces` (added to the plan's limit), or `customDesigns` (free custom designs to spend, sites/custom-designs.md). */
             feature: components["schemas"]["LimitFeature"];
             /**
-             * @description How much: credits, MB, people or workspaces.
+             * @description How much: credits, MB, people, workspaces or designs.
              * @example 500
              */
             quantity: number;
@@ -10473,7 +10896,7 @@ export interface components {
          * @description Why it failed, or why it is paused in the queue.
          * @enum {string}
          */
-        TaskError: "credits_exhausted" | "plan_required" | "ai_unavailable" | "ai_media_closed" | "brief_incomplete" | "photo_missing" | "failed";
+        TaskError: "credits_exhausted" | "plan_required" | "ai_unavailable" | "ai_media_closed" | "brief_incomplete" | "photo_missing" | "photo_mismatch" | "failed";
         TeamTaskDto: {
             /** Format: uuid */
             id: string;
@@ -11628,6 +12051,163 @@ export interface components {
              */
             onboardedAt: string | null;
         };
+        /** @enum {string} */
+        DesignRequestStatus: "submitted" | "in_review" | "awaiting_payment" | "in_progress" | "ready" | "changes_requested" | "delivered" | "declined" | "cancelled";
+        /** @enum {string} */
+        DesignPaidWith: "free" | "payment";
+        StaffDesignRequestRowDto: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["DesignRequestStatus"];
+            /** Format: date-time */
+            statusSince: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description The account's owner, who staff know it by. */
+            ownerName: string | null;
+            workspaceName: string;
+            paidWith: components["schemas"]["DesignPaidWith"] | null;
+            price: number | null;
+            stuck: boolean;
+        };
+        DesignStatusCountDto: {
+            status: components["schemas"]["DesignRequestStatus"];
+            count: number;
+            /** @description Of those, in the status longer than it should be. */
+            stuck: number;
+        };
+        StaffDesignRequestsDto: {
+            /** @description Oldest in its status first, up to 100. */
+            requests: components["schemas"]["StaffDesignRequestRowDto"][];
+            /** @description Every request, per status. */
+            counts: components["schemas"]["DesignStatusCountDto"][];
+        };
+        DesignReferenceDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description 0: the request's. 1: the changes'. */
+            round: number;
+            url: string | null;
+            note: string;
+            /**
+             * Format: uuid
+             * @description Its picture, read with the request's picture route. Null: none, or deleted.
+             */
+            pictureId: string | null;
+            /** @description It had a picture, deleted 30 days after the request ended. */
+            pictureRemoved: boolean;
+        };
+        StaffDesignRequestDto: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["DesignRequestStatus"];
+            /** Format: date-time */
+            statusSince: string;
+            pages: ("home" | "products" | "product" | "about" | "contact" | "cart")[];
+            notes: string;
+            /** @description Its price in piastres (EGP), from acceptance. Null before, and with a free design. */
+            price: number | null;
+            /** @description How it is paid, from acceptance. */
+            paidWith: components["schemas"]["DesignPaidWith"] | null;
+            /** @description Staff's words when they declined it, as written. */
+            declineReason: string | null;
+            /** @description The design made for it, from `ready`: a template the store may choose. */
+            templateKey: string | null;
+            /** @description The one round of changes asked for. */
+            changes: string | null;
+            /** Format: date-time */
+            changesAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            endedAt: string | null;
+            /**
+             * Format: date-time
+             * @description Awaiting payment: when it is cancelled if not paid.
+             */
+            payBy: string | null;
+            /**
+             * Format: date-time
+             * @description Ready: when it counts as delivered if the store has not switched to it.
+             */
+            deliverBy: string | null;
+            /**
+             * Format: uuid
+             * @description Its payment, once one was started: its receipt is in billing.
+             */
+            paymentId: string | null;
+            /** @description A payment waiting on the provider's page: where to go back to it. */
+            checkoutUrl: string | null;
+            /** @description Whether the caller may cancel it now: before work starts. */
+            canCancel: boolean;
+            /** @description Whether the one round of changes can be asked for now. */
+            canAskChanges: boolean;
+            references: components["schemas"]["DesignReferenceDto"][];
+            /** Format: uuid */
+            accountId: string;
+            /** @description The account's owner, who staff know it by. */
+            ownerName: string | null;
+            /** Format: uuid */
+            workspaceId: string;
+            workspaceName: string;
+            /** @description The store's address name, once it has one. */
+            storeSlug: string | null;
+            requestedByName: string | null;
+            /** @description Staff's reason for a price other than the default. Never shown to the merchant. */
+            priceReason: string | null;
+            /** @description Free designs the account has left now. */
+            freeDesignsLeft: number;
+            /** @description In its status longer than it should be. */
+            stuck: boolean;
+            /** @description Whether it can be taken into review now: only when just sent. */
+            canReview: boolean;
+            /** @description Whether it can be accepted now: before anyone started it. */
+            canAccept: boolean;
+            /** @description Whether it can be declined now: before it is accepted. */
+            canDecline: boolean;
+            /** @description Whether its design can be released now: while it is being made, first or after the changes. */
+            canRelease: boolean;
+        };
+        AcceptDesignDto: {
+            /** @description Its price in piastres. Left out: the default price. Not used when a free design pays for it. */
+            price?: number;
+            /** @description Required with a price other than the default; staff's own. */
+            reason?: string;
+        };
+        StaffReasonDto: {
+            reason: string;
+        };
+        ReleaseDesignDto: {
+            /** @description The private template made for it, released: it is granted to the account. */
+            templateKey: string;
+        };
+        DesignSettingsDto: {
+            /** @description The default price in piastres. Null: none yet, so each request is accepted with a price typed for it. */
+            price: number | null;
+            /** @description Send it back with a change. */
+            revision: number;
+            /** @description Every private template released, for granting. */
+            privateTemplates: string[];
+        };
+        SetDesignPriceDto: {
+            price: number | null;
+            /** @description The revision read. */
+            revision: number;
+        };
+        TemplateGrantDto: {
+            templateKey: string;
+            /** Format: uuid */
+            requestId: string | null;
+            /** Format: date-time */
+            grantedAt: string;
+            /** @description The account's stores that use it now. */
+            storesUsing: number;
+        };
+        TemplateGrantsDto: {
+            grants: components["schemas"]["TemplateGrantDto"][];
+            /** @description Every private template released, for granting. */
+            privateTemplates: string[];
+        };
         SignupPlanDto: {
             /**
              * @description The package's key, as the landing's pricing cards give it.
@@ -12441,6 +13021,8 @@ export interface components {
             packageName: components["schemas"]["LocalizedTextDto"] | null;
             /** @description Add-on charges: what was bought. */
             addOn: components["schemas"]["PaymentAddOnDto"] | null;
+            /** @description A custom design for a store (sites/custom-designs.md). */
+            customDesign: boolean;
             /** @description Charges that include renewing lines: what was charged, line by line. Empty otherwise. */
             lines: components["schemas"]["PaymentLineDto"][];
             period: components["schemas"]["BillingPeriod"] | null;
@@ -12491,6 +13073,8 @@ export interface components {
             packageName: components["schemas"]["LocalizedTextDto"] | null;
             /** @description Add-on charges: what was bought. */
             addOn: components["schemas"]["PaymentAddOnDto"] | null;
+            /** @description A custom design for a store (sites/custom-designs.md). */
+            customDesign: boolean;
             /** @description Charges that include renewing lines: what was charged, line by line. Empty otherwise. */
             lines: components["schemas"]["PaymentLineDto"][];
             period: components["schemas"]["BillingPeriod"] | null;
@@ -13073,6 +13657,11 @@ export interface components {
             /** @description What they do differently. */
             difference?: string | null;
         };
+        /**
+         * @description The sections saved into the brief as drafted: those that were still empty and came back whole (`products`: the brief had none). They are null or left out above; read the brief again for them.
+         * @enum {string}
+         */
+        BriefSectionName: "business" | "products" | "audience" | "voice" | "goals" | "channels" | "rules";
         BriefDraftDto: {
             /** @description Null when nothing was found; the same for every section. */
             business: components["schemas"]["BriefBusinessDraftDto"] | null;
@@ -13082,6 +13671,14 @@ export interface components {
             voice: components["schemas"]["BriefVoiceDraftDto"] | null;
             goals: components["schemas"]["BriefGoalsDraftDto"] | null;
             rules: components["schemas"]["BriefRulesDraftDto"] | null;
+            /**
+             * @description The sections saved into the brief as drafted: those that were still empty and came back whole (`products`: the brief had none). They are null or left out above; read the brief again for them.
+             * @example [
+             *       "business",
+             *       "audience"
+             *     ]
+             */
+            filled: components["schemas"]["BriefSectionName"][];
             /**
              * @description The credits the draft used.
              * @example 2
@@ -13094,6 +13691,11 @@ export interface components {
              * @example We make leather bags by hand in Cairo and sell them on Instagram to women who want a gift that lasts.
              */
             text: string;
+            /**
+             * @description Fill again: the sections that come back whole also replace what the brief has. The products, the link people are sent to, the sample of the voice and the business's own dates are kept.
+             * @default false
+             */
+            replace: boolean;
         };
         BriefBusinessDto: {
             /**
@@ -13553,10 +14155,10 @@ export interface components {
         AskProductDto: {
             /** @description `shots`: pictures of the product in the setting the note describes. `model3d`: a 3D model of the product, made from the photo alone. */
             make: components["schemas"]["ProductMake"];
-            /** @description Photos of the product, pictures of the workspace's files, the main one first: the same product from several sides. Needed for shots. For a 3D model, left out or empty: the product is drawn from the note first. The model in use may take fewer (`productWork_options`); the first ones are used. */
+            /** @description Photos of the product, pictures of the workspace's files, the main one first: the same product from several sides, or one of each item of a set. Always needed, at least one (`isNotEmpty`): a product's picture is never made from words alone. The model in use may take fewer (`productWork_options`); the first ones are used. */
             fileIds?: string[];
             /**
-             * @description For shots, the setting, and needed: where the product stands, the mood, how many. For a 3D model with no photos, the product described, and needed. Otherwise it may be left out.
+             * @description For shots, the setting, and needed: where the product stands, the mood, how many. For a 3D model it may be left out.
              * @example On a marble counter in morning light, three shots
              */
             note?: string;
@@ -14592,12 +15194,12 @@ export interface components {
             refreshAt: string;
         };
         /** @enum {string} */
-        WorkspaceFileKind: "logo" | "photo" | "variant" | "generated_design" | "generated_model" | "channel_picture" | "chat_picture" | "support_picture";
+        WorkspaceFileKind: "logo" | "photo" | "variant" | "generated_design" | "generated_model" | "channel_picture" | "chat_picture" | "support_picture" | "design_reference";
         /**
          * @description A logo: which one.
          * @enum {string}
          */
-        LogoSlot: "main" | "dark";
+        LogoSlot: "uploaded" | "main" | "dark";
         /**
          * @description A photo: what it shows, when said.
          * @enum {string}
@@ -14737,11 +15339,18 @@ export interface components {
             body: string | null;
         };
         BrandLogosDto: {
-            /** @description The main logo. */
+            /** @description The logo as the person uploaded it: what the colours, the fonts and the redraw are read from. Never one of the two below, and never replaced by them. */
+            uploaded: components["schemas"]["WorkspaceFileDto"] | null;
+            /** @description The main logo: the Designer's redraw fills it (`brand_redrawLogo`), or a person uploads one. */
             main: components["schemas"]["WorkspaceFileDto"] | null;
             /** @description The logo for dark backgrounds. */
             dark: components["schemas"]["WorkspaceFileDto"] | null;
         };
+        /**
+         * @description Whether the Designer can redraw the main logo now (`brand_redrawLogo`): `open`, or `unavailable` (pictures are off, no picture model that changes a picture is set up, or the AI gate is closed).
+         * @enum {string}
+         */
+        LogoRedrawState: "open" | "unavailable";
         BrandDto: {
             /** @description Oldest first. */
             colors: components["schemas"]["BrandColorDto"][];
@@ -14752,6 +15361,10 @@ export interface components {
             logos: components["schemas"]["BrandLogosDto"];
             /** @description The caller may change the brand (the account's owner and admins). */
             canEdit: boolean;
+            /** @description Whether the Designer can redraw the main logo now (`brand_redrawLogo`): `open`, or `unavailable` (pictures are off, no picture model that changes a picture is set up, or the AI gate is closed). */
+            redraw: components["schemas"]["LogoRedrawState"];
+            /** @description Whether `brand_identityFromLogo` can also suggest fonts now: `open`, or `unavailable` (AI is closed, or the model in use reads no pictures). */
+            fontSuggestion: components["schemas"]["LogoRedrawState"];
         };
         BrandColorInputDto: {
             /**
@@ -14763,6 +15376,61 @@ export interface components {
             name?: string | null;
             /** @description What it is for. Only colours with a role reach the team's brief. */
             role?: components["schemas"]["BrandColorRole"] | null;
+        };
+        /**
+         * @description Why it is null: `no_credits` (the credits left did not cover it; nothing was drawn or charged for it), `no_space` (it was drawn and does not fit in the storage the account has) or `failed` (it was drawn and did not come out). The logo that was in that place stays.
+         * @enum {string}
+         */
+        LogoVersionMissing: "no_credits" | "no_space" | "failed";
+        LogoRedrawDto: {
+            /** @description The brand's main logo now: the uploaded one redrawn, a transparent PNG. Null when this version was not made. */
+            main: components["schemas"]["WorkspaceFileDto"] | null;
+            /** @description The brand's logo for dark backgrounds now: a transparent PNG. Null when this version was not made. */
+            dark: components["schemas"]["WorkspaceFileDto"] | null;
+            /** @description Why it is null: `no_credits` (the credits left did not cover it; nothing was drawn or charged for it), `no_space` (it was drawn and does not fit in the storage the account has) or `failed` (it was drawn and did not come out). The logo that was in that place stays. */
+            mainMissing: components["schemas"]["LogoVersionMissing"] | null;
+            /** @description Why it is null: `no_credits` (the credits left did not cover it; nothing was drawn or charged for it), `no_space` (it was drawn and does not fit in the storage the account has) or `failed` (it was drawn and did not come out). The logo that was in that place stays. */
+            darkMissing: components["schemas"]["LogoVersionMissing"] | null;
+            /**
+             * @description The credits the redraw used.
+             * @example 12
+             */
+            credits: number;
+        };
+        /**
+         * @description `set`: the main colour, and the accent when the logo has one, are the logo's. `unreadable`: no colour could be read from it. `full`: the brand holds all the colours it can, so none was added.
+         * @enum {string}
+         */
+        IdentityColorsState: "set" | "unreadable" | "full";
+        /**
+         * @description `saved`: the brand had no font chosen, so the suggested ones are its fonts now. `suggested`: the brand has fonts, so `suggestion` waits for the person (`brand_saveFonts`). `not_found`: no font of the list came back. `no_credits`: no plan or credits for it. `unavailable`: AI is closed, or the model in use reads no pictures.
+         * @enum {string}
+         */
+        IdentityFontsState: "saved" | "suggested" | "not_found" | "no_credits" | "unavailable";
+        LogoFontsSuggestionDto: {
+            /**
+             * @description A font of `fontChoices` for headings, the closest to the logo's lettering. Null: none.
+             * @example Cairo
+             */
+            heading: string | null;
+            /**
+             * @description A font of `fontChoices` for body text. Null: none.
+             * @example Tajawal
+             */
+            body: string | null;
+        };
+        LogoIdentityDto: {
+            /** @description `set`: the main colour, and the accent when the logo has one, are the logo's. `unreadable`: no colour could be read from it. `full`: the brand holds all the colours it can, so none was added. */
+            colors: components["schemas"]["IdentityColorsState"];
+            /** @description `saved`: the brand had no font chosen, so the suggested ones are its fonts now. `suggested`: the brand has fonts, so `suggestion` waits for the person (`brand_saveFonts`). `not_found`: no font of the list came back. `no_credits`: no plan or credits for it. `unavailable`: AI is closed, or the model in use reads no pictures. */
+            fonts: components["schemas"]["IdentityFontsState"];
+            /** @description The fonts that suit the logo, with `saved` and `suggested`. */
+            suggestion: components["schemas"]["LogoFontsSuggestionDto"] | null;
+            /**
+             * @description The credits the fonts used; reading colours uses none.
+             * @example 1
+             */
+            credits: number;
         };
         FlagStatesDto: {
             /**
@@ -14850,6 +15518,11 @@ export interface components {
              * @example true
              */
             support_chat: boolean;
+            /**
+             * @description Stores can ask Orvistra's team for a design of their own. Off: no new request can be sent; those sent go on.
+             * @example true
+             */
+            custom_designs: boolean;
             /**
              * @description The team's roles can be given work. Off: the team page is hidden.
              * @example true
@@ -15162,7 +15835,7 @@ export interface components {
             /** @description The 3D models its pages would show, by file id. */
             models: string[];
             /**
-             * @description Its sample store (docs/features/sites/demo.md), in its default language; add `/ar` for Arabic. Null where the stores' address is not set.
+             * @description Its sample store (docs/features/sites/demo.md), in its default language; add `/ar` for Arabic. Null where the stores' address is not set, and for a design made for this account, which has no public sample store.
              * @example https://demo.stores.example/showcase
              */
             demo: string | null;
@@ -15182,6 +15855,7 @@ export interface components {
         };
         ChooseTemplateDto: {
             /**
+             * @description A template the store may choose: a public one, or one made for its account. Another is refused (`validation_failed`, `template`: `not_choosable`).
              * @example showcase
              * @enum {string}
              */
@@ -17035,6 +17709,115 @@ export interface components {
             current: components["schemas"]["SupportConversationDto"] | null;
             /** @description Closed conversations, newest first, until they are deleted. */
             earlier: components["schemas"]["SupportEarlierDto"][];
+        };
+        DesignRequestDto: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["DesignRequestStatus"];
+            /** Format: date-time */
+            statusSince: string;
+            pages: ("home" | "products" | "product" | "about" | "contact" | "cart")[];
+            notes: string;
+            /** @description Its price in piastres (EGP), from acceptance. Null before, and with a free design. */
+            price: number | null;
+            /** @description How it is paid, from acceptance. */
+            paidWith: components["schemas"]["DesignPaidWith"] | null;
+            /** @description Staff's words when they declined it, as written. */
+            declineReason: string | null;
+            /** @description The design made for it, from `ready`: a template the store may choose. */
+            templateKey: string | null;
+            /** @description The one round of changes asked for. */
+            changes: string | null;
+            /** Format: date-time */
+            changesAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            endedAt: string | null;
+            /**
+             * Format: date-time
+             * @description Awaiting payment: when it is cancelled if not paid.
+             */
+            payBy: string | null;
+            /**
+             * Format: date-time
+             * @description Ready: when it counts as delivered if the store has not switched to it.
+             */
+            deliverBy: string | null;
+            /**
+             * Format: uuid
+             * @description Its payment, once one was started: its receipt is in billing.
+             */
+            paymentId: string | null;
+            /** @description A payment waiting on the provider's page: where to go back to it. */
+            checkoutUrl: string | null;
+            /** @description Whether the caller may cancel it now: before work starts. */
+            canCancel: boolean;
+            /** @description Whether the one round of changes can be asked for now. */
+            canAskChanges: boolean;
+            references: components["schemas"]["DesignReferenceDto"][];
+        };
+        DesignsDto: {
+            /** @description Whether new requests are taken (the `custom_designs` flag). Requests already sent go on either way. */
+            open: boolean;
+            /** @description Free designs the account has left: the next accepted request uses one, and nothing is paid. */
+            freeDesigns: number;
+            /** @description Whether payments can be taken now. */
+            paymentsOpen: boolean;
+            /** @description Payments are simulated (test money). */
+            simulated: boolean;
+            /** @description This store's requests, newest first. */
+            requests: components["schemas"]["DesignRequestDto"][];
+        };
+        DesignReferenceInputDto: {
+            /**
+             * @description A site or page they like: an http or https address. Each reference has a link, a picture or both.
+             * @example https://example.com
+             */
+            url?: string;
+            /**
+             * Format: uuid
+             * @description A picture uploaded with `designRequests_uploadPicture` and not sent yet.
+             */
+            pictureId?: string;
+            /** @example The large product pictures and the calm colours. */
+            note: string;
+        };
+        CreateDesignRequestDto: {
+            /** @description The store's pages that matter most; none is fine. */
+            pages: ("home" | "products" | "product" | "about" | "contact" | "cart")[];
+            /** @description Anything else; empty is fine. */
+            notes: string;
+            references: components["schemas"]["DesignReferenceInputDto"][];
+        };
+        DesignReferencePictureDto: {
+            /**
+             * Format: uuid
+             * @description Name it in a reference within 24 hours; it is deleted after if no request takes it.
+             */
+            pictureId: string;
+        };
+        DesignPaymentDto: {
+            /** @enum {string} */
+            status: "pending" | "succeeded" | "failed";
+            /** Format: uuid */
+            paymentId: string;
+            /** @description Pending with a provider: its page to pay on. */
+            checkoutUrl: string | null;
+            request: components["schemas"]["DesignRequestDto"];
+        };
+        PayDesignDto: {
+            /**
+             * Format: uuid
+             * @description The caller's key for this attempt: the same key again answers the same payment.
+             */
+            purchaseKey: string;
+        };
+        RequestDesignChangesDto: {
+            /** @description What to change, in one message: the one round. */
+            changes: string;
+            /** @description References for the changes; none is fine. */
+            references: components["schemas"]["DesignReferenceInputDto"][];
         };
         LivenessDto: {
             /**
@@ -19382,6 +20165,53 @@ export interface operations {
             };
         };
     };
+    customerAccounts_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     customerAccounts_suspend: {
         parameters: {
             query?: never;
@@ -21644,7 +22474,7 @@ export interface operations {
             header?: never;
             path: {
                 accountId: string;
-                feature: components["schemas"]["LimitFeature"];
+                feature: "users" | "workspaces" | "aiCredits" | "storageMb";
             };
             cookie?: never;
         };
@@ -21708,7 +22538,7 @@ export interface operations {
             header?: never;
             path: {
                 accountId: string;
-                feature: components["schemas"]["LimitFeature"];
+                feature: "users" | "workspaces" | "aiCredits" | "storageMb";
             };
             cookie?: never;
         };
@@ -25096,6 +25926,672 @@ export interface operations {
             };
             /** @description `conflict`: the account is not onboarding. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staffDesignRequests_list: {
+        parameters: {
+            query?: {
+                /** @description Only these. None: those that have not ended. */
+                status?: components["schemas"]["DesignRequestStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffDesignRequestsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: staff admins only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staffDesignRequests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffDesignRequestDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: staff admins only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `design_request_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staffDesignRequests_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffDesignRequestDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: staff admins only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `design_request_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `design_request_moved`: its status does not allow this now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staffDesignRequests_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptDesignDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffDesignRequestDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`price`: `required` with no default; `reason`: `required` with another price) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: staff admins only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `design_request_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `design_request_moved`: its status does not allow this now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staffDesignRequests_decline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffReasonDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffDesignRequestDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`reason`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: staff admins only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `design_request_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `design_request_moved`: its status does not allow this now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staffDesignRequests_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseDesignDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffDesignRequestDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`templateKey`: `not_private`: no private template by that key in this release) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: staff admins only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `design_request_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `design_request_moved`: its status does not allow this now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staffDesignRequests_picture: {
+        parameters: {
+            query?: {
+                variant?: "thumbnail";
+            };
+            header?: never;
+            path: {
+                requestId: string;
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: staff admins only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staffDesigns_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DesignSettingsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: staff admins only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staffDesigns_setPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetDesignPriceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DesignSettingsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`price`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: staff admins only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: changed since it was read. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staffTemplateGrants_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TemplateGrantsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: staff admins only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staffTemplateGrants_give: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+                templateKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TemplateGrantsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`template`: `not_private`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: staff admins only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staffTemplateGrants_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+                templateKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffReasonDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TemplateGrantsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`reason`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: staff admins only. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -31257,7 +32753,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed`: shots with no photo or no note, a 3D model with neither photos nor a note (`isNotEmpty`), more than six photos (`arrayMaxSize`), or a file that is not a picture of this workspace (`fileIds`, `exists`). */
+            /** @description `validation_failed`: no photo of the product (`fileIds`, `isNotEmpty`: a product is never drawn from words), shots with no note (`note`, `isNotEmpty`), more than six photos (`arrayMaxSize`), or a file that is not a picture of this workspace (`fileIds`, `exists`). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -34145,6 +35641,152 @@ export interface operations {
              *     `not_found`: no such workspace, or the caller cannot open it.
              */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    brand_redrawLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LogoRedrawDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `ai_media_closed` (flag `ai_media` off), `plan_required`, `credits_exhausted`, `files_closed` (flag `brand_assets` off), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `brand_logo_missing`: there is no logo to draw from. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `brand_logo_redraw_failed`: neither version could be made. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ai_unavailable`: no picture model that changes a picture is set up, or the AI gate is closed (`redraw` on `brand_get` says so beforehand). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    brand_identityFromLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LogoIdentityDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `files_closed` (flag `brand_assets` off), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `brand_logo_missing`: there is no main logo. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -41671,6 +43313,603 @@ export interface operations {
             };
             /** @description `onboarding_incomplete`: a step is not done (`auth_me` says which). */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    designRequests_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DesignsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the account's owner and admins), `account_pending_deletion`, `account_suspended`
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    designRequests_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDesignRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DesignRequestDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`references`, `references[n].url`: `invalid`, `references[n]`: `link_or_picture`, `references[n].pictureId`: `not_found`, `references`: `picture_twice`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `designs_closed` (flag `custom_designs` off), `forbidden` (a member: only the account's owner and admins), `account_pending_deletion`, `account_suspended`
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `design_request_open`: the store has one that has not ended. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    designRequests_uploadPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description One picture, at most 10 MB: JPEG, PNG or WebP.
+                     */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DesignReferencePictureDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`file`: `required`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the account's owner and admins), `account_pending_deletion`, `account_suspended`
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `file_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `file_type_unsupported` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `storage_unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    designRequests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DesignRequestDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the account's owner and admins), `account_pending_deletion`, `account_suspended`
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `design_request_not_found`
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    designRequests_pay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayDesignDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DesignPaymentDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the account's owner and admins), `account_pending_deletion`, `account_suspended`
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `design_request_not_found`
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `design_request_moved`: it does not wait for payment. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payments_unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    designRequests_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DesignRequestDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the account's owner and admins), `account_pending_deletion`, `account_suspended`
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `design_request_not_found`
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `design_request_moved` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    designRequests_requestChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestDesignChangesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DesignRequestDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`changes`, `references…` as when sending) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the account's owner and admins), `account_pending_deletion`, `account_suspended`
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `design_request_not_found`
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `design_changes_used`, or `design_request_moved`: it is not ready. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    designRequests_picture: {
+        parameters: {
+            query?: {
+                variant?: "thumbnail";
+            };
+            header?: never;
+            path: {
+                requestId: string;
+                fileId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the account's owner and admins), `account_pending_deletion`, `account_suspended`
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such picture in this request, or deleted.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `storage_unavailable` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

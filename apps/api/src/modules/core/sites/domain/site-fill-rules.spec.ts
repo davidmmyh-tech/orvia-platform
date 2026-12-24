@@ -69,8 +69,8 @@ describe("the fill action's rules", () => {
 
   it("tells the model what the template is before the settings, and offers fonts only from the list it is given", () => {
     const fonts = fillTargets(essential, undefined, { fonts: ["Cairo"] });
-    const { content } = fillRequest({ targets: fonts, languages: ["en"], note: null, now: null, template: essential.forDesigner, has: describeUses(essential.uses) });
-    expect(content.startsWith(`[The template]\n${essential.forDesigner}\n\n[What the store has]\n${describeUses(essential.uses)}`)).toBe(true);
+    const { content } = fillRequest({ targets: fonts, languages: ["en"], note: null, now: null, template: essential.forDesigner, look: essential.look, has: describeUses(essential.uses) });
+    expect(content.startsWith(`[The template]\n${essential.forDesigner}\n\n[The template's look]\n${essential.look}\n\n[What the store has]\n${describeUses(essential.uses)}`)).toBe(true);
     expect(content).toContain('"theme.headingFont": one of "Cairo", or null. ');
   });
 

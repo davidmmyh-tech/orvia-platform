@@ -5,7 +5,14 @@ import { useEffect, useState } from "react";
 import { queryClient } from "@/lib/api";
 import { slugCheckQuery, storeKey, storeQuery } from "../../shared/site-queries";
 import { saveStore, type Store, type StoreLanguage } from "../../shared/site.service";
-import { couldBeSlug, storeSchema, type StoreValues, storeValues, toStoreBody, withLanguage } from "./store.schema";
+import {
+  couldBeSlug,
+  storeSchema,
+  type StoreValues,
+  storeValues,
+  toStoreBody,
+  withLanguage,
+} from "./store.schema";
 
 /** The website page's data and its one form. No markup. */
 
@@ -24,14 +31,26 @@ function useSettled<T>(value: T, delayMs: number): T {
 }
 
 /** What the address field says while it is typed: nothing, asking, free, or why not. */
-export type SlugAnswer = { kind: "none" } | { kind: "checking" } | { kind: "free" } | { kind: "problem"; problem: "reserved" | "taken" };
+export type SlugAnswer =
+  | { kind: "none" }
+  | { kind: "checking" }
+  | { kind: "free" }
+  | { kind: "problem"; problem: "reserved" | "taken" };
 
 /**
  * The store's address and languages: the set-up the first time, a change after.
  * `onSaved` runs with the saved store (the page closes the form).
  */
-export function useStoreForm(workspaceId: string, store: Store, pageLanguage: StoreLanguage, onSaved: () => void) {
-  const form = useAppForm<StoreValues>({ resolver: zodResolver(storeSchema), defaultValues: storeValues(store, pageLanguage) });
+export function useStoreForm(
+  workspaceId: string,
+  store: Store,
+  pageLanguage: StoreLanguage,
+  onSaved: () => void,
+) {
+  const form = useAppForm<StoreValues>({
+    resolver: zodResolver(storeSchema),
+    defaultValues: storeValues(store, pageLanguage),
+  });
 
   const typed = form.watch("slug").trim();
   const settled = useSettled(typed, SLUG_CHECK_DELAY_MS);
@@ -41,9 +60,11 @@ export function useStoreForm(workspaceId: string, store: Store, pageLanguage: St
 
   let slugAnswer: SlugAnswer = { kind: "none" };
   if (couldBeSlug(typed) && typed !== store.slug) {
-    if (typed !== settled || check.isPending) slugAnswer = check.isError ? { kind: "none" } : { kind: "checking" };
+    if (typed !== settled || check.isPending)
+      slugAnswer = check.isError ? { kind: "none" } : { kind: "checking" };
     else if (check.data?.available) slugAnswer = { kind: "free" };
-    else if (check.data?.problem === "reserved" || check.data?.problem === "taken") slugAnswer = { kind: "problem", problem: check.data.problem };
+    else if (check.data?.problem === "reserved" || check.data?.problem === "taken")
+      slugAnswer = { kind: "problem", problem: check.data.problem };
   }
 
   const save = useMutation({
@@ -59,7 +80,10 @@ export function useStoreForm(workspaceId: string, store: Store, pageLanguage: St
 
   const setLanguage = (language: StoreLanguage, chosen: boolean) => {
     const next = withLanguage(form.getValues(), language, chosen);
-    form.setValue("languages", next.languages, { shouldDirty: true, shouldValidate: form.formState.isSubmitted });
+    form.setValue("languages", next.languages, {
+      shouldDirty: true,
+      shouldValidate: form.formState.isSubmitted,
+    });
     form.setValue("defaultLanguage", next.defaultLanguage, { shouldDirty: true });
   };
 

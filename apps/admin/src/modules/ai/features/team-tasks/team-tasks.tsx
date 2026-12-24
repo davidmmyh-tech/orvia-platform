@@ -36,6 +36,7 @@ const WHY: Record<TaskError, string> = {
   ai_media_closed: "Paused: the flag ai_media is off",
   brief_incomplete: "Paused: the workspace's brief is not complete",
   photo_missing: "The product's photos were deleted before it ran",
+  photo_mismatch: "The photo did not show the product asked for: nothing was drawn",
   failed: "The model gave nothing usable",
 };
 

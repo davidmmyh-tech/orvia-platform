@@ -29,6 +29,8 @@ import {
   isReady,
 } from "./brief-rules";
 import type { BriefAudienceDto, BriefBusinessDto, BriefChannelsDto, BriefDto, BriefGoalsDto, BriefProductDto, BriefProductInputDto, BriefRulesDto, BriefVoiceDto } from "./brief.dto";
+import type { BriefFill, FillSection } from "./brief-draft-rules";
+import { FILL_SECTIONS } from "./brief-draft-rules";
 import { BriefEvent } from "./brief.events";
 
 const invalid = (problems: FieldProblem[]) => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", problems);
@@ -160,6 +162,42 @@ export class Briefs {
   saveRules(workspaceId: string, userId: string, input: BriefRulesDto): Promise<void> {
     const value: BriefRules = { neverSay: cleanList(input.neverSay), competitors: clean(input.competitors), difference: clean(input.difference) };
     return this.saveSection(workspaceId, userId, "rules", value, []);
+  }
+
+  /**
+   * Saves what the shortcut drafted whole (`fillFrom`), only where the brief is still empty: a
+   * section nobody saved yet, and the products when there is none. What a person wrote is never
+   * replaced, unless `replace` (the person fills again): then a whole section takes the place of the
+   * saved one, keeping what a description never gives. Says which sections were filled and whether
+   * the products were added.
+   */
+  async fill(workspaceId: string, userId: string, fill: BriefFill, replace = false): Promise<{ sections: FillSection[]; products: number }> {
+    if (fill.products.length === 0 && FILL_SECTIONS.every((section) => fill[section] === null)) return { sections: [], products: 0 };
+    const now = this.clock.now();
+    const filled = await this.prisma.$transaction(async (tx) => {
+      // Both locks the saves take: a section or a product saved at the same moment is not written over.
+      await tx.$queryRaw`SELECT id FROM workspaces WHERE id = ${workspaceId}::uuid FOR UPDATE`;
+      await tx.workspaceBrief.upsert({ where: { workspaceId }, create: { workspaceId, createdAt: now, updatedAt: now, updatedById: userId }, update: {} });
+      await tx.$queryRaw`SELECT 1 FROM workspace_briefs WHERE workspace_id = ${workspaceId}::uuid FOR UPDATE`;
+      const { sections, products } = await this.load(tx, workspaceId);
+      const empty = FILL_SECTIONS.filter((section) => (replace || sections[section] === null) && fill[section] !== null);
+      const added = products.length === 0 ? fill.products.slice(0, BRIEF_CAPS.products) : [];
+      if (empty.length === 0 && added.length === 0) return { sections: empty, products: 0 };
+      // Filling again keeps what a description never gives: the link, the sample of the voice, the business's own dates.
+      const kept = {
+        business: fill.business && { ...fill.business, sendTo: fill.business.sendTo ?? sections.business?.sendTo ?? null },
+        voice: fill.voice && { ...fill.voice, sample: sections.voice?.sample ?? null },
+        goals: fill.goals && { ...fill.goals, ownDates: sections.goals?.ownDates ?? null },
+      };
+      const data = Object.fromEntries(empty.map((section) => [section, ((kept as Partial<BriefFill>)[section] ?? fill[section]) as unknown as Prisma.InputJsonValue]));
+      if (empty.length > 0) await tx.workspaceBrief.update({ where: { workspaceId }, data });
+      // In the draft's order: the list is read by creation time.
+      for (const [index, product] of added.entries()) await tx.briefProduct.create({ data: { workspaceId, ...product, createdAt: new Date(now.getTime() + index), updatedAt: now } });
+      await this.touch(tx, workspaceId, userId);
+      return { sections: empty, products: added.length };
+    });
+    if (filled.sections.length > 0 || filled.products > 0) this.logger.info({ event: BriefEvent.filled, workspaceId, userId, sections: filled.sections, products: filled.products, replace }, "Brief filled from a draft");
+    return filled;
   }
 
   async addProduct(workspaceId: string, userId: string, input: BriefProductInputDto): Promise<BriefProductDto> {

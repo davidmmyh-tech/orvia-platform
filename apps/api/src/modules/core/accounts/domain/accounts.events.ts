@@ -15,6 +15,7 @@ export const AccountsEvent = {
   deletionRequested: "accounts.deletion_requested",
   deletionCanceled: "accounts.deletion_canceled",
   accountPurged: "accounts.account_purged",
+  deletedByStaff: "accounts.deleted_by_staff",
   purgeFailed: "accounts.purge_failed",
   purgeRan: "accounts.purge_ran",
   purgePaused: "accounts.purge_paused",

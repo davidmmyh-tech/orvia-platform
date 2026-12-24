@@ -22,6 +22,8 @@ export const showcase: TemplateDefinition<ShowcaseSettings> = {
   uses: { ...ALL_USES, products: "one", categories: false, search: false, filters: false },
   forDesigner:
     "Showcase's home page is the store's one product. In order: a large title and one or two sentences beside the product on a stage (its 3D model, turned by the shopper, over a square picture), with a buy button and the price; up to four numbered details; how it is made, a square picture beside a text; the product's pictures beside its price, choices and the button that adds it to the cart; and questions with their answers, opened one at a time. Its About page has a title, a text and a wide picture.",
+  look:
+    "Showcase puts one product on a stage: the product is the hero, the type is large, the words few and calm, the space generous, with hairlines in place of boxes. Pictures in this look show the product alone and whole, centred on a plain quiet ground in clean studio light, with soft shadows and nothing else in the frame that draws the eye.",
   schema: showcaseSchema,
   groups: showcaseGroups,
   fields: showcaseFields,

@@ -205,11 +205,41 @@ describe("ChatPage", () => {
   it("an empty chat offers ways to start, which fill the composer", async () => {
     mockApi({ [`GET ${base}/c1`]: empty });
     await page();
-    expect(await screen.findByText("Where should your team start?")).toBeInTheDocument();
+    expect(await screen.findByText("What can your team do for you?")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "A caption for a new product" }));
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue(
       "A caption for a new product",
     );
+  });
+
+  it("a message whose reply never started can be answered again", async () => {
+    let calls = 0;
+    const answered = message({ id: "m2", role: "assistant", content: "Three ideas for spring.", authorName: null });
+    mockApi({
+      [`GET ${base}/c1`]: () => ok({ conversation, messages: calls > 1 ? [message({}), answered] : [message({})] }),
+      [`POST ${base}/c1/reply`]: () => (++calls === 1 ? apiError(503, "ai_unavailable") : { status: 200, raw: sse(["text", { text: "Three ideas for spring." }], ["done", answered]) }),
+      "GET /v1/auth/me": () => ok({}),
+    });
+    await page();
+    expect(await screen.findByText("Your team didn't answer this message.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    // Refused again: the reason shows and the way to try stays.
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Three ideas for spring.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Your team didn't answer this message.")).not.toBeInTheDocument());
+  });
+
+  it("copies a reply's text, and says so for a moment", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    mockApi({ [`GET ${base}/c1`]: () => ok({ conversation, messages: [message({}), message({ id: "m2", role: "assistant", content: "Three ideas for spring.", authorName: null })] }) });
+    await page();
+    fireEvent.click(await screen.findByRole("button", { name: "Copy" }));
+    expect(writeText).toHaveBeenCalledWith("Three ideas for spring.");
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 
   it("says when the messages did not load, and reads them again on request", async () => {
@@ -334,7 +364,7 @@ describe("ChatPage", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ [`GET ${base}/c1`]: empty });
     await page();
-    expect(await screen.findByText("فريقك يبدأ منين؟")).toBeInTheDocument();
+    expect(await screen.findByText("فريقك يعملك إيه؟")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "رسالة" })).toBeInTheDocument();
   });
 });

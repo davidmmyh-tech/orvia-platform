@@ -11,7 +11,12 @@ import { ChooseTemplateDialog } from "./choose-template.dialog";
 import { TemplatePreviewDialog } from "./template-preview.dialog";
 import { THUMBNAILS } from "./thumbnails";
 import type { TemplateKey } from "../../shared/site.service";
-import { type OfferedTemplate, offeredTemplates, useAdaptTexts, useTemplates } from "./use-templates";
+import {
+  type OfferedTemplate,
+  offeredTemplates,
+  useAdaptTexts,
+  useTemplates,
+} from "./use-templates";
 
 /**
  * The store's templates (sites/templates.md, "Changing template"): each one as its sample store
@@ -19,17 +24,30 @@ import { type OfferedTemplate, offeredTemplates, useAdaptTexts, useTemplates } f
  * a dialog. UI only; see
  * use-templates.
  */
-export function TemplatesPage({ workspaceId, back, editor }: { workspaceId: string; back: (label: string) => ReactNode; editor: (label: string) => ReactNode }) {
+export function TemplatesPage({
+  workspaceId,
+  back,
+  editor,
+}: {
+  workspaceId: string;
+  back: (label: string) => ReactNode;
+  editor: (label: string) => ReactNode;
+}) {
   const { t } = useT();
   const { offer, link } = useTemplates(workspaceId);
 
   if (offer.isPending) return <PageLoader label={t("template.loading")} />;
   if (offer.isError) {
-    const notSetUp = offer.error instanceof ApiError && offer.error.errorCode === "store_not_set_up";
+    const notSetUp =
+      offer.error instanceof ApiError && offer.error.errorCode === "store_not_set_up";
     return (
       <Alert variant={notSetUp ? "default" : "destructive"}>
         <AlertDescription className="flex flex-wrap items-center gap-3">
-          <span>{notSetUp ? t("template.notSetUp") : `${t("template.loadFailed")} ${t(errorKeyOf(offer.error))}`}</span>
+          <span>
+            {notSetUp
+              ? t("template.notSetUp")
+              : `${t("template.loadFailed")} ${t(errorKeyOf(offer.error))}`}
+          </span>
           {notSetUp ? (
             back(t("template.back"))
           ) : (
@@ -47,10 +65,20 @@ export function TemplatesPage({ workspaceId, back, editor }: { workspaceId: stri
       <header className="space-y-2">
         <div className="-ms-3">{back(t("template.back"))}</div>
         <h1 className="font-display text-2xl font-semibold">{t("template.title")}</h1>
-        <p className="max-w-prose text-muted-foreground">{t(offer.data.canEdit ? "template.intro" : "template.intro.member")}</p>
+        <p className="max-w-prose text-muted-foreground">
+          {t(offer.data.canEdit ? "template.intro" : "template.intro.member")}
+        </p>
       </header>
       {offered ? (
-        <Chooser editor={editor} workspaceId={workspaceId} offered={offered} current={offer.data.current} isPublic={offer.data.public} canEdit={offer.data.canEdit} link={link} />
+        <Chooser
+          editor={editor}
+          workspaceId={workspaceId}
+          offered={offered}
+          current={offer.data.current}
+          isPublic={offer.data.public}
+          canEdit={offer.data.canEdit}
+          link={link}
+        />
       ) : (
         <Alert>
           <AlertDescription className="flex flex-wrap items-center gap-3">
@@ -65,7 +93,23 @@ export function TemplatesPage({ workspaceId, back, editor }: { workspaceId: stri
   );
 }
 
-function Chooser({ editor, workspaceId, offered, current, isPublic, canEdit, link }: { editor: (label: string) => ReactNode; workspaceId: string; offered: OfferedTemplate[]; current: string; isPublic: boolean; canEdit: boolean; link: ReturnType<typeof useTemplates>["link"] }) {
+function Chooser({
+  editor,
+  workspaceId,
+  offered,
+  current,
+  isPublic,
+  canEdit,
+  link,
+}: {
+  editor: (label: string) => ReactNode;
+  workspaceId: string;
+  offered: OfferedTemplate[];
+  current: string;
+  isPublic: boolean;
+  canEdit: boolean;
+  link: ReturnType<typeof useTemplates>["link"];
+}) {
   const { t, locale } = useT();
   const [viewing, setViewing] = useState<OfferedTemplate | null>(null);
   // The template the store left, once it changed here: what the Web designer may adapt from.
@@ -81,10 +125,27 @@ function Chooser({ editor, workspaceId, offered, current, isPublic, canEdit, lin
           const name = item.name[locale];
           const view = () => setViewing(item);
           return (
-            <li key={item.key} aria-label={name} className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
+            <li
+              key={item.key}
+              aria-label={name}
+              className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card"
+            >
               {/* The picture opens the same view as the button: one stop for the keyboard and for a screen reader. */}
-              <button type="button" tabIndex={-1} aria-hidden onClick={view} className="block border-b border-border bg-subtle px-5 pt-5 transition hover:bg-muted">
-                <img src={THUMBNAILS[item.key][locale]} alt="" width={640} height={400} loading="lazy" className="block aspect-[16/10] w-full rounded-t-xl border border-b-0 border-border bg-white object-cover object-top" />
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-hidden
+                onClick={view}
+                className="block border-b border-border bg-subtle px-5 pt-5 transition hover:bg-muted"
+              >
+                <img
+                  src={THUMBNAILS[item.key][locale]}
+                  alt=""
+                  width={640}
+                  height={400}
+                  loading="lazy"
+                  className="block aspect-[16/10] w-full rounded-t-xl border border-b-0 border-border bg-white object-cover object-top"
+                />
               </button>
               <div className="flex flex-1 flex-col gap-2 p-5">
                 <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
@@ -101,18 +162,41 @@ function Chooser({ editor, workspaceId, offered, current, isPublic, canEdit, lin
                   ))}
                 </ul>
                 <div className="mt-auto flex flex-wrap gap-2 pt-4">
-                  <Button variant="outline" onClick={view} aria-label={t("template.view.label", { name })}>
+                  <Button
+                    variant="outline"
+                    onClick={view}
+                    aria-label={t("template.view.label", { name })}
+                  >
                     <Eye aria-hidden />
                     {t("template.view")}
                   </Button>
-                  {item.key !== current && canEdit && <ChooseTemplateDialog workspaceId={workspaceId} templateKey={item.key} name={name} isPublic={isPublic} onDone={changeTo} />}
+                  {item.key !== current && canEdit && (
+                    <ChooseTemplateDialog
+                      workspaceId={workspaceId}
+                      templateKey={item.key}
+                      name={name}
+                      isPublic={isPublic}
+                      onDone={changeTo}
+                    />
+                  )}
                 </div>
               </div>
             </li>
           );
         })}
       </ul>
-      <div role="status">{changed && inUse && left && <Adapt workspaceId={workspaceId} to={inUse} from={left} fromName={offered.find((item) => item.key === left)?.name[locale] ?? left} canEdit={canEdit} editor={editor} />}</div>
+      <div role="status">
+        {changed && inUse && left && (
+          <Adapt
+            workspaceId={workspaceId}
+            to={inUse}
+            from={left}
+            fromName={offered.find((item) => item.key === left)?.name[locale] ?? left}
+            canEdit={canEdit}
+            editor={editor}
+          />
+        )}
+      </div>
       <p className="max-w-prose text-sm text-muted-foreground">{t("template.kept")}</p>
       {viewing && (
         <TemplatePreviewDialog
@@ -136,7 +220,21 @@ function Chooser({ editor, workspaceId, offered, current, isPublic, canEdit, lin
 }
 
 /** Said once the template changed: the change is done, and the Web designer can adapt the texts to it. UI only; see useAdaptTexts. */
-function Adapt({ workspaceId, to, from, fromName, canEdit, editor }: { workspaceId: string; to: OfferedTemplate; from: TemplateKey; fromName: string; canEdit: boolean; editor: (label: string) => ReactNode }) {
+function Adapt({
+  workspaceId,
+  to,
+  from,
+  fromName,
+  canEdit,
+  editor,
+}: {
+  workspaceId: string;
+  to: OfferedTemplate;
+  from: TemplateKey;
+  fromName: string;
+  canEdit: boolean;
+  editor: (label: string) => ReactNode;
+}) {
   const { t, locale } = useT();
   const { adapt, pending, started, error } = useAdaptTexts(workspaceId);
   const name = to.name[locale];

@@ -254,7 +254,7 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
     // Only what a place on the page waits for is made.
     const waited = new Set(filesIn(written));
     const places = answer!.pictures.filter((picture) => waited.has(picture.stand));
-    const drew = places.length > 0 ? await this.draw(asked, brief, places) : { files: new Map<string, string | null>(), credits: 0, error: null };
+    const drew = places.length > 0 ? await this.draw(asked, brief, templateOf(look.templateKey).look, places) : { files: new Map<string, string | null>(), credits: 0, error: null };
     if (drew.credits > 0) await charge(drew.credits);
     written = Object.fromEntries(Object.entries(written).map(([language, body]) => [language, { ...body, tree: withPictures(body.tree, drew.files) }]));
     // A page that was only pictures, and none was made.
@@ -266,8 +266,8 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
   }
 
   /** The Designer's part: each picture made and kept in the workspace's files, as the page will show it. Null for one that was not made, or that the account has no room for. */
-  private async draw(asked: Asked, brief: string, places: readonly AskedPicture[]): Promise<{ files: Map<string, string | null>; credits: number; error: PictureError | null }> {
-    const { files, credits, error } = await this.drawnPictures.draw({ ...asked, brief, places: places.map(({ stand, ratio, note }) => ({ key: stand, ratio, note })), about: { pageId: asked.pageId } });
+  private async draw(asked: Asked, brief: string, look: string, places: readonly AskedPicture[]): Promise<{ files: Map<string, string | null>; credits: number; error: PictureError | null }> {
+    const { files, credits, error } = await this.drawnPictures.draw({ ...asked, brief, look, places: places.map(({ stand, ratio, note }) => ({ key: stand, ratio, note })), about: { pageId: asked.pageId } });
     const kept = new Map<string, string | null>(places.map(({ stand }) => [stand, null]));
     let refused: PictureError | null = null;
     for (const [stand, file] of Object.entries(files)) {

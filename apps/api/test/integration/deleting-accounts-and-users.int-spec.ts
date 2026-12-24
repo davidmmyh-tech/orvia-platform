@@ -3,6 +3,7 @@ import { savedEnv } from "./customer-auth.env";
 import { RetentionRunner } from "@/infra/retention/retention-runner";
 import { Retention } from "@/modules/core/retention/retention.module";
 import { AccountDeletions } from "@/modules/core/accounts/accounts.module";
+import { emailHash } from "@/modules/core/notifications/notifications.module";
 import { RETENTION_RULE_LIST } from "@/bootstrap/retention.rules";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
@@ -261,6 +262,58 @@ describe("Deleting accounts and users (integration)", () => {
       expect(await t.prisma.account.count()).toBe(1);
       await t.setFlag("account_purge_paused", false);
       expect(await purge()).toMatchObject({ purged: 1 });
+    });
+  });
+
+  describe("staff delete an account at once", () => {
+    const staffAs = async (username: string, role: "admin" | "editor") => {
+      await t.createStaff({ username, role });
+      const browser = await newBrowser(t);
+      await browser.signIn(username);
+      return browser;
+    };
+
+    it("with no waiting period: the account and its owner's user go, members' users stay, everyone is told, and the audit names the staff member", async () => {
+      const a = await account();
+      await member(a.accountId, [a.workspaces[0]!.id]);
+      const editor = await staffAs("test-editor-1", "editor");
+      expect((await editor.delete(`/v1/admin/customer-accounts/${a.accountId}`).expect(403)).body.errorCode).toBe("forbidden");
+      expect(await t.prisma.account.count()).toBe(1);
+
+      // The owner's email had the free credits, as someone else's did.
+      const claimedAt = t.clock.now();
+      await t.prisma.freeCreditClaim.createMany({ data: [{ emailHash: emailHash("owner-1@example.test"), claimedAt }, { emailHash: emailHash("other-1@example.test"), claimedAt }], skipDuplicates: true });
+
+      const staff = await staffAs("test-admin-1", "admin");
+      await staff.delete(`/v1/admin/customer-accounts/${a.accountId}`).expect(204);
+
+      expect(await t.prisma.account.count()).toBe(0);
+      expect(await t.prisma.workspace.count()).toBe(0);
+      expect(await t.prisma.user.findMany({ select: { email: true } })).toEqual([{ email: "member-1@example.test" }]);
+      expect(await t.prisma.accountDeletion.findMany({ select: { status: true, userDeleted: true } })).toEqual([{ status: "completed", userDeleted: true }]);
+      expect((await a.browser.get("/v1/auth/me").expect(401)).body.errorCode).toBe("unauthorized");
+      expect(await sent()).toEqual([
+        ["account_deleted", "owner-1@example.test"],
+        ["account_deleted", "member-1@example.test"],
+        ["user_deleted", "owner-1@example.test"],
+      ]);
+      const event = await t.prisma.auditEvent.findFirstOrThrow({ where: { action: "account.deleted" } });
+      expect(event).toMatchObject({ actorType: "staff", targetId: a.accountId, after: { userDeleted: true, byStaff: true } });
+      expect(event.actorId).not.toBeNull();
+
+      expect((await staff.delete(`/v1/admin/customer-accounts/${a.accountId}`).expect(404)).body.errorCode).toBe("not_found");
+      // A clean start: the owner's email is no longer marked as having had the free credits; other emails are.
+      expect(await t.prisma.freeCreditClaim.findMany({ select: { emailHash: true } })).toEqual([{ emailHash: emailHash("other-1@example.test") }]);
+    });
+
+    it("purges the deletion the owner already scheduled, and is not held by account_purge_paused", async () => {
+      const a = await account();
+      await a.browser.post(`/v1/accounts/${a.accountId}/deletion`).expect(201);
+      await t.setFlag("account_purge_paused", true);
+      const staff = await staffAs("test-admin-1", "admin");
+      await staff.delete(`/v1/admin/customer-accounts/${a.accountId}`).expect(204);
+      expect(await t.prisma.account.count()).toBe(0);
+      expect(await t.prisma.accountDeletion.findMany({ select: { status: true } })).toEqual([{ status: "completed" }]);
     });
   });
 

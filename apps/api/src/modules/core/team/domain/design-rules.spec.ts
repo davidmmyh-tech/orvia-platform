@@ -71,3 +71,13 @@ describe("design rules", () => {
     expect(PLAN_MAX_TASKS).toBeGreaterThan(0);
   });
 });
+
+describe("a set where only headed writing is a picture (product shots)", () => {
+  it("draws nothing from a note with no heading, and the headed pictures as usual", () => {
+    expect(splitPictures("The photo shows a red can, not the bottle asked for. Send a photo of the bottle.", true)).toEqual([]);
+    expect(splitPictures("A note first.\n### Picture: | square\nThe product from the photo, unchanged, on a marble table.", true)).toEqual([{ forPosts: [], format: "square", prompt: "The product from the photo, unchanged, on a marble table." }]);
+    // Without it, a draft with no heading is one picture, as before.
+    expect(splitPictures("A tote on a table.")).toHaveLength(1);
+  });
+});
+

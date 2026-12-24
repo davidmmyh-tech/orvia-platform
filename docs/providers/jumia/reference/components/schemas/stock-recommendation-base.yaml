@@ -1,0 +1,73 @@
+title: stockRecommendationBase
+description: One stock recommendation without its product name, with the other columns of the Vendor Center Stock
+  Recommendation page.
+type: object
+properties:
+  shopId:
+    type: string
+    format: uuid
+    description: Shop SID.
+  jumiaSku:
+    type: string
+    description: Product sku identifier (jumia_sku).
+  sellerSku:
+    type: string
+    description: Your SKU of the product.
+  country:
+    type: string
+    description: Two-letter country code.
+  stockStatus:
+    type: string
+    enum:
+      - OUT_OF_STOCK
+      - LIMITED_STOCK
+      - OK
+      - SALES_ISSUE
+    description: |-
+      **Status** column of Vendor Center. LIMITED_STOCK is shown as **Low Stock**. Products with
+      SALES_ISSUE can't be replenished.
+  recommendationStatus:
+    type: string
+    enum:
+      - ACTIVE
+      - FULFILLED
+    description: ACTIVE while a quantity is still recommended, FULFILLED once it is covered.
+  inTransit:
+    type: integer
+    nullable: true
+    description: '**In Transit** column: units already on their way to the warehouse.'
+  avgDailySales:
+    type: number
+    nullable: true
+    description: '**Avg Daily Sales** column.'
+  daysLeft:
+    type: integer
+    nullable: true
+    description: '**Days left** column, in whole days. null when the product has no sales to project from.'
+  availableStock:
+    type: integer
+    nullable: true
+    description: '**Available Stock** column.'
+  potentialMissedBusiness:
+    type: integer
+    nullable: true
+    description: '**Potential Missed Business** column.'
+  recommendedQuantity:
+    type: integer
+    description: '**Recommended Qty** column: the target stock minus the available stock, never negative.'
+  replenishQuantity:
+    type: integer
+    nullable: true
+    description: |-
+      **Replenish Quantity** column: the quantity still to send once in-transit units are counted.
+      Use it as the `quantity` of [Create Consignment Order from Stock Recommendations](#tag/Stock-Recommendations/operation/post-stock-recommendations-consignment-order).
+  snapshotTime:
+    type: string
+    format: date-time
+    nullable: true
+    description: When the recommendation was calculated, in UTC (`yyyy-MM-ddTHH:mm:ssZ`).
+  updatedAt:
+    type: string
+    format: date-time
+    nullable: true
+    description: When the recommendation last changed, in UTC (`yyyy-MM-ddTHH:mm:ssZ`).

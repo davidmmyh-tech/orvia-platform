@@ -246,7 +246,7 @@ describe("Add-ons and AI credits (integration)", () => {
       await credits().runResets();
       expect(await balance(a.accountId)).toMatchObject({ monthly: 0, packs: 100, nextResetAt: null });
       expect(await credits().hold(a.accountId, 40, "test")).toMatchObject({ amount: 40, fromPacks: 40 });
-      await expect(credits().hold(a.accountId, 61, "test")).rejects.toMatchObject({ errorCode: "plan_required" });
+      await expect(credits().hold(a.accountId, 61, "test")).rejects.toMatchObject({ errorCode: "credits_exhausted" });
       expect(await balance(a.accountId)).toMatchObject({ monthly: 0, packs: 60, nextResetAt: null });
     });
 

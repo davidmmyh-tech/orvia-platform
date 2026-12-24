@@ -1,0 +1,48 @@
+type: object
+title: stockRecommendationsConsignmentOrderResult
+description: Outcome of each requested item. Every item is in exactly one of the two lists.
+properties:
+  created:
+    type: array
+    description: Items that were ordered.
+    items:
+      type: object
+      properties:
+        jumiaSku:
+          type: string
+        quantity:
+          type: integer
+        consignmentOrderNumber:
+          type: string
+          description: Number of the consignment order (CO number) the item belongs to.
+        recommendation:
+          allOf:
+            - $ref: './stock-recommendation-base.yaml'
+          description: >-
+            The recommendation after the order, without `productName`; `inTransit` and `replenishQuantity` already count
+            it. [Get Stock Recommendations](#tag/Stock-Recommendations/operation/get-stock-recommendations) returns the
+            product name.
+  failures:
+    type: array
+    description: Items that were not ordered.
+    items:
+      type: object
+      properties:
+        jumiaSku:
+          type: string
+        quantity:
+          type: integer
+        errorCode:
+          type: string
+          enum:
+            - RECOMMENDATION_NOT_FOUND
+            - NOT_REPLENISHABLE
+            - CONSIGNMENT_REJECTED
+            - CONSIGNMENT_UNAVAILABLE
+          description: Why the item was not ordered. See the table in the endpoint description.
+        message:
+          type: string
+          description: Details of the failure.
+required:
+  - created
+  - failures

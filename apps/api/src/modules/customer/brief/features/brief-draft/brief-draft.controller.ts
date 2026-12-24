@@ -28,7 +28,7 @@ export class BriefDraftController {
     operationId: "brief_draft",
     summary: "Draft the brief from a description",
     description:
-      "One AI action reads the description and returns what it could fill, within the brief's lists and caps. Nothing is saved: the person checks and saves each section. It uses credits, also when nothing usable comes back.",
+      "One AI action reads the description and fills the brief from it, within the brief's lists and caps. A section that comes back with everything its form asks for is saved at once where the brief is still empty (`filled`), and the products when the brief has none; nothing a person saved is replaced, unless `replace` is sent (fill again, after the person confirmed): then a whole section also takes the place of the saved one. The rest is returned as a draft to complete and save. It uses credits, also when nothing usable comes back.",
   })
   @ApiDataResponse(BriefDraftDto)
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: `text` needs 20 to 1,500 characters." })
@@ -45,6 +45,6 @@ export class BriefDraftController {
     req.on("close", () => {
       if (!req.complete || req.destroyed) abort.abort();
     });
-    return this.drafts.draft(caller, user.id, body.text, abort.signal);
+    return this.drafts.draft(caller, user.id, body.text, body.replace === true, abort.signal);
   }
 }

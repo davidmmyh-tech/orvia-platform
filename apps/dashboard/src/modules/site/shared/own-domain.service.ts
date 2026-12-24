@@ -12,11 +12,18 @@ export type DomainStatus = Schemas["StoreDomainStatus"];
 const at = (workspaceId: string) => ({ params: { path: { workspaceId } } });
 
 export async function getOwnDomain(workspaceId: string, signal?: AbortSignal): Promise<OwnDomain> {
-  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/store/domain", { ...at(workspaceId), signal }));
+  return unwrap(
+    await api.GET("/v1/workspaces/{workspaceId}/store/domain", { ...at(workspaceId), signal }),
+  );
 }
 
 export async function connectDomain(workspaceId: string, hostname: string): Promise<OwnDomain> {
-  return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/store/domain", { ...at(workspaceId), body: { hostname } }));
+  return unwrap(
+    await api.PUT("/v1/workspaces/{workspaceId}/store/domain", {
+      ...at(workspaceId),
+      body: { hostname },
+    }),
+  );
 }
 
 /** Looks for the records now. A domain that was given up starts again. */

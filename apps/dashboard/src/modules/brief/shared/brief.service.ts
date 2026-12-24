@@ -121,12 +121,15 @@ export async function removeProduct(workspaceId: string, productId: string): Pro
   );
 }
 
-/** A draft of the sections from the person's own words. Saves nothing; uses credits. */
-export async function draftBrief(workspaceId: string, text: string): Promise<BriefDraft> {
+/**
+ * Fills the brief from the person's own words: what came back whole is saved, the rest is a draft.
+ * `replace`: also over what the brief already has. Uses credits.
+ */
+export async function draftBrief(workspaceId: string, text: string, replace: boolean): Promise<BriefDraft> {
   return unwrap(
     await api.POST("/v1/workspaces/{workspaceId}/brief/draft", {
       ...at(workspaceId),
-      body: { text },
+      body: { text, replace },
     }),
   );
 }

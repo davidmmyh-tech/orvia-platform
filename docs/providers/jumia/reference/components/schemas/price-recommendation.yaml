@@ -1,0 +1,126 @@
+type: object
+title: priceRecommendation
+description: |-
+  One price recommendation: one product (config SKU) of a shop in one country, with the columns of the Vendor Center
+  **Price recommendations** page. Prices are in the country's `currency`.
+properties:
+  shopId:
+    type: string
+    format: uuid
+    description: Shop SID.
+  configSku:
+    type: string
+    description: Config SKU of the product. The recommendation applies to all of its variations.
+  productName:
+    type: string
+    nullable: true
+    description: Product name.
+  currency:
+    type: string
+    description: Currency of the prices, for example NGN.
+  categoryL1Code:
+    type: integer
+    format: int64
+    nullable: true
+    description: Code of the product's level 1 category.
+  categoryL2Code:
+    type: integer
+    format: int64
+    nullable: true
+    description: Code of the product's level 2 category.
+  basePrice:
+    type: number
+    nullable: true
+    description: '**Base Price** of the product.'
+  salesPrice:
+    type: number
+    nullable: true
+    description: '**Sales Price** of the product. null when it has none.'
+  salesStartAt:
+    type: string
+    format: date-time
+    nullable: true
+    description: Start of the Sales Price period, in UTC.
+  salesEndAt:
+    type: string
+    format: date-time
+    nullable: true
+    description: End of the Sales Price period, in UTC.
+  salesPriceExpired:
+    type: boolean
+    nullable: true
+    description: |-
+      true when the Sales Price period has ended. To apply a price to this product, send new `saleStartAt` and
+      `saleEndAt` to [Apply Prices](#tag/Price-Recommendations/operation/post-price-recommendations-apply).
+  buyBoxPrice:
+    type: number
+    nullable: true
+    description: '**Buy Box price**: the price currently winning the Buy Box for this product.'
+  marketPrice:
+    type: number
+    nullable: true
+    description: '**Market price** of this product.'
+  referenceUsed:
+    type: string
+    nullable: true
+    enum:
+      - BUY_BOX
+      - MARKET
+      - null
+    description: The price the recommendation was made to match.
+  recommendedPrice:
+    type: number
+    nullable: true
+    description: '**Recommended price**.'
+  reductionPct:
+    type: number
+    nullable: true
+    description: '**Reduction %**: how much lower the recommended price is than the current price, in percent.'
+  suggestedDate:
+    type: string
+    format: date
+    nullable: true
+    description: '**Suggested date**: the day the recommendation was made.'
+  status:
+    type: string
+    enum:
+      - TO_REVIEW
+      - UPDATED
+    description: TO_REVIEW until a price is applied to the product, then UPDATED.
+  newPrice:
+    type: number
+    nullable: true
+    description: '**New price**: the price applied. null while TO_REVIEW.'
+  updatedWith:
+    type: string
+    nullable: true
+    enum:
+      - RECOMMENDED_PRICE
+      - OWN_PRICE
+      - null
+    description: Whether the new price was the recommended price or your own price. null while TO_REVIEW.
+  updatedAt:
+    type: string
+    format: date-time
+    nullable: true
+    description: When the new price was applied, in UTC. null while TO_REVIEW.
+  variations:
+    type: array
+    description: The product's variations, with their current prices.
+    items:
+      type: object
+      properties:
+        sellerSku:
+          type: string
+          description: Seller SKU of the variation.
+        jumiaSku:
+          type: string
+          description: Jumia SKU of the variation.
+        price:
+          type: number
+          nullable: true
+          description: Base Price of the variation.
+        salesPrice:
+          type: number
+          nullable: true
+          description: Sales Price of the variation. null when it has none.

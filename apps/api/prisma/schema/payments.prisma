@@ -51,6 +51,8 @@ enum PaymentPurpose {
   add_on
   /// A renewing line bought in the middle of a period (billing/renewing-lines.md).
   line
+  /// A custom design (docs/features/sites/custom-designs.md), bought once.
+  custom_design
 
   @@map("payment_purpose")
 }
@@ -172,6 +174,7 @@ model Payment {
   refundPaid     RefundRequest?      @relation("RefundRequestRefund")
   addOn          AccountAddOn?
   lines          PaymentLine[]
+  designRequest  DesignRequest?
 
   @@unique([provider, providerPaymentId])
   @@unique([accountId, purchaseKey])

@@ -9,7 +9,7 @@ type Schemas = components["schemas"];
 export type WorkspaceFile = Schemas["WorkspaceFileDto"];
 export type FilesPage = Schemas["WorkspaceFilesPageDto"];
 /** The kinds a list can be narrowed to. */
-export type FileKind = Exclude<Schemas["WorkspaceFileKind"], "variant" | "channel_picture" | "chat_picture" | "support_picture">;
+export type FileKind = Exclude<Schemas["WorkspaceFileKind"], "variant" | "channel_picture" | "chat_picture" | "support_picture" | "design_reference">;
 export type UploadKind = Schemas["UploadKind"];
 export type LogoSlot = Schemas["LogoSlot"];
 export type PhotoLabel = Schemas["PhotoLabel"];

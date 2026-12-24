@@ -1,4 +1,9 @@
-import { defaultSettings, essential, type TemplateDefinition, withValue } from "@orvistra/templates";
+import {
+  defaultSettings,
+  essential,
+  type TemplateDefinition,
+  withValue,
+} from "@orvistra/templates";
 import { describe, expect, it } from "vitest";
 import {
   changesToSave,
@@ -24,14 +29,20 @@ const list = template.fields.find((field) => field.path === "home.highlights.ite
 
 describe("a group's fields", () => {
   it("are the template's own, in its order, with a list's item fields kept for the list", () => {
-    expect(fieldsOf(template, group("highlights")).map((field) => field.path)).toEqual(["home.highlights.show", "home.highlights.title", "home.highlights.items"]);
+    expect(fieldsOf(template, group("highlights")).map((field) => field.path)).toEqual([
+      "home.highlights.show",
+      "home.highlights.title",
+      "home.highlights.items",
+    ]);
     expect(itemFields(template, list).map((field) => [field.key, field.kind])).toEqual([
       ["title", "text"],
       ["text", "text"],
     ]);
     // Every field of the template is in exactly one group's inputs or one list's items.
     const shown = template.groups.flatMap((item) => fieldsOf(template, item));
-    const inLists = shown.filter((field) => field.kind === "list").flatMap((field) => itemFields(template, field));
+    const inLists = shown
+      .filter((field) => field.kind === "list")
+      .flatMap((field) => itemFields(template, field));
     expect(shown.length + inLists.length).toBe(template.fields.length);
   });
 });
@@ -44,7 +55,9 @@ describe("a list's items", () => {
   });
 
   it("are named by their title in the language being edited, then the other", () => {
-    expect(itemTitle({ title: { en: " Made with care ", ar: "صُنع بعناية" } }, list, "en")).toBe("Made with care");
+    expect(itemTitle({ title: { en: " Made with care ", ar: "صُنع بعناية" } }, list, "en")).toBe(
+      "Made with care",
+    );
     expect(itemTitle({ title: { en: "", ar: "صُنع بعناية" } }, list, "en")).toBe("صُنع بعناية");
     expect(itemTitle({ title: { en: "", ar: "" } }, list, "ar")).toBe("");
     expect(itemTitle(null, list, "en")).toBe("");
@@ -55,7 +68,9 @@ describe("a list's items", () => {
     expect(emptyItem(template, social)).toEqual({ network: "instagram", url: "" });
     const network = itemFields(template, social).find((field) => field.key === "network");
     expect(itemTitle({ network: "tiktok", url: "" }, social, "ar", network, "en")).toBe("TikTok");
-    expect(itemTitle({ network: "somewhere-new", url: "" }, social, "en", network)).toBe("somewhere-new");
+    expect(itemTitle({ network: "somewhere-new", url: "" }, social, "en", network)).toBe(
+      "somewhere-new",
+    );
   });
 
   it("move one place, and stay when there is nowhere to go", () => {
@@ -78,7 +93,9 @@ describe("a store with two languages", () => {
     expect(isUntranslated("Cairo", "ar", "en")).toBe(false);
 
     let settings = withValue(defaults, "home.hero.title", { en: "Bags that last", ar: "" });
-    settings = withValue(settings, list.path, [{ title: { en: "Made with care", ar: "" }, text: { en: "By hand.", ar: "يدويًا." } }]);
+    settings = withValue(settings, list.path, [
+      { title: { en: "Made with care", ar: "" }, text: { en: "By hand.", ar: "يدويًا." } },
+    ]);
     expect(untranslatedCount(template, group("hero"), settings, "ar", "en")).toBe(1);
     expect(untranslatedCount(template, group("highlights"), settings, "ar", "en")).toBe(1);
     expect(untranslatedCount(template, group("hero"), settings, "en", "en")).toBe(0);
@@ -87,15 +104,36 @@ describe("a store with two languages", () => {
 });
 
 describe("what the template warns about", () => {
-  const facts = { name: "Test Business 1", offer: null, country: "EG", languages: ["en" as const], defaultLanguage: "en" as const, logo: { main: null, dark: null }, colors: { main: null, accent: null, background: "#FFFFFF", text: null }, fonts: { heading: null, body: null }, channels: [] };
+  const facts = {
+    name: "Test Business 1",
+    offer: null,
+    country: "EG",
+    languages: ["en" as const],
+    defaultLanguage: "en" as const,
+    logo: { main: null, dark: null },
+    colors: { main: null, accent: null, background: "#FFFFFF", text: null },
+    fonts: { heading: null, body: null },
+    channels: [],
+  };
 
   it("is said under its field as a text of its own, and never while a setting has a problem", () => {
     const hard = withValue(defaults, "theme.colors.text", "#EEEEEE");
     expect(warningsIn(template, defaults, facts, [])).toEqual({});
-    expect(warningsIn(template, hard, facts, [])).toEqual({ "theme.colors.text": "site.editor.warning.text_hard_to_read" });
-    expect(warningsIn(template, hard, facts, [{ path: "home.hero.title", rule: "too_long" }])).toEqual({});
+    expect(warningsIn(template, hard, facts, [])).toEqual({
+      "theme.colors.text": "site.editor.warning.text_hard_to_read",
+    });
+    expect(
+      warningsIn(template, hard, facts, [{ path: "home.hero.title", rule: "too_long" }]),
+    ).toEqual({});
     // A rule this page does not know yet, a template with nothing to say, and one that cannot read the settings.
-    expect(warningsIn({ ...template, checks: () => [{ path: "theme.corners", rule: "new_rule" }] }, defaults, facts, [])).toEqual({ "theme.corners": "site.editor.warning.other" });
+    expect(
+      warningsIn(
+        { ...template, checks: () => [{ path: "theme.corners", rule: "new_rule" }] },
+        defaults,
+        facts,
+        [],
+      ),
+    ).toEqual({ "theme.corners": "site.editor.warning.other" });
     expect(warningsIn({ ...template, checks: undefined }, hard, facts, [])).toEqual({});
     expect(
       warningsIn(
@@ -114,7 +152,11 @@ describe("what the template warns about", () => {
 });
 
 describe("what is saved and what is shown", () => {
-  const long = withValue(withValue(defaults, "home.hero.title", { en: "x".repeat(81), ar: "" }), "footer.note", { en: "Made in a test.", ar: "" });
+  const long = withValue(
+    withValue(defaults, "home.hero.title", { en: "x".repeat(81), ar: "" }),
+    "footer.note",
+    { en: "Made in a test.", ar: "" },
+  );
 
   it("finds a problem by its field, and counts it on its group", () => {
     const problems = problemsIn(template, long);
@@ -126,17 +168,24 @@ describe("what is saved and what is shown", () => {
 
   it("sends what changed, never a field with a problem or one the API refused as it is", () => {
     const problems = problemsIn(template, long);
-    expect(changesToSave(template, defaults, long, problems, {})).toEqual({ "footer.note": { en: "Made in a test.", ar: "" } });
+    expect(changesToSave(template, defaults, long, problems, {})).toEqual({
+      "footer.note": { en: "Made in a test.", ar: "" },
+    });
     const refused = { "footer.note": JSON.stringify({ en: "Made in a test.", ar: "" }) };
     expect(changesToSave(template, defaults, long, problems, refused)).toEqual({});
     // Edited again, it is sent again.
     const again = withValue(long, "footer.note", { en: "Made in a test!", ar: "" });
-    expect(changesToSave(template, defaults, again, problems, refused)).toEqual({ "footer.note": { en: "Made in a test!", ar: "" } });
+    expect(changesToSave(template, defaults, again, problems, refused)).toEqual({
+      "footer.note": { en: "Made in a test!", ar: "" },
+    });
     expect(changesToSave(template, defaults, defaults, [], {})).toEqual({});
   });
 
   it("shows the preview what reads: a field with a problem as it was last saved", () => {
-    const shown = settingsToShow(template, defaults, long, problemsIn(template, long)) as { home: { hero: { title: unknown } }; footer: { note: unknown } };
+    const shown = settingsToShow(template, defaults, long, problemsIn(template, long)) as {
+      home: { hero: { title: unknown } };
+      footer: { note: unknown };
+    };
     expect(shown.home.hero.title).toEqual({ en: "", ar: "" });
     expect(shown.footer.note).toEqual({ en: "Made in a test.", ar: "" });
     expect(settingsToShow(template, defaults, defaults, [])).toBe(defaults);

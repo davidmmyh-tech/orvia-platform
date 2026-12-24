@@ -1,6 +1,17 @@
 import { expect, test } from "./test";
-import { expectHome, prepareWorkspace, signUp, useArabic } from "./journeys";
+import { expectHome, signUp, useArabic } from "./journeys";
 import { emailTo, linkIn, uniqueEmail } from "./outbox";
+
+/**
+ * What the owner "types" about the business. The simulated model repeats the message it is given,
+ * so a description that is JSON comes back as the model's answer and fills the brief.
+ */
+const DESCRIPTION = JSON.stringify({
+  business: { offer: "Handmade leather bags", category: "handmade", sellsVia: ["social_pages"], customersIn: "Cairo" },
+  products: [{ name: "Classic tote", description: "A large leather tote", difference: "Stitched by hand" }],
+  audience: { who: "Gift buyers", why: "A gift that lasts", language: "both", dialect: "egyptian" },
+  voice: { tones: ["warm", "premium"], emoji: "few" },
+});
 
 /** A logo in two colours, blue and orange, on white: its colours can be taken in one click. */
 const LOGO = Buffer.from(
@@ -28,20 +39,26 @@ test.describe("onboarding a new account", () => {
     await page.screenshot({ path: testInfo.outputPath("team.png") });
     await page.getByRole("button", { name: "Continue" }).click();
 
-    // Step 2: the brief's own screen. Next waits for its four required sections.
+    // Step 2: the brief's own screen, the same as on its page: one box, and the team fills the brief from it.
     await expect(page.getByRole("heading", { level: 1, name: "Prepare your workspace" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
-    await prepareWorkspace(page);
-    await page.reload();
+    await page.getByLabel("Your business, in your own words").fill(DESCRIPTION);
+    await page.getByRole("button", { name: "Fill my brief" }).click();
+    await expect(page.getByText("Your team filled your brief")).toBeVisible();
+    await expect(page.getByRole("region", { name: "The business" }).getByText("Handmade leather bags")).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("brief.png") });
     await page.getByRole("button", { name: "Next" }).click();
 
-    // Step 3: the brand. The logo's colours are taken in one click.
+    // Step 3: the brand. The same start as the brand page: the logo, and the colours come from it.
     await expect(page.getByRole("heading", { level: 1, name: "Your brand" })).toBeVisible();
     await expect(page.getByRole("status").filter({ hasText: "Add your main logo and a main colour to go on." })).toBeVisible();
-    const logos = page.getByRole("region", { name: "Logos" });
-    await logos.getByRole("group", { name: "Main logo" }).locator('input[type="file"]').setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: LOGO });
-    await expect(logos.getByRole("img", { name: "Main logo" })).toBeVisible();
-    await page.getByRole("button", { name: "Take colours from logo" }).click();
+    // One place for the logo, as on the brand page: its colours are set from it.
+    await page.getByRole("group", { name: "Add your logo" }).locator('input[type="file"]').setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: LOGO });
+    await expect(page.getByText("Your colours are set from your logo")).toBeVisible();
+    // The upload is its own place: it fills neither of the brand's two logos.
+    await expect(page.getByRole("img", { name: "Your logo now" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Logos" }).getByRole("img", { name: "Main logo" })).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath("brand.png"), fullPage: true });
     const colors = page.getByRole("region", { name: "Colours" });
     await expect(colors.getByText("Main", { exact: true })).toBeVisible();
     await expect(colors.getByText("Accent", { exact: true })).toBeVisible();
@@ -56,9 +73,9 @@ test.describe("onboarding a new account", () => {
 
     // The end: the Team lead's chat is the workspace's home from now on.
     await expect(page.getByRole("heading", { level: 1, name: "Your workspace is ready" })).toBeVisible();
-    await page.getByRole("button", { name: "Open your Team lead's chat" }).click();
+    await page.getByRole("button", { name: "Open the chat" }).click();
     await expectHome(page, "Test Business 98");
-    await expect(page.getByRole("link", { name: "Team lead", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("link", { name: "Chat", exact: true })).toHaveAttribute("aria-current", "page");
     // The summary that was the home is the Dashboard; onboarding is over and stays so.
     await page.getByRole("link", { name: "Dashboard", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/w/${workspaceId}/dashboard$`));

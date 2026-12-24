@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Staff give one account something on top of its plan, for free and for good: AI credits, storage, room for more people, more workspaces. For making up for an incident, or thanking a customer. The owner is told by email, and the owner and admins see a notice once in the dashboard.
+Staff give one account something on top of its plan, for free and for good: AI credits, storage, room for more people, more workspaces, free custom designs. For making up for an incident, or thanking a customer. The owner is told by email, and the owner and admins see a notice once in the dashboard.
 
 ## Main flow
 
@@ -24,6 +24,7 @@ flowchart TD
 - **One account at a time**, by a staff `admin`. No cap, no end date: a gift stays across renewals, package changes and cancellations (decided 2026-12-14).
 - **Credits** join the balance that never expires (the one packs fill) and are spent after the month's credits.
 - **Storage, users and workspaces** add to the limit in force, like add-ons; storage is counted in MB.
+- **Free custom designs** (`customDesigns`) are not a limit: they are a count the next accepted design request spends ([custom-designs.md](../sites/custom-designs.md)).
 - **With no plan** (the free account, or a plan that ended) gifts still work (decided 2026-12-14, on the rule of 2026-12-15 in [free-account.md](free-account.md)): given people and workspaces add to the free account's limits, or to what the last paid period stated, given storage adds to the base storage every account has, and given credits can be spent. What was left of the old plan's month is not spendable.
 - **What the account has without limit is not given** (decided 2026-12-14): the admin does not offer it and the API refuses it (`validation_failed`, `feature`: `unlimited`), so no gift sits unseen and starts counting when the plan changes. A gift given before a feature became unlimited is kept and counts again if the limit becomes a number.
 

@@ -143,10 +143,10 @@ describe("Brand assets (integration)", () => {
       const first = (await a.browser.upload(a.files, { kind: "logo", slot: "main" }, { bytes: logoA, name: "logo.png" }).expect(201)).body.data;
       const dark = (await a.browser.upload(a.files, { kind: "logo", slot: "dark" }, { bytes: logoA, name: "logo-dark.png" }).expect(201)).body.data;
       expect(first).toMatchObject({ kind: "logo", logoSlot: "main", photoLabel: null, productId: null });
-      expect((await a.browser.get(a.brand).expect(200)).body.data.logos).toEqual({ main: first, dark });
+      expect((await a.browser.get(a.brand).expect(200)).body.data.logos).toEqual({ uploaded: null, main: first, dark });
 
       const second = (await a.browser.upload(a.files, { kind: "logo", slot: "main" }, { bytes: logoB, name: "new-logo.webp" }).expect(201)).body.data;
-      expect((await a.browser.get(a.brand).expect(200)).body.data.logos).toEqual({ main: second, dark });
+      expect((await a.browser.get(a.brand).expect(200)).body.data.logos).toEqual({ uploaded: null, main: second, dark });
       await a.browser.get(`${a.files}/${first.id}/content`).expect(404);
       expect(await t.prisma.workspaceFile.count({ where: { kind: "logo" } })).toBe(2);
       expect(await storageBytes(a.workspaceId)).toBe(second.sizeBytes + dark.sizeBytes);
@@ -154,7 +154,7 @@ describe("Brand assets (integration)", () => {
       expect(await t.prisma.storageDeletion.count()).toBe(2);
 
       await a.browser.delete(`${a.files}/${second.id}`).expect(204);
-      expect((await a.browser.get(a.brand).expect(200)).body.data.logos).toEqual({ main: null, dark });
+      expect((await a.browser.get(a.brand).expect(200)).body.data.logos).toEqual({ uploaded: null, main: null, dark });
     });
 
     it("keeps the old logo when the new one cannot be stored", async () => {

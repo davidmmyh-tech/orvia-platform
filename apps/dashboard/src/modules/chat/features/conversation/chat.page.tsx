@@ -1,4 +1,5 @@
 import { errorKeyOf } from "@orvistra/api-client/form";
+import { CopyReply } from "./copy-reply";
 import { ProposalCard } from "./proposal-card";
 import { LogoTile } from "@orvistra/brand";
 import { AgentAvatar } from "@orvistra/ui/app/agent-avatar";
@@ -7,9 +8,10 @@ import { formatNumber } from "@orvistra/content";
 import { Alert, AlertDescription, AlertTitle } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
 import { Textarea } from "@orvistra/ui/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@orvistra/ui/ui/tooltip";
 import { cn } from "@orvistra/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { ArrowUp, ImagePlus, Square } from "lucide-react";
+import { ArrowUp, CircleAlert, ImagePlus, RotateCw, Square } from "lucide-react";
 import {
   type ClipboardEvent,
   type DragEvent,
@@ -108,99 +110,21 @@ export function ChatPage({
   const messages = chat.conversation.data?.messages ?? [];
   const last = messages.at(-1);
   const failedLast = last?.role === "assistant" && last.status === "failed";
+  // The person's message is the last one and nothing is answering it: its reply never started
+  // (refused, or lost with the connection), also when the chat is opened again later.
+  const unanswered = last?.role === "user" && !chat.draft && chat.reply === null;
   // The person's message shows at once; the saved one takes its place once it is read back.
   // Saved when it is the last message, or the one before its reply.
   const draftSaved = messages
     .slice(-2)
     .some((m) => m.role === "user" && m.content === chat.draft?.content);
 
-  return (
-    <section className="flex min-h-96 min-w-0 flex-1 flex-col lg:min-h-0">
-        {/* relative: the labels kept for screen readers (sr-only) are placed inside this box. Without it they sit outside its scrolling, and the whole page grows as long as the conversation. */}
-        <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto px-4 py-6 lg:px-8" aria-live="polite">
-          <div ref={log} className="mx-auto flex min-h-full max-w-3xl flex-col gap-6">
-            {conversationId !== null && chat.conversation.isPending && <Loader className="my-auto" />}
-            {chat.conversation.isError && (
-              <Alert variant="destructive">
-                <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-                  {t("chat.loadFailed")}
-                  <Button variant="outline" size="sm" onClick={() => void chat.conversation.refetch()}>
-                    {t("chat.retry")}
-                  </Button>
-                </AlertDescription>
-              </Alert>
-            )}
-            {/* Messages older than CHAT_COMPACT_DAYS were folded into the summary and removed (ai-and-chat.md, Chats). */}
-            {chat.conversation.data?.conversation.compactedAt && (
-              <details className="rounded-xl border border-border bg-subtle px-4 py-3 text-sm">
-                <summary className="cursor-pointer font-medium">
-                  {t("chat.compacted", { date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(chat.conversation.data.conversation.compactedAt)) })}
-                </summary>
-                <p className="mt-2 whitespace-pre-line text-muted-foreground" dir="auto">
-                  {chat.conversation.data.conversation.summary || t("chat.compacted.none")}
-                </p>
-              </details>
-            )}
-            {(conversationId === null || chat.conversation.data) && messages.length === 0 && !chat.draft && (
-              <div className="my-auto flex flex-col items-center gap-3 py-8 text-center">
-                <LogoTile size={44} decorative />
-                <h2 className="font-display text-2xl font-semibold">{t("chat.empty.title")}</h2>
-                <p className="max-w-md text-muted-foreground">{t("chat.empty.body")}</p>
-                {canWrite && (
-                  <ul
-                    aria-label={t("chat.starters")}
-                    className="mt-2 flex flex-wrap justify-center gap-2"
-                  >
-                    {(
-                      ["chat.starter.posts", "chat.starter.caption", "chat.starter.offer"] as const
-                    ).map((key) => (
-                      <li key={key}>
-                        <Button variant="outline" size="sm" onClick={() => start(t(key))}>
-                          {t(key)}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
-            {messages.map((m) => (
-              <Message
-                key={m.id}
-                lead={access.lead}
-                workspaceId={workspaceId}
-                message={m}
-                conversationId={conversationId}
-                actions={conversationId !== null ? replyActions?.(m, conversationId) : undefined}
-              />
-            ))}
-            {chat.draft && !draftSaved && (
-              <Bubble mine workspaceId={workspaceId} pictures={chat.draft.pictures}>
-                {chat.draft.content}
-              </Bubble>
-            )}
-            {chat.reply !== null && !messages.some((m) => m.id === chat.savedId) && (
-              <Reply
-                lead={access.lead}
-                footer={!chat.reply && <Loader inline label={chat.reading ? t(readingKey(chat.reading[0])) : t("chat.thinking")} />}
-              >
-                {chat.reply ? <RichText>{chat.reply}</RichText> : null}
-              </Reply>
-            )}
-            {canWrite && !chat.busy && !chat.draft && chat.reply === null && messages.at(-1)?.role === "assistant" && (
-              <ReplyChoices choices={messages.at(-1)!.choices} label={t("chat.choices")} onPick={(choice) => chat.send(choice)} />
-            )}
-            {failedLast && !chat.busy && canWrite && (
-              <div>
-                <Button variant="outline" size="sm" onClick={() => chat.retry()}>
-                  {t("chat.retry")}
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="mx-auto w-full max-w-3xl space-y-2 px-4 pb-5 lg:px-8">
+  // Nothing in the chat yet: the composer sits in the middle of the page, as the page's one question.
+  // It is the same composer either way, moved by the layout: what is open in it (the library, an
+  // upload) and its focus stay when the first message sends it to the foot.
+  const blank = (conversationId === null || chat.conversation.data !== undefined) && messages.length === 0 && !chat.draft && chat.reply === null;
+  const composerBox = (
+    <div className="space-y-2">
           {chat.error && (
             <Alert variant="destructive">
               <AlertDescription>{t(`error.${chat.error}` as never)}</AlertDescription>
@@ -272,10 +196,112 @@ export function ChatPage({
             onSend={send}
             onStop={chat.stop}
           />
+          <span id="chat-hint" className="sr-only">
+            {t("chat.hint")}
+          </span>
+    </div>
+  );
+
+  return (
+    <section className={cn("relative flex min-h-96 min-w-0 flex-1 flex-col bg-card lg:min-h-0", blank && "overflow-y-auto")}>
+        {/* relative: the labels kept for screen readers (sr-only) are placed inside this box. Without it they sit outside its scrolling, and the whole page grows as long as the conversation. */}
+        <div ref={scroller} className={cn("relative px-4 lg:px-8", blank ? "mt-auto pt-6 pb-6" : "min-h-0 flex-1 overflow-y-auto py-6")} aria-live="polite">
+          <div ref={log} className="mx-auto flex min-h-full max-w-3xl flex-col gap-6">
+            {conversationId !== null && chat.conversation.isPending && <Loader className="my-auto" />}
+            {chat.conversation.isError && (
+              <Alert variant="destructive">
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                  {t("chat.loadFailed")}
+                  <Button variant="outline" size="sm" onClick={() => void chat.conversation.refetch()}>
+                    {t("chat.retry")}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
+            {/* Messages older than CHAT_COMPACT_DAYS were folded into the summary and removed (ai-and-chat.md, Chats). */}
+            {chat.conversation.data?.conversation.compactedAt && (
+              <details className="rounded-xl border border-border bg-subtle px-4 py-3 text-sm">
+                <summary className="cursor-pointer font-medium">
+                  {t("chat.compacted", { date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(chat.conversation.data.conversation.compactedAt)) })}
+                </summary>
+                <p className="mt-2 whitespace-pre-line text-muted-foreground" dir="auto">
+                  {chat.conversation.data.conversation.summary || t("chat.compacted.none")}
+                </p>
+              </details>
+            )}
+            {/* A chat with nothing in it yet opens like a blank page: the question, the composer under it, ways to start. */}
+            {blank && (
+              <div className="space-y-2 text-center">
+                <h2 className="font-display text-3xl font-semibold">{t("chat.empty.title")}</h2>
+                <p className="mx-auto max-w-lg text-muted-foreground">{t("chat.empty.body")}</p>
+              </div>
+            )}
+            {messages.map((m) => (
+              <Message
+                key={m.id}
+                lead={access.lead}
+                workspaceId={workspaceId}
+                message={m}
+                conversationId={conversationId}
+                actions={conversationId !== null ? replyActions?.(m, conversationId) : undefined}
+              />
+            ))}
+            {chat.draft && !draftSaved && (
+              <Bubble mine workspaceId={workspaceId} pictures={chat.draft.pictures}>
+                {chat.draft.content}
+              </Bubble>
+            )}
+            {chat.reply !== null && !messages.some((m) => m.id === chat.savedId) && (
+              <Reply
+                lead={access.lead}
+                footer={!chat.reply && <Loader inline label={chat.reading ? t(readingKey(chat.reading[0])) : t("chat.thinking")} />}
+              >
+                {chat.reply ? <RichText picture={showPicture(workspaceId)}>{chat.reply}</RichText> : null}
+              </Reply>
+            )}
+            {canWrite && !chat.busy && !chat.draft && chat.reply === null && messages.at(-1)?.role === "assistant" && (
+              <ReplyChoices choices={messages.at(-1)!.choices} label={t("chat.choices")} onPick={(choice) => chat.send(choice)} />
+            )}
+            {/* Asking again sits right under what it is about: the person's own message (at its end), or the reply that failed. */}
+            {(failedLast || unanswered) && !chat.busy && canWrite && (
+              <div className={cn("-mt-4 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[13px]", unanswered && "justify-end")}>
+                {unanswered && (
+                  <p className="flex items-center gap-1.5 text-muted-foreground">
+                    <CircleAlert aria-hidden className="size-4 shrink-0 text-error" />
+                    {t("chat.unanswered")}
+                  </p>
+                )}
+                <Button variant="ghost" size="sm" className="text-brand-text" onClick={() => chat.retry()}>
+                  <RotateCw aria-hidden />
+                  {t("chat.retry")}
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
+
+        <div className="mx-auto w-full max-w-3xl px-4 pb-5 lg:px-8">{composerBox}</div>
+        {blank && (
+          <div className="mb-auto px-4 pb-8 lg:px-8">
+            {canWrite && (
+              <ul aria-label={t("chat.starters")} className="flex flex-wrap justify-center gap-2">
+                {(["chat.starter.posts", "chat.starter.caption", "chat.starter.offer"] as const).map((key) => (
+                  <li key={key}>
+                    <Button variant="outline" size="sm" className="rounded-full font-medium" onClick={() => start(t(key))}>
+                      {t(key)}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
     </section>
   );
 }
+
+/** A picture the Team lead shows in a reply (`![what it shows](file:<id>)`): the workspace's file, opened large on a click. */
+const showPicture = (workspaceId: string) => (fileId: string, alt: string) => <PictureTile workspaceId={workspaceId} fileId={fileId} name={alt || null} className="my-1 inline-block size-40 align-top" />;
 
 function Message({
   lead,
@@ -306,16 +332,15 @@ function Message({
             <p className="text-muted-foreground">{t("chat.stopped")}</p>
           )}
           {message.status === "failed" && <p className="text-error">{t("chat.failed")}</p>}
-          {!!message.credits && (
-            <p className="text-[13px] text-muted-foreground">
-              {t("chat.credits", { count: formatNumber(message.credits, locale) })}
-            </p>
-          )}
-          {message.status !== "failed" && actions}
+          <div className="-ms-2 flex flex-wrap items-center gap-1 text-muted-foreground">
+            {message.status !== "failed" && message.content && <CopyReply text={message.content} />}
+            {message.status !== "failed" && actions}
+            {!!message.credits && <p className="ms-2 text-xs">{t("chat.credits", { count: formatNumber(message.credits, locale) })}</p>}
+          </div>
         </>
       }
     >
-      {message.content ? <RichText>{message.content}</RichText> : null}
+      {message.content ? <RichText picture={showPicture(workspaceId)}>{message.content}</RichText> : null}
       {/* The work it proposes, each a card to confirm (ai-and-chat.md, Proposals). */}
       {conversationId !== null && message.proposals.length > 0 && (
         <div className="mt-3 space-y-3">
@@ -362,7 +387,7 @@ function Bubble({
       )}
       <p
         dir="auto"
-        className="max-w-[85%] rounded-2xl border bg-card px-4 py-2.5 text-start whitespace-pre-wrap"
+        className="max-w-[85%] rounded-3xl rounded-ee-lg bg-subtle px-4 py-2.5 text-start whitespace-pre-wrap"
       >
         {children}
       </p>
@@ -467,8 +492,8 @@ function Composer({
     <>
     <form
       className={cn(
-        "flex flex-col gap-2 rounded-2xl border border-input bg-card p-2 transition-[border-color,box-shadow]",
-        "focus-within:border-primary focus-within:inset-ring-1 focus-within:inset-ring-primary focus-within:ring-4 focus-within:ring-focus",
+        "flex flex-col rounded-3xl border border-input bg-card p-2 transition-[border-color,box-shadow]",
+        "focus-within:border-primary focus-within:ring-4 focus-within:ring-focus",
         disabled && "bg-subtle",
         dragging && "border-primary bg-accent",
       )}
@@ -511,19 +536,6 @@ function Composer({
           {upload.noSpace ? t("chat.pictures.noSpace") : t(errorKeyOf(upload.error))}
         </p>
       )}
-      <div className="flex items-end gap-2">
-      {attach && (
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          disabled={disabled || busy}
-          aria-label={t("library.open")}
-          onClick={() => setLibraryOpen(true)}
-        >
-          <ImagePlus aria-hidden />
-        </Button>
-      )}
       <Textarea
         ref={inputRef}
         dir="auto"
@@ -537,31 +549,31 @@ function Composer({
         disabled={disabled}
         rows={1}
         maxLength={8000}
-        className="max-h-48 min-h-11 resize-none border-0 bg-transparent py-2.5 shadow-none focus-visible:border-0 focus-visible:shadow-none disabled:bg-transparent"
+        className="max-h-60 min-h-10 resize-none border-0 bg-transparent px-2.5 py-2 shadow-none focus-visible:border-0 focus-visible:shadow-none focus-visible:ring-0 disabled:bg-transparent"
       />
-      <span id="chat-hint" className="sr-only">
-        {t("chat.hint")}
-      </span>
-      {streaming ? (
-        <Button
-          type="button"
-          size="icon"
-          variant="outline"
-          onClick={onStop}
-          aria-label={t("chat.stop")}
-        >
-          <Square aria-hidden className="fill-current" />
-        </Button>
-      ) : (
-        <Button
-          type="submit"
-          size="icon"
-          disabled={disabled || busy || !content || upload.pending}
-          aria-label={t("chat.send")}
-        >
-          <ArrowUp aria-hidden />
-        </Button>
-      )}
+      {/* The tools under the writing: what to add at the start, sending at the end. */}
+      <div className="flex items-center justify-between gap-2">
+        {attach ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button type="button" size="icon-sm" variant="ghost" className="rounded-full text-muted-foreground" disabled={disabled || busy} aria-label={t("library.open")} onClick={() => setLibraryOpen(true)}>
+                <ImagePlus aria-hidden />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t("library.open")}</TooltipContent>
+          </Tooltip>
+        ) : (
+          <span />
+        )}
+        {streaming ? (
+          <Button type="button" size="icon-sm" variant="dark" className="rounded-full" onClick={onStop} aria-label={t("chat.stop")}>
+            <Square aria-hidden className="size-3 fill-current" />
+          </Button>
+        ) : (
+          <Button type="submit" size="icon-sm" className="rounded-full" disabled={disabled || busy || !content || upload.pending} aria-label={t("chat.send")}>
+            <ArrowUp aria-hidden />
+          </Button>
+        )}
       </div>
     </form>
     {attach && (

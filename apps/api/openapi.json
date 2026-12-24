@@ -2294,6 +2294,65 @@
           "users",
           "admin"
         ]
+      },
+      "delete": {
+        "description": "Staff admins, by hand: a test account, or one whose owner asked. No grace period and no way back: the account, its workspaces and everything in them are deleted now, as a deletion that came due. The owner's user goes with it when they are in no other account. Its people are emailed. Recorded as `account.deleted` with the staff member as the actor.",
+        "operationId": "customerAccounts_delete",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Delete an account at once",
+        "tags": [
+          "users",
+          "admin"
+        ]
       }
     },
     "/v1/admin/customer-accounts/{accountId}/suspension": {
@@ -5613,7 +5672,13 @@
             "required": true,
             "in": "path",
             "schema": {
-              "$ref": "#/components/schemas/LimitFeature"
+              "enum": [
+                "users",
+                "workspaces",
+                "aiCredits",
+                "storageMb"
+              ],
+              "type": "string"
             }
           }
         ],
@@ -5715,7 +5780,13 @@
             "required": true,
             "in": "path",
             "schema": {
-              "$ref": "#/components/schemas/LimitFeature"
+              "enum": [
+                "users",
+                "workspaces",
+                "aiCredits",
+                "storageMb"
+              ],
+              "type": "string"
             }
           }
         ],
@@ -10862,6 +10933,1015 @@
         "summary": "Skip an account's onboarding",
         "tags": [
           "admin-onboarding"
+        ]
+      }
+    },
+    "/v1/admin/design-requests": {
+      "get": {
+        "description": "Those in one status, or all that have not ended, oldest in their status first (up to 100); with every status's count and how many are stuck.",
+        "operationId": "staffDesignRequests_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Only these. None: those that have not ended.",
+            "schema": {
+              "$ref": "#/components/schemas/DesignRequestStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StaffDesignRequestsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: staff admins only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Design requests",
+        "tags": [
+          "admin-designs"
+        ]
+      }
+    },
+    "/v1/admin/design-requests/{requestId}": {
+      "get": {
+        "description": "With its references, the account's owner and free designs left, and staff's price reason.",
+        "operationId": "staffDesignRequests_get",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StaffDesignRequestDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: staff admins only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`design_request_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "One design request",
+        "tags": [
+          "admin-designs"
+        ]
+      }
+    },
+    "/v1/admin/design-requests/{requestId}/review": {
+      "post": {
+        "description": "The merchant sees someone has it. Audited.",
+        "operationId": "staffDesignRequests_review",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StaffDesignRequestDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: staff admins only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`design_request_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`design_request_moved`: its status does not allow this now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Take a request into review",
+        "tags": [
+          "admin-designs"
+        ]
+      }
+    },
+    "/v1/admin/design-requests/{requestId}/accept": {
+      "post": {
+        "description": "With a free design left it goes to work and nothing is charged; otherwise it waits 7 days for payment at the default price or the one given (another price needs a reason). The owner is emailed. Audited.",
+        "operationId": "staffDesignRequests_accept",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptDesignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StaffDesignRequestDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`price`: `required` with no default; `reason`: `required` with another price)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: staff admins only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`design_request_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`design_request_moved`: its status does not allow this now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Accept a request",
+        "tags": [
+          "admin-designs"
+        ]
+      }
+    },
+    "/v1/admin/design-requests/{requestId}/decline": {
+      "post": {
+        "description": "Before it is accepted. The reason is shown to the merchant as written, and emailed. Audited.",
+        "operationId": "staffDesignRequests_decline",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StaffDesignRequestDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: staff admins only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`design_request_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`design_request_moved`: its status does not allow this now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Decline a request",
+        "tags": [
+          "admin-designs"
+        ]
+      }
+    },
+    "/v1/admin/design-requests/{requestId}/release": {
+      "post": {
+        "description": "Grants the private template made for it to the account, and the request is ready (first, or after the changes). The owner is emailed. Audited.",
+        "operationId": "staffDesignRequests_release",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseDesignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StaffDesignRequestDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`templateKey`: `not_private`: no private template by that key in this release)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: staff admins only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`design_request_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`design_request_moved`: its status does not allow this now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Release the design",
+        "tags": [
+          "admin-designs"
+        ]
+      }
+    },
+    "/v1/admin/design-requests/{requestId}/pictures/{fileId}": {
+      "get": {
+        "description": "Its thumbnail with `variant=thumbnail`.",
+        "operationId": "staffDesignRequests_picture",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "thumbnail"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: staff admins only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "A reference picture of a request",
+        "tags": [
+          "admin-designs"
+        ]
+      }
+    },
+    "/v1/admin/designs/settings": {
+      "get": {
+        "description": "The default price, and the private templates in this release.",
+        "operationId": "staffDesigns_settings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DesignSettingsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: staff admins only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Custom designs' settings",
+        "tags": [
+          "admin-designs"
+        ]
+      }
+    },
+    "/v1/admin/designs/settings/price": {
+      "put": {
+        "description": "In piastres; null for none. Send the revision read. Audited.",
+        "operationId": "staffDesigns_setPrice",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetDesignPriceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DesignSettingsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`price`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: staff admins only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: changed since it was read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Set the default price",
+        "tags": [
+          "admin-designs"
+        ]
+      }
+    },
+    "/v1/admin/customer-accounts/{accountId}/template-grants": {
+      "get": {
+        "description": "Each grant with how many of its stores use it, and every private template that can be granted.",
+        "operationId": "staffTemplateGrants_list",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TemplateGrantsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: staff admins only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "An account's private templates",
+        "tags": [
+          "admin-designs"
+        ]
+      }
+    },
+    "/v1/admin/customer-accounts/{accountId}/template-grants/{templateKey}": {
+      "put": {
+        "description": "The account's stores may choose it. Giving one already given changes nothing. Audited.",
+        "operationId": "staffTemplateGrants_give",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "templateKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TemplateGrantsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`template`: `not_private`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: staff admins only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Grant a private template",
+        "tags": [
+          "admin-designs"
+        ]
+      },
+      "delete": {
+        "description": "The account can no longer choose it; a store that uses it keeps it until it chooses another. Audited with the reason.",
+        "operationId": "staffTemplateGrants_revoke",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "templateKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TemplateGrantsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: staff admins only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Take a grant back",
+        "tags": [
+          "admin-designs"
         ]
       }
     },
@@ -17440,7 +18520,7 @@
     },
     "/v1/workspaces/{workspaceId}/brief/draft": {
       "post": {
-        "description": "One AI action reads the description and returns what it could fill, within the brief's lists and caps. Nothing is saved: the person checks and saves each section. It uses credits, also when nothing usable comes back.",
+        "description": "One AI action reads the description and fills the brief from it, within the brief's lists and caps. A section that comes back with everything its form asks for is saved at once where the brief is still empty (`filled`), and the products when the brief has none; nothing a person saved is replaced, unless `replace` is sent (fill again, after the person confirmed): then a whole section also takes the place of the saved one. The rest is returned as a draft to complete and save. It uses credits, also when nothing usable comes back.",
         "operationId": "brief_draft",
         "parameters": [
           {
@@ -19498,7 +20578,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: shots with no photo or no note, a 3D model with neither photos nor a note (`isNotEmpty`), more than six photos (`arrayMaxSize`), or a file that is not a picture of this workspace (`fileIds`, `exists`).",
+            "description": "`validation_failed`: no photo of the product (`fileIds`, `isNotEmpty`: a product is never drawn from words), shots with no note (`note`, `isNotEmpty`), more than six photos (`arrayMaxSize`), or a file that is not a picture of this workspace (`fileIds`, `exists`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -23790,6 +24870,198 @@
           }
         ],
         "summary": "Remove a colour",
+        "tags": [
+          "brand"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/brand/logo/redraw": {
+      "post": {
+        "description": "The logo the person uploaded is sent to the picture model, which draws the brand's two logos from it, one after the other (each holds credits while it is drawn; a version the credits left do not cover is skipped and said so): the main one, sharp, and the one for dark backgrounds. Each comes back as a transparent PNG and is the brand's logo in its place at once, counted in storage, taking the place of the version drawn before. The uploaded logo is a different file in its own place and is never replaced. It uses credits for what was drawn, also when a version did not come out. The request waits for the pictures.",
+        "operationId": "brand_redrawLogo",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LogoRedrawDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ai_media_closed` (flag `ai_media` off), `plan_required`, `credits_exhausted`, `files_closed` (flag `brand_assets` off), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`brand_logo_missing`: there is no logo to draw from.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`brand_logo_redraw_failed`: neither version could be made.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`ai_unavailable`: no picture model that changes a picture is set up, or the AI gate is closed (`redraw` on `brand_get` says so beforehand).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Have the Designer redraw the main logo",
+        "tags": [
+          "brand"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/brand/identity/from-logo": {
+      "post": {
+        "description": "One call. The colours are read from the logo's pixels (no model, no credits), as `brand_colorsFromLogo` does. At the same time one AI action looks at the logo and names a heading and a body font from `fontChoices`: saved when the brand had no font chosen, returned as a suggestion otherwise (`brand_saveFonts` keeps it). The fonts never stop the colours: with no credits, AI closed or no font found, the colours are still set and `fonts` says why. The fonts use credits, also when none of the list comes back.",
+        "operationId": "brand_identityFromLogo",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LogoIdentityDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`files_closed` (flag `brand_assets` off), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`brand_logo_missing`: there is no main logo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Set the colours and fonts from the main logo",
         "tags": [
           "brand"
         ]
@@ -34152,6 +35424,830 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/design-requests": {
+      "get": {
+        "description": "Newest first, with the account's free designs left and whether new requests are taken. A ready design the store switched to shows as delivered.",
+        "operationId": "designRequests_list",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DesignsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: only the account's owner and admins), `account_pending_deletion`, `account_suspended`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The store's design requests",
+        "tags": [
+          "designs"
+        ]
+      },
+      "post": {
+        "description": "The store's pages that matter most, notes and 1 to 10 references (a link, a picture uploaded first, or both, each with what they like about it). One per store until it ends.",
+        "operationId": "designRequests_create",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDesignRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DesignRequestDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`references`, `references[n].url`: `invalid`, `references[n]`: `link_or_picture`, `references[n].pictureId`: `not_found`, `references`: `picture_twice`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`designs_closed` (flag `custom_designs` off), `forbidden` (a member: only the account's owner and admins), `account_pending_deletion`, `account_suspended`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`design_request_open`: the store has one that has not ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Ask for a design",
+        "tags": [
+          "designs"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/design-requests/pictures": {
+      "post": {
+        "description": "Kept apart from the workspace's files: never listed nor counted in storage. Name it in a request or its changes within a day, or it is deleted.",
+        "operationId": "designRequests_uploadPicture",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "One picture, at most 10 MB: JPEG, PNG or WebP."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DesignReferencePictureDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`file`: `required`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: only the account's owner and admins), `account_pending_deletion`, `account_suspended`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`file_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`file_type_unsupported`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`storage_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Upload a reference picture",
+        "tags": [
+          "designs"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/design-requests/{requestId}": {
+      "get": {
+        "operationId": "designRequests_get",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DesignRequestDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: only the account's owner and admins), `account_pending_deletion`, `account_suspended`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`design_request_not_found`\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "One of the store's design requests",
+        "tags": [
+          "designs"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/design-requests/{requestId}/pay": {
+      "post": {
+        "description": "At the price staff set, through the payment provider: a real one answers `pending` with its page to pay on, the simulator confirms at once. A payment already waiting is given again; the same key again answers the same payment.",
+        "operationId": "designRequests_pay",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayDesignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DesignPaymentDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: only the account's owner and admins), `account_pending_deletion`, `account_suspended`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`design_request_not_found`\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`design_request_moved`: it does not wait for payment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`payments_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Pay for an accepted design",
+        "tags": [
+          "designs"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/design-requests/{requestId}/cancel": {
+      "post": {
+        "description": "Before work starts, and not while a payment of it waits on the provider's page. A free design it used is given back.",
+        "operationId": "designRequests_cancel",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DesignRequestDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: only the account's owner and admins), `account_pending_deletion`, `account_suspended`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`design_request_not_found`\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`design_request_moved`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Cancel a design request",
+        "tags": [
+          "designs"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/design-requests/{requestId}/changes": {
+      "post": {
+        "description": "Once, while the design is ready the first time (one round, and no more). References are optional.",
+        "operationId": "designRequests_requestChanges",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestDesignChangesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DesignRequestDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`changes`, `references…` as when sending)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: only the account's owner and admins), `account_pending_deletion`, `account_suspended`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`design_request_not_found`\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`design_changes_used`, or `design_request_moved`: it is not ready.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Ask for the one round of changes",
+        "tags": [
+          "designs"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/design-requests/{requestId}/pictures/{fileId}": {
+      "get": {
+        "description": "Its thumbnail with `variant=thumbnail`.",
+        "operationId": "designRequests_picture",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "thumbnail"
+              ]
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: only the account's owner and admins), `account_pending_deletion`, `account_suspended`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such picture in this request, or deleted.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`storage_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "A reference picture of the request",
+        "tags": [
+          "designs"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_live",
@@ -39445,6 +41541,7 @@
           "own_domains",
           "store_messages",
           "support_chat",
+          "custom_designs",
           "onboarding",
           "ai_chat",
           "ai_feedback",
@@ -40799,6 +42896,11 @@
             "description": "Whether a store may open at the merchant's own domain.",
             "example": false
           },
+          "customDesigns": {
+            "type": "number",
+            "description": "Free custom designs it includes, given once per account.",
+            "example": 0
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -40854,6 +42956,7 @@
           "websitesCovered",
           "includesMarketing",
           "includesOwnDomain",
+          "customDesigns",
           "kind",
           "prices",
           "card",
@@ -40947,6 +43050,13 @@
             "type": "boolean",
             "description": "Whether a store may open at the merchant's own domain. It does not change the package's kind.",
             "example": false
+          },
+          "customDesigns": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "description": "Free custom designs it includes (sites/custom-designs.md), given once per account the first time it pays for a package that includes any.",
+            "example": 0
           }
         },
         "required": [
@@ -41645,7 +43755,8 @@
           "subscription_start",
           "renewal",
           "add_on",
-          "line"
+          "line",
+          "custom_design"
         ]
       },
       "AdminPaymentDto": {
@@ -41729,6 +43840,10 @@
               }
             ]
           },
+          "customDesign": {
+            "type": "boolean",
+            "description": "A custom design for a store (sites/custom-designs.md)."
+          },
           "lines": {
             "description": "Charges that include renewing lines: what was charged, line by line. Empty otherwise.",
             "type": "array",
@@ -41809,6 +43924,7 @@
           "checkoutUrl",
           "packageName",
           "addOn",
+          "customDesign",
           "lines",
           "period",
           "periodStartsAt",
@@ -42874,7 +44990,7 @@
         ],
         "description": "Where the limits come from: a paying subscription, or none: the free account (its owner and one workspace, or the people its last paid period stated; no monthly credits, no plan storage). Everything works but going live."
       },
-      "LimitFeature": {
+      "PlanFeature": {
         "type": "string",
         "enum": [
           "users",
@@ -42912,7 +45028,7 @@
             "example": "workspaces",
             "allOf": [
               {
-                "$ref": "#/components/schemas/LimitFeature"
+                "$ref": "#/components/schemas/PlanFeature"
               }
             ]
           },
@@ -43023,6 +45139,16 @@
           "baseBytes"
         ]
       },
+      "LimitFeature": {
+        "type": "string",
+        "enum": [
+          "users",
+          "workspaces",
+          "aiCredits",
+          "storageMb",
+          "customDesigns"
+        ]
+      },
       "GiftDto": {
         "type": "object",
         "properties": {
@@ -43112,7 +45238,7 @@
           "feature": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/LimitFeature"
+                "$ref": "#/components/schemas/PlanFeature"
               }
             ]
           },
@@ -43300,7 +45426,7 @@
         "type": "object",
         "properties": {
           "feature": {
-            "description": "What is given: `aiCredits` (credits that never expire), `storageMb`, `users` or `workspaces` (added to the plan's limit).",
+            "description": "What is given: `aiCredits` (credits that never expire), `storageMb`, `users` or `workspaces` (added to the plan's limit), or `customDesigns` (free custom designs to spend, sites/custom-designs.md).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/LimitFeature"
@@ -43309,7 +45435,7 @@
           },
           "quantity": {
             "type": "number",
-            "description": "How much: credits, MB, people or workspaces.",
+            "description": "How much: credits, MB, people, workspaces or designs.",
             "minimum": 1,
             "maximum": 1000000,
             "example": 500
@@ -44861,6 +46987,7 @@
           "ai_media_closed",
           "brief_incomplete",
           "photo_missing",
+          "photo_mismatch",
           "failed"
         ],
         "description": "Why it failed, or why it is paused in the queue."
@@ -47630,6 +49757,512 @@
           "onboardedAt"
         ]
       },
+      "DesignRequestStatus": {
+        "type": "string",
+        "enum": [
+          "submitted",
+          "in_review",
+          "awaiting_payment",
+          "in_progress",
+          "ready",
+          "changes_requested",
+          "delivered",
+          "declined",
+          "cancelled"
+        ]
+      },
+      "DesignPaidWith": {
+        "type": "string",
+        "enum": [
+          "free",
+          "payment"
+        ]
+      },
+      "StaffDesignRequestRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DesignRequestStatus"
+              }
+            ]
+          },
+          "statusSince": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ownerName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The account's owner, who staff know it by."
+          },
+          "workspaceName": {
+            "type": "string"
+          },
+          "paidWith": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DesignPaidWith"
+              }
+            ]
+          },
+          "price": {
+            "type": "number",
+            "nullable": true
+          },
+          "stuck": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "statusSince",
+          "createdAt",
+          "ownerName",
+          "workspaceName",
+          "paidWith",
+          "price",
+          "stuck"
+        ]
+      },
+      "DesignStatusCountDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DesignRequestStatus"
+              }
+            ]
+          },
+          "count": {
+            "type": "number"
+          },
+          "stuck": {
+            "type": "number",
+            "description": "Of those, in the status longer than it should be."
+          }
+        },
+        "required": [
+          "status",
+          "count",
+          "stuck"
+        ]
+      },
+      "StaffDesignRequestsDto": {
+        "type": "object",
+        "properties": {
+          "requests": {
+            "description": "Oldest in its status first, up to 100.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffDesignRequestRowDto"
+            }
+          },
+          "counts": {
+            "description": "Every request, per status.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DesignStatusCountDto"
+            }
+          }
+        },
+        "required": [
+          "requests",
+          "counts"
+        ]
+      },
+      "DesignReferenceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "round": {
+            "type": "number",
+            "description": "0: the request's. 1: the changes'."
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string"
+          },
+          "pictureId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "Its picture, read with the request's picture route. Null: none, or deleted."
+          },
+          "pictureRemoved": {
+            "type": "boolean",
+            "description": "It had a picture, deleted 30 days after the request ended."
+          }
+        },
+        "required": [
+          "id",
+          "round",
+          "url",
+          "note",
+          "pictureId",
+          "pictureRemoved"
+        ]
+      },
+      "StaffDesignRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DesignRequestStatus"
+              }
+            ]
+          },
+          "statusSince": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "home",
+                "products",
+                "product",
+                "about",
+                "contact",
+                "cart"
+              ]
+            }
+          },
+          "notes": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "nullable": true,
+            "description": "Its price in piastres (EGP), from acceptance. Null before, and with a free design."
+          },
+          "paidWith": {
+            "nullable": true,
+            "description": "How it is paid, from acceptance.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DesignPaidWith"
+              }
+            ]
+          },
+          "declineReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Staff's words when they declined it, as written."
+          },
+          "templateKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "The design made for it, from `ready`: a template the store may choose."
+          },
+          "changes": {
+            "type": "string",
+            "nullable": true,
+            "description": "The one round of changes asked for."
+          },
+          "changesAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "payBy": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Awaiting payment: when it is cancelled if not paid."
+          },
+          "deliverBy": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Ready: when it counts as delivered if the store has not switched to it."
+          },
+          "paymentId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "Its payment, once one was started: its receipt is in billing."
+          },
+          "checkoutUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "A payment waiting on the provider's page: where to go back to it."
+          },
+          "canCancel": {
+            "type": "boolean",
+            "description": "Whether the caller may cancel it now: before work starts."
+          },
+          "canAskChanges": {
+            "type": "boolean",
+            "description": "Whether the one round of changes can be asked for now."
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DesignReferenceDto"
+            }
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The account's owner, who staff know it by."
+          },
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspaceName": {
+            "type": "string"
+          },
+          "storeSlug": {
+            "type": "string",
+            "nullable": true,
+            "description": "The store's address name, once it has one."
+          },
+          "requestedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "priceReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Staff's reason for a price other than the default. Never shown to the merchant."
+          },
+          "freeDesignsLeft": {
+            "type": "number",
+            "description": "Free designs the account has left now."
+          },
+          "stuck": {
+            "type": "boolean",
+            "description": "In its status longer than it should be."
+          },
+          "canReview": {
+            "type": "boolean",
+            "description": "Whether it can be taken into review now: only when just sent."
+          },
+          "canAccept": {
+            "type": "boolean",
+            "description": "Whether it can be accepted now: before anyone started it."
+          },
+          "canDecline": {
+            "type": "boolean",
+            "description": "Whether it can be declined now: before it is accepted."
+          },
+          "canRelease": {
+            "type": "boolean",
+            "description": "Whether its design can be released now: while it is being made, first or after the changes."
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "statusSince",
+          "pages",
+          "notes",
+          "price",
+          "paidWith",
+          "declineReason",
+          "templateKey",
+          "changes",
+          "changesAt",
+          "createdAt",
+          "endedAt",
+          "payBy",
+          "deliverBy",
+          "paymentId",
+          "checkoutUrl",
+          "canCancel",
+          "canAskChanges",
+          "references",
+          "accountId",
+          "ownerName",
+          "workspaceId",
+          "workspaceName",
+          "storeSlug",
+          "requestedByName",
+          "priceReason",
+          "freeDesignsLeft",
+          "stuck",
+          "canReview",
+          "canAccept",
+          "canDecline",
+          "canRelease"
+        ]
+      },
+      "AcceptDesignDto": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000000,
+            "description": "Its price in piastres. Left out: the default price. Not used when a free design pays for it."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500,
+            "description": "Required with a price other than the default; staff's own."
+          }
+        }
+      },
+      "StaffReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ReleaseDesignDto": {
+        "type": "object",
+        "properties": {
+          "templateKey": {
+            "type": "string",
+            "description": "The private template made for it, released: it is granted to the account."
+          }
+        },
+        "required": [
+          "templateKey"
+        ]
+      },
+      "DesignSettingsDto": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "number",
+            "nullable": true,
+            "description": "The default price in piastres. Null: none yet, so each request is accepted with a price typed for it."
+          },
+          "revision": {
+            "type": "number",
+            "description": "Send it back with a change."
+          },
+          "privateTemplates": {
+            "description": "Every private template released, for granting.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "price",
+          "revision",
+          "privateTemplates"
+        ]
+      },
+      "SetDesignPriceDto": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 100000000
+          },
+          "revision": {
+            "type": "number",
+            "description": "The revision read."
+          }
+        },
+        "required": [
+          "price",
+          "revision"
+        ]
+      },
+      "TemplateGrantDto": {
+        "type": "object",
+        "properties": {
+          "templateKey": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "grantedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "storesUsing": {
+            "type": "number",
+            "description": "The account's stores that use it now."
+          }
+        },
+        "required": [
+          "templateKey",
+          "requestId",
+          "grantedAt",
+          "storesUsing"
+        ]
+      },
+      "TemplateGrantsDto": {
+        "type": "object",
+        "properties": {
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateGrantDto"
+            }
+          },
+          "privateTemplates": {
+            "description": "Every private template released, for granting.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "grants",
+          "privateTemplates"
+        ]
+      },
       "SignupPlanDto": {
         "type": "object",
         "properties": {
@@ -49404,6 +52037,10 @@
               }
             ]
           },
+          "customDesign": {
+            "type": "boolean",
+            "description": "A custom design for a store (sites/custom-designs.md)."
+          },
           "lines": {
             "description": "Charges that include renewing lines: what was charged, line by line. Empty otherwise.",
             "type": "array",
@@ -49466,6 +52103,7 @@
           "checkoutUrl",
           "packageName",
           "addOn",
+          "customDesign",
           "lines",
           "period",
           "periodStartsAt",
@@ -49556,6 +52194,10 @@
               }
             ]
           },
+          "customDesign": {
+            "type": "boolean",
+            "description": "A custom design for a store (sites/custom-designs.md)."
+          },
           "lines": {
             "description": "Charges that include renewing lines: what was charged, line by line. Empty otherwise.",
             "type": "array",
@@ -49628,6 +52270,7 @@
           "checkoutUrl",
           "packageName",
           "addOn",
+          "customDesign",
           "lines",
           "period",
           "periodStartsAt",
@@ -51012,6 +53655,19 @@
           }
         }
       },
+      "BriefSectionName": {
+        "type": "string",
+        "enum": [
+          "business",
+          "products",
+          "audience",
+          "voice",
+          "goals",
+          "channels",
+          "rules"
+        ],
+        "description": "The sections saved into the brief as drafted: those that were still empty and came back whole (`products`: the brief had none). They are null or left out above; read the brief again for them."
+      },
       "BriefDraftDto": {
         "type": "object",
         "properties": {
@@ -51068,6 +53724,17 @@
               }
             ]
           },
+          "filled": {
+            "type": "array",
+            "description": "The sections saved into the brief as drafted: those that were still empty and came back whole (`products`: the brief had none). They are null or left out above; read the brief again for them.",
+            "example": [
+              "business",
+              "audience"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/BriefSectionName"
+            }
+          },
           "credits": {
             "type": "number",
             "description": "The credits the draft used.",
@@ -51081,6 +53748,7 @@
           "voice",
           "goals",
           "rules",
+          "filled",
           "credits"
         ]
       },
@@ -51093,6 +53761,11 @@
             "minLength": 20,
             "maxLength": 1500,
             "example": "We make leather bags by hand in Cairo and sell them on Instagram to women who want a gift that lasts."
+          },
+          "replace": {
+            "type": "boolean",
+            "description": "Fill again: the sections that come back whole also replace what the brief has. The products, the link people are sent to, the sample of the voice and the business's own dates are kept.",
+            "default": false
           }
         },
         "required": [
@@ -52229,7 +54902,7 @@
           },
           "fileIds": {
             "maxItems": 6,
-            "description": "Photos of the product, pictures of the workspace's files, the main one first: the same product from several sides. Needed for shots. For a 3D model, left out or empty: the product is drawn from the note first. The model in use may take fewer (`productWork_options`); the first ones are used.",
+            "description": "Photos of the product, pictures of the workspace's files, the main one first: the same product from several sides, or one of each item of a set. Always needed, at least one (`isNotEmpty`): a product's picture is never made from words alone. The model in use may take fewer (`productWork_options`); the first ones are used.",
             "type": "array",
             "items": {
               "type": "string",
@@ -52239,7 +54912,7 @@
           "note": {
             "type": "string",
             "maxLength": 300,
-            "description": "For shots, the setting, and needed: where the product stands, the mood, how many. For a 3D model with no photos, the product described, and needed. Otherwise it may be left out.",
+            "description": "For shots, the setting, and needed: where the product stands, the mood, how many. For a 3D model it may be left out.",
             "example": "On a marble counter in morning light, three shots"
           }
         },
@@ -54404,12 +57077,14 @@
           "generated_model",
           "channel_picture",
           "chat_picture",
-          "support_picture"
+          "support_picture",
+          "design_reference"
         ]
       },
       "LogoSlot": {
         "type": "string",
         "enum": [
+          "uploaded",
           "main",
           "dark"
         ],
@@ -54732,9 +57407,19 @@
       "BrandLogosDto": {
         "type": "object",
         "properties": {
+          "uploaded": {
+            "nullable": true,
+            "description": "The logo as the person uploaded it: what the colours, the fonts and the redraw are read from. Never one of the two below, and never replaced by them.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkspaceFileDto"
+              }
+            ]
+          },
           "main": {
             "nullable": true,
-            "description": "The main logo.",
+            "description": "The main logo: the Designer's redraw fills it (`brand_redrawLogo`), or a person uploads one.",
             "type": "object",
             "allOf": [
               {
@@ -54754,9 +57439,18 @@
           }
         },
         "required": [
+          "uploaded",
           "main",
           "dark"
         ]
+      },
+      "LogoRedrawState": {
+        "type": "string",
+        "enum": [
+          "open",
+          "unavailable"
+        ],
+        "description": "Whether the Designer can redraw the main logo now (`brand_redrawLogo`): `open`, or `unavailable` (pictures are off, no picture model that changes a picture is set up, or the AI gate is closed)."
       },
       "BrandDto": {
         "type": "object",
@@ -54789,6 +57483,22 @@
           "canEdit": {
             "type": "boolean",
             "description": "The caller may change the brand (the account's owner and admins)."
+          },
+          "redraw": {
+            "description": "Whether the Designer can redraw the main logo now (`brand_redrawLogo`): `open`, or `unavailable` (pictures are off, no picture model that changes a picture is set up, or the AI gate is closed).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogoRedrawState"
+              }
+            ]
+          },
+          "fontSuggestion": {
+            "description": "Whether `brand_identityFromLogo` can also suggest fonts now: `open`, or `unavailable` (AI is closed, or the model in use reads no pictures).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogoRedrawState"
+              }
+            ]
           }
         },
         "required": [
@@ -54796,7 +57506,9 @@
           "fonts",
           "fontChoices",
           "logos",
-          "canEdit"
+          "canEdit",
+          "redraw",
+          "fontSuggestion"
         ]
       },
       "BrandColorInputDto": {
@@ -54825,6 +57537,153 @@
         },
         "required": [
           "hex"
+        ]
+      },
+      "LogoVersionMissing": {
+        "type": "string",
+        "enum": [
+          "no_credits",
+          "no_space",
+          "failed"
+        ],
+        "description": "Why it is null: `no_credits` (the credits left did not cover it; nothing was drawn or charged for it), `no_space` (it was drawn and does not fit in the storage the account has) or `failed` (it was drawn and did not come out). The logo that was in that place stays."
+      },
+      "LogoRedrawDto": {
+        "type": "object",
+        "properties": {
+          "main": {
+            "nullable": true,
+            "description": "The brand's main logo now: the uploaded one redrawn, a transparent PNG. Null when this version was not made.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkspaceFileDto"
+              }
+            ]
+          },
+          "dark": {
+            "nullable": true,
+            "description": "The brand's logo for dark backgrounds now: a transparent PNG. Null when this version was not made.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkspaceFileDto"
+              }
+            ]
+          },
+          "mainMissing": {
+            "nullable": true,
+            "description": "Why it is null: `no_credits` (the credits left did not cover it; nothing was drawn or charged for it), `no_space` (it was drawn and does not fit in the storage the account has) or `failed` (it was drawn and did not come out). The logo that was in that place stays.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogoVersionMissing"
+              }
+            ]
+          },
+          "darkMissing": {
+            "nullable": true,
+            "description": "Why it is null: `no_credits` (the credits left did not cover it; nothing was drawn or charged for it), `no_space` (it was drawn and does not fit in the storage the account has) or `failed` (it was drawn and did not come out). The logo that was in that place stays.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogoVersionMissing"
+              }
+            ]
+          },
+          "credits": {
+            "type": "number",
+            "description": "The credits the redraw used.",
+            "example": 12
+          }
+        },
+        "required": [
+          "main",
+          "dark",
+          "mainMissing",
+          "darkMissing",
+          "credits"
+        ]
+      },
+      "IdentityColorsState": {
+        "type": "string",
+        "enum": [
+          "set",
+          "unreadable",
+          "full"
+        ],
+        "description": "`set`: the main colour, and the accent when the logo has one, are the logo's. `unreadable`: no colour could be read from it. `full`: the brand holds all the colours it can, so none was added."
+      },
+      "IdentityFontsState": {
+        "type": "string",
+        "enum": [
+          "saved",
+          "suggested",
+          "not_found",
+          "no_credits",
+          "unavailable"
+        ],
+        "description": "`saved`: the brand had no font chosen, so the suggested ones are its fonts now. `suggested`: the brand has fonts, so `suggestion` waits for the person (`brand_saveFonts`). `not_found`: no font of the list came back. `no_credits`: no plan or credits for it. `unavailable`: AI is closed, or the model in use reads no pictures."
+      },
+      "LogoFontsSuggestionDto": {
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": "string",
+            "nullable": true,
+            "description": "A font of `fontChoices` for headings, the closest to the logo's lettering. Null: none.",
+            "example": "Cairo"
+          },
+          "body": {
+            "type": "string",
+            "nullable": true,
+            "description": "A font of `fontChoices` for body text. Null: none.",
+            "example": "Tajawal"
+          }
+        },
+        "required": [
+          "heading",
+          "body"
+        ]
+      },
+      "LogoIdentityDto": {
+        "type": "object",
+        "properties": {
+          "colors": {
+            "description": "`set`: the main colour, and the accent when the logo has one, are the logo's. `unreadable`: no colour could be read from it. `full`: the brand holds all the colours it can, so none was added.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IdentityColorsState"
+              }
+            ]
+          },
+          "fonts": {
+            "description": "`saved`: the brand had no font chosen, so the suggested ones are its fonts now. `suggested`: the brand has fonts, so `suggestion` waits for the person (`brand_saveFonts`). `not_found`: no font of the list came back. `no_credits`: no plan or credits for it. `unavailable`: AI is closed, or the model in use reads no pictures.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IdentityFontsState"
+              }
+            ]
+          },
+          "suggestion": {
+            "nullable": true,
+            "description": "The fonts that suit the logo, with `saved` and `suggested`.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogoFontsSuggestionDto"
+              }
+            ]
+          },
+          "credits": {
+            "type": "number",
+            "description": "The credits the fonts used; reading colours uses none.",
+            "example": 1
+          }
+        },
+        "required": [
+          "colors",
+          "fonts",
+          "suggestion",
+          "credits"
         ]
       },
       "FlagStatesDto": {
@@ -54915,6 +57774,11 @@
             "description": "Users can ask Orvistra for help from the dashboard. Off: the Help button is hidden.",
             "example": true
           },
+          "custom_designs": {
+            "type": "boolean",
+            "description": "Stores can ask Orvistra's team for a design of their own. Off: no new request can be sent; those sent go on.",
+            "example": true
+          },
           "agents": {
             "type": "boolean",
             "description": "The team's roles can be given work. Off: the team page is hidden.",
@@ -54939,6 +57803,7 @@
           "own_domains",
           "store_messages",
           "support_chat",
+          "custom_designs",
           "agents"
         ]
       },
@@ -55718,7 +58583,7 @@
             "type": "string",
             "nullable": true,
             "example": "https://demo.stores.example/showcase",
-            "description": "Its sample store (docs/features/sites/demo.md), in its default language; add `/ar` for Arabic. Null where the stores' address is not set."
+            "description": "Its sample store (docs/features/sites/demo.md), in its default language; add `/ar` for Arabic. Null where the stores' address is not set, and for a design made for this account, which has no public sample store."
           }
         },
         "required": [
@@ -55771,7 +58636,8 @@
               "showcase",
               "horizon"
             ],
-            "example": "showcase"
+            "example": "showcase",
+            "description": "A template the store may choose: a public one, or one made for its account. Another is refused (`validation_failed`, `template`: `not_choosable`)."
           }
         },
         "required": [
@@ -61680,6 +64546,323 @@
           "timeZone",
           "current",
           "earlier"
+        ]
+      },
+      "DesignRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DesignRequestStatus"
+              }
+            ]
+          },
+          "statusSince": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "home",
+                "products",
+                "product",
+                "about",
+                "contact",
+                "cart"
+              ]
+            }
+          },
+          "notes": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "nullable": true,
+            "description": "Its price in piastres (EGP), from acceptance. Null before, and with a free design."
+          },
+          "paidWith": {
+            "nullable": true,
+            "description": "How it is paid, from acceptance.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DesignPaidWith"
+              }
+            ]
+          },
+          "declineReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Staff's words when they declined it, as written."
+          },
+          "templateKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "The design made for it, from `ready`: a template the store may choose."
+          },
+          "changes": {
+            "type": "string",
+            "nullable": true,
+            "description": "The one round of changes asked for."
+          },
+          "changesAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "payBy": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Awaiting payment: when it is cancelled if not paid."
+          },
+          "deliverBy": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Ready: when it counts as delivered if the store has not switched to it."
+          },
+          "paymentId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "Its payment, once one was started: its receipt is in billing."
+          },
+          "checkoutUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "A payment waiting on the provider's page: where to go back to it."
+          },
+          "canCancel": {
+            "type": "boolean",
+            "description": "Whether the caller may cancel it now: before work starts."
+          },
+          "canAskChanges": {
+            "type": "boolean",
+            "description": "Whether the one round of changes can be asked for now."
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DesignReferenceDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "statusSince",
+          "pages",
+          "notes",
+          "price",
+          "paidWith",
+          "declineReason",
+          "templateKey",
+          "changes",
+          "changesAt",
+          "createdAt",
+          "endedAt",
+          "payBy",
+          "deliverBy",
+          "paymentId",
+          "checkoutUrl",
+          "canCancel",
+          "canAskChanges",
+          "references"
+        ]
+      },
+      "DesignsDto": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "Whether new requests are taken (the `custom_designs` flag). Requests already sent go on either way."
+          },
+          "freeDesigns": {
+            "type": "number",
+            "description": "Free designs the account has left: the next accepted request uses one, and nothing is paid."
+          },
+          "paymentsOpen": {
+            "type": "boolean",
+            "description": "Whether payments can be taken now."
+          },
+          "simulated": {
+            "type": "boolean",
+            "description": "Payments are simulated (test money)."
+          },
+          "requests": {
+            "description": "This store's requests, newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DesignRequestDto"
+            }
+          }
+        },
+        "required": [
+          "open",
+          "freeDesigns",
+          "paymentsOpen",
+          "simulated",
+          "requests"
+        ]
+      },
+      "DesignReferenceInputDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2000,
+            "example": "https://example.com",
+            "description": "A site or page they like: an http or https address. Each reference has a link, a picture or both."
+          },
+          "pictureId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A picture uploaded with `designRequests_uploadPicture` and not sent yet."
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "example": "The large product pictures and the calm colours."
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "CreateDesignRequestDto": {
+        "type": "object",
+        "properties": {
+          "pages": {
+            "type": "array",
+            "description": "The store's pages that matter most; none is fine.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "home",
+                "products",
+                "product",
+                "about",
+                "contact",
+                "cart"
+              ]
+            }
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Anything else; empty is fine."
+          },
+          "references": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DesignReferenceInputDto"
+            }
+          }
+        },
+        "required": [
+          "pages",
+          "notes",
+          "references"
+        ]
+      },
+      "DesignReferencePictureDto": {
+        "type": "object",
+        "properties": {
+          "pictureId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Name it in a reference within 24 hours; it is deleted after if no request takes it."
+          }
+        },
+        "required": [
+          "pictureId"
+        ]
+      },
+      "DesignPaymentDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "succeeded",
+              "failed"
+            ]
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "checkoutUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pending with a provider: its page to pay on."
+          },
+          "request": {
+            "$ref": "#/components/schemas/DesignRequestDto"
+          }
+        },
+        "required": [
+          "status",
+          "paymentId",
+          "checkoutUrl",
+          "request"
+        ]
+      },
+      "PayDesignDto": {
+        "type": "object",
+        "properties": {
+          "purchaseKey": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The caller's key for this attempt: the same key again answers the same payment."
+          }
+        },
+        "required": [
+          "purchaseKey"
+        ]
+      },
+      "RequestDesignChangesDto": {
+        "type": "object",
+        "properties": {
+          "changes": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "What to change, in one message: the one round."
+          },
+          "references": {
+            "maxItems": 10,
+            "description": "References for the changes; none is fine.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DesignReferenceInputDto"
+            }
+          }
+        },
+        "required": [
+          "changes",
+          "references"
         ]
       },
       "LivenessDto": {

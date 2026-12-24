@@ -59,6 +59,10 @@ export type EmailParams = {
   /** To the owner: staff gave the account something on top of its plan (gifts.md). `message`: staff's words, as written. */
   /** To a user, when support answered and they had no dashboard open (support-chat.md). Never the answer's words. */
   support_replied: { name: string; link: string };
+  // Custom designs (sites/custom-designs.md), to the owner. `amount`: null when a free design pays for it. `reason`: staff's words, as written.
+  design_accepted: { name: string; amount: number | null; currency: Currency; link: string };
+  design_declined: { name: string; reason: string; link: string };
+  design_ready: { name: string; link: string };
   gift_received: { name: string; feature: LimitFeature; quantity: number; message: string | null; link: string };
   // Someone asked the owner to choose a plan (free-account.md). `requester`: their name.
   plan_requested: { name: string; requester: string; link: string };

@@ -4,11 +4,12 @@ import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
-import { LimitFeature } from "@/generated/prisma/enums";
+import { LIMIT_FEATURES, type PlanFeature } from "@/modules/core/entitlements/entitlements.module";
 import { AccountLimitsDto, ClearLimitOverrideDto, CreditLedgerDto, Credits, Entitlements, Gifts, GiveGiftDto, RevokeGiftDto, SetLimitOverrideDto } from "@/modules/core/entitlements/entitlements.module";
 import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
 
-const featurePipe = new ParseEnumPipe(LimitFeature, { exceptionFactory: () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Unknown feature", [{ field: "feature", rule: "invalid" }]) });
+/** Only a plan's limits are overridden: free custom designs are a count gifts add to, never a limit. */
+const featurePipe = new ParseEnumPipe(Object.fromEntries(LIMIT_FEATURES.map((feature) => [feature, feature])), { exceptionFactory: () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Unknown feature", [{ field: "feature", rule: "invalid" }]) });
 
 /** One account's usage and limit overrides, on its admin page (free-account.md). Staff admins. */
 @ApiTags("billing", "admin")
@@ -69,7 +70,7 @@ export class AccountLimitsController {
   }
 
   @Put("overrides/:feature")
-  @ApiParam({ name: "feature", enum: LimitFeature, enumName: "LimitFeature" })
+  @ApiParam({ name: "feature", enum: LIMIT_FEATURES })
   @ApiOperation({
     operationId: "customerAccounts_setOverride",
     summary: "Override one limit",
@@ -80,7 +81,7 @@ export class AccountLimitsController {
   setOverride(
     @CurrentStaff() staff: AuthenticatedStaff,
     @Param("accountId", ParseUUIDPipe) accountId: string,
-    @Param("feature", featurePipe) feature: LimitFeature,
+    @Param("feature", featurePipe) feature: PlanFeature,
     @Body() body: SetLimitOverrideDto,
   ): Promise<AccountLimitsDto> {
     return this.entitlements.setOverride(accountId, feature, body.limit, body.reason, staff.id);
@@ -88,14 +89,14 @@ export class AccountLimitsController {
 
   @Delete("overrides/:feature")
   @HttpCode(200)
-  @ApiParam({ name: "feature", enum: LimitFeature, enumName: "LimitFeature" })
+  @ApiParam({ name: "feature", enum: LIMIT_FEATURES })
   @ApiOperation({ operationId: "customerAccounts_clearOverride", summary: "Clear one override", description: "The plan's limit applies again. Recorded as `account.limit_override_cleared` with the reason; clearing one that is not set changes nothing." })
   @ApiDataResponse(AccountLimitsDto)
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed` (`feature`, `reason`)" })
   clearOverride(
     @CurrentStaff() staff: AuthenticatedStaff,
     @Param("accountId", ParseUUIDPipe) accountId: string,
-    @Param("feature", featurePipe) feature: LimitFeature,
+    @Param("feature", featurePipe) feature: PlanFeature,
     @Body() body: ClearLimitOverrideDto,
   ): Promise<AccountLimitsDto> {
     return this.entitlements.clearOverride(accountId, feature, body.reason, staff.id);

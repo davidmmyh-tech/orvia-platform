@@ -11,7 +11,10 @@ import type { Template } from "../../shared/template";
 /** Mirrors the API's `FILL_NOTE_MAX` (core/sites/domain/site-fill-rules.ts), which still checks. */
 export const FILL_NOTE_MAX = 1000;
 
-export const fillSchema = z.object({ note: z.string().trim().max(FILL_NOTE_MAX, { error: "site.fill.note.tooLong" }), pictures: z.boolean() });
+export const fillSchema = z.object({
+  note: z.string().trim().max(FILL_NOTE_MAX, { error: "site.fill.note.tooLong" }),
+  pictures: z.boolean(),
+});
 export type FillValues = z.infer<typeof fillSchema>;
 
 /**
@@ -25,7 +28,11 @@ export interface PictureOffer {
   /** A picture that is there now would be replaced. */
   replaces: boolean;
 }
-export function pictureOffer(slots: ReadonlyArray<{ path: string }>, has: (path: string) => boolean, group: string | null): PictureOffer | null {
+export function pictureOffer(
+  slots: ReadonlyArray<{ path: string }>,
+  has: (path: string) => boolean,
+  group: string | null,
+): PictureOffer | null {
   if (slots.length === 0) return null;
   const empty = slots.filter((slot) => !has(slot.path));
   if (group === null) return empty.length > 0 ? { on: true, replaces: false } : null;
@@ -33,9 +40,15 @@ export function pictureOffer(slots: ReadonlyArray<{ path: string }>, has: (path:
 }
 
 /** What a proposal would change, as a person reads it: each group of settings with the settings changed in it, in the template's order. */
-export function proposedByGroup(template: Pick<Template, "fields" | "groups">, proposed: Readonly<Record<string, unknown>>, locale: Language): Array<{ group: string; settings: string[] }> {
+export function proposedByGroup(
+  template: Pick<Template, "fields" | "groups">,
+  proposed: Readonly<Record<string, unknown>>,
+  locale: Language,
+): Array<{ group: string; settings: string[] }> {
   return template.groups.flatMap((group) => {
-    const settings = template.fields.filter((field) => field.group === group.key && Object.hasOwn(proposed, field.path)).map((field) => field.label[locale]);
+    const settings = template.fields
+      .filter((field) => field.group === group.key && Object.hasOwn(proposed, field.path))
+      .map((field) => field.label[locale]);
     return settings.length > 0 ? [{ group: group.label[locale], settings }] : [];
   });
 }
@@ -47,8 +60,21 @@ const OWN_ERRORS = {
 } as const satisfies Partial<Record<SiteFillError, string>>;
 type Own = keyof typeof OWN_ERRORS;
 type Shared = Exclude<SiteFillError | StorePictureError, Own>;
-const SHARED_ERRORS: readonly Shared[] = ["credits_exhausted", "plan_required", "ai_unavailable", "brief_incomplete", "workspace_locked", "site_out_of_date", "ai_media_closed", "storage_full"];
+const SHARED_ERRORS: readonly Shared[] = [
+  "credits_exhausted",
+  "plan_required",
+  "ai_unavailable",
+  "brief_incomplete",
+  "workspace_locked",
+  "site_out_of_date",
+  "ai_media_closed",
+  "storage_full",
+];
 
 /** The text for why the Web designer wrote nothing, or why a picture was not made. */
 export const fillErrorKey = (error: SiteFillError | StorePictureError | null) =>
-  error !== null && (SHARED_ERRORS as readonly string[]).includes(error) ? errorMessageKey(error) : Object.hasOwn(OWN_ERRORS, error ?? "") ? OWN_ERRORS[error as Own] : OWN_ERRORS.failed;
+  error !== null && (SHARED_ERRORS as readonly string[]).includes(error)
+    ? errorMessageKey(error)
+    : Object.hasOwn(OWN_ERRORS, error ?? "")
+      ? OWN_ERRORS[error as Own]
+      : OWN_ERRORS.failed;

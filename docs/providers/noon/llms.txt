@@ -1,0 +1,122 @@
+# noon API Documentation
+
+> Documentation for noon Partners
+
+## 
+
+## API Reference
+
+- [CreateCredential](https://noon-docs.noonpartners.dev/docs/api-reference/apiuser/api-user-service-create-credential.md): Generates a new APIJWT credential (RSA key pair) for an API service account.
+- [RemoveCredentials](https://noon-docs.noonpartners.dev/docs/api-reference/apiuser/api-user-service-remove-credentials.md): Deactivates APIJWT credentials for an API service account.
+- [APILogin](https://noon-docs.noonpartners.dev/docs/api-reference/authentication/auth-service-api-login.md): Authenticates a service account using an API JWT token.
+- [Whoami](https://noon-docs.noonpartners.dev/docs/api-reference/authentication/auth-service-whoami.md): Returns the user code and username of the currently authenticated user based on the active session.
+- [BatchChildSkuRename](https://noon-docs.noonpartners.dev/docs/api-reference/catalog/catplat-service-batch-child-sku-rename.md): This API allows partners to rename parent partner SKUs.
+- [BatchParentSkuRename](https://noon-docs.noonpartners.dev/docs/api-reference/catalog/catplat-service-batch-parent-sku-rename.md): This API allows partners to rename partner SKUs.
+- [BatchSkuMap](https://noon-docs.noonpartners.dev/docs/api-reference/catalog/catplat-service-batch-sku-map.md): This API allows partners to map their partner_skus to nsku_children.
+- [ChildSkuDelete](https://noon-docs.noonpartners.dev/docs/api-reference/catalog/catplat-service-child-sku-delete.md): This API allows partners to delete Partner SKUs/Child ZSKUs.
+- [CreateBarcodeImport](https://noon-docs.noonpartners.dev/docs/api-reference/catalog/catplat-service-create-barcode-import.md): Create barcode import using a File, BigQuery table, or inline items. Requirements: - Must provide exactly one source: file_url, bq_table, or items.
+- [GenerateImportSignedUrl](https://noon-docs.noonpartners.dev/docs/api-reference/catalog/catplat-service-generate-import-signed-url.md): Generate a Signed URL for direct file upload to a GCS bucket. Supported file types: csv, tsv, json, xlsx, xlsm, parquet.
+- [GetImportStatus](https://noon-docs.noonpartners.dev/docs/api-reference/catalog/catplat-service-get-import-status.md): Retrieve the current status and processing report of an import. Provides metrics on success/failure counts, current progress, and completion timestamps.
+- [ParentSkuDelete](https://noon-docs.noonpartners.dev/docs/api-reference/catalog/catplat-service-parent-sku-delete.md): This API enables partners to delete Parent Partner SKUs/ZSKU Parents; performing this action triggers a cascading deletion of all associated Child SKUs.
+- [BarcodeSkuMap](https://noon-docs.noonpartners.dev/docs/api-reference/catalog/catplat-service-sku-barcode-map.md): This API connects an existing partner_sku and a barcode, which for instance, allow warehouse systems to know exactly what that barcode represents in stock The barcode is created if it doesn't exist in the system already
+- [SkuGenerate](https://noon-docs.noonpartners.dev/docs/api-reference/catalog/catplat-service-sku-generate.md): This API generates SKUs that can be used as Partner SKUs.
+- [DeleteProductGroup](https://noon-docs.noonpartners.dev/docs/api-reference/content/content-service-delete-product-group.md): Deletes a product group. The products themselves are not deleted, only ungrouped.
+- [GetContent](https://noon-docs.noonpartners.dev/docs/api-reference/content/content-service-get-content.md): Retrieves content information for specified products.
+- [GetProductGroup](https://noon-docs.noonpartners.dev/docs/api-reference/content/content-service-get-product-group.md): Returns a product group: the attributes its products vary by, and the products themselves. Large groups come back a page at a time, so send the next_token from your previous response to read the rest.
+- [ListCategories](https://noon-docs.noonpartners.dev/docs/api-reference/content/content-service-list-categories.md): Lists all available product categories in the catalog.
+- [ListCategoryAttributes](https://noon-docs.noonpartners.dev/docs/api-reference/content/content-service-list-category-attributes.md): Retrieves the attributes for a specified product category.
+- [UpsertProduct](https://noon-docs.noonpartners.dev/docs/api-reference/content/content-service-upsert-product.md): Creates or updates a product in the catalog.
+- [UpsertProductGroup](https://noon-docs.noonpartners.dev/docs/api-reference/content/content-service-upsert-product-group.md): Creates a product group, or updates one you already have. sku_parents and attribute_codes are full lists: what you send replaces the whole list, and anything you leave out is removed from the group. To add one entry, send the current list with the new entry added. Creating a group needs both lists, with at least one entry each. On update, leave a list out, or send it empty, to keep it as it is.
+- [CreateHttpsDestination](https://noon-docs.noonpartners.dev/docs/api-reference/event-notifications/event-notifications-service-create-https-destination.md): Creates a new HTTPS webhook destination
+- [GetDestination](https://noon-docs.noonpartners.dev/docs/api-reference/event-notifications/event-notifications-service-get-destination.md): Get a single destination
+- [ListDestinations](https://noon-docs.noonpartners.dev/docs/api-reference/event-notifications/event-notifications-service-list-destinations.md): Gets all destinations for a given project
+- [ListEventTypes](https://noon-docs.noonpartners.dev/docs/api-reference/event-notifications/event-notifications-service-list-event-types.md): Returns all available event types that can be subscribed to
+- [UpdateDestination](https://noon-docs.noonpartners.dev/docs/api-reference/event-notifications/event-notifications-service-update-destination.md): Updates an existing destination
+- [AddShipmentCourierAwbs](https://noon-docs.noonpartners.dev/docs/api-reference/fbpi/fbpi-service-add-shipment-courier-awbs.md): Allows adding the courier and AWB number in case warehouse operations encounter scanning issues with the current one.
+- [CancelShipment](https://noon-docs.noonpartners.dev/docs/api-reference/fbpi/fbpi-service-cancel-shipment.md): Cancels an existing shipment.
+- [CreateSandboxOrder](https://noon-docs.noonpartners.dev/docs/api-reference/fbpi/fbpi-service-create-sandbox-order.md): Creates a test order in the sandbox environment so you can safely test FBPI APIs end-to-end without affecting real data or fulfillment.
+- [CreateShipment](https://noon-docs.noonpartners.dev/docs/api-reference/fbpi/fbpi-service-create-shipment.md): Used to create a shipment for an order.
+- [GetFbpiOrder](https://noon-docs.noonpartners.dev/docs/api-reference/fbpi/fbpi-service-get-fbpi-order.md): A webhook will be sent to your system containing the order details whenever an order is created from the marketplace (Noon or Namshi).
+- [GetFbpiOrderCustomerData](https://noon-docs.noonpartners.dev/docs/api-reference/fbpi/fbpi-service-get-fbpi-order-customer-data.md): Provides customer details for a given FBPI order, including their name, city, and administrative division.
+- [GetNoonLogisticsAWBs](https://noon-docs.noonpartners.dev/docs/api-reference/fbpi/fbpi-service-get-noon-logistics-aw-bs.md): Generates Noon AWB numbers to be used when creating shipments.
+- [GetShipment](https://noon-docs.noonpartners.dev/docs/api-reference/fbpi/fbpi-service-get-shipment.md): Retrieves shipment details for a specific order and shipment number.
+- [ListFbpiOrders](https://noon-docs.noonpartners.dev/docs/api-reference/fbpi/fbpi-service-list-fbpi-orders.md): Retrieves a paginated list of FBPI orders for a specific warehouse with optional filtering by order creation date range.
+- [UpdateOrder](https://noon-docs.noonpartners.dev/docs/api-reference/fbpi/fbpi-service-update-order.md): If the warehouse stock does not match the received order, this API allows you to mark one or more items as unavailable before shipment creation.
+- [UploadFbpiOrderInvoice](https://noon-docs.noonpartners.dev/docs/api-reference/fbpi/fbpi-service-upload-fbpi-order-invoice.md): Uploads a PDF invoice covering an entire FBPI order.
+- [UploadShipmentInvoice](https://noon-docs.noonpartners.dev/docs/api-reference/fbpi/fbpi-service-upload-shipment-invoice.md): Uploads a PDF invoice covering a single shipment.
+- [GetPurchaseOrder](https://noon-docs.noonpartners.dev/docs/api-reference/fbpo/fbpo-service-get-po.md): Retrieves the details of a specific purchase order by its number.
+- [CreateExport](https://noon-docs.noonpartners.dev/docs/api-reference/impex/impex-service-create-export.md): Create an export request
+- [GetExportCategoryList](https://noon-docs.noonpartners.dev/docs/api-reference/impex/impex-service-get-export-category-list.md): Get export category list
+- [GetExportStatus](https://noon-docs.noonpartners.dev/docs/api-reference/impex/impex-service-get-export-status.md): Get export details, status and download link
+- [CreateToken](https://noon-docs.noonpartners.dev/docs/api-reference/oauth/o-auth-service-create-token.md): Exchanges an authorization code for an OAuth access token.
+- [ExchangeToken](https://noon-docs.noonpartners.dev/docs/api-reference/oauth/o-auth-service-exchange-token.md): Completes the OAuth exchange by executing the associated workflow.
+- [GetProductOffers](https://noon-docs.noonpartners.dev/docs/api-reference/offer/offer-service-get-product-offers.md): Retrieves offer details for a given partner SKU across all countries.
+- [BatchGetPricing](https://noon-docs.noonpartners.dev/docs/api-reference/pricing/pricing-service-batch-get-pricing.md): Returns pricing data for the given partner SKUs
+- [BatchUpsertPricing](https://noon-docs.noonpartners.dev/docs/api-reference/pricing/pricing-service-batch-upsert-pricing.md): Creates or updates pricing data for the given partner SKUs
+- [ListReturnReferences](https://noon-docs.noonpartners.dev/docs/api-reference/returns/return-reference-service-list-return-references.md): List return items and their barcode references matching a barcode for the given merchants
+- [GetStock](https://noon-docs.noonpartners.dev/docs/api-reference/stock/stock-service-get-stock.md): Given a list of warehouse and partner_sku pairs return the quantity for each respective pair
+- [UpdateStock](https://noon-docs.noonpartners.dev/docs/api-reference/stock/stock-service-update-stock.md): Update the stock in the warehouse
+- [ListWarehouses](https://noon-docs.noonpartners.dev/docs/api-reference/warehouse_platform/warehouse-platform-service-list-warehouses.md): Returns the list of warehouses associated with the partner.
+- [BatchGetTransferPrice](https://noon-docs.noonpartners.dev/docs/api-reference/xborder-pricing/xborder-pricing-service-batch-get-transfer-price.md): Get the transfer price for a product
+- [BatchUpsertProduct](https://noon-docs.noonpartners.dev/docs/api-reference/xborder-pricing/xborder-pricing-service-batch-upsert-product.md): Create a new product or update an existing one
+- [BatchUpsertTransferPrice](https://noon-docs.noonpartners.dev/docs/api-reference/xborder-pricing/xborder-pricing-service-batch-upsert-transfer-price.md): Set the transfer price for a product
+
+## Documentation
+
+- [Authenticating Your Requests](https://noon-docs.noonpartners.dev/docs/authentication/authenticating-requests.md)
+- [Getting Your Credentials](https://noon-docs.noonpartners.dev/docs/authentication/getting-credentials.md)
+- [Managing Credentials via API](https://noon-docs.noonpartners.dev/docs/authentication/managing-credentials-api.md)
+- [Getting Credentials via OAuth](https://noon-docs.noonpartners.dev/docs/authorization/getting-credentials-oauth.md)
+- [OAuth Flow Quickstart](https://noon-docs.noonpartners.dev/docs/authorization/quickstart-oauth.md)
+- [Content API](https://noon-docs.noonpartners.dev/docs/content/content-api.md)
+- [Discover Category Attributes](https://noon-docs.noonpartners.dev/docs/content/guides/discover-category-attributes.md)
+- [Go Live: Full Product Onboarding](https://noon-docs.noonpartners.dev/docs/content/guides/go-live.md)
+- [Submit a Product](https://noon-docs.noonpartners.dev/docs/content/guides/submit-product.md)
+- [Track and Fix Product Status](https://noon-docs.noonpartners.dev/docs/content/guides/track-and-fix.md)
+- [Content API Quickstart](https://noon-docs.noonpartners.dev/docs/content/quickstart.md)
+- [Event Notifications](https://noon-docs.noonpartners.dev/docs/event-notifications/event-notifications.md)
+- [FBPI FAQ](https://noon-docs.noonpartners.dev/docs/fbpi/FAQ.md)
+- [Get Order Data from FBPI Webhooks](https://noon-docs.noonpartners.dev/docs/fbpi/guides/webhook-order-data.md)
+- [Integrator Onboarding Guide](https://noon-docs.noonpartners.dev/docs/fbpi/integrator-onboarding.md)
+- [Seller Onboarding Guide](https://noon-docs.noonpartners.dev/docs/fbpi/seller-onboarding.md)
+- [Step 4: FBPI Dashboard](https://noon-docs.noonpartners.dev/docs/fbpi/setup/dashboard.md)
+- [Step 3: Managing Your Orders](https://noon-docs.noonpartners.dev/docs/fbpi/setup/order-flow.md)
+- [Step 2: Set Up Products and Inventory](https://noon-docs.noonpartners.dev/docs/fbpi/setup/product-inventory.md)
+- [Step 1: Warehouse Setup](https://noon-docs.noonpartners.dev/docs/fbpi/setup/warehouse-setup.md)
+- [FBPI Terminology](https://noon-docs.noonpartners.dev/docs/fbpi/terminology.md)
+- [What is FBPI?](https://noon-docs.noonpartners.dev/docs/fbpi/what-is-fbpi.md)
+- [noon API Platform](https://noon-docs.noonpartners.dev/docs/getting-started/intro.md)
+- [Quick Start](https://noon-docs.noonpartners.dev/docs/getting-started/quick-start.md)
+- [MCP Server](https://noon-docs.noonpartners.dev/docs/mcp/overview.md): Connect AI agents and coding assistants to the Partner APIs and this documentation through the MCP server.
+- [Offer API](https://noon-docs.noonpartners.dev/docs/offer/offer-intro.md)
+- [Offer API Quickstart](https://noon-docs.noonpartners.dev/docs/offer/offer-quickstart.md)
+- [API Domains Overview](https://noon-docs.noonpartners.dev/docs/overview/api-domains.md)
+- [Error Handling](https://noon-docs.noonpartners.dev/docs/overview/error-handling.md): How to identify and resolve common Partner API errors.
+- [Errors](https://noon-docs.noonpartners.dev/docs/overview/errors.md): Standard error codes and response format for the Partner APIs.
+- [Rate Limits & Usage](https://noon-docs.noonpartners.dev/docs/overview/rate-limiting.md)
+- [Static Sandbox](https://noon-docs.noonpartners.dev/docs/overview/sandbox.md)
+- [Terminology](https://noon-docs.noonpartners.dev/docs/overview/terminology.md)
+- [Activate a Product for Sale](https://noon-docs.noonpartners.dev/docs/pricing/guides/activate-product.md)
+- [Go Live: Price, Activate, and Verify](https://noon-docs.noonpartners.dev/docs/pricing/guides/go-live.md)
+- [Read Current Prices](https://noon-docs.noonpartners.dev/docs/pricing/guides/read-prices.md)
+- [Set and Update Prices](https://noon-docs.noonpartners.dev/docs/pricing/guides/set-prices.md)
+- [Pricing API](https://noon-docs.noonpartners.dev/docs/pricing/pricing-intro.md)
+- [Pricing API Quickstart](https://noon-docs.noonpartners.dev/docs/pricing/pricing-quickstart.md)
+- [Stock API](https://noon-docs.noonpartners.dev/docs/stock/stock-intro.md)
+- [Stock API Quickstart](https://noon-docs.noonpartners.dev/docs/stock/stock-quickstart.md)
+
+## Developer Portal
+
+- [Create and manage an alert](https://noon-docs.noonpartners.dev/docs/developer-portal/alerts/create-an-alert.md)
+- [Alerts in Developer Portal](https://noon-docs.noonpartners.dev/docs/developer-portal/alerts/overview.md)
+- [Analytics in Developer Portal](https://noon-docs.noonpartners.dev/docs/developer-portal/event-notifications/analytics.md)
+- [Destinations in Developer Portal](https://noon-docs.noonpartners.dev/docs/developer-portal/event-notifications/destinations.md)
+- [Logs in Developer Portal](https://noon-docs.noonpartners.dev/docs/developer-portal/event-notifications/logs.md)
+- [Event Types](https://noon-docs.noonpartners.dev/docs/developer-portal/event-notifications/noon-event-types.md)
+- [Event Notifications in Developer Portal](https://noon-docs.noonpartners.dev/docs/developer-portal/event-notifications/overview.md)
+- [Querying Delivery Logs](https://noon-docs.noonpartners.dev/docs/developer-portal/event-notifications/querying-logs.md)
+- [noon Developer Portal](https://noon-docs.noonpartners.dev/docs/developer-portal/overview.md)
+- [Rate Limit in Developer Portal](https://noon-docs.noonpartners.dev/docs/developer-portal/rate-limit.md)
+- [Find and inspect a request](https://noon-docs.noonpartners.dev/docs/developer-portal/request-logs/find-a-request.md)
+- [Request Logs in Developer Portal](https://noon-docs.noonpartners.dev/docs/developer-portal/request-logs/overview.md)
+- [Raising and Managing Support Cases](https://noon-docs.noonpartners.dev/docs/developer-portal/support-cases.md)

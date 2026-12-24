@@ -39,13 +39,15 @@ const empty = {
   colors: [],
   fonts: { heading: null, body: null },
   fontChoices: ["Cairo", "Tajawal"],
-  logos: { main: null, dark: null },
+  logos: { uploaded: null, main: null, dark: null },
   canEdit: true,
 };
 const page = (items: object[]) => ({ items, total: items.length, page: 1, pageSize: 24, workspaceBytes: 0, canManage: true });
 const brief = { products: [{ id: "p1", name: "Classic tote" }] };
 
 const card = (name: string) => screen.getByRole("region", { name });
+/** An empty kit opens on the logo alone: this chooses the whole kit instead. */
+const byHand = async () => fireEvent.click(await screen.findByRole("button", { name: "Set it up yourself" }));
 /** Picks from a list the way a keyboard does (Radix selects do not open on a jsdom click). */
 async function choose(label: string, option: string) {
   fireEvent.keyDown(screen.getByRole("combobox", { name: label }), { key: "ArrowDown" });
@@ -82,6 +84,7 @@ describe("BrandPage", () => {
       },
     });
     renderWithApp(<BrandPage workspaceId="w1" leftBytes={null} />);
+    await byHand();
     expect(await screen.findByRole("heading", { name: "Your brand" })).toBeInTheDocument();
     const colors = card("Colours");
     expect(within(colors).getByText("No colours yet.")).toBeInTheDocument();
@@ -206,9 +209,82 @@ describe("BrandPage", () => {
     expect(await screen.findByText("Deep navy")).toBeInTheDocument();
   });
 
+  it("keeps the logo on the page as one row: colours and fonts again in one click, and a redraw that fills the brand's two logos from the uploaded one", async () => {
+    const logo = file({ id: "l1", kind: "logo", logoSlot: "uploaded", name: "logo.png", mimeType: "image/png" });
+    const made = (id: string, logoSlot: string) => file({ id, kind: "logo", logoSlot, name: "logo.png", mimeType: "image/png" });
+    let brand: object = { ...empty, colors: [navy], fonts: { heading: "Rubik", body: "Rubik" }, logos: { uploaded: logo, main: null, dark: null }, redraw: "open", fontSuggestion: "open" };
+    let failRedraw = true;
+    const requests = mockApi({
+      [`GET ${BRAND}`]: () => ok(brand),
+      [`GET ${FILES}`]: () => ok(page([])),
+      [`GET ${BRIEF}`]: () => ok(brief),
+      "GET /v1/me": () => ok({}),
+      [`POST ${BRAND}/identity/from-logo`]: () => ok({ colors: "set", fonts: "suggested", suggestion: { heading: "Cairo", body: null }, credits: 1 }),
+      [`PUT ${BRAND}/fonts`]: () => ok(brand),
+      [`POST ${BRAND}/logo/redraw`]: () => {
+        if (failRedraw) return apiError(422, "brand_logo_redraw_failed");
+        brand = { ...brand, logos: { uploaded: logo, main: made("m1", "main"), dark: null } };
+        return ok({ main: made("m1", "main"), dark: null, mainMissing: null, darkMissing: "no_credits", credits: 8 });
+      },
+    });
+    const sent = (end: string) => requests.filter((r) => r.url.endsWith(end));
+    renderWithApp(<BrandPage workspaceId="w1" leftBytes={null} />);
+    const place = (await screen.findByRole("heading", { name: "Your uploaded logo" })).closest("[data-slot=card]") as HTMLElement;
+    // One quiet row: the input to drop another logo opens from it, and nothing ran by itself.
+    expect(within(place).queryByRole("group", { name: "Your uploaded logo" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Set it up yourself" })).not.toBeInTheDocument();
+    expect(sent("/identity/from-logo")).toHaveLength(0);
+    fireEvent.click(within(place).getByRole("button", { name: "Replace logo" }));
+    expect(within(place).getByRole("group", { name: "Your uploaded logo" })).toBeInTheDocument();
+
+    // One button, one call: the colours are set; fonts the person chose wait for a yes.
+    fireEvent.click(within(place).getByRole("button", { name: "Set colours and fonts from logo" }));
+    expect(await within(place).findByText("Your colours are set from your logo.")).toBeInTheDocument();
+    expect(within(place).queryByRole("group", { name: "Your uploaded logo" })).not.toBeInTheDocument();
+    expect(within(place).getByText("These fonts suit your logo. Yours stay until you use these.")).toBeInTheDocument();
+    expect(within(place).getByText("No match")).toBeInTheDocument();
+    expect(sent("/identity/from-logo")).toHaveLength(1);
+    expect(sent("/brand/fonts")).toHaveLength(0);
+    fireEvent.click(within(place).getByRole("button", { name: "Use these fonts" }));
+    expect(await within(place).findByText("These are your fonts now.")).toBeInTheDocument();
+    // The part with no match keeps the font the brand has.
+    expect(await sent("/brand/fonts")[0]!.json()).toEqual({ heading: "Cairo", body: "Rubik" });
+
+    await waitFor(() => expect(within(place).getByRole("button", { name: "Draw my brand's logos" })).toBeEnabled());
+    fireEvent.click(within(place).getByRole("button", { name: "Draw my brand's logos" }));
+    expect(await within(place).findByText("Your Designer couldn't redraw this logo. Your logo is unchanged. Try again.")).toBeInTheDocument();
+    failRedraw = false;
+    // A button stays busy a moment after a fast answer.
+    await waitFor(() => expect(within(place).getByRole("button", { name: "Draw my brand's logos" })).toBeEnabled());
+    fireEvent.click(within(place).getByRole("button", { name: "Draw my brand's logos" }));
+    // The versions are in the brand at once: the main logo is drawn, and the one skipped says why.
+    expect(await within(place).findByText("Your brand's logos are drawn from your logo.")).toBeInTheDocument();
+    expect(within(place).getByText(/This used 8 credits/)).toBeInTheDocument();
+    expect(within(place).getByRole("link", { name: "Download PNG: Main logo" })).toHaveAttribute("href", expect.stringContaining("/files/m1/content?download=1"));
+    expect(within(place).getByText("Skipped: there were not enough AI credits left for this one.")).toBeInTheDocument();
+    expect(within(place).queryByRole("button", { name: /^Use/ })).not.toBeInTheDocument();
+    // The kit shows the main logo, and the uploaded one is still the row's.
+    expect(await within(card("Logos")).findByRole("button", { name: "Replace: Main logo" })).toBeInTheDocument();
+    expect(within(place).getByRole("img", { name: "Your logo now" })).toHaveAttribute("src", expect.stringContaining("/files/l1/"));
+    expect(within(place).getByRole("button", { name: "Redraw again" })).toBeInTheDocument();
+  });
+
+  it("offers no redraw when the API says it is unavailable", async () => {
+    const dark = file({ id: "l2", kind: "logo", logoSlot: "dark", name: "logo-dark.png" });
+    mockApi({
+      [`GET ${BRAND}`]: () => ok({ ...empty, colors: [navy], logos: { main: file({ kind: "logo", logoSlot: "main", name: "logo.png" }), dark }, redraw: "unavailable", fontSuggestion: "unavailable" }),
+      [`GET ${FILES}`]: () => ok(page([])),
+      [`GET ${BRIEF}`]: () => ok(brief),
+    });
+    renderWithApp(<BrandPage workspaceId="w1" leftBytes={null} />);
+    expect(await screen.findByRole("button", { name: "Set colours and fonts from logo" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Draw my brand's logos" })).not.toBeInTheDocument();
+  });
+
   it("offers taking colours from the logo only once there is one", async () => {
     mockApi({ [`GET ${BRAND}`]: () => ok(empty), [`GET ${FILES}`]: () => ok(page([])), [`GET ${BRIEF}`]: () => ok(brief) });
     renderWithApp(<BrandPage workspaceId="w1" leftBytes={null} />);
+    await byHand();
     expect(await screen.findByText("Add your main logo and its colours can be taken in one click.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Take colours from logo" })).not.toBeInTheDocument();
   });
@@ -225,6 +301,7 @@ describe("BrandPage", () => {
       },
     });
     renderWithApp(<BrandPage workspaceId="w1" leftBytes={null} />);
+    await byHand();
     const fonts = await screen.findByRole("region", { name: "Fonts" });
     expect(within(fonts).getAllByText("Not chosen")).toHaveLength(2);
 
@@ -263,15 +340,17 @@ describe("BrandPage", () => {
     let brand: object = empty;
     mockApi({
       [`GET ${BRAND}`]: () => ok(brand),
+      [`POST ${BRAND}/colors/from-logo`]: () => ok(brand),
       [`GET ${FILES}`]: () => ok(page([])),
       [`GET ${BRIEF}`]: () => ok(brief),
     });
     uploadFile.mockImplementation(async () => {
       const logo = file({ id: "l1", kind: "logo", name: "logo.png", mimeType: "image/png", logoSlot: "main" });
-      brand = { ...empty, logos: { main: logo, dark: null } };
+      brand = { ...empty, logos: { uploaded: null, main: logo, dark: null } };
       return logo as service.WorkspaceFile;
     });
     renderWithApp(<BrandPage workspaceId="w1" leftBytes={5_000} />);
+    await byHand();
     const logos = await screen.findByRole("region", { name: "Logos" });
     const main = within(logos).getByRole("group", { name: "Main logo" });
 
@@ -293,6 +372,63 @@ describe("BrandPage", () => {
     expect(within(logos).getByRole("button", { name: "Remove Main logo" })).toBeInTheDocument();
   });
 
+  it("an empty kit starts with the logo alone, and its colours and fonts are set from it in one call", async () => {
+    let brand: object = empty;
+    const logo = file({ id: "l1", kind: "logo", name: "logo.png", mimeType: "image/png", logoSlot: "uploaded" });
+    const requests = mockApi({
+      [`GET ${BRAND}`]: () => ok(brand),
+      [`POST ${BRAND}/identity/from-logo`]: () => {
+        brand = { ...empty, fonts: { heading: "Cairo", body: "Tajawal" }, logos: { uploaded: logo, main: null, dark: null }, colors: [{ id: "c1", hex: "#1A2B3C", name: null, role: "main" }] };
+        return ok({ colors: "set", fonts: "saved", suggestion: { heading: "Cairo", body: "Tajawal" }, credits: 1 });
+      },
+      [`GET ${FILES}`]: () => ok(page([])),
+      [`GET ${BRIEF}`]: () => ok(brief),
+      "GET /v1/me": () => ok({}),
+    });
+    uploadFile.mockImplementation(async () => {
+      brand = { ...empty, logos: { uploaded: logo, main: null, dark: null } };
+      return logo as service.WorkspaceFile;
+    });
+    renderWithApp(<BrandPage workspaceId="w1" leftBytes={null} />);
+    // Only the logo: no section yet.
+    const start = await screen.findByRole("group", { name: "Add your logo" });
+    expect(screen.queryByRole("region", { name: "Colours" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Fonts" })).not.toBeInTheDocument();
+
+    pick(start, image("logo.png", "image/png"));
+    expect(await screen.findByText("Your colours are set from your logo.")).toBeInTheDocument();
+    expect(screen.getByText("Your fonts are chosen to suit it. Read them below and change them if you like.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Use these fonts" })).not.toBeInTheDocument();
+    expect(uploadFile).toHaveBeenCalledExactlyOnceWith("w1", { kind: "logo", slot: "uploaded" }, expect.objectContaining({ name: "logo.png" }));
+    expect(requests.filter((r) => r.method === "POST")).toHaveLength(1);
+    // The upload fills neither of the brand's two logos.
+    expect(within(card("Logos")).queryByRole("button", { name: "Replace: Main logo" })).not.toBeInTheDocument();
+    // The whole kit is there to read and change.
+    expect(within(card("Colours")).getByText("#1A2B3C")).toBeInTheDocument();
+    expect(within(card("Fonts")).getByText("Cairo")).toBeInTheDocument();
+  });
+
+  it("a logo no colour can be read from is kept, and says what to do when fonts are skipped too", async () => {
+    let brand: object = empty;
+    const logo = file({ id: "l1", kind: "logo", name: "logo.png", mimeType: "image/png", logoSlot: "uploaded" });
+    mockApi({
+      [`GET ${BRAND}`]: () => ok(brand),
+      [`POST ${BRAND}/identity/from-logo`]: () => ok({ colors: "unreadable", fonts: "no_credits", suggestion: null, credits: 0 }),
+      [`GET ${FILES}`]: () => ok(page([])),
+      [`GET ${BRIEF}`]: () => ok(brief),
+    });
+    uploadFile.mockImplementation(async () => {
+      brand = { ...empty, logos: { uploaded: logo, main: null, dark: null } };
+      return logo as service.WorkspaceFile;
+    });
+    renderWithApp(<BrandPage workspaceId="w1" leftBytes={null} />);
+    pick(await screen.findByRole("group", { name: "Add your logo" }), image("logo.png", "image/png"));
+    expect(await screen.findByText("We couldn't read colours from this logo. Add them yourself below.")).toBeInTheDocument();
+    expect(screen.getByText("Fonts were skipped: there are no AI credits left. Choose them below.")).toBeInTheDocument();
+    expect(within(card("Colours")).getByText("No colours yet.")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Your logo now" })).toBeInTheDocument();
+  });
+
   it("says why the API refused an upload", async () => {
     mockApi({
       [`GET ${BRAND}`]: () => ok(empty),
@@ -301,6 +437,7 @@ describe("BrandPage", () => {
     });
     uploadFile.mockRejectedValue(new ApiError(403, "storage_full", "test-request-1"));
     renderWithApp(<BrandPage workspaceId="w1" leftBytes={null} />);
+    await byHand();
     const photos = await screen.findByRole("region", { name: "Photos" });
     pick(photos, image("tote.jpg", "image/jpeg"));
     expect(await within(photos).findByRole("alert")).toBeInTheDocument();
@@ -316,6 +453,7 @@ describe("BrandPage", () => {
       [`PATCH ${FILES}/f1`]: () => ok(file({ photoLabel: "team", productId: "p1" })),
     });
     renderWithApp(<BrandPage workspaceId="w1" leftBytes={null} />);
+    await byHand();
     const photos = await screen.findByRole("region", { name: "Photos" });
     fireEvent.click(await within(photos).findByRole("button", { name: "Edit tote.jpg" }));
     expect(await within(photos).findByText("We couldn't open your products. Try again.")).toBeInTheDocument();
@@ -349,6 +487,7 @@ describe("BrandPage", () => {
       },
     });
     renderWithApp(<BrandPage workspaceId="w1" leftBytes={null} />);
+    await byHand();
     const photos = await screen.findByRole("region", { name: "Photos" });
     expect(await within(photos).findByRole("img", { name: "tote.jpg" })).toBeInTheDocument();
     expect(within(photos).getByText("Not labelled")).toBeInTheDocument();

@@ -1,4 +1,4 @@
-import { languagePrefix, type TemplateKey, templates } from "@orvistra/templates";
+import { languagePrefix, publicTemplateKeys, type TemplateKey, templates } from "@orvistra/templates";
 import type { Site } from "@/lib/site";
 import { storefrontText } from "@/lib/storefront-text";
 
@@ -10,7 +10,7 @@ import { storefrontText } from "@/lib/storefront-text";
 export function DemoBanner({ site, template }: { site: Site; template: TemplateKey }) {
   const { t } = storefrontText(site.language);
   const name = (key: TemplateKey) => templates[key].name[site.language];
-  const others = (Object.keys(templates) as TemplateKey[]).filter((key) => key !== template);
+  const others = publicTemplateKeys().filter((key) => key !== template);
   return (
     <div data-testid="demo-banner" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-s-ink px-4 py-2 text-center text-sm text-s-bg">
       <p>{t("storefront.demo.text", { template: name(template) })}</p>

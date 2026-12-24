@@ -50,7 +50,7 @@ describe("ChatsPage", () => {
     expect(within(rows[1]!).getByText("Campaign")).toBeInTheDocument();
     expect(within(rows[1]!).queryByRole("button", { name: /More for/ })).not.toBeInTheDocument();
     // No chat open: the new one waits for its first message.
-    expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "What can your team do for you?" })).toBeInTheDocument();
     fireEvent.click(within(rows[0]!).getByRole("button", { name: /^Spring ideas/ }));
     expect(onOpen).toHaveBeenCalledWith("c1");
   });
@@ -136,6 +136,24 @@ describe("ChatsPage", () => {
     await waitFor(() => expect(onOpen).toHaveBeenCalledWith(null));
   });
 
+  it("groups the chats by day, and the list can be hidden and brought back", async () => {
+    const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+    mockApi({ [`GET ${base}`]: () => list([chat("c1", "Spring ideas", { updatedAt: new Date().toISOString() }), chat("c2", "Winter launch", { updatedAt: daysAgo(3) }), chat("c3", "Old plans", { updatedAt: daysAgo(40) })]) });
+    page();
+    const chats = await screen.findByRole("complementary", { name: "Chats" });
+    expect(within(await within(chats).findByRole("region", { name: "Today" })).getByText("Spring ideas")).toBeInTheDocument();
+    expect(within(within(chats).getByRole("region", { name: "Previous 7 days" })).getByText("Winter launch")).toBeInTheDocument();
+    expect(within(within(chats).getByRole("region", { name: "Earlier" })).getByText("Old plans")).toBeInTheDocument();
+    expect(within(chats).queryByRole("region", { name: "Yesterday" })).not.toBeInTheDocument();
+    // Hidden: the choice is kept on this device, and the way back is beside the conversation.
+    expect(chats).toHaveClass("lg:flex");
+    fireEvent.click(within(chats).getByRole("button", { name: "Hide the list" }));
+    expect(chats).not.toHaveClass("lg:flex");
+    expect(window.localStorage.getItem("orvistra.chat.list-folded")).toBe("1");
+    fireEvent.click(screen.getAllByRole("button", { name: "Chats" })[0]!);
+    expect(chats).toHaveClass("lg:flex");
+  });
+
   it("says when the chats did not load, and reads them again", async () => {
     let fails = true;
     mockApi({ [`GET ${base}`]: () => (fails ? apiError(403, "forbidden") : list([chat("c1", "Spring ideas")])) });
@@ -151,6 +169,6 @@ describe("ChatsPage", () => {
     mockApi({ [`GET ${base}`]: () => list([]) });
     page();
     expect(await screen.findByRole("complementary", { name: "المحادثات" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "محادثة جديدة" })).toBeInTheDocument();
+    expect(within(screen.getByRole("complementary", { name: "المحادثات" })).getByRole("button", { name: "محادثة جديدة" })).toBeInTheDocument();
   });
 });

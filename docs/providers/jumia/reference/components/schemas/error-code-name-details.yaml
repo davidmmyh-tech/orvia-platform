@@ -1,0 +1,32 @@
+type: object
+title: codeNameDetailsError
+description: |-
+  Returned by the **Stock Recommendations** and **Price Recommendations** endpoints.
+
+  The `code` is a numeric internal error code and `name` its symbolic name; neither is the HTTP status.
+  For an invalid request body or query, `errors` lists one entry per rejected field.
+properties:
+  code:
+    type: integer
+    description: 'Internal error code. Not the HTTP status code. Examples: 2000 (FORBIDDEN), 3001 (INVALID_PAYLOAD), 4002 (BAD_REQUEST).'
+  name:
+    type: string
+    description: Symbolic name of the internal error code.
+  details:
+    type: string
+    description: Human-readable description of what went wrong.
+  errors:
+    type: array
+    description: One entry per rejected field, when the request failed validation. Absent otherwise.
+    items:
+      type: object
+      properties:
+        code:
+          type: integer
+        name:
+          type: string
+        details:
+          type: string
+required:
+  - code
+  - name

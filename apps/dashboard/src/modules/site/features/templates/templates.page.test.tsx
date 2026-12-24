@@ -17,17 +17,42 @@ const offer = (over: Partial<SiteTemplates> = {}): SiteTemplates => ({
   public: false,
   canEdit: true,
   templates: [
-    { key: "essential", version: essential.version, settings: defaultSettings(essential), pictures: {}, models: [], demo: null },
-    { key: "showcase", version: showcase.version, settings: defaultSettings(showcase), pictures: {}, models: [], demo: null },
+    {
+      key: "essential",
+      version: essential.version,
+      settings: defaultSettings(essential),
+      pictures: {},
+      models: [],
+      demo: null,
+    },
+    {
+      key: "showcase",
+      version: showcase.version,
+      settings: defaultSettings(showcase),
+      pictures: {},
+      models: [],
+      demo: null,
+    },
   ],
   ...over,
 });
 const link = { [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }) };
-const page = () => renderWithApp(<TemplatesPage workspaceId="w1" back={(label) => <a href="/website">{label}</a>} editor={(label) => <a href="/editor">{label}</a>} />);
+const page = () =>
+  renderWithApp(
+    <TemplatesPage
+      workspaceId="w1"
+      back={(label) => <a href="/website">{label}</a>}
+      editor={(label) => <a href="/editor">{label}</a>}
+    />,
+  );
 const FILL = "/v1/workspaces/w1/store/site/fill";
 const DEMO = "https://demo.stores.test";
 /** With each template's sample store, as the API gives it where the stores' address is set. */
-const withDemos = (over: Partial<SiteTemplates> = {}) => offer({ templates: offer().templates.map((item) => ({ ...item, demo: `${DEMO}/${item.key}` })), ...over });
+const withDemos = (over: Partial<SiteTemplates> = {}) =>
+  offer({
+    templates: offer().templates.map((item) => ({ ...item, demo: `${DEMO}/${item.key}` })),
+    ...over,
+  });
 const list = () => screen.findByRole("list", { name: "Templates" });
 const card = async (name: string) => within(await list()).getByRole("listitem", { name });
 /** Opens the store in one template, in the dialog, and gives back the dialog. */
@@ -65,13 +90,32 @@ describe("TemplatesPage", () => {
     page();
     const dialog = await view("Showcase");
     expect(dialog).toHaveTextContent("visitors don't see it");
-    const element = (await within(dialog).findByTitle("Your store in Showcase")) as HTMLIFrameElement;
+    const element = (await within(dialog).findByTitle(
+      "Your store in Showcase",
+    )) as HTMLIFrameElement;
     expect(element).toHaveAttribute("src", PREVIEW_URL);
     const posted = vi.spyOn(element.contentWindow!, "postMessage");
     // Not before the page in the frame says it is there.
     expect(posted).not.toHaveBeenCalled();
-    fireEvent(window, new MessageEvent("message", { origin: ORIGIN, source: element.contentWindow, data: { source: PREVIEW_SOURCE, type: "ready", page: "home", language: "en" } }));
-    await waitFor(() => expect(posted).toHaveBeenLastCalledWith(expect.objectContaining({ type: "settings", template: "showcase", version: showcase.version, settings: defaultSettings(showcase) }), ORIGIN));
+    fireEvent(
+      window,
+      new MessageEvent("message", {
+        origin: ORIGIN,
+        source: element.contentWindow,
+        data: { source: PREVIEW_SOURCE, type: "ready", page: "home", language: "en" },
+      }),
+    );
+    await waitFor(() =>
+      expect(posted).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          type: "settings",
+          template: "showcase",
+          version: showcase.version,
+          settings: defaultSettings(showcase),
+        }),
+        ORIGIN,
+      ),
+    );
     fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     // The one in use says so, and offers no change.
@@ -84,35 +128,44 @@ describe("TemplatesPage", () => {
   it.each([
     [true, /visitors see the new template at once/],
     [false, /nobody sees the change but your team/],
-  ])("changes it from its card after a confirmation that says who sees it (public: %s)", async (isPublic, says) => {
-    let sent: unknown;
-    mockApi({
-      [`GET ${TEMPLATES}`]: () => ok(offer({ public: isPublic })),
-      [`PUT ${CHOOSE}`]: async (request: Request) => {
-        sent = await request.json();
-        return ok(offer({ public: isPublic, current: "showcase" }));
-      },
-      ...link,
-    });
-    page();
-    fireEvent.click(within(await card("Showcase")).getByRole("button", { name: "Use Showcase" }));
-    const dialog = await screen.findByRole("dialog", { name: "Change your store to Showcase?" });
-    expect(dialog).toHaveTextContent(says);
-    fireEvent.click(within(dialog).getByRole("button", { name: "Use Showcase" }));
-    expect(await screen.findByText("Your store uses Showcase now.")).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(sent).toEqual({ template: "showcase" });
-    expect(await card("Showcase")).toHaveTextContent("In use");
-  });
+  ])(
+    "changes it from its card after a confirmation that says who sees it (public: %s)",
+    async (isPublic, says) => {
+      let sent: unknown;
+      mockApi({
+        [`GET ${TEMPLATES}`]: () => ok(offer({ public: isPublic })),
+        [`PUT ${CHOOSE}`]: async (request: Request) => {
+          sent = await request.json();
+          return ok(offer({ public: isPublic, current: "showcase" }));
+        },
+        ...link,
+      });
+      page();
+      fireEvent.click(within(await card("Showcase")).getByRole("button", { name: "Use Showcase" }));
+      const dialog = await screen.findByRole("dialog", { name: "Change your store to Showcase?" });
+      expect(dialog).toHaveTextContent(says);
+      fireEvent.click(within(dialog).getByRole("button", { name: "Use Showcase" }));
+      expect(await screen.findByText("Your store uses Showcase now.")).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(sent).toEqual({ template: "showcase" });
+      expect(await card("Showcase")).toHaveTextContent("In use");
+    },
+  );
 
   it("shows the template's sample store first, then the person's own store in it by a switch", async () => {
     mockApi({ [`GET ${TEMPLATES}`]: () => ok(withDemos()), ...link });
     page();
     const dialog = await view("Showcase");
-    expect(within(dialog).getByTitle("A sample store in Showcase")).toHaveAttribute("src", `${DEMO}/showcase`);
+    expect(within(dialog).getByTitle("A sample store in Showcase")).toHaveAttribute(
+      "src",
+      `${DEMO}/showcase`,
+    );
     expect(dialog).toHaveTextContent("with sample products and words");
     fireEvent.mouseDown(within(dialog).getByRole("tab", { name: "Your store" }));
-    expect(await within(dialog).findByTitle("Your store in Showcase")).toHaveAttribute("src", PREVIEW_URL);
+    expect(await within(dialog).findByTitle("Your store in Showcase")).toHaveAttribute(
+      "src",
+      PREVIEW_URL,
+    );
     expect(within(dialog).queryByTitle("A sample store in Showcase")).not.toBeInTheDocument();
   });
 
@@ -129,26 +182,48 @@ describe("TemplatesPage", () => {
     });
     page();
     fireEvent.click(within(await card("Showcase")).getByRole("button", { name: "Use Showcase" }));
-    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Use Showcase" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Use Showcase" }),
+    );
     expect(await screen.findByText("Your store uses Showcase now.")).toBeInTheDocument();
-    expect(screen.getByText(/write your texts for Showcase, reusing your own words from Essential/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/write your texts for Showcase, reusing your own words from Essential/),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Let your team adapt your texts" }));
-    expect(await screen.findByText("Your Web designer is adapting your texts. Follow it in the editor.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Your Web designer is adapting your texts. Follow it in the editor."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open the editor" })).toBeInTheDocument();
-    expect(asked).toEqual({ template: "showcase", version: showcase.version, from: "essential", pictures: false });
+    expect(asked).toEqual({
+      template: "showcase",
+      version: showcase.version,
+      from: "essential",
+      pictures: false,
+    });
   });
 
   it("says why the Web designer could not start adapting", async () => {
-    mockApi({ [`GET ${TEMPLATES}`]: () => ok(offer()), [`PUT ${CHOOSE}`]: () => ok(offer({ current: "showcase" })), [`POST ${FILL}`]: () => apiError(409, "fill_running"), ...link });
+    mockApi({
+      [`GET ${TEMPLATES}`]: () => ok(offer()),
+      [`PUT ${CHOOSE}`]: () => ok(offer({ current: "showcase" })),
+      [`POST ${FILL}`]: () => apiError(409, "fill_running"),
+      ...link,
+    });
     page();
     fireEvent.click(within(await card("Showcase")).getByRole("button", { name: "Use Showcase" }));
-    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Use Showcase" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Use Showcase" }),
+    );
     fireEvent.click(await screen.findByRole("button", { name: "Let your team adapt your texts" }));
     expect(await screen.findByText(/Your Web designer couldn't start\./)).toBeInTheDocument();
   });
 
   it("changes it from the preview too, and closes it", async () => {
-    mockApi({ [`GET ${TEMPLATES}`]: () => ok(offer()), [`PUT ${CHOOSE}`]: () => ok(offer({ current: "showcase" })), ...link });
+    mockApi({
+      [`GET ${TEMPLATES}`]: () => ok(offer()),
+      [`PUT ${CHOOSE}`]: () => ok(offer({ current: "showcase" })),
+      ...link,
+    });
     page();
     const preview = await view("Showcase");
     fireEvent.click(within(preview).getByRole("button", { name: "Use Showcase" }));
@@ -159,20 +234,34 @@ describe("TemplatesPage", () => {
   });
 
   it("says why it was refused and stays open to try again", async () => {
-    mockApi({ [`GET ${TEMPLATES}`]: () => ok(offer()), [`PUT ${CHOOSE}`]: () => apiError(409, "site_proposal_open"), ...link });
+    mockApi({
+      [`GET ${TEMPLATES}`]: () => ok(offer()),
+      [`PUT ${CHOOSE}`]: () => apiError(409, "site_proposal_open"),
+      ...link,
+    });
     page();
     fireEvent.click(within(await card("Showcase")).getByRole("button", { name: "Use Showcase" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Use Showcase" }));
-    expect(await within(dialog).findByText("A proposal for your site is waiting. Approve or discard it first.")).toBeInTheDocument();
-    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Use Showcase" })).toBeEnabled());
+    expect(
+      await within(dialog).findByText(
+        "A proposal for your site is waiting. Approve or discard it first.",
+      ),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(dialog).getByRole("button", { name: "Use Showcase" })).toBeEnabled(),
+    );
   });
 
   it("lets a member look and not change", async () => {
     mockApi({ [`GET ${TEMPLATES}`]: () => ok(offer({ canEdit: false })), ...link });
     page();
-    expect(await screen.findByText(/The account's owner and admins change it\./)).toBeInTheDocument();
-    expect(within(await card("Showcase")).queryByRole("button", { name: "Use Showcase" })).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(/The account's owner and admins change it\./),
+    ).toBeInTheDocument();
+    expect(
+      within(await card("Showcase")).queryByRole("button", { name: "Use Showcase" }),
+    ).not.toBeInTheDocument();
     const dialog = await view("Showcase");
     expect(await within(dialog).findByTitle("Your store in Showcase")).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "Use Showcase" })).not.toBeInTheDocument();
@@ -181,7 +270,11 @@ describe("TemplatesPage", () => {
   it("says why when the templates or the preview cannot be read, and tries again", async () => {
     let templatesFail = true;
     let previewFails = true;
-    mockApi({ [`GET ${TEMPLATES}`]: () => (templatesFail ? apiError(403, "forbidden") : ok(offer())), [`GET ${PREVIEW}`]: () => (previewFails ? apiError(403, "forbidden") : ok({ url: PREVIEW_URL })) });
+    mockApi({
+      [`GET ${TEMPLATES}`]: () => (templatesFail ? apiError(403, "forbidden") : ok(offer())),
+      [`GET ${PREVIEW}`]: () =>
+        previewFails ? apiError(403, "forbidden") : ok({ url: PREVIEW_URL }),
+    });
     page();
     expect(await screen.findByText(/We couldn't load the templates\./)).toBeInTheDocument();
     templatesFail = false;
@@ -195,7 +288,18 @@ describe("TemplatesPage", () => {
   });
 
   it("asks for a reload when the API offers a template this page does not know", async () => {
-    mockApi({ [`GET ${TEMPLATES}`]: () => ok(offer({ templates: [...offer().templates, { key: "newer", version: 1, settings: {}, pictures: {}, models: [], demo: null }] })), ...link });
+    mockApi({
+      [`GET ${TEMPLATES}`]: () =>
+        ok(
+          offer({
+            templates: [
+              ...offer().templates,
+              { key: "newer", version: 1, settings: {}, pictures: {}, models: [], demo: null },
+            ],
+          }),
+        ),
+      ...link,
+    });
     page();
     expect(await screen.findByRole("button", { name: "Reload" })).toBeInTheDocument();
   });
@@ -203,7 +307,11 @@ describe("TemplatesPage", () => {
   it("asks for an address when the store has none", async () => {
     mockApi({ [`GET ${TEMPLATES}`]: () => apiError(409, "store_not_set_up"), ...link });
     page();
-    expect(await screen.findByText("Choose your store's address first. Then you can choose its template.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Choose your store's address first. Then you can choose its template.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to your website" })).toBeInTheDocument();
   });
 
@@ -211,9 +319,16 @@ describe("TemplatesPage", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ [`GET ${TEMPLATES}`]: () => ok(offer()), ...link });
     page();
-    const showcaseCard = within(await screen.findByRole("list", { name: "القوالب" })).getByRole("listitem", { name: "الفاترينة" });
-    expect(within(showcaseCard).getByRole("button", { name: "استخدم قالب الفاترينة" })).toBeInTheDocument();
+    const showcaseCard = within(await screen.findByRole("list", { name: "القوالب" })).getByRole(
+      "listitem",
+      { name: "الفاترينة" },
+    );
+    expect(
+      within(showcaseCard).getByRole("button", { name: "استخدم قالب الفاترينة" }),
+    ).toBeInTheDocument();
     fireEvent.click(within(showcaseCard).getByRole("button", { name: "عاين قالب الفاترينة" }));
-    expect(await screen.findByRole("dialog", { name: "متجرك في قالب الفاترينة" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("dialog", { name: "متجرك في قالب الفاترينة" }),
+    ).toBeInTheDocument();
   });
 });

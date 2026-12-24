@@ -15,7 +15,7 @@ export function ReplyFeedback({ workspaceId, conversationId, message }: { worksp
       kind="chat_reply"
       outputId={message.id}
       given={message.feedback ?? null}
-      className="mt-1"
+
       onSaved={(feedback) =>
         queryClient.setQueryData(conversationQuery(workspaceId, conversationId).queryKey, (old) =>
           old ? { ...old, messages: old.messages.map((m) => (m.id === message.id ? { ...m, feedback } : m)) } : old,

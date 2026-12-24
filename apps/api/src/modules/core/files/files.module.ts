@@ -15,7 +15,7 @@ export { type UploadedBytes, UploadInterceptor } from "./domain/upload.intercept
 export { FileContentQueryDto, ListFilesDto, UpdateFileDto, UploadFileBodyDto, UploadFileDto, WorkspaceFileDto, WorkspaceFilesPageDto } from "./domain/files.dto";
 export { FilesEvent } from "./domain/files.events";
 export { asJpeg, logoIcon, type PublicCopy, sharePicture, UnreadableImage, webpAtWidths } from "./domain/image-processing";
-export { LOGO_SLOTS, MAX_UPLOAD_BYTES, PHOTO_LABELS } from "./domain/file-rules";
+export { LOGO_SLOTS, LOGO_VARIANTS, logoToRead, logoToShow, MAX_UPLOAD_BYTES, PHOTO_LABELS } from "./domain/file-rules";
 export { StorageChecks } from "./domain/storage-checks";
 export { StorageCleanup } from "./domain/storage-cleanup";
 export { StorageNumbers, StorageNumbersDto, WorkspaceStoragePageDto } from "./domain/storage-numbers";

@@ -4,7 +4,7 @@
  * shape. Pure: no database, no clock.
  */
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
-import { type RoleId, taskSystemTurn } from "@/modules/core/team/team.module";
+import { lookNote, type RoleId, taskSystemTurn } from "@/modules/core/team/team.module";
 
 export const PICTURE_ARTIST: RoleId = "designer";
 /** The actions' names in the ledger and the AI call records: the Designer writing what each picture shows, and each picture drawn. */
@@ -46,8 +46,10 @@ export const picturesSystemTurn = (brief: string): TextTurn => taskSystemTurn(PI
  * shape the Designer answers in (its one brief for pictures, PICTURE_NOTE), a place's number where
  * a post's goes, so its answer is read by the rule that reads every set of pictures.
  */
-export function picturesRequest(input: { places: ReadonlyArray<Pick<PicturePlace, "note">>; note: string | null }): TextTurn {
+export function picturesRequest(input: { places: ReadonlyArray<Pick<PicturePlace, "note">>; note: string | null; look?: string | null }): TextTurn {
   const parts: string[] = [];
+  // The look of the template these pictures will be shown in, in its own words.
+  if (input.look) parts.push(lookNote(input.look));
   if (input.note) parts.push(`[What the person asked for]\n${input.note}`);
   parts.push(
     "[Task]\nPictures for the pages of the business's online store. Each numbered place below needs one picture: write one picture for each, with the place's number where a post's number goes, and the format given. No words on any picture: the page writes its own text beside it.",

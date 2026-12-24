@@ -1,6 +1,8 @@
 import { getQueueToken } from "@nestjs/bullmq";
 import type { Queue } from "bullmq";
 import sharp from "sharp";
+import { TEXT_MODEL } from "@/infra/providers/ai/text-model.port";
+import type { SimulatedTextModel } from "@/infra/providers/ai/adapters/simulated-text-model.adapter";
 import { MEDIA_MODEL } from "@/infra/providers/media/media.port";
 import { SIMULATED_MEDIA_MODELS, type SimulatedMediaModel } from "@/infra/providers/media/adapters/simulated-media.adapter";
 import { RUN_TASKS_QUEUE, TaskRunner } from "@/modules/core/team/team.module";
@@ -41,6 +43,15 @@ describe("The Product designer (integration)", () => {
 
   const runner = () => t.app.get(TaskRunner, { strict: false });
   const media = () => t.app.get<SimulatedMediaModel>(MEDIA_MODEL);
+  const text = () => t.app.get<SimulatedTextModel>(TEXT_MODEL);
+  /** The Product designer's next writing: the simulated model otherwise repeats what it was asked, which holds no shot. */
+  const writes = (writing: string) =>
+    jest.spyOn(text(), "stream").mockImplementationOnce(async function* () {
+      yield { type: "start", taskId: "task-1" };
+      yield { type: "text", text: writing };
+      yield { type: "done", finish: "stop", usage: { inputTokens: 10, outputTokens: 10, cachedTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0, costMicroUsd: null } };
+    });
+  const SHOTS = "### Product:\nNine of the product from the photo, in three rows of three, as one pack.\n\n### Picture: | square\nThe product from the photo, unchanged, on a marble counter in morning light.\n\n### Picture: | wide\nThe product from the photo, unchanged, on a linen cloth, seen from above.";
   const queue = () => t.app.get<Queue>(getQueueToken(RUN_TASKS_QUEUE), { strict: false });
   const png = (r: number) => sharp({ create: { width: 800, height: 800, channels: 3, background: { r, g: 60, b: 20 } } }).png().toBuffer();
 
@@ -87,15 +98,19 @@ describe("The Product designer (integration)", () => {
     expect((await queue().getJobs(["waiting"])).map((job) => job.data.workspaceId)).toEqual([a.workspaceId]);
     const before = await balance(a.accountId);
 
+    writes(SHOTS);
     expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
     const made = (await a.browser.get(a.task(asked.taskId)).expect(200)).body.data;
     expect(made).toMatchObject({ status: "in_review", error: null, draft: { version: 1, preview: false } });
-    expect(made.draft.pictures).toHaveLength(1);
-    expect(made.draft.text).toContain("The product is the one in the photo");
-    expect(made.draft.text).toContain("[Your task] On a marble counter in morning light");
-    // The image model was given the product's photos with the description.
-    expect(media().requests).toEqual([expect.objectContaining({ kind: "image", inputs: 2 })]);
-    expect(await t.prisma.aiCall.count({ where: { action: "team.product_shot", status: "complete" } })).toBe(1);
+    // The photo shows one item and a pack is asked for: the product as it is sold is drawn first, from the photos; then each shot from that one picture.
+    expect(made.draft.pictures).toHaveLength(3);
+    expect(media().requests).toEqual([
+      expect.objectContaining({ kind: "image", inputs: 2, prompt: expect.stringContaining("The product as it is sold, alone:") }),
+      expect.objectContaining({ kind: "image", inputs: 1, prompt: expect.stringContaining("marble counter") }),
+      expect.objectContaining({ kind: "image", inputs: 1, prompt: expect.stringContaining("linen cloth") }),
+    ]);
+    expect(await t.prisma.aiCall.count({ where: { action: "team.product_concept", status: "complete" } })).toBe(1);
+    expect(await t.prisma.aiCall.count({ where: { action: "team.product_shot", status: "complete" } })).toBe(2);
     expect(before - (await balance(a.accountId))).toBeGreaterThan(100);
     const pictureId = made.draft.pictures[0].fileId as string;
     expect((await file(pictureId)).expiresAt).not.toBeNull();
@@ -112,6 +127,38 @@ describe("The Product designer (integration)", () => {
     expect(kept.status).toBe("approved");
     expect((await file(pictureId)).expiresAt).toBeNull();
     expect((await a.browser.post(`${a.task(asked.taskId)}/approve`, {}).expect(409)).body.errorCode).toBe("task_not_in_review");
+  });
+
+  it("draws the shots straight from a photo that shows the product as it is sold: no picture of the product is made first", async () => {
+    const a = await setUp(2);
+    const asked = (await a.browser.post(a.work, { make: "shots", fileIds: a.fileIds, note: "On a marble counter" }).expect(201)).body.data;
+    writes("### Picture: | square\nThe product from the photo, unchanged, on a marble counter.\n\n### Picture: | wide\nThe product from the photo, unchanged, on a linen cloth.");
+    await runner().runWorkspace(a.workspaceId);
+    const made = (await a.browser.get(a.task(asked.taskId)).expect(200)).body.data;
+    expect(made.draft.pictures).toHaveLength(2);
+    expect(media().requests).toEqual([expect.objectContaining({ kind: "image", inputs: 2 }), expect.objectContaining({ kind: "image", inputs: 2 })]);
+    expect(await t.prisma.aiCall.count({ where: { action: "team.product_concept" } })).toBe(0);
+    expect(await t.prisma.aiCall.count({ where: { action: "team.product_shot", status: "complete" } })).toBe(2);
+  });
+
+  it("with no photo, takes no work: a product's picture is never drawn from words", async () => {
+    const a = await setUp(1);
+    for (const make of ["shots", "model3d"]) {
+      const body = (await a.browser.post(a.work, { make, fileIds: [], note: "A glass jar of honey with a wooden lid, on a shelf" }).expect(400)).body;
+      expect(body).toMatchObject({ errorCode: "validation_failed", details: [{ field: "fileIds", rule: "isNotEmpty" }] });
+    }
+    expect(await t.prisma.campaignTask.count({ where: { role: "product" } })).toBe(0);
+    expect(media().requests).toEqual([]);
+  });
+
+  it("draws and charges nothing when the Product designer writes no shot: the photo does not show what was asked for", async () => {
+    const a = await setUp(1);
+    const asked = (await a.browser.post(a.work, { make: "shots", fileIds: a.fileIds, note: "The glass bottle on a shelf" }).expect(201)).body.data;
+    writes("The photo shows a can, not the glass bottle the task asks for. A photo of the bottle is needed.");
+    await runner().runWorkspace(a.workspaceId);
+    expect((await a.browser.get(a.task(asked.taskId)).expect(200)).body.data).toMatchObject({ status: "failed", error: "photo_mismatch", draft: null });
+    expect(media().requests).toEqual([]);
+    expect(await t.prisma.aiCall.count({ where: { action: { in: ["team.product_shot", "team.product_concept"] } } })).toBe(0);
   });
 
   it("cuts the product out of each photo, then makes a 3D model twice: a cheap preview, and the full model once the preview is approved, from the same pictures and seed", async () => {
@@ -183,25 +230,8 @@ describe("The Product designer (integration)", () => {
     expect((await file(preview.draft.fileId)).expiresAt).not.toBeNull();
   });
 
-  it("asked for in words, draws the product first and models it from that picture; a model that takes one photo is sent one", async () => {
+  it("a 3D model that takes one photo is sent one", async () => {
     const a = await setUp(3);
-    const asked = (await a.browser.post(a.work, { make: "model3d", note: "A round glass candle jar with a cork lid" }).expect(201)).body.data;
-    expect(asked.sourceFileIds).toEqual([]);
-    expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
-    const made = (await a.browser.get(a.task(asked.taskId)).expect(200)).body.data;
-    expect(made).toMatchObject({ status: "in_review", draft: { preview: true } });
-    expect(media().requests.map((request) => [request.kind, request.inputs])).toEqual([
-      ["image", 0],
-      ["model3d", 1],
-    ]);
-    expect(media().requests[0]!.prompt).toContain("A round glass candle jar with a cork lid");
-    // The picture is kept on the task: the full model is made from the same one, and nothing is drawn again.
-    expect(made).toMatchObject({ sourceFileIds: [], cleanFileIds: [expect.any(String)] });
-    await a.browser.post(`${a.task(asked.taskId)}/approve`, {}).expect(200);
-    expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
-    expect(media().requests.map((request) => request.kind)).toEqual(["image", "model3d", "model3d"]);
-    expect(await t.prisma.aiCall.count({ where: { action: "team.product_concept" } })).toBe(1);
-
     const model = SIMULATED_MEDIA_MODELS.model3d;
     media().factsNow.set(model, { ...(await media().facts(model)), maxInputs: 1 });
     await t.prisma.aiMediaModel.deleteMany({ where: { model } });
@@ -215,8 +245,7 @@ describe("The Product designer (integration)", () => {
     const a = await setUp(1);
     const refused = async (body: object) => (await a.browser.post(a.work, body).expect(400)).body;
     expect((await refused({ make: "shots", fileIds: a.fileIds })).details).toEqual([{ field: "note", rule: "isNotEmpty" }]);
-    expect((await refused({ make: "shots", note: "On a shelf" })).details).toEqual([{ field: "fileIds", rule: "isNotEmpty" }]);
-    expect((await refused({ make: "model3d" })).details).toEqual([{ field: "note", rule: "isNotEmpty" }]);
+    expect((await refused({ make: "model3d" })).details).toEqual([{ field: "fileIds", rule: "isNotEmpty" }]);
     expect((await refused({ make: "video", fileIds: a.fileIds })).errorCode).toBe("validation_failed");
     expect((await refused({ make: "model3d", fileIds: Array.from({ length: 7 }, (_, i) => `00000000-0000-4000-8000-00000000000${String(i)}`) })).errorCode).toBe("validation_failed");
     const other = await setUp(1, "owner-2@example.test");

@@ -19,12 +19,28 @@ export function readCanvasCss(css: string): CanvasRule[] {
   const rules: CanvasRule[] = [];
   const read = (nodes: csstree.CssNode[], params?: string): void => {
     for (const node of nodes) {
-      if (node.type === "Atrule" && node.name === "media" && node.prelude && node.block && params === undefined) read(node.block.children.toArray(), csstree.generate(node.prelude));
+      if (
+        node.type === "Atrule" &&
+        node.name === "media" &&
+        node.prelude &&
+        node.block &&
+        params === undefined
+      )
+        read(node.block.children.toArray(), csstree.generate(node.prelude));
       if (node.type !== "Rule" || node.prelude.type !== "SelectorList") continue;
       const style: Record<string, string> = {};
-      for (const part of node.block.children.toArray()) if (part.type === "Declaration") style[part.property] = `${csstree.generate(part.value)}${part.important ? " !important" : ""}`;
-      const selectors = node.prelude.children.toArray().map((selector) => csstree.generate(selector).replace(SCOPE, ""));
-      rules.push({ selectors, style, ...(params === undefined ? {} : { atRule: "media", params }) });
+      for (const part of node.block.children.toArray())
+        if (part.type === "Declaration")
+          style[part.property] =
+            `${csstree.generate(part.value)}${part.important ? " !important" : ""}`;
+      const selectors = node.prelude.children
+        .toArray()
+        .map((selector) => csstree.generate(selector).replace(SCOPE, ""));
+      rules.push({
+        selectors,
+        style,
+        ...(params === undefined ? {} : { atRule: "media", params }),
+      });
     }
   };
   const sheet = csstree.parse(css, { parseCustomProperty: false });

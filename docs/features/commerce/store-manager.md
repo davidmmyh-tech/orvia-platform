@@ -53,6 +53,7 @@ How it works:
 - **Anyone in the workspace** asks, approves and discards, as with every product. Only publishing stays a separate act.
 - **A run that failed** says why with a key (`credits_exhausted`, `plan_required`, `ai_unavailable`, `workspace_locked`, `nothing_usable`, `failed`). One nobody is working on after 10 minutes reads as failed. A failed one is put away by discarding it.
 - **Never logged:** what the person wrote and what was drafted. Logs carry ids, the credits and whether a price or stock was found.
+- **It fills every part the facts support** (decided 2026-12-23, the owner: a draft that left categories, specs and options empty was too thin). A category is always proposed (an existing one, or a new one: where a product belongs is its call, not a fact), a spec for every fact the person stated or a picture plainly shows (up to `DRAFT_NEW_SPECS` new ones), and options whenever their values were named, never from a count alone. A price and a stock number stay the person's own numbers only. A product's formatted sections and its questions for the shopper are not part of a draft: the person adds those on the product's page.
 
 ## Routes
 

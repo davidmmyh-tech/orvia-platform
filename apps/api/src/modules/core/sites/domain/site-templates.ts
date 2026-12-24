@@ -1,13 +1,13 @@
 import { Injectable } from "@nestjs/common";
-import { modelsIn, picturesIn, type TemplateDefinition, templates } from "@orvistra/templates";
+import { isPrivateTemplate, modelsIn, picturesIn, type TemplateDefinition, type TemplateKey, templates } from "@orvistra/templates";
 import { PinoLogger } from "nestjs-pino";
 import type { Prisma } from "@/generated/prisma/client";
 import { AppConfig } from "@/config/app-config";
 import { AuditAction, AuditLog, AuditTarget, userActor } from "@/infra/audit/audit.module";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { Files } from "@/modules/core/files/files.module";
-import { fillRunning, proposalOpen, storeNotSetUp } from "./errors";
+import { Files, logoToShow } from "@/modules/core/files/files.module";
+import { fillRunning, notChoosable, proposalOpen, storeNotSetUp } from "./errors";
 import { apart, withSite } from "./site-content";
 import { FILL_RUNNING, isLost } from "./site-fill-rules";
 import { choosableTemplates, settingsIn, settingsOf, templateOf } from "./site-rules";
@@ -15,6 +15,7 @@ import type { SiteTemplatesDto } from "./site-templates.dto";
 import { SitesEvent } from "./sites.events";
 import { demoUrl } from "./slug-rules";
 import { StoreChanges } from "./store-changes";
+import { TemplateGrants } from "./template-grants";
 
 type Definition = TemplateDefinition<Record<string, unknown>>;
 type Saved = { templateKey: string; settings: unknown; version: number };
@@ -30,6 +31,7 @@ export class SiteTemplates {
     private readonly prisma: PrismaService,
     private readonly files: Files,
     private readonly changes: StoreChanges,
+    private readonly grants: TemplateGrants,
     private readonly audit: AuditLog,
     private readonly clock: Clock,
     private readonly config: AppConfig,
@@ -40,11 +42,11 @@ export class SiteTemplates {
 
   /** Every template the store may choose, with the settings and the pictures its pages would show in it. Nothing is saved. */
   async list(workspaceId: string): Promise<Omit<SiteTemplatesDto, "canEdit">> {
-    const store = await this.prisma.store.findUnique({ where: { workspaceId }, select: { slug: true, templateKey: true, siteContent: true, publishedAt: true, suspendedAt: true, templateSettings: { select: { templateKey: true, settings: true, version: true } } } });
+    const store = await this.prisma.store.findUnique({ where: { workspaceId }, select: { slug: true, templateKey: true, siteContent: true, publishedAt: true, suspendedAt: true, workspace: { select: { accountId: true } }, templateSettings: { select: { templateKey: true, settings: true, version: true } } } });
     if (!store?.slug) throw storeNotSetUp();
-    const offered = this.offered(store.templateKey, store.templateSettings);
+    const offered = this.offered(store.templateKey, store.templateSettings, await this.grants.of(store.workspace.accountId));
     const logos = await this.files.logos(workspaceId);
-    const logoIds = [logos.main?.id, logos.dark?.id].filter((id): id is string => id !== undefined);
+    const logoIds = [logoToShow(logos)?.id, logos.dark?.id].filter((id): id is string => id !== undefined);
     const named = offered.map(({ template, settings }) => [...picturesIn(template, settings), ...logoIds]);
     const [sizes, models] = await Promise.all([this.files.pictureSizes(workspaceId, [...new Set(named.flat())]), this.files.modelsAmong(workspaceId, [...new Set(offered.flatMap(({ template, settings }) => modelsIn(template, settings)))])]);
     return {
@@ -56,7 +58,8 @@ export class SiteTemplates {
         settings: withSite(settings, store.siteContent),
         pictures: Object.fromEntries(named[index]!.flatMap((id) => (sizes.has(id) ? [[id, sizes.get(id)!]] : []))),
         models: modelsIn(template, settings).filter((id) => models.has(id)),
-        demo: demoUrl(template.key, this.config.get("STORES_DOMAIN"), this.config.get("STORES_PREVIEW_URL")),
+        // A design made for this account has no public sample store (custom-designs.md).
+        demo: isPrivateTemplate(template.key as TemplateKey) ? null : demoUrl(template.key, this.config.get("STORES_DOMAIN"), this.config.get("STORES_PREVIEW_URL")),
       })),
     };
   }
@@ -80,7 +83,8 @@ export class SiteTemplates {
       if (running && !isLost(running.status, running.createdAt, now)) throw fillRunning();
       if ((await tx.storeSiteFill.count({ where: { storeId: store.id, proposal: "open" } })) > 0) throw proposalOpen();
 
-      const chosen = this.offered(store.templateKey, store.templateSettings).find(({ template }) => template.key === key)!;
+      const chosen = this.offered(store.templateKey, store.templateSettings, await this.grants.of(store.workspace.accountId, tx)).find(({ template }) => template.key === key);
+      if (!chosen) throw notChoosable();
       if (!store.templateSettings.some((saved) => saved.templateKey === key))
         await tx.storeTemplateSettings.create({ data: { storeId: store.id, templateKey: key, version: chosen.template.version, settings: apart(chosen.settings).own as Prisma.InputJsonObject, updatedAt: now, updatedById: actorId } });
       await tx.store.update({ where: { id: store.id }, data: { templateKey: key, updatedAt: now } });
@@ -95,12 +99,18 @@ export class SiteTemplates {
     return this.list(workspaceId);
   }
 
-  /** Each template the store may choose, with the settings it has or would start with there. */
-  private offered(currentKey: string, saved: readonly Saved[]): Array<{ template: Definition; settings: Record<string, unknown> }> {
+  /**
+   * Each template the store may choose, with the settings it has or would start with there. The one
+   * it uses is always among them, a design whose grant was taken back included: it keeps it until it
+   * chooses another, and cannot come back to it.
+   */
+  private offered(currentKey: string, saved: readonly Saved[], granted: readonly string[]): Array<{ template: Definition; settings: Record<string, unknown> }> {
     const savedIn = (key: string) => saved.find((row) => row.templateKey === key) ?? null;
     const current = templateOf(currentKey);
     const now = { template: current, settings: settingsOf(current, savedIn(current.key)).settings };
-    return choosableTemplates().map((key) => {
+    const keys = choosableTemplates(granted);
+    if (!keys.includes(current.key as TemplateKey)) keys.unshift(current.key as TemplateKey);
+    return keys.map((key) => {
       const template = templates[key] as unknown as Definition;
       return { template, settings: settingsIn(template, savedIn(key), now) };
     });

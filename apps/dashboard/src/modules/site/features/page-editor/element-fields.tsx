@@ -2,7 +2,13 @@ import { customPagePath, isRichLink, type Language } from "@orvistra/templates";
 import { Field, fieldAria } from "@orvistra/ui/app/form-field";
 import { Button } from "@orvistra/ui/ui/button";
 import { Input } from "@orvistra/ui/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@orvistra/ui/ui/select";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { PictureTile } from "@/lib/files/picture-tile";
@@ -41,7 +47,13 @@ export function LinkFields({ workspaceId, canvas, element, language }: FieldsPro
   const href = element.attributes.href ?? "";
   const [text, setText] = useState(() => canvas.textOf());
   const [address, setAddress] = useState(href);
-  const known: Array<{ path: string; label: string }> = [...STORE_PATHS.map(([path, label]) => ({ path, label: t(label) })), ...pages.map((page) => ({ path: customPagePath(page.slug), label: localText(page.title, language) }))];
+  const known: Array<{ path: string; label: string }> = [
+    ...STORE_PATHS.map(([path, label]) => ({ path, label: t(label) })),
+    ...pages.map((page) => ({
+      path: customPagePath(page.slug),
+      label: localText(page.title, language),
+    })),
+  ];
   const [typed, setTyped] = useState(false);
   const other = typed || !known.some(({ path }) => path === href);
   const wrong = address !== "" && !isRichLink(address);
@@ -82,7 +94,12 @@ export function LinkFields({ workspaceId, canvas, element, language }: FieldsPro
         </Select>
       </Field>
       {other && (
-        <Field id={`${id}-address`} label={t("pages.link.address")} hint={hint} error={wrong ? { message: "pages.link.address.invalid" } : undefined}>
+        <Field
+          id={`${id}-address`}
+          label={t("pages.link.address")}
+          hint={hint}
+          error={wrong ? { message: "pages.link.address.invalid" } : undefined}
+        >
           <Input
             {...fieldAria(`${id}-address`, { hint, error: wrong ? {} : undefined })}
             dir="ltr"
@@ -104,7 +121,12 @@ export function LinkFields({ workspaceId, canvas, element, language }: FieldsPro
 }
 
 /** A picture of the workspace's files, and what it shows in words. */
-export function PictureFields({ workspaceId, canvas, element, onAskPicture }: FieldsProps & { onAskPicture: () => void }) {
+export function PictureFields({
+  workspaceId,
+  canvas,
+  element,
+  onAskPicture,
+}: FieldsProps & { onAskPicture: () => void }) {
   const { t } = useT();
   const id = useId();
   const file = element.attributes["data-file"];
@@ -113,7 +135,14 @@ export function PictureFields({ workspaceId, canvas, element, onAskPicture }: Fi
   return (
     <>
       <div className="flex items-center gap-3">
-        {file ? <PictureTile workspaceId={workspaceId} fileId={file} name={alt || null} /> : <span aria-hidden className="size-16 shrink-0 rounded-lg border border-dashed border-border bg-subtle" />}
+        {file ? (
+          <PictureTile workspaceId={workspaceId} fileId={file} name={alt || null} />
+        ) : (
+          <span
+            aria-hidden
+            className="size-16 shrink-0 rounded-lg border border-dashed border-border bg-subtle"
+          />
+        )}
         <Button type="button" variant="outline" size="sm" onClick={onAskPicture}>
           {t(file ? "site.editor.picture.change" : "site.editor.picture.choose")}
         </Button>

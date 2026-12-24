@@ -5,6 +5,7 @@ import { FlagClosed } from "@/lib/flag-gate";
 import { useFlag } from "@/lib/flags";
 import { signedInRoute, useMe } from "@/root-route";
 import { workspaceLeftBytes } from "@/lib/limits";
+import { DesignPage } from "./features/design/design.page";
 import { EditorPage } from "./features/editor/editor.page";
 import { PageEditorPage } from "./features/page-editor/page-editor.page";
 import { PagesPage } from "./features/pages/pages.page";
@@ -22,7 +23,8 @@ const websiteRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: "/w/$workspaceId/website",
   beforeLoad: ({ context, params }) => {
-    if (!context.me.workspaces.some((w) => w.id === params.workspaceId)) throw redirect({ to: "/" });
+    if (!context.me.workspaces.some((w) => w.id === params.workspaceId))
+      throw redirect({ to: "/" });
   },
   component: function WebsiteRoute() {
     const { workspaceId } = websiteRoute.useParams();
@@ -30,6 +32,9 @@ const websiteRoute = createRoute({
     const accountId = me.workspaces.find((w) => w.id === workspaceId)?.accountId;
     const owns = me.accounts.some((a) => a.id === accountId && a.role === "owner");
     const pagesOpen = useFlag("site_pages");
+    const manages = me.accounts.some(
+      (a) => a.id === accountId && (a.role === "owner" || a.role === "admin"),
+    );
     return (
       <FlagClosed flag="sites">
         {/* A new page for another workspace: nothing open carries over. */}
@@ -69,6 +74,17 @@ const websiteRoute = createRoute({
               </Link>
             </Button>
           )}
+          designLink={
+            manages
+              ? (label) => (
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/w/$workspaceId/website/design" params={{ workspaceId }}>
+                      {label}
+                    </Link>
+                  </Button>
+                )
+              : undefined
+          }
           pagesLink={
             pagesOpen
               ? (label) => (
@@ -105,7 +121,8 @@ const editorRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: "/w/$workspaceId/website/editor",
   beforeLoad: ({ context, params }) => {
-    if (!context.me.workspaces.some((w) => w.id === params.workspaceId)) throw redirect({ to: "/" });
+    if (!context.me.workspaces.some((w) => w.id === params.workspaceId))
+      throw redirect({ to: "/" });
   },
   component: function EditorRoute() {
     const { workspaceId } = editorRoute.useParams();
@@ -134,7 +151,8 @@ const templatesRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: "/w/$workspaceId/website/templates",
   beforeLoad: ({ context, params }) => {
-    if (!context.me.workspaces.some((w) => w.id === params.workspaceId)) throw redirect({ to: "/" });
+    if (!context.me.workspaces.some((w) => w.id === params.workspaceId))
+      throw redirect({ to: "/" });
   },
   component: function TemplatesRoute() {
     const { workspaceId } = templatesRoute.useParams();
@@ -168,7 +186,8 @@ const pagesRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: "/w/$workspaceId/website/pages",
   beforeLoad: ({ context, params }) => {
-    if (!context.me.workspaces.some((w) => w.id === params.workspaceId)) throw redirect({ to: "/" });
+    if (!context.me.workspaces.some((w) => w.id === params.workspaceId))
+      throw redirect({ to: "/" });
   },
   component: function PagesRoute() {
     const { workspaceId } = pagesRoute.useParams();
@@ -193,7 +212,12 @@ const pagesRoute = createRoute({
                 </Link>
               </Button>
             )}
-            onCreated={(page) => void navigate({ to: "/w/$workspaceId/website/pages/$pageId", params: { workspaceId, pageId: page.id } })}
+            onCreated={(page) =>
+              void navigate({
+                to: "/w/$workspaceId/website/pages/$pageId",
+                params: { workspaceId, pageId: page.id },
+              })
+            }
           />
         </FlagClosed>
       </FlagClosed>
@@ -206,7 +230,8 @@ const pageRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: "/w/$workspaceId/website/pages/$pageId",
   beforeLoad: ({ context, params }) => {
-    if (!context.me.workspaces.some((w) => w.id === params.workspaceId)) throw redirect({ to: "/" });
+    if (!context.me.workspaces.some((w) => w.id === params.workspaceId))
+      throw redirect({ to: "/" });
   },
   component: function PageRoute() {
     const { workspaceId, pageId } = pageRoute.useParams();
@@ -233,4 +258,67 @@ const pageRoute = createRoute({
   },
 });
 
-export const siteRoutes = [websiteRoute, editorRoute, templatesRoute, pagesRoute, pageRoute] as const;
+/**
+ * A custom design of the store's own (sites/custom-designs.md): asked, paid and followed by the
+ * account's owner and admins; the page says so to anyone else. Requests already sent stay here with
+ * the `custom_designs` flag off, so it is not behind it.
+ */
+const designRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/website/design",
+  beforeLoad: ({ context, params }) => {
+    if (!context.me.workspaces.some((w) => w.id === params.workspaceId))
+      throw redirect({ to: "/" });
+  },
+  component: function DesignRoute() {
+    const { workspaceId } = designRoute.useParams();
+    const me = useMe();
+    const accountId = me.workspaces.find((w) => w.id === workspaceId)?.accountId;
+    const owns = me.accounts.some((a) => a.id === accountId && a.role === "owner");
+    return (
+      <FlagClosed flag="sites">
+        <DesignPage
+          key={workspaceId}
+          workspaceId={workspaceId}
+          back={(label) => (
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/w/$workspaceId/website" params={{ workspaceId }}>
+                {label}
+              </Link>
+            </Button>
+          )}
+          templatesLink={(label) => (
+            <Button asChild>
+              <Link to="/w/$workspaceId/website/templates" params={{ workspaceId }}>
+                {label}
+              </Link>
+            </Button>
+          )}
+          receiptLink={
+            accountId && owns
+              ? (paymentId, label) => (
+                  <Button asChild variant="outline">
+                    <Link
+                      to="/accounts/$accountId/billing/payments/$paymentId"
+                      params={{ accountId, paymentId }}
+                    >
+                      {label}
+                    </Link>
+                  </Button>
+                )
+              : undefined
+          }
+        />
+      </FlagClosed>
+    );
+  },
+});
+
+export const siteRoutes = [
+  websiteRoute,
+  editorRoute,
+  templatesRoute,
+  pagesRoute,
+  pageRoute,
+  designRoute,
+] as const;

@@ -111,6 +111,38 @@ describe("ProductsPage", () => {
     expect(await sent.json()).toEqual({ title: { en: "Test product 9", ar: "" } });
   });
 
+  it("deletes a product from its row after a confirmation; one the API keeps says why and stays", async () => {
+    let gone = false;
+    let refuse = true;
+    mockApi({
+      [`GET ${BASE}`]: () => ok(catalog),
+      [`GET ${BASE}/categories`]: () => ok([]),
+      [`GET ${BASE}/products`]: () => page(gone ? [] : [summary]),
+      [`DELETE ${BASE}/products/${summary.id}`]: () => {
+        if (refuse) return apiError(403, "forbidden");
+        gone = true;
+        return { status: 204 };
+      },
+    });
+    show();
+    const name = within(await screen.findByRole("rowheader")).getByRole("link").textContent!;
+    fireEvent.click(screen.getByRole("button", { name: `Delete ${name}` }));
+    const dialog = await screen.findByRole("dialog", { name: `Delete ${name}?` });
+    // Cancel changes nothing.
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: `Delete ${name}` }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete for good" }));
+    expect(await within(screen.getByRole("dialog")).findByRole("alert")).toBeInTheDocument();
+    // Behind the dialog, the product is still in the list.
+    expect(screen.getByRole("link", { name, hidden: true })).toBeInTheDocument();
+    refuse = false;
+    await waitFor(() => expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete for good" })).toBeEnabled());
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete for good" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("link", { name })).not.toBeInTheDocument());
+  });
+
   it("reads in Arabic", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ [`GET ${BASE}`]: () => ok(catalog), [`GET ${BASE}/categories`]: () => ok([]), [`GET ${BASE}/products`]: () => page([summary]) });

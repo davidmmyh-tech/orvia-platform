@@ -51,6 +51,12 @@ export const refreshAccount = (accountId: string) =>
     queryClient.invalidateQueries({ queryKey: ["customer-overview"] }),
   ]);
 
+/** After an account is deleted: its page is dropped (asking again would answer "not found"), the list and the numbers are read again. */
+export const forgetAccount = (accountId: string) => {
+  queryClient.removeQueries({ queryKey: ["customer-account", accountId] });
+  return Promise.all([queryClient.invalidateQueries({ queryKey: ["customer-accounts"] }), queryClient.invalidateQueries({ queryKey: ["customer-overview"] })]);
+};
+
 /** After a change to a recovery request: it, the queue, and its account. */
 export const refreshRecovery = (requestId: string) =>
   Promise.all([

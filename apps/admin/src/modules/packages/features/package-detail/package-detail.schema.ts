@@ -14,6 +14,8 @@ import type {
  */
 
 const MAX = 1_000_000;
+/** Mirrors the API's MAX_CUSTOM_DESIGNS (package-rules.ts). */
+export const MAX_CUSTOM_DESIGNS = 10;
 export const LIMIT_KEYS = ["users", "workspaces", "aiCredits", "storageMb"] as const;
 type LimitKey = (typeof LIMIT_KEYS)[number];
 
@@ -66,6 +68,10 @@ export const limitsSchema = (complete: boolean) =>
         .string()
         .trim()
         .refine(wholeNumber, `Use a whole number from 0 to ${MAX.toLocaleString("en")}.`),
+      customDesigns: z
+        .string()
+        .trim()
+        .refine((value) => /^\d+$/.test(value) && Number(value) <= MAX_CUSTOM_DESIGNS, `Use a whole number from 0 to ${MAX_CUSTOM_DESIGNS}.`),
     })
     .superRefine((value, ctx) => {
       if (!value.rollover.enabled) return;
@@ -107,6 +113,7 @@ export const toLimitsValues = (pkg: Package): LimitsValues => ({
   websitesCovered: String(pkg.websitesCovered),
   includesMarketing: pkg.includesMarketing,
   includesOwnDomain: pkg.includesOwnDomain,
+  customDesigns: String(pkg.customDesigns),
 });
 
 /** An empty number is "not set yet" (drafts only). */
@@ -119,14 +126,14 @@ const toLimit = (value: { unlimited: boolean; max: string }): Limit | null =>
 
 export function toLimitsRequest(
   values: LimitsValues,
-): Pick<UpdatePackageBody, "limits" | "rollover" | "websitesCovered" | "includesMarketing" | "includesOwnDomain"> {
+): Pick<UpdatePackageBody, "limits" | "rollover" | "websitesCovered" | "includesMarketing" | "includesOwnDomain" | "customDesigns"> {
   const limits = Object.fromEntries(
     LIMIT_KEYS.map((key: LimitKey) => [key, toLimit(values[key])]),
   ) as unknown as Limits;
   const rollover: Rollover = values.rollover.enabled
     ? { enabled: true, cap: Number(values.rollover.cap) }
     : { enabled: false, cap: null };
-  return { limits, rollover, websitesCovered: Number(values.websitesCovered), includesMarketing: values.includesMarketing, includesOwnDomain: values.includesOwnDomain };
+  return { limits, rollover, websitesCovered: Number(values.websitesCovered), includesMarketing: values.includesMarketing, includesOwnDomain: values.includesOwnDomain, customDesigns: Number(values.customDesigns) };
 }
 
 /** One feature line: both languages, always (an empty line has no place on the card). */

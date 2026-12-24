@@ -1,10 +1,10 @@
 import { PageLoader } from "@orvistra/ui/app/loader";
 import { Alert, AlertDescription, AlertTitle } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import type { BriefSection, SavedSection } from "../../shared/brief.service";
+import { BriefStart } from "./brief-start";
 import { requiredDone } from "./brief.schema";
 import { ProductsSection } from "./products-section";
 import { SectionCard } from "./section-card";
@@ -25,7 +25,6 @@ import {
   RulesSummary,
   VoiceSummary,
 } from "./section-summaries";
-import { ShortcutDialog } from "./shortcut.dialog";
 import { useBrief, usePrepare } from "./use-brief";
 
 /**
@@ -35,7 +34,7 @@ import { useBrief, usePrepare } from "./use-brief";
 export function PreparePage({ workspaceId }: { workspaceId: string }) {
   const { t } = useT();
   const brief = useBrief(workspaceId);
-  const { open, setOpen, draft, setDraft, checked, dropDraftProduct } = usePrepare();
+  const { open, setOpen, draft, setDraft, checked, dropDraftProduct, byHand, fillByHand } = usePrepare();
 
   if (brief.isPending) return <PageLoader />;
   if (brief.isError) {
@@ -59,6 +58,12 @@ export function PreparePage({ workspaceId }: { workspaceId: string }) {
     draft !== null &&
     (draft.products.length > 0 ||
       [draft.business, draft.audience, draft.voice, draft.goals, draft.rules].some(Boolean));
+
+  // An empty brief starts with one box; the sections come once it is filled, or by choice. Once
+  // the sections have been shown they stay, also when the person then empties them.
+  const started = Object.values(data.done).some(Boolean);
+  if (started && !byHand) fillByHand();
+  const starting = canEdit && data.draft === "open" && !byHand && draft === null && !started;
 
   /** The button that opens a section: nothing else may be open. */
   const edit = (section: SavedSection, hasDraft: boolean) =>
@@ -102,36 +107,29 @@ export function PreparePage({ workspaceId }: { workspaceId: string }) {
         <AlertDescription>{t(data.ready ? "brief.ready.body" : "brief.notReady.body")}</AlertDescription>
       </Alert>
 
-      {canEdit && (
-        <Card>
-          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-            <div className="space-y-1.5">
-              <CardTitle>
-                <h2 className="text-lg font-semibold">{t("brief.shortcut.title")}</h2>
-              </CardTitle>
-              <CardDescription>
-                {t(data.draft === "open" ? "brief.shortcut.body" : "brief.shortcut.unavailable")}
-              </CardDescription>
-            </div>
-            {data.draft === "open" && (
-              <ShortcutDialog workspaceId={workspaceId} disabled={open !== null} onDraft={setDraft} />
-            )}
-          </CardHeader>
-        </Card>
+      {canEdit && data.draft === "open" && (
+        <BriefStart workspaceId={workspaceId} started={!starting} disabled={open !== null} onDraft={setDraft} onByHand={fillByHand} />
+      )}
+      {canEdit && data.draft !== "open" && (
+        <Alert>
+          <AlertDescription>{t("brief.shortcut.unavailable")}</AlertDescription>
+        </Alert>
       )}
 
-      {canEdit && draft && draftLeft && (
-        <Alert variant="warning">
-          <AlertTitle>{t("brief.shortcut.result.title")}</AlertTitle>
+      {canEdit && draft && (draftLeft || draft.filled.length > 0) && (
+        <Alert variant={draftLeft ? "warning" : "success"}>
+          <AlertTitle>{t(draft.filled.length === 0 ? "brief.shortcut.result.title" : draftLeft ? "brief.fill.partly.title" : "brief.fill.done.title")}</AlertTitle>
           <AlertDescription className="space-y-3">
-            <p>{t("brief.shortcut.result.body", { credits: draft.credits })}</p>
+            <p>{t(draft.filled.length === 0 ? "brief.shortcut.result.body" : draftLeft ? "brief.fill.partly.body" : "brief.fill.done.body", { credits: draft.credits })}</p>
             <Button variant="outline" size="sm" disabled={open !== null} onClick={() => setDraft(null)}>
-              {t("brief.shortcut.discard")}
+              {t(draftLeft ? "brief.shortcut.discard" : "brief.fill.ok")}
             </Button>
           </AlertDescription>
         </Alert>
       )}
 
+      {!starting && (
+        <>
       {card(
         "business",
         Boolean(draft?.business),
@@ -262,6 +260,8 @@ export function PreparePage({ workspaceId }: { workspaceId: string }) {
         ) : (
           <Empty />
         ),
+      )}
+        </>
       )}
     </div>
   );

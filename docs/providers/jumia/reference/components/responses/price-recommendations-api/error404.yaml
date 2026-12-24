@@ -1,0 +1,13 @@
+description: |-
+  Not Found. The shop has no price recommendation for this config SKU in the country. Another shop's config SKU
+  also answers 404.
+content:
+  application/json:
+    schema:
+      $ref: '../../schemas/error-code-name-details.yaml'
+    examples:
+      No recommendation for the config SKU:
+        value:
+          code: 3000
+          name: ENTITY_NOT_FOUND
+          details: PriceRecommendation with configSku GE779EA0ABCDENAFAMZ not found

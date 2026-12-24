@@ -59,6 +59,7 @@ model User {
   storeChatSettingsUpdated StoreChatSettings[]     @relation("StoreChatSettingsUpdatedBy")
   storeChatLines           StoreChatLine[]         @relation("StoreChatLineAuthor")
   supportConversations     SupportConversation[]   @relation("SupportConversationUser")
+  designRequests           DesignRequest[]
   supportLines             SupportLine[]           @relation("SupportLineUser")
   storePagesCreated        StorePage[]
   storePageRuns            StorePageRun[]
@@ -95,6 +96,8 @@ model Account {
 
   members             AccountMember[]
   workspaces          Workspace[]
+  designRequests      DesignRequest[]
+  templateGrants      TemplateGrant[]
   slugHolds           StoreSlugHold[]
   invites             Invite[]
   exports             AccountExport[]
@@ -179,7 +182,8 @@ model Workspace {
 
   support SupportConversation[]
 
-  onboardingOf Account[] @relation("AccountOnboarding")
+  onboardingOf   Account[]       @relation("AccountOnboarding")
+  designRequests DesignRequest[]
 
   @@index([accountId])
   @@map("workspaces")

@@ -6,19 +6,29 @@ import { CurrentMember, manages, type Membership, WorkspaceAccess } from "@/modu
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
 import { BrandColorDto, BrandColorInputDto, BrandFontsDto, BrandKitDto, BrandKits } from "@/modules/core/brand/brand.module";
 import { Files, WorkspaceFileDto } from "@/modules/core/files/files.module";
-import { LogoColors } from "./logo-colors.service";
+import { FontSuggestionAvailability } from "../../shared/font-suggestion-availability";
+import { RedrawAvailability } from "../../shared/redraw-availability";
+import { LogoColors } from "../../shared/logo-colors.service";
 
 const workspaceRefusals = "the workspace refusals: `account_pending_deletion`, `account_suspended`";
 const writeRefusals = `\`files_closed\` (flag \`brand_assets\` off), \`plan_required\` (adding or saving a file with no plan: it does not fit in the base storage and what was given), \`forbidden\` (a member: only the owner and admins change the brand), or ${workspaceRefusals}.`;
 
+export const LOGO_REDRAW_STATES = ["open", "unavailable"] as const;
+export type LogoRedrawState = (typeof LOGO_REDRAW_STATES)[number];
+
 export class BrandLogosDto {
-  @ApiProperty({ type: WorkspaceFileDto, nullable: true, description: "The main logo." }) main: WorkspaceFileDto | null;
+  @ApiProperty({ type: WorkspaceFileDto, nullable: true, description: "The logo as the person uploaded it: what the colours, the fonts and the redraw are read from. Never one of the two below, and never replaced by them." }) uploaded: WorkspaceFileDto | null;
+  @ApiProperty({ type: WorkspaceFileDto, nullable: true, description: "The main logo: the Designer's redraw fills it (`brand_redrawLogo`), or a person uploads one." }) main: WorkspaceFileDto | null;
   @ApiProperty({ type: WorkspaceFileDto, nullable: true, description: "The logo for dark backgrounds." }) dark: WorkspaceFileDto | null;
 }
 
 export class BrandDto extends BrandKitDto {
   @ApiProperty({ type: BrandLogosDto, description: "Uploaded and replaced with `files_upload` (`kind=logo`, `slot`), removed with `files_delete`." }) logos: BrandLogosDto;
   @ApiProperty({ description: "The caller may change the brand (the account's owner and admins)." }) canEdit: boolean;
+  @ApiProperty({ enum: LOGO_REDRAW_STATES, enumName: "LogoRedrawState", description: "Whether the Designer can redraw the main logo now (`brand_redrawLogo`): `open`, or `unavailable` (pictures are off, no picture model that changes a picture is set up, or the AI gate is closed)." })
+  redraw: LogoRedrawState;
+  @ApiProperty({ enum: LOGO_REDRAW_STATES, enumName: "LogoRedrawState", description: "Whether `brand_identityFromLogo` can also suggest fonts now: `open`, or `unavailable` (AI is closed, or the model in use reads no pictures)." })
+  fontSuggestion: LogoRedrawState;
 }
 
 /**
@@ -35,6 +45,8 @@ export class BrandController {
     private readonly kits: BrandKits,
     private readonly files: Files,
     private readonly logoColors: LogoColors,
+    private readonly redraw: RedrawAvailability,
+    private readonly fontSuggestion: FontSuggestionAvailability,
   ) {}
 
   @Get()
@@ -43,8 +55,8 @@ export class BrandController {
   @ApiDataResponse(BrandDto)
   @ApiForbiddenResponse({ type: ErrorResponse, description: `One of ${workspaceRefusals}.` })
   async get(@CurrentMember() caller: Membership): Promise<BrandDto> {
-    const [kit, logos] = await Promise.all([this.kits.get(caller.workspaceId!), this.files.logos(caller.workspaceId!)]);
-    return { ...kit, logos, canEdit: manages(caller.role) };
+    const [kit, logos, canRedraw, canSuggest] = await Promise.all([this.kits.get(caller.workspaceId!), this.files.logos(caller.workspaceId!), this.redraw.now(), this.fontSuggestion.now()]);
+    return { ...kit, logos, canEdit: manages(caller.role), redraw: canRedraw ? "open" : "unavailable", fontSuggestion: canSuggest ? "open" : "unavailable" };
   }
 
   @Put("fonts")

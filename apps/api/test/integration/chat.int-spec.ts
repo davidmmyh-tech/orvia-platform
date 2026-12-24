@@ -11,6 +11,7 @@ type Browser = Awaited<ReturnType<typeof newBrowser>>;
 /** $1 per million tokens both ways; one credit covers $0.0001. A reply holds at most ~11 credits (1,024 tokens it may write, and its input). */
 /** The simulated model costs a micro-dollar a token both ways; one credit covers $0.0001. */
 const SETTINGS = { textModel: null, creditMicroUsd: 100, dailyCapMicroUsd: 50_000_000, balanceAlertMicroUsd: null };
+const CREDITS = 300;
 
 interface StreamEvent {
   event: string;
@@ -53,12 +54,12 @@ describe("AI and chat (integration)", () => {
     return admin.put("/v1/admin/ai-settings", { revision: state.setting?.revision ?? 0, ...SETTINGS, ...body }).expect(status);
   }
 
-  /** An account on a plan with 100 monthly credits, its first workspace prepared. */
+  /** An account on a plan with CREDITS monthly credits (room for several replies: a reply holds its whole prompt before it starts), its first workspace prepared. */
   async function account() {
     const a = await fx.account();
-    await fx.setPlanLimits(a.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 } });
+    await fx.setPlanLimits(a.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: CREDITS } });
     const now = t.clock.now();
-    await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: 100, packs: 0, allowance: 100, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000), updatedAt: now } });
+    await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: CREDITS, packs: 0, allowance: CREDITS, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000), updatedAt: now } });
     const workspaceId = a.workspaces[0]!.id;
     await prepareWorkspace(t, a.browser, workspaceId);
     return { ...a, workspaceId, campaigns: `/v1/workspaces/${workspaceId}/campaigns`, chat: `/v1/workspaces/${workspaceId}/chat/conversations` };
@@ -89,7 +90,7 @@ describe("AI and chat (integration)", () => {
       expect(calls.map((call) => call.role)).toEqual(["lead", "lead"]);
       const charged = calls.reduce((sum, call) => sum + call.credits, 0);
       expect(done.data.credits).toBe(charged);
-      expect((await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).monthly).toBe(100 - charged);
+      expect((await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).monthly).toBe(CREDITS - charged);
     });
 
     it("never reads past what the person may see: sales are the owner's and admins', and a reader that cannot answer says so", async () => {
@@ -212,6 +213,22 @@ describe("AI and chat (integration)", () => {
       expect(await t.prisma.campaign.count()).toBe(0);
     });
 
+    it("reads a block opened with the kind alone as its card, in a new reply and in one saved before", async () => {
+      await saveSettings();
+      const a = await account();
+      const bare = campaignBlock.replace("```proposal campaign", "```campaign");
+      const { chat, done } = await proposed(a, bare);
+      expect(done.data.content).toBe("Test reply: Plan it");
+      expect(done.data.proposals).toMatchObject([{ kind: "campaign", status: "open" }]);
+
+      // A reply saved with its block still in the text: opening the chat makes it the card, once.
+      const old = await t.prisma.chatMessage.create({ data: { conversationId: chat.id, role: "assistant", content: `Here it is:\n\n${bare}\n\nConfirm when ready.`, status: "complete", createdAt: new Date() }, select: { id: true } });
+      const read = async () => ((await a.browser.get(`${base(a)}/conversations/${chat.id}`).expect(200)).body.data.messages as Array<{ id: string; content: string; proposals: Array<{ kind: string }> }>).find((m) => m.id === old.id)!;
+      expect(await read()).toMatchObject({ content: "Here it is:\n\nConfirm when ready.", proposals: [{ kind: "campaign", status: "open" }] });
+      expect((await read()).proposals).toHaveLength(1);
+      expect(await t.prisma.chatProposal.count({ where: { messageId: old.id } })).toBe(1);
+    });
+
     it("confirming a campaign starts it from this chat with the proposed tasks, approved; it cannot be confirmed twice", async () => {
       await saveSettings();
       const a = await account();
@@ -297,7 +314,7 @@ describe("AI and chat (integration)", () => {
       expect(saved).toMatchObject({ provider: "simulated", model: "simulated-chat", costMicroUsd: cost, credits: Math.max(1, Math.ceil(cost / SETTINGS.creditMicroUsd)) });
       expect(done.data.credits).toBe(saved.credits);
       const balance = await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } });
-      expect(balance.monthly).toBe(100 - saved.credits!);
+      expect(balance.monthly).toBe(CREDITS - saved.credits!);
       const kinds = (await t.prisma.creditEntry.findMany({ orderBy: { at: "asc" } })).map((e) => e.kind);
       expect(kinds).toEqual(["held", "settled"]);
 
@@ -351,7 +368,7 @@ describe("AI and chat (integration)", () => {
       const { id } = await startChat(a.browser, a.workspaceId, { content: "+unavailable" });
       const events = await reply(a.browser, `${a.chat}/${id}`);
       expect(events.at(-1)?.data).toMatchObject({ status: "failed", credits: 0 });
-      expect((await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).monthly).toBe(100);
+      expect((await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).monthly).toBe(CREDITS);
     });
 
     it("stopping a reply keeps what was written and charges it", async () => {
@@ -364,7 +381,7 @@ describe("AI and chat (integration)", () => {
       const message = await started.run(stop.signal, () => stop.abort());
       expect(message).toMatchObject({ status: "stopped", content: "Test" });
       expect(message.credits).toBeGreaterThan(0);
-      expect((await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).monthly).toBe(100 - message.credits!);
+      expect((await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).monthly).toBe(CREDITS - message.credits!);
     });
 
     it("is shared by everyone who can open the workspace; only who started it, or managers, delete it", async () => {
@@ -477,7 +494,7 @@ describe("AI and chat (integration)", () => {
       const calls = await t.prisma.aiCall.findMany({ where: { workspaceId: a.workspaceId } });
       expect(calls.filter((call) => call.action === "chat.summary")).toHaveLength(1);
       expect(campaign.creditsUsed).toBe(calls.reduce((sum, call) => sum + call.credits, 0));
-      expect((await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).monthly).toBe(100 - campaign.creditsUsed);
+      expect((await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).monthly).toBe(CREDITS - campaign.creditsUsed);
 
       // The next reply reads the summary with the goal; the summary then takes only the exchange that left since.
       await said(a, id, "Message 6");
@@ -551,6 +568,26 @@ describe("AI and chat (integration)", () => {
       return { ...a, files, ids };
     }
 
+    it("a proposal names only pictures the person sent in its chat: any other id is left out, and product work left with no photo is no card", async () => {
+      for (const flag of ["agents", "sites", "ai_media"]) await t.setFlag(flag, true);
+      const a = await withFiles();
+      const [sent, elsewhere] = a.ids as [string, string];
+      const madeUp = "0e000000-0000-4000-8000-000000000000";
+      const drafts = `\`\`\`proposal product_drafts {"items": [{"words": "A tote, 450 EGP", "fileIds": ["${sent}", "${elsewhere}", "${madeUp}"]}]} \`\`\``;
+      const shots = (fileIds: string[]) => `\`\`\`proposal product_work {"make": "shots", "fileIds": ${JSON.stringify(fileIds)}, "note": "On a shelf"} \`\`\``;
+      // One picture is sent here; the other is the workspace's, but was never sent in this chat.
+      const { id } = await startChat(a.browser, a.workspaceId, { content: `Add it ${drafts} ${shots([elsewhere])} ${shots([sent, madeUp])}`, fileIds: [sent] });
+      const done = (await reply(a.browser, `${a.chat}/${id}`)).at(-1)!;
+      expect((done.data.proposals as Array<{ kind: string; payload: unknown }>).map((proposal) => [proposal.kind, proposal.payload])).toEqual([
+        ["product_drafts", { items: [{ words: "A tote, 450 EGP", fileIds: [sent] }] }],
+        ["product_work", { make: "shots", fileIds: [sent], note: "On a shelf" }],
+      ]);
+
+      // With no photo at all, product work is not a proposal: a product's picture is never drawn from words.
+      await a.browser.post(`${a.chat}/${id}/messages`, { content: `And this ${shots([])}` }).expect(201);
+      expect((await reply(a.browser, `${a.chat}/${id}`)).at(-1)!.data.proposals).toEqual([]);
+    });
+
     it("a message points to files of the workspace; each picture is read once into words, a smaller copy of it, and the reply reads the words", async () => {
       const a = await withFiles();
       const started = await startChat(a.browser, a.workspaceId, { content: "Which one sells better?", fileIds: a.ids });
@@ -563,7 +600,7 @@ describe("AI and chat (integration)", () => {
       expect(second!.images).toHaveLength(1);
       expect(await sharp(first!.images![0]!.data).metadata()).toMatchObject({ format: "jpeg", width: 1_024, height: 512 });
       expect(answered!.images ?? []).toHaveLength(0);
-      expect(answered!.turns.at(-1)?.content).toContain("Which one sells better?\n\n[Pictures sent with this message, as words]\n1. Test reply: Describe this picture.\n2. Test reply: Describe this picture.");
+      expect(answered!.turns.at(-1)?.content).toContain(`Which one sells better?\n\n[Pictures sent with this message, as words; a proposal names a picture by its file id]\n1. (file id ${a.ids[0]}) Test reply: Describe this picture.\n2. (file id ${a.ids[1]}) Test reply: Describe this picture.`);
       const calls = await t.prisma.aiCall.findMany({ orderBy: { createdAt: "asc" } });
       expect(calls.map((call) => [call.action, call.imageCount])).toEqual([["chat.picture", 1], ["chat.picture", 1], ["chat.reply", 0]]);
       // The words are kept with the message, and what reading them cost is part of the reply's credits.
@@ -594,7 +631,7 @@ describe("AI and chat (integration)", () => {
       const followUp = model().requests.at(-1)!;
       expect(followUp.images ?? []).toHaveLength(0);
       expect(followUp.turns.at(-1)?.content).toBe("And the colour?");
-      expect(followUp.turns.some((turn) => turn.content.startsWith("Look\n\n[Pictures sent with this message, as words]"))).toBe(true);
+      expect(followUp.turns.some((turn) => turn.content.startsWith("Look\n\n[Pictures sent with this message, as words; a proposal names a picture by its file id]"))).toBe(true);
       expect(await t.prisma.aiCall.count({ where: { action: "chat.picture" } })).toBe(1);
 
       const sent = (await a.browser.post(`${a.chat}/${id}/messages`, { content: "These instead", fileIds: [a.ids[1], a.ids[2]] }).expect(201)).body.data;
@@ -617,7 +654,7 @@ describe("AI and chat (integration)", () => {
       await reply(a.browser, `${a.chat}/${id}`);
       // Only the picture still there is read; the one deleted before is said to be gone.
       expect(await t.prisma.aiCall.count({ where: { action: "chat.picture" } })).toBe(1);
-      expect(model().requests.at(-1)!.turns.at(-1)?.content).toBe("Compare\n\n[Pictures sent with this message, as words]\n1. (the picture is no longer there)\n2. Test reply: Describe this picture.");
+      expect(model().requests.at(-1)!.turns.at(-1)?.content).toBe(`Compare\n\n[Pictures sent with this message, as words; a proposal names a picture by its file id]\n1. (the picture is no longer there)\n2. (file id ${a.ids[1]}) Test reply: Describe this picture.`);
 
       // Deleted after it was read, its words stay with the message.
       await a.browser.delete(`${a.files}/${a.ids[1]}`).expect(204);
@@ -708,7 +745,7 @@ describe("AI and chat (integration)", () => {
       const { id } = await startChat(a.browser, a.workspaceId, { content: "Hello" });
       await fx.endPlan();
       await a.browser.post(`${a.chat}/${id}/messages`, { content: "More" }).expect(201);
-      expect((await refused(a.browser, `${a.chat}/${id}`, 403)).errorCode).toBe("plan_required");
+      expect((await refused(a.browser, `${a.chat}/${id}`, 403)).errorCode).toBe("credits_exhausted");
       expect(await t.prisma.chatMessage.count({ where: { role: "assistant" } })).toBe(0);
       await a.browser.get(`${a.chat}/${id}`).expect(200);
     });

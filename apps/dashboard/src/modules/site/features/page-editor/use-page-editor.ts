@@ -3,7 +3,14 @@ import { customPagePath, type Language, languagePrefix } from "@orvistra/templat
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pageQuery, pagesQuery } from "../../shared/pages-queries";
-import { type PageSource, publishPage, type SavedPageDraft, savePageDraft, type StorePage, unpublishPage } from "../../shared/pages.service";
+import {
+  type PageSource,
+  publishPage,
+  type SavedPageDraft,
+  savePageDraft,
+  type StorePage,
+  unpublishPage,
+} from "../../shared/pages.service";
 import { previewLinkQuery, siteQuery } from "../../shared/site-queries";
 import type { StoreSite } from "../../shared/site.service";
 
@@ -13,7 +20,11 @@ import type { StoreSite } from "../../shared/site.service";
 export const SAVE_DELAY_MS = 1200;
 
 export function usePageData(workspaceId: string, pageId: string) {
-  return { page: useQuery(pageQuery(workspaceId, pageId)), site: useQuery(siteQuery(workspaceId)), link: useQuery(previewLinkQuery(workspaceId)) };
+  return {
+    page: useQuery(pageQuery(workspaceId, pageId)),
+    site: useQuery(siteQuery(workspaceId)),
+    link: useQuery(previewLinkQuery(workspaceId)),
+  };
 }
 
 export type SaveState = "saved" | "saving" | "failed";
@@ -23,7 +34,12 @@ export type SaveState = "saved" | "saving" | "failed";
  * a time, naming the revision it was made from. Another person's save in between stops this
  * editor: nothing of theirs is written over. Visitors see nothing until Publish.
  */
-export function usePageEditor(workspaceId: string, page: StorePage, site: StoreSite, previewUrl: string | undefined) {
+export function usePageEditor(
+  workspaceId: string,
+  page: StorePage,
+  site: StoreSite,
+  previewUrl: string | undefined,
+) {
   const queryClient = useQueryClient();
   const { defaultLanguage } = site.facts;
   const [language, setLanguage] = useState<Language>(defaultLanguage);
@@ -52,7 +68,11 @@ export function usePageEditor(workspaceId: string, page: StorePage, site: StoreS
       setWaiting(false);
       setSaveState("saving");
       try {
-        const answer = await savePageDraft(workspaceId, page.id, { language: sent.language, revision: revision.current, ...sent.source });
+        const answer = await savePageDraft(workspaceId, page.id, {
+          language: sent.language,
+          revision: revision.current,
+          ...sent.source,
+        });
         revision.current = answer.revision;
         setSources((now) => ({ ...now, [sent.language]: answer.source }));
         setStatus((now) => ({ ...now, state: answer.state, missing: answer.missing }));
@@ -95,7 +115,9 @@ export function usePageEditor(workspaceId: string, page: StorePage, site: StoreS
   // Leaving: what waits is sent, and the list is read again.
   useEffect(
     () => () => {
-      void flush().then(() => queryClient.invalidateQueries({ queryKey: pagesQuery(workspaceId).queryKey }));
+      void flush().then(() =>
+        queryClient.invalidateQueries({ queryKey: pagesQuery(workspaceId).queryKey }),
+      );
     },
     [flush, queryClient, workspaceId],
   );
@@ -124,7 +146,10 @@ export function usePageEditor(workspaceId: string, page: StorePage, site: StoreS
     sources,
     source: sources[language],
     /** Another language that has a page, to start this one from. */
-    other: (["en", "ar"] as const).find((one) => one !== language && site.facts.languages.includes(one) && sources[one] !== null) ?? null,
+    other:
+      (["en", "ar"] as const).find(
+        (one) => one !== language && site.facts.languages.includes(one) && sources[one] !== null,
+      ) ?? null,
     startFrom: (from: Language | null) => {
       const source = (from && sources[from]) || { html: "", css: "" };
       setSources((now) => ({ ...now, [language]: source }));

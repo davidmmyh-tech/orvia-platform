@@ -59,6 +59,9 @@ export class FlagStatesDto implements Record<CustomerFlagKey, boolean> {
   @flag("Users can ask Orvistra for help from the dashboard. Off: the Help button is hidden.")
   support_chat: boolean;
 
+  @flag("Stores can ask Orvistra's team for a design of their own. Off: no new request can be sent; those sent go on.")
+  custom_designs: boolean;
+
   @flag("The team's roles can be given work. Off: the team page is hidden.")
   agents: boolean;
 }

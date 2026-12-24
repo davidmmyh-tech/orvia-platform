@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import type { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
 import { emailHash } from "@/modules/core/notifications/notifications.module";
 import { Credits } from "./credits";
 import { FreeAccountEvent } from "./entitlements.events";
@@ -16,10 +17,21 @@ import { FREE_ACCOUNT_SETTING_ID } from "./limit-rules";
 export class FreeCredits {
   constructor(
     private readonly credits: Credits,
+    private readonly prisma: PrismaService,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(FreeCredits.name);
+  }
+
+  /**
+   * Forgets that an email had the free credits, so its next account gets them again. Only for an
+   * account staff deleted by hand (a test account, deleting-accounts-and-users.md): an owner who
+   * deletes their own account keeps the mark, which is what stops the credits being taken twice.
+   */
+  async forget(email: string): Promise<void> {
+    const { count } = await this.prisma.freeCreditClaim.deleteMany({ where: { emailHash: emailHash(email) } });
+    if (count > 0) this.logger.info({ event: FreeAccountEvent.claimForgotten }, "Free credits claim forgotten after a staff deletion");
   }
 
   /** Gives or refuses the account's free credits, once, inside the transaction that activates it. Returns the credits given. */

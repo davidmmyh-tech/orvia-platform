@@ -1,0 +1,13 @@
+description: |-
+  Forbidden. The token is valid, but the shop given in `shopId` is not one of your shops, or none of its
+  countries is active.
+content:
+  application/json:
+    schema:
+      $ref: '../../schemas/error-code-name-details.yaml'
+    examples:
+      Shop not accessible:
+        value:
+          code: 2000
+          name: FORBIDDEN
+          details: 'User seller@example.com does not have access to shops or shops are not active: 3fa85f64-5717-4562-b3fc-2c963f66afa6'

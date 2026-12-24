@@ -13,6 +13,8 @@ enum WorkspaceFileKind {
   chat_picture
   /// A picture sent in a support conversation (docs/features/support-chat.md): never listed, never counted in storage, deleted with its line.
   support_picture
+  /// A reference picture of a custom design request (docs/features/sites/custom-designs.md): never listed, never counted in storage, deleted with its reference or 30 days after the request ends.
+  design_reference
 
   @@map("workspace_file_kind")
 }
@@ -28,6 +30,8 @@ enum WorkspaceFileStatus {
 
 /// Which of the two logos a logo file is.
 enum LogoSlot {
+  /// The logo as the person uploaded it: what the Designer draws the two below from.
+  uploaded
   main
   /// For dark backgrounds.
   dark
@@ -47,55 +51,58 @@ enum PhotoLabel {
 /// One stored file of a workspace: an upload, a file the team made, or a variant of one.
 /// Deleting the row queues its blob for removal (a trigger writes storage_deletions), whatever deleted it.
 model WorkspaceFile {
-  id            String              @id @default(uuid()) @db.Uuid
-  workspaceId   String              @map("workspace_id") @db.Uuid
-  kind          WorkspaceFileKind
+  id                String              @id @default(uuid()) @db.Uuid
+  workspaceId       String              @map("workspace_id") @db.Uuid
+  kind              WorkspaceFileKind
   /// A variant: the file it was made from. Deleted with it.
-  parentId      String?             @map("parent_id") @db.Uuid
+  parentId          String?             @map("parent_id") @db.Uuid
   /// Relative to the storage root, built from the ids; never from a person's file name.
-  storageKey    String              @unique @map("storage_key")
+  storageKey        String              @unique @map("storage_key")
   /// What people call it: the name it was uploaded with until someone changes it. Also names the download.
-  originalName  String?             @map("original_name")
+  originalName      String?             @map("original_name")
   /// What it shows, in a person's own words. Null: not said.
-  description   String?
+  description       String?
   /// Read from the content, never from what the browser said.
-  mimeType      String              @map("mime_type")
-  sizeBytes     Int                 @map("size_bytes")
-  sha256        String
-  width         Int?
-  height        Int?
-  uploadedById  String?             @map("uploaded_by_id") @db.Uuid
-  status        WorkspaceFileStatus
-  createdAt     DateTime            @map("created_at")
+  mimeType          String              @map("mime_type")
+  sizeBytes         Int                 @map("size_bytes")
+  sha256            String
+  width             Int?
+  height            Int?
+  uploadedById      String?             @map("uploaded_by_id") @db.Uuid
+  status            WorkspaceFileStatus
+  createdAt         DateTime            @map("created_at")
   /// A logo: which one. At most one ready file per slot in a workspace (a partial unique index).
-  logoSlot      LogoSlot?           @map("logo_slot")
+  logoSlot          LogoSlot?           @map("logo_slot")
   /// A photo: what it shows. Null: not said.
-  photoLabel    PhotoLabel?         @map("photo_label")
+  photoLabel        PhotoLabel?         @map("photo_label")
   /// A photo: the product of the brief it shows. Cleared when the product is removed.
-  productId     String?             @map("product_id") @db.Uuid
+  productId         String?             @map("product_id") @db.Uuid
   /// The chat line a `chat_picture` was sent with: the file goes with it.
-  chatLineId    String?             @unique @map("chat_line_id") @db.Uuid
+  chatLineId        String?             @unique @map("chat_line_id") @db.Uuid
   /// The support line a `support_picture` was sent with: the file goes with it.
-  supportLineId String?             @unique @map("support_line_id") @db.Uuid
+  supportLineId     String?             @unique @map("support_line_id") @db.Uuid
+  /// The design reference a `design_reference` picture belongs to: the file goes with it.
+  designReferenceId String?             @unique @map("design_reference_id") @db.Uuid
   /// A file the team made and nobody saved yet: deleted after this, and not counted in storage
   /// until it is saved. Null: kept. A thumbnail carries its file's date.
-  expiresAt     DateTime?           @map("expires_at")
+  expiresAt         DateTime?           @map("expires_at")
   /// A made file that is a step on the way to a result (a 3D model's preview, the product cut out of a photo): never listed among the workspace's files and never saved; it goes on its date.
-  working       Boolean             @default(false)
+  working           Boolean             @default(false)
 
-  workspace     Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  parent        WorkspaceFile?     @relation("FileVariants", fields: [parentId], references: [id], onDelete: Cascade)
-  variants      WorkspaceFile[]    @relation("FileVariants")
-  uploadedBy    User?              @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
-  product       BriefProduct?      @relation(fields: [productId], references: [id], onDelete: SetNull)
-  chatLine      StoreChatLine?     @relation(fields: [chatLineId], references: [id], onDelete: Cascade)
-  supportLine   SupportLine?       @relation(fields: [supportLineId], references: [id], onDelete: Cascade)
+  workspace       Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  parent          WorkspaceFile?     @relation("FileVariants", fields: [parentId], references: [id], onDelete: Cascade)
+  variants        WorkspaceFile[]    @relation("FileVariants")
+  uploadedBy      User?              @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  product         BriefProduct?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  chatLine        StoreChatLine?     @relation(fields: [chatLineId], references: [id], onDelete: Cascade)
+  supportLine     SupportLine?       @relation(fields: [supportLineId], references: [id], onDelete: Cascade)
+  designReference DesignReference?   @relation(fields: [designReferenceId], references: [id], onDelete: Cascade)
   /// The chat messages it was sent with.
-  chatMessages  ChatMessageFile[]
-  taskDrafts    TaskDraft[]
-  draftPictures TaskDraftPicture[]
-  posts         Post[]
-  channelPosts  ChannelPost[]
+  chatMessages    ChatMessageFile[]
+  taskDrafts      TaskDraft[]
+  draftPictures   TaskDraftPicture[]
+  posts           Post[]
+  channelPosts    ChannelPost[]
 
   @@index([workspaceId, createdAt])
   @@index([parentId])

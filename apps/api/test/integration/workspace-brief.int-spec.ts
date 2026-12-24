@@ -210,7 +210,7 @@ describe("Workspace brief (integration)", () => {
       voice: { tones: ["warm", "loud"] },
     });
 
-    it("drafts what it can within the brief's lists, saves nothing, uses credits and is counted", async () => {
+    it("drafts what it can within the brief's lists, saves nothing that is not whole, uses credits and is counted", async () => {
       const a = await setUp();
       await withCredits(a.accountId);
       const draft = (await a.browser.post(`${a.brief}/draft`, { text: answer }).expect(200)).body.data;
@@ -221,10 +221,11 @@ describe("Workspace brief (integration)", () => {
         voice: { tones: ["warm"] },
         goals: null,
         rules: null,
+        filled: [],
         credits: expect.any(Number),
       });
       expect(draft.credits).toBeGreaterThan(0);
-      // Nothing is saved until the person saves a section.
+      // No part came back with everything its form asks for: nothing is saved until the person completes one.
       expect(await t.prisma.workspaceBrief.count()).toBe(0);
       expect(await t.prisma.briefProduct.count()).toBe(0);
       expect(await t.prisma.aiCall.findFirstOrThrow()).toMatchObject({ action: "brief.draft", accountId: a.accountId, workspaceId: a.workspaceId, status: "complete" });
@@ -237,6 +238,72 @@ describe("Workspace brief (integration)", () => {
 
       const numbers = (await admin.get("/v1/admin/brief-numbers").expect(200)).body.data;
       expect(numbers).toMatchObject({ draftsUsed: 1, draftsFailed: 2, days: 30 });
+    });
+
+    it("fills the brief with what came back whole, only where it is still empty, and leaves the rest as a draft", async () => {
+      const a = await setUp();
+      await withCredits(a.accountId);
+      const whole = JSON.stringify({
+        business: { name: "Luna Leather", offer: "Handmade leather bags", category: "handmade", sellsVia: ["social_pages"], customersIn: "Cairo" },
+        products: [
+          { name: "Classic tote", description: "A large tote", difference: "Stitched by hand", priceRange: "EGP 2,000 to 3,000" },
+          { name: "Card holder", description: "A slim holder" },
+        ],
+        audience: { who: "Gift buyers", why: "A gift that lasts", language: "ar" },
+        voice: { tones: ["warm", "premium"], emoji: "few", wordsToUse: ["handmade"] },
+        goals: { mainGoal: "sales" },
+        rules: { neverSay: ["cheap"] },
+      });
+      const answer = (await a.browser.post(`${a.brief}/draft`, { text: whole }).expect(200)).body.data;
+      // Arabic content with no dialect is not whole: the audience waits as a draft, with the product that says too little.
+      expect(answer).toEqual({
+        business: null,
+        products: [{ name: "Card holder", description: "A slim holder" }],
+        audience: { who: "Gift buyers", why: "A gift that lasts", language: "ar" },
+        voice: null,
+        goals: null,
+        rules: null,
+        filled: ["business", "voice", "goals", "rules", "products"],
+        credits: expect.any(Number),
+      });
+      const brief = (await a.browser.get(a.brief).expect(200)).body.data;
+      expect(brief).toMatchObject({
+        business: { name: "Luna Leather", offer: "Handmade leather bags", category: "handmade", sellsVia: ["social_pages"], customersIn: "Cairo", sendTo: null },
+        audience: null,
+        voice: { tones: ["warm", "premium"], wordsToUse: ["handmade"], wordsToAvoid: [], emoji: "few", sample: null },
+        goals: { mainGoal: "sales", seasons: [], ownDates: null },
+        rules: { neverSay: ["cheap"], competitors: null, difference: null },
+        products: [{ name: "Classic tote", description: "A large tote", difference: "Stitched by hand", priceRange: "EGP 2,000 to 3,000", link: null, isKey: false }],
+        brandName: "Luna Leather",
+        done: { business: true, products: true, audience: false, voice: true, goals: true, rules: true },
+        ready: false,
+      });
+
+      // The person completes the audience: the brief is ready, as if every part had been typed.
+      await a.browser.put(`${a.brief}/audience`, { who: "Gift buyers", why: "A gift that lasts", language: "ar", dialect: "egyptian" }).expect(200);
+      expect((await a.browser.get(a.brief).expect(200)).body.data.ready).toBe(true);
+
+      // Asked again: what is saved is never replaced, and comes back as a draft to look at instead.
+      await a.browser.put(`${a.brief}/goals`, { mainGoal: "awareness", seasons: [], ownDates: null }).expect(200);
+      const again = (await a.browser.post(`${a.brief}/draft`, { text: whole }).expect(200)).body.data;
+      expect(again.filled).toEqual([]);
+      expect(again.goals).toEqual({ mainGoal: "sales" });
+      expect(again.products).toHaveLength(2);
+      const after = (await a.browser.get(a.brief).expect(200)).body.data;
+      expect(after.goals.mainGoal).toBe("awareness");
+      expect(after.products).toHaveLength(1);
+
+      // Fill again, which the person confirmed: a whole section takes the place of the saved one,
+      // keeping the business's own dates, and the products stay as they are.
+      await a.browser.put(`${a.brief}/goals`, { mainGoal: "awareness", seasons: [], ownDates: "Our birthday sale in May" }).expect(200);
+      expect((await a.browser.post(`${a.brief}/draft`, { text: whole, replace: "yes" }).expect(400)).body.errorCode).toBe("validation_failed");
+      const replaced = (await a.browser.post(`${a.brief}/draft`, { text: whole, replace: true }).expect(200)).body.data;
+      expect(replaced.filled).toEqual(expect.arrayContaining(["goals"]));
+      expect(replaced.filled).not.toContain("products");
+      expect(replaced.goals).toBeNull();
+      const last = (await a.browser.get(a.brief).expect(200)).body.data;
+      expect(last.goals).toMatchObject({ mainGoal: "sales", ownDates: "Our birthday sale in May" });
+      expect(last.products).toHaveLength(1);
     });
 
     it("is refused without credits, and says so when AI is off", async () => {

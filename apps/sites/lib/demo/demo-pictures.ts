@@ -1,7 +1,8 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { DEMO_PICTURE_VERSION, isTemplateKey, templates } from "@orvistra/templates";
+import { DEMO_PICTURE_VERSION, templates } from "@orvistra/templates";
+import { isDemoTemplate } from "@/lib/demo-rules";
 import { demoPictureNamed } from "./demo-store";
 
 /**
@@ -15,7 +16,7 @@ const TYPES: Record<string, string> = { webp: "image/webp", png: "image/png", jp
 const missing = (): Response => new Response(null, { status: 404, headers: { "cache-control": "no-store" } });
 
 export async function serveDemoPicture(template: string, path: string[]): Promise<Response> {
-  if (!isTemplateKey(template)) return missing();
+  if (!isDemoTemplate(template)) return missing();
   const [fileId = "", version, asked, ...more] = path;
   const picture = demoPictureNamed(templates[template].demo, fileId);
   if (!picture || more.length > 0 || (version !== undefined && version !== DEMO_PICTURE_VERSION)) return missing();

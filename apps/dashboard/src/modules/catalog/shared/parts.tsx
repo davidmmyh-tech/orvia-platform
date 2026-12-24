@@ -9,16 +9,20 @@ export function Part({ id, title, intro, action, children }: { id: string; title
   return (
     <section aria-labelledby={`${id}-title`}>
       <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-          <CardTitle>
-            <h2 id={`${id}-title`} className="text-lg font-semibold">
-              {title}
-            </h2>
-          </CardTitle>
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-x-3 gap-y-2">
+          {/* In a narrow card the action goes under the words instead of squeezing them into a thin column. */}
+          <div className="min-w-48 flex-1 space-y-1">
+            <CardTitle>
+              <h2 id={`${id}-title`} className="text-base font-semibold">
+                {title}
+              </h2>
+            </CardTitle>
+            {/* What the part is for, said quietly under its name: the content below starts at once. */}
+            {intro && <p className="max-w-prose text-sm text-muted-foreground">{intro}</p>}
+          </div>
           {action}
         </CardHeader>
-        <CardContent className="space-y-4">
-          {intro && <p className="max-w-prose text-muted-foreground">{intro}</p>}
+        <CardContent className="space-y-3">
           {children}
         </CardContent>
       </Card>
@@ -26,12 +30,17 @@ export function Part({ id, title, intro, action, children }: { id: string; title
   );
 }
 
-/** Why a change was refused, in a line kept for it: it takes its room whether or not there is something to say, so nothing moves when it appears. */
+/**
+ * Why a change was refused, as the last line of its card or dialog. It takes no room while there
+ * is nothing to say (decided 2026-12-23: an empty line kept under every card of the product page
+ * read as a gap), and being last, it pushes nothing the person is acting on.
+ */
 export function ChangeError({ error }: { error: unknown }) {
   const { t } = useT();
+  if (!error) return null;
   return (
-    <p role={error ? "alert" : undefined} className="min-h-5 text-[13px] font-semibold text-error">
-      {error ? t(problemKey(error)) : ""}
+    <p role="alert" className="text-[13px] font-semibold text-error">
+      {t(problemKey(error))}
     </p>
   );
 }

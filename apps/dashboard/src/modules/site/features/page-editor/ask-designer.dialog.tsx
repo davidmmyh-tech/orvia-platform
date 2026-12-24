@@ -1,6 +1,13 @@
 import { Field, fieldAria, FormError } from "@orvistra/ui/app/form-field";
 import { Button } from "@orvistra/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@orvistra/ui/ui/dialog";
 import { Switch } from "@orvistra/ui/ui/switch";
 import { Textarea } from "@orvistra/ui/ui/textarea";
 import { Controller } from "react-hook-form";
@@ -28,21 +35,48 @@ export function AskDesignerDialog({ again, hasPictures, run, flush, onClose }: P
       <DialogContent>
         <form onSubmit={submit} noValidate className="space-y-5">
           <DialogHeader>
-            <DialogTitle>{t(again ? "pages.designer.title.again" : "pages.designer.title")}</DialogTitle>
-            <DialogDescription>{t(again ? "pages.designer.intro.again" : "pages.designer.intro")}</DialogDescription>
+            <DialogTitle>
+              {t(again ? "pages.designer.title.again" : "pages.designer.title")}
+            </DialogTitle>
+            <DialogDescription>
+              {t(again ? "pages.designer.intro.again" : "pages.designer.intro")}
+            </DialogDescription>
           </DialogHeader>
-          <Field id="page-designer-note" label={t(again ? "pages.designer.note.again" : "pages.designer.note")} hint={hint} error={errors.note}>
-            <Textarea {...fieldAria("page-designer-note", { hint, error: errors.note })} rows={4} dir="auto" {...form.register("note")} />
+          <Field
+            id="page-designer-note"
+            label={t(again ? "pages.designer.note.again" : "pages.designer.note")}
+            hint={hint}
+            error={errors.note}
+          >
+            <Textarea
+              {...fieldAria("page-designer-note", { hint, error: errors.note })}
+              rows={4}
+              dir="auto"
+              {...form.register("note")}
+            />
           </Field>
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-4">
               <label htmlFor="page-designer-pictures" className="text-sm font-medium">
                 {t("pages.designer.pictures.label")}
               </label>
-              <Controller control={form.control} name="pictures" render={({ field }) => <Switch id="page-designer-pictures" aria-describedby="page-designer-pictures-hint" checked={field.value} onCheckedChange={field.onChange} />} />
+              <Controller
+                control={form.control}
+                name="pictures"
+                render={({ field }) => (
+                  <Switch
+                    id="page-designer-pictures"
+                    aria-describedby="page-designer-pictures-hint"
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                )}
+              />
             </div>
             <p id="page-designer-pictures-hint" className="text-[13px] text-muted-foreground">
-              {t(hasPictures ? "pages.designer.pictures.hint.more" : "pages.designer.pictures.hint")}
+              {t(
+                hasPictures ? "pages.designer.pictures.hint.more" : "pages.designer.pictures.hint",
+              )}
             </p>
           </div>
           <FormError error={errors.root} />

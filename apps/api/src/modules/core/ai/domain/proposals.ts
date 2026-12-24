@@ -9,7 +9,7 @@ import { manages, type Membership } from "@/modules/core/accounts/accounts.modul
 import { ChatEvent } from "./ai.events";
 import type { ChatProposalDto, ProposalStatus } from "./chat.dto";
 import { ProposalKinds } from "./proposal-kinds";
-import type { WrittenProposal } from "./proposal-rules";
+import { splitProposals, type WrittenProposal } from "./proposal-rules";
 
 const notFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "No such proposal in this workspace");
 const decided = () => new AppException(ErrorCode.proposal_decided, HttpStatus.CONFLICT, "The proposal was already confirmed or dismissed");
@@ -34,13 +34,47 @@ export class Proposals {
     this.logger.setContext(Proposals.name);
   }
 
-  /** The proposals worth keeping from an answer: of a kind offered now, and that its schema reads. */
-  async read(written: readonly WrittenProposal[]): Promise<Array<{ kind: string; payload: unknown }>> {
+  /**
+   * The proposals worth keeping from an answer: of a kind offered now, that its schema reads, and
+   * naming no picture but those sent in its chat (`sent`, ProposalKind.keepPictures).
+   */
+  async read(written: readonly WrittenProposal[], sent: ReadonlySet<string>): Promise<Array<{ kind: string; payload: unknown }>> {
     const offered = new Map((await this.kinds.offered()).map((kind) => [kind.kind, kind]));
     return written.flatMap(({ kind, payload }) => {
-      const parsed = offered.get(kind)?.schema.safeParse(payload);
-      return parsed?.success ? [{ kind, payload: parsed.data }] : [];
+      const of = offered.get(kind);
+      const parsed = of?.schema.safeParse(payload);
+      if (!of || !parsed?.success) return [];
+      const kept = of.keepPictures ? of.keepPictures(parsed.data, sent) : parsed.data;
+      return kept === null ? [] : [{ kind, payload: kept }];
     });
+  }
+
+  /**
+   * Saved replies that still hold a proposal block (written before a block opened with the kind
+   * alone was read, 2026-12-23): the block comes off the reply's text and becomes the card it was
+   * meant to be, once. Returns whether any reply changed, so the caller reads them again.
+   */
+  async adoptWritten(workspaceId: string, replies: ReadonlyArray<{ id: string; content: string }>, sent: ReadonlySet<string>): Promise<boolean> {
+    const holding = replies.filter((reply) => reply.content.includes("```"));
+    if (holding.length === 0) return false;
+    const kinds = (await this.kinds.offered()).map((kind) => kind.kind);
+    let changed = false;
+    for (const reply of holding) {
+      const { text, proposals: written } = splitProposals(reply.content, kinds);
+      // Unchanged: it holds no block of a kind (an ordinary block of code stays as written).
+      if (text === reply.content.replace(/\n{3,}/g, "\n\n").trim()) continue;
+      const kept = await this.read(written, sent);
+      const now = this.clock.now();
+      await this.prisma.$transaction(async (tx) => {
+        // Only the reply as it was read: two people opening the chat at once make one card.
+        const { count } = await tx.chatMessage.updateMany({ where: { id: reply.id, content: reply.content }, data: { content: text } });
+        if (count === 0) return;
+        await tx.chatProposal.createMany({ data: kept.map(({ kind, payload }) => ({ messageId: reply.id, workspaceId, kind, payload: payload as Prisma.InputJsonObject, createdAt: now })) });
+        changed = true;
+        this.logger.info({ event: ChatEvent.proposalsAdopted, workspaceId, messageId: reply.id, proposals: kept.length }, "Proposal blocks of a saved reply made cards");
+      });
+    }
+    return changed;
   }
 
   /** The proposals of these replies, by reply id, as the caller sees them. */

@@ -36,14 +36,17 @@ export const useBrief = (workspaceId: string) => useQuery(briefQuery(workspaceId
 export type OpenPart = SavedSection | "product:new" | `product:${string}` | null;
 
 /**
- * The page's own state: the part being edited, and the shortcut's draft while it waits to be
- * checked. The draft lives here only: leaving the page drops it, and nothing of it is saved
- * until its section is.
+ * The page's own state: the part being edited, whether the person chose to fill an empty brief in
+ * themselves, and the shortcut's answer: what it filled, and the draft of the rest while it waits
+ * to be completed. The draft lives here only: leaving the page drops it.
  */
 export function usePrepare() {
   const [open, setOpen] = useState<OpenPart>(null);
   const [draft, setDraft] = useState<BriefDraft | null>(null);
+  const [byHand, setByHand] = useState(false);
   return {
+    byHand,
+    fillByHand: () => setByHand(true),
     open,
     setOpen,
     draft,
@@ -165,16 +168,22 @@ export function useRemoveProduct(workspaceId: string) {
   };
 }
 
-/** The shortcut: drafts the sections from a description. The draft goes to the page; nothing is saved. */
-export function useShortcut(workspaceId: string, onDraft: (draft: BriefDraft) => void) {
+/**
+ * The shortcut: your team fills the brief from a description. What it filled is in the brief, read
+ * again before the page is told; the rest comes back as a draft for the page. What was typed stays
+ * in the box, to change it and fill again. `again`: the brief is started, so filling replaces
+ * what is there, and the person is asked first.
+ */
+export function useShortcut(workspaceId: string, onDraft: (draft: BriefDraft) => void, again: boolean) {
   const form = useAppForm<ShortcutValues>({
     resolver: zodResolver(shortcutSchema),
     defaultValues: { text: "" },
   });
+  const [asking, setAsking] = useState<ShortcutValues | null>(null);
   const draft = useMutation({
-    mutationFn: (values: ShortcutValues) => draftBrief(workspaceId, values.text),
-    onSuccess: (result) => {
-      form.reset({ text: "" });
+    mutationFn: (values: ShortcutValues) => draftBrief(workspaceId, values.text, again),
+    onSuccess: async (result) => {
+      if (result.filled.length > 0) await queryClient.invalidateQueries({ queryKey: briefQuery(workspaceId).queryKey });
       onDraft(result);
     },
     onError: (error) => form.setServerErrors(error),
@@ -187,11 +196,15 @@ export function useShortcut(workspaceId: string, onDraft: (draft: BriefDraft) =>
   });
   return {
     form,
-    submit: form.handleSubmit((values) => draft.mutate(values)),
-    pending: draft.isPending,
-    reset: () => {
-      draft.reset();
-      form.clearErrors();
+    again,
+    submit: form.handleSubmit((values) => (again ? setAsking(values) : draft.mutate(values))),
+    /** Filling again waits for a yes. */
+    asking: asking !== null,
+    confirm: () => {
+      if (asking) draft.mutate(asking);
+      setAsking(null);
     },
+    cancel: () => setAsking(null),
+    pending: draft.isPending,
   };
 }

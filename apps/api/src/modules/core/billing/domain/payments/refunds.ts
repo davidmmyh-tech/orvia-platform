@@ -15,6 +15,7 @@ import { alreadyDecided, notFound, paymentsUnavailable, refundRequestOpen, refun
 import { AddOnPurchases } from "../add-ons/add-on-purchases";
 import { LinePurchases } from "../lines/line-purchases";
 import { Payments } from "./payments";
+import { PaidPurposes } from "./paid-purposes";
 import { Subscriptions } from "../subscriptions";
 
 const isUniqueViolation = (error: unknown) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
@@ -49,6 +50,7 @@ export class Refunds {
     private readonly subscriptions: Subscriptions,
     private readonly addOnPurchases: AddOnPurchases,
     private readonly linePurchases: LinePurchases,
+    private readonly purposes: PaidPurposes,
     private readonly mail: BillingMail,
     private readonly audit: AuditLog,
     private readonly clock: Clock,
@@ -142,6 +144,8 @@ export class Refunds {
     else if (payment.subscriptionId && !(payment.purpose === "renewal" && !payment.period)) await this.subscriptions.cancelNow(payment.subscriptionId, "refunded");
     // An add-on's refund removes it; a credit pack takes back what is left of it.
     if (payment.purpose === "add_on") await this.addOnPurchases.remove(payment.id);
+    // A custom design's refund cancels its request if it was not delivered yet.
+    if (payment.purpose === "custom_design") await this.purposes.afterRefund(payment);
     this.logger.info({ event: RefundsEvent.decided, requestId: row.id, paymentId: payment.id, outcome: "refunded", amount, currency: payment.currency, actorId: staffId }, "Refund request decided");
     if (payment.accountId) {
       await this.mail.toOwner(payment.accountId, `refund-refunded-${row.id}`, (owner) => ({

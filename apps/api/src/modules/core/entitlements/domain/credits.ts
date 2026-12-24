@@ -9,7 +9,7 @@ import { type Balances, giveBack, monthlyAfterReset, nextResetAfter, packTakenBa
 import type { CreditLedgerDto, CreditsDto } from "./entitlements.dto";
 import { Entitlements, type Plan, toCreditsDto } from "./entitlements";
 import { CreditsEvent } from "./entitlements.events";
-import { accountNotFound, creditsExhausted, planRequired } from "./errors";
+import { accountNotFound, creditsExhausted } from "./errors";
 import { PAYING_STATUSES } from "./limit-rules";
 
 type Tx = Prisma.TransactionClient;
@@ -129,8 +129,10 @@ export class Credits {
 
   /**
    * Holds the most one AI action may use, before it runs: from the monthly balance first, then
-   * packs. Refused with `credits_exhausted` (not enough left), or `plan_required` when the account
-   * has no plan: then there are no monthly credits, and only packs and given credits are spent.
+   * packs. Refused with `credits_exhausted` when not enough is left for it, with a plan or with
+   * none (decided 2026-12-23: an account with no plan has credits of its own, so running short is
+   * said as what it is, never as needing a plan). With no plan there are no monthly credits, and
+   * only packs and given credits are spent.
    * Unlimited holds nothing. A plan whose monthly credits never started (before the hourly job
    * reached the account) starts them first. Checked and recorded in one transaction on the locked
    * balance: two actions at once cannot both take the last credits.
@@ -145,14 +147,14 @@ export class Credits {
         balance = await tx.creditBalance.findUniqueOrThrow({ where: { accountId } });
       }
       const taken = spend(balance, amount, plan.limits.aiCredits.unlimited);
-      if (!taken) return plan.source === "none" ? ("plan_required" as const) : ("credits_exhausted" as const);
+      if (!taken) return "credits_exhausted" as const;
       const entryId = await this.write(tx, accountId, "held", balance, taken, { detail: { action, amount } });
       return { entryId, accountId, action, amount: taken.fromMonthly + taken.fromPacks, fromPacks: taken.fromPacks, unlimited: plan.limits.aiCredits.unlimited };
     });
     if (typeof result === "string") {
       this.logger.info({ event: CreditsEvent.refused, accountId, amount, reason: result }, "AI work refused");
       await this.counters.add("credits_refused");
-      throw result === "plan_required" ? planRequired() : creditsExhausted();
+      throw creditsExhausted();
     }
     return result;
   }

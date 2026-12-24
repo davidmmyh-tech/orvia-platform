@@ -77,7 +77,7 @@ test.describe("team roles (docs/features/team-roles.md)", () => {
   test("the Product designer is asked from the chat; its work shows in Tasks (plan 15)", async ({ page }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 65");
     await prepareWorkspace(page);
-    await page.getByRole("link", { name: "Team lead", exact: true }).click();
+    await page.getByRole("link", { name: "Chat", exact: true }).click();
     // The simulated model repeats the message, so a message holding a block comes back with it.
     await page.getByRole("textbox", { name: "Message" }).fill('A 3D model of our jar ```proposal product_work {"make": "model3d", "note": "A round glass candle jar with a cork lid"} ```');
     await page.getByRole("textbox", { name: "Message" }).press("Enter");

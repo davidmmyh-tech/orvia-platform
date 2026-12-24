@@ -92,6 +92,8 @@ export type AccountLimits = components["schemas"]["AccountLimitsDto"];
 export type AccountGift = components["schemas"]["AccountGiftDto"];
 export type GiveGiftBody = components["schemas"]["GiveGiftDto"];
 export type LimitFeature = components["schemas"]["LimitFeature"];
+/** What a plan limits and staff override; free custom designs are only ever a gift. */
+export type PlanFeature = Exclude<LimitFeature, "customDesigns">;
 export type LimitValue = components["schemas"]["LimitValueDto"];
 export type CreditLedger = components["schemas"]["CreditLedgerDto"];
 export type CreditEntry = components["schemas"]["CreditEntryDto"];
@@ -116,10 +118,10 @@ export async function revokeGift(accountId: string, giftId: string, reason: stri
   return unwrap(await api.POST("/v1/admin/customer-accounts/{accountId}/gifts/{giftId}/revoke", { params: { path: { accountId, giftId } }, body: { reason } }));
 }
 
-export async function setLimitOverride(accountId: string, feature: LimitFeature, body: { limit: LimitValue; reason: string }): Promise<AccountLimits> {
+export async function setLimitOverride(accountId: string, feature: PlanFeature, body: { limit: LimitValue; reason: string }): Promise<AccountLimits> {
   return unwrap(await api.PUT("/v1/admin/customer-accounts/{accountId}/overrides/{feature}", { params: { path: { accountId, feature } }, body }));
 }
 
-export async function clearLimitOverride(accountId: string, feature: LimitFeature, reason: string): Promise<AccountLimits> {
+export async function clearLimitOverride(accountId: string, feature: PlanFeature, reason: string): Promise<AccountLimits> {
   return unwrap(await api.DELETE("/v1/admin/customer-accounts/{accountId}/overrides/{feature}", { params: { path: { accountId, feature } }, body: { reason } }));
 }

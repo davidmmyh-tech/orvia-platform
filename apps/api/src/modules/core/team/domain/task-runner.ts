@@ -17,9 +17,10 @@ import { DESIGN_FORMAT_DEFAULT, DESIGN_FORMATS, type DesignFormat, joinPictures,
 import { LandingPages } from "./landing-pages";
 import { splitPosts } from "./post-rules";
 import { Posts } from "./posts";
-import { cleanPrompt, conceptPrompt, isProductPhotoType, PRODUCT_CONCEPT_ACTION, PRODUCT_MODEL_ACTION, PRODUCT_PREVIEW_ACTION, PRODUCT_SHOT_ACTION, PRODUCT_SHOTS_MAX } from "./product-rules";
+import { cleanPrompt, conceptPrompt, isProductPhotoType, PRODUCT_CONCEPT_ACTION, PRODUCT_MODEL_ACTION, PRODUCT_PREVIEW_ACTION, PRODUCT_PICTURE_OPENING, PRODUCT_SHOT_ACTION, PRODUCT_SHOTS_MAX, productPicturePrompt, soldAs } from "./product-rules";
 import { AUTO_APPROVE_ROLES, isRoleId, type RoleId, ROLES } from "./roles";
 import { DESIGN_ACTION, isPauseCode, TASK_ACTION, TASK_PAUSE_MINUTES, type TaskError, taskRequest, taskSystemTurn } from "./task-rules";
+import { StoreLooks } from "./store-looks";
 import { Tasks } from "./tasks";
 import { TaskEvent } from "./team.events";
 
@@ -71,6 +72,7 @@ export class TaskRunner {
     private readonly posts: Posts,
     private readonly campaigns: Campaigns,
     private readonly briefs: Briefs,
+    private readonly looks: StoreLooks,
     private readonly runner: AiRunner,
     private readonly media: MediaRunner,
     private readonly files: Files,
@@ -196,8 +198,8 @@ export class TaskRunner {
     };
     if (task.make === "model3d") return this.model(task, who, charge);
     if (ROLES[role].output === "site") return this.landingPage(task, who, charge);
-    // Asked of the Product designer: every shot is made from the product's photos, as many as the image model takes.
-    const photos = task.make ? (await this.photosOf(workspaceId, task.sourceFileIds)).slice(0, Math.max(1, (await this.media.limits("image"))?.maxInputs ?? 1)) : null;
+    // Asked of the Product designer: every shot is made from the product's photos, as many as the image model takes. None given: the product is drawn first, from words.
+    const photos = !task.make ? null : task.sourceFileIds.length === 0 ? [] : (await this.photosOf(workspaceId, task.sourceFileIds)).slice(0, Math.max(1, (await this.media.limits("image"))?.maxInputs ?? 1));
     // Throws `brief_incomplete`: the task waits for the brief.
     const [brief, { products }] = await Promise.all([this.briefs.compiled(workspaceId), this.briefs.get(workspaceId)]);
     const context = campaignId ? await this.campaigns.forPlanning(workspaceId, campaignId, 0) : null;
@@ -208,6 +210,8 @@ export class TaskRunner {
     // Changes for one picture of the set: only it is written and drawn again.
     const one = last && task.changePicture ? (last.pictures[task.changePicture - 1] ?? null) : null;
     const redo = last && task.changeNote ? (one ? { draft: one.prompt, note: task.changeNote, picture: task.changePicture } : { draft: last.text, note: task.changeNote }) : null;
+    // Whoever makes a picture is told what the store looks like, so the picture belongs on its pages.
+    const look = ROLES[role].output === "media" ? await this.looks.of(workspaceId) : null;
     // The writer is shown the photo when the model in use reads pictures; the image model is given it either way.
     const shown = photos && (await this.runner.readsImages()) === true ? photos.map((photo) => photo.bytes) : [];
 
@@ -216,7 +220,7 @@ export class TaskRunner {
       workspaceId,
       action: TASK_ACTION,
       role,
-      turns: [taskSystemTurn(role, brief), taskRequest({ goal: context?.goal ?? null, summary: context?.summary ?? "", photo: photos !== null, what: task.what, products: products.filter((product) => task.productIds.includes(product.id)).map((product) => product.name), startFrom: startFrom?.text ?? null, posts, redo })],
+      turns: [taskSystemTurn(role, brief), taskRequest({ goal: context?.goal ?? null, summary: context?.summary ?? "", photo: photos === null ? false : photos.length === 0 ? "none" : true, what: task.what, products: products.filter((product) => task.productIds.includes(product.id)).map((product) => product.name), startFrom: startFrom?.text ?? null, posts, look, redo })],
       maxOutputTokens: ROLES[role].maxOutputTokens,
       cache: "1h",
       ...(shown.length > 0 ? { images: shown } : {}),
@@ -230,7 +234,10 @@ export class TaskRunner {
     if (last && one) {
       const again = redonePicture(one, text);
       if (!again) return null;
-      const drawn = await this.draw(who, again, photos);
+      // A shot made again starts from the set's picture of the product, like the others; that picture itself, from the photos.
+      const first = last.pictures[0];
+      const from = photos && task.changePicture !== 1 && first?.fileId && first.prompt.startsWith(PRODUCT_PICTURE_OPENING) ? await this.photosOf(workspaceId, [first.fileId]) : photos;
+      const drawn = await this.draw(who, again, from);
       await charge(drawn.credits);
       if (!drawn.file) return null;
       // The rest of the set is kept: the same pictures, in the new draft. One whose file is gone is left out.
@@ -239,15 +246,31 @@ export class TaskRunner {
     }
 
     const pictures: Made["pictures"] = [];
-    // An ask for product shots is a small set.
-    for (const picture of splitPictures(text).slice(0, photos ? PRODUCT_SHOTS_MAX : undefined)) {
+    // An ask for product shots is a small set, and only what stands under a picture's heading is drawn.
+    const asked = splitPictures(text, photos !== null).slice(0, photos ? PRODUCT_SHOTS_MAX : undefined);
+    // The Product designer wrote no shot: the photo does not show what was asked for (SHOTS_NOTE). Nothing is drawn from its note.
+    if (photos && asked.length === 0) throw new TaskStop("photo_mismatch");
+    // A photo of the product as it is sold is the reference: the shots are drawn straight from it. Only with no such reference (no
+    // photo, or the Product designer said the product is sold another way than the photo shows) is the product drawn first, alone:
+    // the set's first picture, and what every shot is then drawn from.
+    let from = photos;
+    const sold = photos ? soldAs(text) : "";
+    if (photos && (photos.length === 0 || sold !== "")) {
+      const product: SplitPicture = { forPosts: [], format: DESIGN_FORMAT_DEFAULT, prompt: productPicturePrompt(sold || task.what, photos.length > 0) };
+      const base = await (await this.media.start({ kind: "image", ...who, action: PRODUCT_CONCEPT_ACTION, prompt: product.prompt, width: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][0], height: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][1], format: "png", ...(photos.length > 0 ? { inputs: photos } : {}) })).run();
+      await charge(base.credits);
+      if (!base.file) return null;
+      pictures.push({ ...product, fileId: base.file.id, by: madeBy(base) });
+      from = await this.photosOf(workspaceId, [base.file.id]);
+    }
+    for (const picture of asked) {
       try {
-        const drawn = await this.draw(who, picture, photos);
+        const drawn = await this.draw(who, picture, from);
         await charge(drawn.credits);
         if (drawn.file) pictures.push({ ...picture, fileId: drawn.file.id, by: madeBy(drawn) });
       } catch (error) {
         // The first picture decides for the task (paused, or failed). After it, what is drawn is kept: it is paid for.
-        if (pictures.length === 0) throw error;
+        if (pictures.length === (from === photos ? 0 : 1)) throw error;
         this.logger.warn({ event: TaskEvent.setCutShort, workspaceId, campaignId, taskId: task.id, pictures: pictures.length, errorCode: error instanceof AppException ? error.errorCode : "failed" }, "A set of pictures was cut short");
         break;
       }

@@ -12,7 +12,7 @@ import {
   clearLimitOverride,
   giveGift,
   revokeGift,
-  type LimitFeature,
+  type PlanFeature,
   setLimitOverride,
 } from "../../shared/billing.service";
 import {
@@ -65,7 +65,7 @@ function useDialogForm<T extends Record<string, unknown>>(
   };
 }
 
-export function useSetOverride(accountId: string, feature: LimitFeature) {
+export function useSetOverride(accountId: string, feature: PlanFeature) {
   return useDialogForm<OverrideValues>(
     accountId,
     overrideSchema,
@@ -82,7 +82,7 @@ export function useRevokeGift(accountId: string, giftId: string) {
   return useDialogForm<ClearValues>(accountId, clearSchema, { reason: "" }, (v) => revokeGift(accountId, giftId, v.reason.trim()));
 }
 
-export function useClearOverride(accountId: string, feature: LimitFeature) {
+export function useClearOverride(accountId: string, feature: PlanFeature) {
   return useDialogForm<ClearValues>(accountId, clearSchema, { reason: "" }, (v) =>
     clearLimitOverride(accountId, feature, v.reason.trim()),
   );

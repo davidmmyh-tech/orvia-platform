@@ -103,6 +103,13 @@ describe.each(Object.keys(templates).filter(isTemplateKey))("template %s", (key:
     expect(template.forDesigner).not.toMatch(/\bsuits?\b|looks finished|should|ideal/i);
   });
 
+  it("says its look and feel, for whoever makes a picture for a store drawn with it (templates.md)", () => {
+    expect(template.look.trim().length).toBeGreaterThan(80);
+    expect(template.look).toContain("Pictures in this look");
+    // Facts about the look, like `forDesigner`; and never a colour or a font, which are the store's own.
+    expect(template.look).not.toMatch(/\bsuits?\b|looks finished|should|ideal|#[0-9a-f]{3,6}\b/i);
+  });
+
   it("says which of the store's features it uses, from the platform's own list (templates.md, \"What a template uses\")", () => {
     expect(PRODUCT_OFFERS).toContain(template.uses.products);
     expect(Object.keys(template.uses).sort()).toEqual(Object.keys(ALL_USES).sort());

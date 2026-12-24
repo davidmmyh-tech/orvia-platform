@@ -15,12 +15,14 @@ const GIFT = {
     storageMb: (n: number) => `${count(n, "en")} MB of extra storage for your files`,
     users: (n: number) => `room for ${count(n, "en")} more ${n === 1 ? "person" : "people"} on your account`,
     workspaces: (n: number) => `${count(n, "en")} more workspace${n === 1 ? "" : "s"}`,
+    customDesigns: (n: number) => `${n === 1 ? "a free custom design" : `${count(n, "en")} free custom designs`} of your store, made by our team. Ask for it from your website pages`,
   },
   ar: {
     aiCredits: (n: number) => `${count(n, "ar")} من أرصدة الذكاء الاصطناعي. مش بتنتهي، وبتتستخدم بعد رصيدك الشهري`,
     storageMb: (n: number) => `${count(n, "ar")} ميجابايت زيادة في مساحة التخزين لملفاتك`,
     users: (n: number) => `مكان لعدد ${count(n, "ar")} زيادة من الأشخاص في حسابك`,
     workspaces: (n: number) => `عدد ${count(n, "ar")} زيادة من مساحات العمل`,
+    customDesigns: (n: number) => `${n === 1 ? "تصميم خاص مجاني" : `عدد ${count(n, "ar")} تصميمات خاصة مجانية`} لمتجرك، يعمله فريقنا. اطلبه من صفحات موقعك`,
   },
 } as const;
 

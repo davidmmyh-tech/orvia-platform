@@ -20,6 +20,12 @@ export interface PageSection {
  */
 export interface TemplateDefinition<S = unknown> {
   key: string;
+  /**
+   * A custom design made for one merchant (docs/features/sites/custom-designs.md): only an account
+   * staff granted it to may choose it, and it is never shown to anyone else (no landing card, no
+   * thumbnail, no public sample store). Who may choose it is data in the API, never named here.
+   */
+  private?: true;
   /** Goes up with every change to the schema that stored settings must follow; each step has a migration. */
   version: number;
   name: Localized;
@@ -38,6 +44,14 @@ export interface TemplateDefinition<S = unknown> {
    * template is for or how the site should turn out. Each setting's own note says the rest.
    */
   forDesigner: string;
+  /**
+   * Its look and feel, as the team is told with `forDesigner` and wherever a picture is made for
+   * a store drawn with it (the site's and a page's pictures, a campaign's pictures, product
+   * shots): the mood of its pages, and what a picture on them is like (its light, its ground, how
+   * the subject sits). In English, for a model, as facts. The store's own colours and fonts are
+   * the brand kit's and are never said here.
+   */
+  look: string;
   schema: z.ZodType<S>;
   groups: FieldGroup[];
   fields: Field[];

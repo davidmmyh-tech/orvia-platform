@@ -27,6 +27,9 @@ test.describe("brand assets (docs/features/brand-assets.md)", () => {
     await page.keyboard.press("Escape");
     await page.getByRole("link", { name: "Your brand" }).click();
     await expect(page.getByRole("heading", { name: "Your brand" })).toBeVisible();
+    // An empty kit is the logo alone; this owner sets it up themselves.
+    await expect(page.getByRole("group", { name: "Add your logo" })).toBeVisible();
+    await page.getByRole("button", { name: "Set it up yourself" }).click();
 
     const colors = page.getByRole("region", { name: "Colours" });
     await colors.getByRole("button", { name: "Add a colour" }).click();
@@ -98,7 +101,7 @@ test.describe("brand assets (docs/features/brand-assets.md)", () => {
     await page.reload();
     await expect(page.getByRole("region", { name: "Colours" }).getByText("Deep navy")).toBeVisible();
     await expect(page.getByRole("region", { name: "Fonts" }).getByText("Cairo")).toBeVisible();
-    await expectLoaded(page.getByRole("img", { name: "Main logo" }));
+    await expectLoaded(page.getByRole("region", { name: "Logos" }).getByRole("img", { name: "Main logo" }));
     await expect(page.getByText("No photos yet.")).toBeVisible();
   });
 
@@ -109,6 +112,7 @@ test.describe("brand assets (docs/features/brand-assets.md)", () => {
     await expect(page.getByRole("heading", { name: "علامتك" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
+    await page.getByRole("button", { name: "ظبّطها بنفسك" }).click();
     const colors = page.getByRole("region", { name: "الألوان" });
     await colors.getByRole("button", { name: "ضيف لون" }).click();
     const colorDialog = page.getByRole("dialog", { name: "ضيف لون" });

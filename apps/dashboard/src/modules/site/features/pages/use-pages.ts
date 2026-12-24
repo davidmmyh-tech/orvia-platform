@@ -10,18 +10,32 @@ import { storeQuery } from "../../shared/site-queries";
 import { newPageSchema, type NewPageValues, toNewPage } from "./new-page.schema";
 
 /** The list of a store's custom pages, adding one and deleting one. No markup. */
-export const usePages = (workspaceId: string) => ({ list: useQuery(pagesQuery(workspaceId)), store: useQuery(storeQuery(workspaceId)) });
+export const usePages = (workspaceId: string) => ({
+  list: useQuery(pagesQuery(workspaceId)),
+  store: useQuery(storeQuery(workspaceId)),
+});
 
 /** A workspace's campaigns to choose from. While the team is closed there is none to pick. */
 export function usePageCampaigns(workspaceId: string) {
   const open = useFlag("agents");
   const campaigns = useQuery({ ...campaignsQuery(workspaceId), enabled: open });
-  return { failed: open && campaigns.isError, retry: () => void campaigns.refetch(), items: campaigns.data?.campaigns ?? [] };
+  return {
+    failed: open && campaigns.isError,
+    retry: () => void campaigns.refetch(),
+    items: campaigns.data?.campaigns ?? [],
+  };
 }
 
-export function useNewPage(workspaceId: string, language: "en" | "ar", onCreated: (page: StorePage) => void) {
+export function useNewPage(
+  workspaceId: string,
+  language: "en" | "ar",
+  onCreated: (page: StorePage) => void,
+) {
   const queryClient = useQueryClient();
-  const form = useAppForm<NewPageValues>({ resolver: zodResolver(newPageSchema), defaultValues: { kind: "extra", campaignId: "", title: "" } });
+  const form = useAppForm<NewPageValues>({
+    resolver: zodResolver(newPageSchema),
+    defaultValues: { kind: "extra", campaignId: "", title: "" },
+  });
   const create = useMutation({
     mutationFn: (values: NewPageValues) => createPage(workspaceId, toNewPage(values, language)),
     onSuccess: (page) => {
@@ -30,12 +44,19 @@ export function useNewPage(workspaceId: string, language: "en" | "ar", onCreated
     },
     onError: (error) => {
       // The campaign was deleted since the list was read.
-      const unknown = error instanceof ApiError && error.details?.some(({ field, rule }) => field === "campaignId" && rule === "unknown");
-      if (unknown) form.setError("campaignId", { type: "server", message: "pages.new.campaign.gone" });
+      const unknown =
+        error instanceof ApiError &&
+        error.details?.some(({ field, rule }) => field === "campaignId" && rule === "unknown");
+      if (unknown)
+        form.setError("campaignId", { type: "server", message: "pages.new.campaign.gone" });
       else form.setServerErrors(error);
     },
   });
-  return { form, submit: form.handleSubmit((values) => create.mutate(values)), pending: create.isPending };
+  return {
+    form,
+    submit: form.handleSubmit((values) => create.mutate(values)),
+    pending: create.isPending,
+  };
 }
 
 export function useDeletePage(workspaceId: string, onDeleted: () => void) {

@@ -268,15 +268,16 @@ export function draftMissing(draft: ProductProposal, has: { price: boolean; stoc
 const LANGUAGE_NAMES: Record<CatalogLanguage, string> = { en: "English", ar: "Arabic" };
 
 const SHAPE = [
-  "Answer with one JSON object and nothing else, with these keys; leave out any you cannot decide from what you were given:",
+  "Answer with one JSON object and nothing else, with these keys. Fill every one that what you were given supports, so the person has as little left to do as possible; leave out only what it does not support:",
   `"title": the product's name, at most ${String(TITLE_MAX)} characters. "description": what it is and what it is for, in plain paragraphs, at most ${String(DESCRIPTION_MAX)} characters. Both are texts.`,
   `"slug": a short address for the product: lowercase Latin letters, digits and hyphens.`,
-  `"category": { "existing": "<id>" } for one of the store's categories, or { "new": <text> } when none fits.`,
-  `"specs": a list of facts about the product. For one of the store's specs: { "spec": "<id>", and "text": <text>, "number": a number, or "choice": "<choice id>" as its kind asks }. For a fact the store has no spec for: { "new": <text, the spec's name>, "type": "text" or "number", and its "text" or "number" }.`,
-  `"options": what a shopper chooses between, at most ${String(MAX_OPTIONS)}: [{ "name": <text>, "values": [<text>, …] }]. Only when the person named them.`,
+  `"category": { "existing": "<id>" } for one of the store's categories, or { "new": <text> } when none fits. Always give one: where a product belongs is your call, not a fact to be told.`,
+  `"specs": a list of facts about the product. For one of the store's specs: { "spec": "<id>", and "text": <text>, "number": a number, or "choice": "<choice id>" as its kind asks }. For a fact the store has no spec for: { "new": <text, the spec's name>, "type": "text" or "number", and its "text" or "number" }, at most ${String(DRAFT_NEW_SPECS)} new ones. Give one for every fact the person stated or a picture plainly shows (a flavour, a material, a weight or volume, how many in a pack), each once.`,
+  `"options": what a shopper chooses between, at most ${String(MAX_OPTIONS)}: [{ "name": <text>, "values": [<text>, …] }]. Whenever the person named the values (sizes, colours, flavours); never from a count alone.`,
   `"price" and "stock": only the numbers the person wrote, exactly as written, with no currency sign. Never work one out, round it, convert it or guess it; if the person gave none, or gave a price in another currency than the store's, leave it out.`,
   `"pictures": the pictures you were shown, best first: [{ "picture": its number, "alt": <text, what it shows, at most ${String(ALT_MAX)} characters> }].`,
   "Use only what the person said, the brief and what the pictures show. Never invent a material, a size, a benefit, a rating, a guarantee, a delivery time or any other fact, and leave no placeholder: leave the part out instead. Texts are plain: no HTML, no Markdown. Never say a text was written by a machine.",
+  "A picture may show something other than the product as it is sold (one item where a pack is sold, another colour or size). Describe the product from the person's words, never from such a picture; its alt says what the picture really shows.",
   "You never decide shipping, a discount or whether the product is shown in the store.",
 ].join("\n");
 

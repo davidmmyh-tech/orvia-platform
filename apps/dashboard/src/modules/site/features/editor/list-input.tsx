@@ -17,7 +17,21 @@ type Item = Record<string, unknown>;
  * it was when it was opened, and takes a just-added item away. A new item opens at once. The list
  * is saved when the item is done with, so an item half written is never on the store. UI only.
  */
-export function ListInput({ template, field, value, onChange, error, context }: { template: Template; field: Field; value: unknown; onChange: (value: Item[]) => void; error?: FormMessage; context: InputContext }) {
+export function ListInput({
+  template,
+  field,
+  value,
+  onChange,
+  error,
+  context,
+}: {
+  template: Template;
+  field: Field;
+  value: unknown;
+  onChange: (value: Item[]) => void;
+  error?: FormMessage;
+  context: InputContext;
+}) {
   const { t, locale } = useT();
   const id = useId();
   const items = Array.isArray(value) ? (value as Item[]) : [];
@@ -48,15 +62,33 @@ export function ListInput({ template, field, value, onChange, error, context }: 
   const close = (keep: boolean) => {
     if (!open) return;
     hold(field.path, false);
-    if (!keep) set(open.before === null ? items.filter((_, index) => index !== open.index) : items.map((item, index) => (index === open.index ? open.before! : item)));
+    if (!keep)
+      set(
+        open.before === null
+          ? items.filter((_, index) => index !== open.index)
+          : items.map((item, index) => (index === open.index ? open.before! : item)),
+      );
     else context.commit();
     setOpen(null);
   };
   const titleField = fields.find((sub) => sub.key === field.itemTitle);
-  const nameOf = (item: Item, index: number) => itemTitle(item, field, context.language, titleField, locale) || t("site.editor.list.item", { number: index + 1 });
-  const needsText = (item: Item) => fields.some((sub) => (sub.kind === "text" || sub.kind === "longText") && isUntranslated(item[sub.key], context.language, context.defaultLanguage));
+  const nameOf = (item: Item, index: number) =>
+    itemTitle(item, field, context.language, titleField, locale) ||
+    t("site.editor.list.item", { number: index + 1 });
+  const needsText = (item: Item) =>
+    fields.some(
+      (sub) =>
+        (sub.kind === "text" || sub.kind === "longText") &&
+        isUntranslated(item[sub.key], context.language, context.defaultLanguage),
+    );
   // Links made from where the brief says the business is found: offered, added only when chosen.
-  const offers = field.offers === "social" && !full && open === null ? socialOffers([...context.channels], items as unknown as SocialLink[]).slice(0, (field.max ?? Infinity) - items.length) : [];
+  const offers =
+    field.offers === "social" && !full && open === null
+      ? socialOffers([...context.channels], items as unknown as SocialLink[]).slice(
+          0,
+          (field.max ?? Infinity) - items.length,
+        )
+      : [];
 
   return (
     <section aria-labelledby={`${id}-title`} className="space-y-2">
@@ -64,9 +96,17 @@ export function ListInput({ template, field, value, onChange, error, context }: 
         <h3 id={`${id}-title`} className="text-sm font-medium">
           {label}
         </h3>
-        <span className="text-[13px] tabular-nums text-muted-foreground">{field.max !== undefined ? t("site.editor.list.count", { count: items.length, max: field.max }) : null}</span>
+        <span className="text-[13px] tabular-nums text-muted-foreground">
+          {field.max !== undefined
+            ? t("site.editor.list.count", { count: items.length, max: field.max })
+            : null}
+        </span>
       </div>
-      {items.length === 0 && <p className="rounded-[10px] border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">{t("site.editor.list.empty")}</p>}
+      {items.length === 0 && (
+        <p className="rounded-[10px] border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
+          {t("site.editor.list.empty")}
+        </p>
+      )}
       <ol className="space-y-2">
         {items.map((item, index) => {
           const name = nameOf(item, index);
@@ -81,7 +121,14 @@ export function ListInput({ template, field, value, onChange, error, context }: 
                       field={sub}
                       value={item[sub.key]}
                       // Typing is shown at once and saved with Done; a choice inside an item waits for Done too.
-                      onChange={(next) => set(items.map((other, at) => (at === index ? { ...other, [sub.key]: next } : other)), false)}
+                      onChange={(next) =>
+                        set(
+                          items.map((other, at) =>
+                            at === index ? { ...other, [sub.key]: next } : other,
+                          ),
+                          false,
+                        )
+                      }
                       context={{ ...context, commit: () => undefined }}
                     />
                   ))}
@@ -97,18 +144,48 @@ export function ListInput({ template, field, value, onChange, error, context }: 
               ) : (
                 <div className="flex items-center gap-1 py-1 ps-3 pe-1">
                   <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
-                  {needsText(item) && <Badge variant="warn">{t("site.editor.toTranslate", { count: 1 })}</Badge>}
+                  {needsText(item) && (
+                    <Badge variant="warn">{t("site.editor.toTranslate", { count: 1 })}</Badge>
+                  )}
                   {/* Kept in their places when they cannot be used, so the row's buttons never move. */}
-                  <Button type="button" variant="ghost" size="icon-sm" disabled={open !== null || index === 0} aria-label={t("site.editor.list.moveUp", { name })} onClick={() => set(moved(items, index, -1))}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={open !== null || index === 0}
+                    aria-label={t("site.editor.list.moveUp", { name })}
+                    onClick={() => set(moved(items, index, -1))}
+                  >
                     <ArrowUp aria-hidden />
                   </Button>
-                  <Button type="button" variant="ghost" size="icon-sm" disabled={open !== null || index === items.length - 1} aria-label={t("site.editor.list.moveDown", { name })} onClick={() => set(moved(items, index, 1))}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={open !== null || index === items.length - 1}
+                    aria-label={t("site.editor.list.moveDown", { name })}
+                    onClick={() => set(moved(items, index, 1))}
+                  >
                     <ArrowDown aria-hidden />
                   </Button>
-                  <Button type="button" variant="ghost" size="icon-sm" disabled={open !== null} aria-label={t("site.editor.list.edit", { name })} onClick={() => begin(index, item)}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={open !== null}
+                    aria-label={t("site.editor.list.edit", { name })}
+                    onClick={() => begin(index, item)}
+                  >
                     <Pencil aria-hidden />
                   </Button>
-                  <Button type="button" variant="ghost" size="icon-sm" disabled={open !== null} aria-label={t("site.editor.list.remove", { name })} onClick={() => set(items.filter((_, at) => at !== index))}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={open !== null}
+                    aria-label={t("site.editor.list.remove", { name })}
+                    onClick={() => set(items.filter((_, at) => at !== index))}
+                  >
                     <Trash2 aria-hidden />
                   </Button>
                 </div>
@@ -141,7 +218,13 @@ export function ListInput({ template, field, value, onChange, error, context }: 
           <ul className="flex flex-wrap gap-2">
             {offers.map((offer) => (
               <li key={offer.network}>
-                <Button type="button" variant="outline" size="sm" title={undefined} onClick={() => set([...items, offer as unknown as Item])}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  title={undefined}
+                  onClick={() => set([...items, offer as unknown as Item])}
+                >
                   <Plus aria-hidden />
                   {t("site.editor.offer.add", { name: SOCIAL_NAMES[offer.network] })}
                 </Button>

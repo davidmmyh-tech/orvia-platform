@@ -26,31 +26,41 @@ export interface WrittenProposal {
 export function proposalNote(kinds: readonly ProposalKindInfo[]): string {
   if (kinds.length === 0) return "";
   return [
-    "When the person asks for work your team makes, or agrees to your suggestion, propose it: answer in a sentence or two, then end the answer with one block per piece of work, at most three:",
+    "When the person asks for work your team makes, or agrees to your suggestion, propose it: answer in a sentence or two, then end the answer with one block per piece of work, at most three, after everything else in the reply:",
     `${PROPOSAL_FENCE} <kind>`,
     '{"key": "value"}',
     "```",
-    "The person sees each block as a card and confirms it; nothing is made before they do. Write only the kinds below, with only real ids you read in this workspace. Never say the work is made, sent or scheduled.",
+    `The block's first line is always the word "proposal", a space, then the kind: for example "${PROPOSAL_FENCE} ${kinds[0]!.kind}". Never the kind alone, and never the JSON outside a block.`,
+    "Inside a block write one JSON object and nothing else: only the keys its kind lists below, no comment and no text around it. An id in it is one you were given in this chat or read in this workspace, copied whole; never make one up or change one.",
+    "The person sees each block as a card and confirms it; nothing is made before they do. Never describe a block, its JSON or its kind's name to them. Propose only the kinds below: work that is none of them is not proposed.",
     "What you can propose:",
     ...kinds.map((kind) => `- ${kind.kind}: ${kind.about}`),
   ].join("\n");
 }
 
-const BLOCK = /```proposal[ \t]+([a-z_]+)\s+([\s\S]*?)```/g;
+/**
+ * A block as the model writes it. Told to open it with `proposal <kind>`, it sometimes opens it
+ * with the kind alone (seen 2026-12-23: the person was shown the JSON, and no card). A fence named
+ * after a kind offered now is read as that kind's proposal, so what is meant as a card is one and
+ * its JSON never reaches the person.
+ */
+const blocks = (kinds: readonly string[]) => new RegExp("```(?:proposal[ \\t]+([a-z_]+)" + `|(${kinds.length ? kinds.join("|") : "(?!)"})` + ")\\s+([\\s\\S]*?)```", "g");
+/** A block left open (the answer was cut): taken off what is shown too. */
+const openBlock = (kinds: readonly string[]) => new RegExp("```(?:proposal" + kinds.map((kind) => `|${kind}(?=\\s)`).join("") + ")[\\s\\S]*$");
 
-/** The answer as shown (the blocks taken off) and the proposals it carries, at most PROPOSALS_PER_ANSWER. A block that is not JSON is dropped. */
-export function splitProposals(text: string): { text: string; proposals: WrittenProposal[] } {
+/** The answer as shown (the blocks taken off) and the proposals it carries, at most PROPOSALS_PER_ANSWER. A block that is not JSON is dropped. `kinds`: the kinds offered now. */
+export function splitProposals(text: string, kinds: readonly string[] = []): { text: string; proposals: WrittenProposal[] } {
   const proposals: WrittenProposal[] = [];
-  for (const [, kind, body] of text.matchAll(BLOCK)) {
+  const block = blocks(kinds);
+  for (const [, named, bare, body] of text.matchAll(block)) {
     if (proposals.length >= PROPOSALS_PER_ANSWER) break;
     try {
-      proposals.push({ kind: kind!, payload: JSON.parse(body!.trim()) });
+      proposals.push({ kind: (named ?? bare)!, payload: JSON.parse(body!.trim()) });
     } catch {
       // Not JSON: no card. The words around it still show.
     }
   }
-  // A block left open (the answer was cut) is taken off too.
-  const shown = text.replace(BLOCK, "").replace(/```proposal[\s\S]*$/, "").trim();
+  const shown = text.replace(block, "").replace(openBlock(kinds), "").replace(/\n{3,}/g, "\n\n").trim();
   return { text: shown, proposals };
 }
 
@@ -58,10 +68,11 @@ export function splitProposals(text: string): { text: string; proposals: Written
  * While an answer streams: how much of what came so far can be shown. Everything before a proposal
  * block, and nothing that could still be the start of one.
  */
-export function showable(soFar: string): number {
-  const at = soFar.indexOf(PROPOSAL_FENCE);
-  if (at >= 0) return at;
+export function showable(soFar: string, kinds: readonly string[] = []): number {
+  const opened = soFar.search(new RegExp("```(?:proposal" + kinds.map((kind) => `|${kind}(?=\\s|$)`).join("") + ")"));
+  if (opened >= 0) return opened;
   // A partial fence at the very end waits for the next piece.
-  for (let cut = Math.min(PROPOSAL_FENCE.length - 1, soFar.length); cut > 0; cut -= 1) if (PROPOSAL_FENCE.startsWith(soFar.slice(-cut))) return soFar.length - cut;
+  const fences = [PROPOSAL_FENCE, ...kinds.map((kind) => "```" + kind)];
+  for (let cut = Math.min(Math.max(...fences.map((fence) => fence.length)) - 1, soFar.length); cut > 0; cut -= 1) if (fences.some((fence) => fence.startsWith(soFar.slice(-cut)))) return soFar.length - cut;
   return soFar.length;
 }

@@ -34,11 +34,13 @@ export interface ChargedLine {
   workspaceName: string | null;
 }
 
-/** A subscription's period, an add-on (add-ons-and-credits.md) or a renewing line bought mid-period (renewing-lines.md), with what it buys locked on it. */
+/** A subscription's period, an add-on (add-ons-and-credits.md), a renewing line bought mid-period (renewing-lines.md) or a custom design (sites/custom-designs.md), with what it buys locked on it. */
 export type NewCharge =
-  | (ChargeBase & { purpose: Exclude<PaymentPurpose, "add_on" | "line">; subscriptionId: string; packageVersionId: string; billingPeriod: BillingPeriod; lines?: ChargedLine[] })
+  | (ChargeBase & { purpose: Exclude<PaymentPurpose, "add_on" | "line" | "custom_design">; subscriptionId: string; packageVersionId: string; billingPeriod: BillingPeriod; lines?: ChargedLine[] })
   | (ChargeBase & { purpose: "add_on"; addOn: { feature: LimitFeature; quantity: number; credits: number | null }; purchaseKey: string })
-  | (ChargeBase & { purpose: "line"; subscriptionId: string; lines: ChargedLine[]; purchaseKey: string });
+  | (ChargeBase & { purpose: "line"; subscriptionId: string; lines: ChargedLine[]; purchaseKey: string })
+  /** What it buys is the design request that names this payment. */
+  | (ChargeBase & { purpose: "custom_design"; purchaseKey: string });
 
 /** The failure code a payment gets when its provider call threw: the provider's own code. */
 export const failureOf = (error: unknown): PaymentOutcome & { status: "failed" } => ({
@@ -121,7 +123,9 @@ export class Payments {
         ? { addOnFeature: charge.addOn.feature, addOnQuantity: charge.addOn.quantity, addOnCredits: charge.addOn.credits, purchaseKey: charge.purchaseKey }
         : charge.purpose === "line"
           ? { subscriptionId: charge.subscriptionId, purchaseKey: charge.purchaseKey, lines: { create: charge.lines } }
-          : { subscriptionId: charge.subscriptionId, packageVersionId: charge.packageVersionId, billingPeriod: charge.billingPeriod, ...(charge.lines?.length ? { lines: { create: charge.lines } } : {}) };
+          : charge.purpose === "custom_design"
+            ? { purchaseKey: charge.purchaseKey }
+            : { subscriptionId: charge.subscriptionId, packageVersionId: charge.packageVersionId, billingPeriod: charge.billingPeriod, ...(charge.lines?.length ? { lines: { create: charge.lines } } : {}) };
     return tx.payment.create({
       data: {
         accountId: charge.accountId,

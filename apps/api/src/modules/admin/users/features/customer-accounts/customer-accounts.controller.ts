@@ -4,6 +4,7 @@ import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
 import { CustomerAccountDetailDto, CustomerAccountPageDto, CustomerAccountQueryDto, CustomerOverviewDto, SuspendAccountDto } from "../../domain/customer-account.dto";
+import { AccountDeletions } from "@/modules/core/accounts/accounts.module";
 import { CustomerAccounts } from "../../domain/customer-accounts";
 
 /** Staff admins see customer accounts (admin-views-bounces-and-recovery.md). Editors cannot. */
@@ -13,7 +14,10 @@ import { CustomerAccounts } from "../../domain/customer-accounts";
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("customer-accounts")
 export class CustomerAccountsController {
-  constructor(private readonly accounts: CustomerAccounts) {}
+  constructor(
+    private readonly accounts: CustomerAccounts,
+    private readonly deletions: AccountDeletions,
+  ) {}
 
   @Get("overview")
   @ApiOperation({ operationId: "customerAccounts_overview", summary: "Customer numbers", description: "Staff admins. Per day for the last 30 days, and totals now." })
@@ -39,6 +43,21 @@ export class CustomerAccountsController {
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden`: editors cannot." })
   get(@Param("accountId", new ParseUUIDPipe()) accountId: string): Promise<CustomerAccountDetailDto> {
     return this.accounts.detail(accountId);
+  }
+
+  @Delete(":accountId")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    operationId: "customerAccounts_delete",
+    summary: "Delete an account at once",
+    description:
+      "Staff admins, by hand: a test account, or one whose owner asked. No grace period and no way back: the account, its workspaces and everything in them are deleted now, as a deletion that came due. The owner's user goes with it when they are in no other account. Its people are emailed. Recorded as `account.deleted` with the staff member as the actor.",
+  })
+  @ApiNoContentResponse({ description: "Deleted." })
+  @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden` (editors) or `csrf_invalid`" })
+  delete(@Param("accountId", new ParseUUIDPipe()) accountId: string, @CurrentStaff() actor: AuthenticatedStaff): Promise<void> {
+    return this.deletions.deleteNow(accountId, actor.id);
   }
 
   @Put(":accountId/suspension")

@@ -3,7 +3,13 @@ import { Loader } from "@orvistra/ui/app/loader";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
 import { Input } from "@orvistra/ui/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@orvistra/ui/ui/select";
 import { useId, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { localText } from "@/modules/catalog";
@@ -45,14 +51,22 @@ export function ProductField({ workspaceId, canvas, element, language }: FieldsP
   return (
     <div className="space-y-3">
       <Field id={id} label={t("pages.product.find")}>
-        <Input id={id} dir="auto" autoComplete="off" value={search.typed} onChange={(event) => search.setTyped(event.target.value)} />
+        <Input
+          id={id}
+          dir="auto"
+          autoComplete="off"
+          value={search.typed}
+          onChange={(event) => search.setTyped(event.target.value)}
+        />
       </Field>
       {search.list.isError ? (
         <ChoicesFailed retry={() => void search.list.refetch()} />
       ) : search.list.isPending ? (
         <ChoicesLoading />
       ) : search.items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t(search.typed ? "pages.product.none" : "pages.product.empty")}</p>
+        <p className="text-sm text-muted-foreground">
+          {t(search.typed ? "pages.product.none" : "pages.product.empty")}
+        </p>
       ) : (
         <ul className="space-y-1">
           {search.items.slice(0, SHOWN_PRODUCTS).map((item) => (
@@ -88,7 +102,12 @@ export function ProductsFields({ workspaceId, canvas, element, language }: Field
   return (
     <>
       <Field id={`${id}-which`} label={t("pages.products.which")} hint={hint}>
-        <Select value={element.attributes["data-category"] || NEWEST} onValueChange={(next) => canvas.setAttribute("data-category", next === NEWEST ? null : next)}>
+        <Select
+          value={element.attributes["data-category"] || NEWEST}
+          onValueChange={(next) =>
+            canvas.setAttribute("data-category", next === NEWEST ? null : next)
+          }
+        >
           <SelectTrigger {...fieldAria(`${id}-which`, { hint })} className="w-full">
             <SelectValue placeholder={t("pages.block.gone")} />
           </SelectTrigger>
@@ -127,18 +146,23 @@ export function DiscountField({ workspaceId, canvas, element, language }: Fields
   const discounts = useDiscounts(workspaceId);
   if (discounts.isError) return <ChoicesFailed retry={() => void discounts.refetch()} />;
   if (discounts.isPending) return <ChoicesLoading />;
-  if (discounts.data.items.length === 0) return <p className="text-sm text-muted-foreground">{t("pages.discount.empty")}</p>;
+  if (discounts.data.items.length === 0)
+    return <p className="text-sm text-muted-foreground">{t("pages.discount.empty")}</p>;
   const hint = t("pages.discount.hint");
   return (
     <Field id={id} label={t("pages.discount.which")} hint={hint}>
-      <Select value={element.attributes["data-discount"] ?? ""} onValueChange={(next) => canvas.setAttribute("data-discount", next)}>
+      <Select
+        value={element.attributes["data-discount"] ?? ""}
+        onValueChange={(next) => canvas.setAttribute("data-discount", next)}
+      >
         <SelectTrigger {...fieldAria(id, { hint })} className="w-full">
           <SelectValue placeholder={t("pages.block.choose")} />
         </SelectTrigger>
         <SelectContent>
           {discounts.data.items.map((discount) => (
             <SelectItem key={discount.id} value={discount.id}>
-              {[localText(discount.name, language), discount.code].filter(Boolean).join(" · ") || t("pages.block.discount")}
+              {[localText(discount.name, language), discount.code].filter(Boolean).join(" · ") ||
+                t("pages.block.discount")}
             </SelectItem>
           ))}
         </SelectContent>
@@ -151,11 +175,18 @@ export function DiscountField({ workspaceId, canvas, element, language }: Fields
 export function VideoField({ canvas, element }: Pick<FieldsProps, "canvas" | "element">) {
   const { t } = useT();
   const id = useId();
-  const [address, setAddress] = useState(() => videoAddress(element.attributes["data-host"], element.attributes["data-video"]));
+  const [address, setAddress] = useState(() =>
+    videoAddress(element.attributes["data-host"], element.attributes["data-video"]),
+  );
   const wrong = address.trim() !== "" && readVideo(address) === null;
   const hint = t("pages.video.hint");
   return (
-    <Field id={id} label={t("pages.video.address")} hint={hint} error={wrong ? { message: "pages.video.invalid" } : undefined}>
+    <Field
+      id={id}
+      label={t("pages.video.address")}
+      hint={hint}
+      error={wrong ? { message: "pages.video.invalid" } : undefined}
+    >
       <Input
         {...fieldAria(id, { hint, error: wrong ? {} : undefined })}
         dir="ltr"

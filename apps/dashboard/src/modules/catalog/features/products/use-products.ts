@@ -4,7 +4,7 @@ import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { queryClient } from "@/lib/api";
 import { catalogQuery, categoriesQuery, productKey, productsKey, productsQuery } from "../../shared/catalog-queries";
-import { createProduct, type ProductFilter } from "../../shared/catalog.service";
+import { createProduct, deleteProduct, type ProductFilter } from "../../shared/catalog.service";
 import { NEW_PRODUCT, newProductSchema, type NewProductValues } from "./new-product.schema";
 
 /** The product list's data: the store's settings, its categories, the list under the chosen filter. No markup. */
@@ -53,6 +53,35 @@ export function useProducts(workspaceId: string) {
       setTyped("");
       setQ("");
     },
+  };
+}
+
+/** Deleting a product from its row: which one is asked about, then the deletion. It leaves the list once the API has deleted it. */
+export function useDeleteProduct(workspaceId: string) {
+  const [asked, setAsked] = useState<{ id: string; title: string } | null>(null);
+  const remove = useMutation({
+    mutationFn: (productId: string) => deleteProduct(workspaceId, productId),
+    onSuccess: async (_, productId) => {
+      queryClient.removeQueries({ queryKey: productKey(workspaceId, productId) });
+      await Promise.all([queryClient.invalidateQueries({ queryKey: productsKey(workspaceId) }), queryClient.invalidateQueries({ queryKey: catalogQuery(workspaceId).queryKey })]);
+      setAsked(null);
+    },
+  });
+  return {
+    asked,
+    ask: (product: { id: string; title: string }) => {
+      remove.reset();
+      setAsked(product);
+    },
+    /** Not while it is being deleted. */
+    cancel: () => {
+      if (!remove.isPending) setAsked(null);
+    },
+    confirm: () => {
+      if (asked) remove.mutate(asked.id);
+    },
+    pending: remove.isPending,
+    error: remove.error,
   };
 }
 

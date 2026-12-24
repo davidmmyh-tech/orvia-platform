@@ -71,6 +71,9 @@ model PackageVersion {
   includesMarketing Boolean  @default(true) @map("includes_marketing")
   /// Whether the package lets a store open at the merchant's own domain (docs/features/sites/own-domains.md).
   includesOwnDomain Boolean  @default(false) @map("includes_own_domain")
+  /// Free custom designs the package includes (docs/features/sites/custom-designs.md): given once
+  /// per account, the first time it pays for a package that includes any.
+  customDesigns     Int      @default(0) @map("custom_designs")
   createdAt         DateTime @map("created_at")
   /// Staff who saved it; no foreign key, like audit events.
   createdById       String?  @map("created_by_id") @db.Uuid

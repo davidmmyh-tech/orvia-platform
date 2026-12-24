@@ -4,6 +4,7 @@
  */
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { AccountBillingSection, AccountLimitsSection, AccountLinesSection } from "@/modules/billing";
+import { AccountGrantsSection } from "@/modules/designs";
 import { AccountOnboardingSection, OnboardingNumbers } from "@/modules/onboarding";
 import { AccountWebsitesSection } from "@/modules/sites";
 import { signedInRoute } from "@/root-route";
@@ -14,6 +15,7 @@ import { PendingSignupsPage } from "./features/pending-signups/pending-signups.p
 import { RecoveryDetailPage } from "./features/recovery-detail/recovery-detail.page";
 import { RecoveryListPage } from "./features/recovery-list/recovery-list.page";
 import { ApproveRecoveryDialog, LinkRecoveryDialog, RejectRecoveryDialog, UnlinkRecoveryButton } from "./features/review-recovery/review-recovery.dialogs";
+import { DeleteAccountDialog } from "./features/delete-account/delete-account.dialog";
 import { LiftSuspensionDialog, SuspendAccountDialog } from "./features/suspend-account/suspend-account.dialog";
 import { RECOVERY_STATUS_LABELS } from "./shared/customer-labels";
 import type { RecoveryStatus } from "./shared/users.service";
@@ -77,10 +79,16 @@ const accountsRoute = createRoute({
 
 function AccountRoute() {
   const { accountId } = accountRoute.useParams();
+  const navigate = useNavigate();
   return (
     <AccountDetailPage
       accountId={accountId}
-      suspensionAction={(suspended) => (suspended ? <LiftSuspensionDialog accountId={accountId} /> : <SuspendAccountDialog accountId={accountId} />)}
+      suspensionAction={(suspended) => (
+        <div className="flex flex-wrap gap-2">
+          {suspended ? <LiftSuspensionDialog accountId={accountId} /> : <SuspendAccountDialog accountId={accountId} />}
+          <DeleteAccountDialog accountId={accountId} onDeleted={() => void navigate({ to: "/accounts", search: { q: undefined } })} />
+        </div>
+      )}
       billing={
         <div className="space-y-10">
           <AccountBillingSection accountId={accountId} />
@@ -88,6 +96,7 @@ function AccountRoute() {
           <AccountWebsitesSection accountId={accountId} />
           <AccountLimitsSection accountId={accountId} />
           <AccountOnboardingSection accountId={accountId} />
+          <AccountGrantsSection accountId={accountId} />
         </div>
       }
     />

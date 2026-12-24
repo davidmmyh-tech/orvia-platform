@@ -7,10 +7,12 @@ test.describe("the chat with your Team lead", () => {
   test("an owner starts a chat from the menu, gets an answer, finds it in the list, renames it and starts another", async ({ page }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 90");
     await prepareWorkspace(page);
-    await page.getByRole("link", { name: "Team lead", exact: true }).click();
+    await page.getByRole("link", { name: "Chat", exact: true }).click();
     await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}$/);
     const chats = page.getByRole("complementary", { name: "Chats" });
     await expect(chats.getByText("No chats yet. Start one: your Team lead answers from your brief.")).toBeVisible();
+
+    await page.screenshot({ path: testInfo.outputPath("empty.png") });
 
     await page.getByRole("textbox", { name: "Message" }).fill("Ideas for a spring sale");
     await page.getByRole("textbox", { name: "Message" }).press("Enter");
@@ -18,6 +20,10 @@ test.describe("the chat with your Team lead", () => {
     await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}\?c=[0-9a-f-]{36}$/);
     await expect(chats.getByRole("button", { name: /^Ideas for a spring sale/ })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("chat.png") });
+    // The same screen at a phone's width: the conversation alone, the list one tap away.
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.screenshot({ path: testInfo.outputPath("chat-phone.png") });
+    await page.setViewportSize({ width: 1280, height: 720 });
 
     await chats.getByRole("button", { name: "More for Ideas for a spring sale" }).click();
     await page.getByRole("menuitem", { name: "Rename" }).click();
@@ -36,7 +42,7 @@ test.describe("the chat with your Team lead", () => {
   test("the Team lead proposes a campaign as a card; confirming it starts the campaign and its plan (docs/features/ai-and-chat.md, Proposals)", async ({ page }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 94");
     await prepareWorkspace(page);
-    await page.getByRole("link", { name: "Team lead", exact: true }).click();
+    await page.getByRole("link", { name: "Chat", exact: true }).click();
     // The simulated model repeats the message, so a message holding a block comes back with it.
     const block = "```proposal campaign {\"goal\": \"Spring sale\", \"tasks\": [{\"role\": \"copywriter\", \"what\": \"A page for the sale\"}, {\"role\": \"social\", \"what\": \"Three posts\", \"waitsFor\": 1}]} ```";
     await page.getByRole("textbox", { name: "Message" }).fill(`Plan our spring sale ${block}`);

@@ -1,6 +1,6 @@
 import { splitPictures } from "./design-rules";
 import { PLAN_MAKERS } from "./plan-rules";
-import { conceptPrompt, photoLimits, PRODUCT_PHOTOS_MAX, productAskProblem, SHOTS_NOTE } from "./product-rules";
+import { conceptPrompt, photoLimits, PRODUCT_PHOTOS_MAX, PRODUCT_PICTURE_OPENING, productAskProblem, productPicturePrompt, SHOTS_NOTE, soldAs } from "./product-rules";
 import { ROLE_IDS, ROLES } from "./roles";
 
 /** docs/features/team-roles.md, The Product designer */
@@ -11,13 +11,14 @@ describe("the Product designer's rules", () => {
     expect(PLAN_MAKERS).not.toContain("product");
   });
 
-  it("shots need photos and the setting; a 3D model needs photos, or the product described", () => {
+  it("shots need a photo and the setting; a 3D model needs a photo: a product is never drawn from words", () => {
     expect(productAskProblem("shots", "On a shelf", 1)).toBeNull();
     expect(productAskProblem("shots", "  ", 1)).toEqual({ field: "note", rule: "isNotEmpty" });
-    expect(productAskProblem("shots", "On a shelf", 0)).toEqual({ field: "fileIds", rule: "isNotEmpty" });
+    // No photo: refused, however well the note describes the product.
+    expect(productAskProblem("shots", "A glass jar of honey, on a shelf", 0)).toEqual({ field: "fileIds", rule: "isNotEmpty" });
+    expect(productAskProblem("shots", "", 0)).toEqual({ field: "fileIds", rule: "isNotEmpty" });
     expect(productAskProblem("model3d", "", 2)).toBeNull();
-    expect(productAskProblem("model3d", "A glass jar", 0)).toBeNull();
-    expect(productAskProblem("model3d", "", 0)).toEqual({ field: "note", rule: "isNotEmpty" });
+    expect(productAskProblem("model3d", "A glass jar", 0)).toEqual({ field: "fileIds", rule: "isNotEmpty" });
     expect(productAskProblem("model3d", "", PRODUCT_PHOTOS_MAX + 1)).toEqual({ field: "fileIds", rule: "arrayMaxSize" });
   });
 
@@ -40,5 +41,22 @@ describe("the Product designer's rules", () => {
       { forPosts: [], format: "wide", prompt: "The product from the photo, unchanged, on a counter." },
       { forPosts: [], format: "tall", prompt: "The same, from above." },
     ]);
+  });
+});
+
+describe("where product shots start from", () => {
+  it("reads how the product is sold from the Product block, and nothing when there is none", () => {
+    expect(soldAs("### Product:\nNine of the product from the photo,\nin three rows.\n\n### Picture: | square\nOn a table.")).toBe("Nine of the product from the photo, in three rows.");
+    expect(soldAs("### Product: One jar of honey.\n### Picture: | square\nOn a table.")).toBe("One jar of honey.");
+    expect(soldAs("### Picture: | square\nThe product from the photo, on a table.")).toBe("");
+  });
+
+  it("asks for the product alone, from a photo or from words", () => {
+    const fromPhoto = productPicturePrompt("Nine of it as one pack.", true);
+    expect(fromPhoto.startsWith(`${PRODUCT_PICTURE_OPENING} Nine of it as one pack.`)).toBe(true);
+    expect(fromPhoto).toContain("the product in the photo, exactly as it is");
+    const fromWords = productPicturePrompt("A glass jar of honey.", false);
+    expect(fromWords.startsWith(PRODUCT_PICTURE_OPENING)).toBe(true);
+    expect(fromWords).not.toContain("in the photo");
   });
 });

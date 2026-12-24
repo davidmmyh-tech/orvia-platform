@@ -2,7 +2,7 @@
 import { ApiExtraModels, ApiProperty, getSchemaPath } from "@nestjs/swagger";
 import { IsIn } from "class-validator";
 import { StorePictureDto } from "./site.dto";
-import { choosableTemplates } from "./site-rules";
+import { TEMPLATE_KEYS } from "./site-rules";
 
 @ApiExtraModels(StorePictureDto)
 export class SiteTemplateDto {
@@ -21,7 +21,7 @@ export class SiteTemplateDto {
   @ApiProperty({ type: [String], format: "uuid", description: "The 3D models its pages would show, by file id." })
   models!: string[];
 
-  @ApiProperty({ type: String, nullable: true, example: "https://demo.stores.example/showcase", description: "Its sample store (docs/features/sites/demo.md), in its default language; add `/ar` for Arabic. Null where the stores' address is not set." })
+  @ApiProperty({ type: String, nullable: true, example: "https://demo.stores.example/showcase", description: "Its sample store (docs/features/sites/demo.md), in its default language; add `/ar` for Arabic. Null where the stores' address is not set, and for a design made for this account, which has no public sample store." })
   demo!: string | null;
 }
 
@@ -40,7 +40,7 @@ export class SiteTemplatesDto {
 }
 
 export class ChooseTemplateDto {
-  @ApiProperty({ enum: choosableTemplates(), example: "showcase" })
-  @IsIn(choosableTemplates())
+  @ApiProperty({ enum: TEMPLATE_KEYS, example: "showcase", description: "A template the store may choose: a public one, or one made for its account. Another is refused (`validation_failed`, `template`: `not_choosable`)." })
+  @IsIn(TEMPLATE_KEYS)
   template!: string;
 }

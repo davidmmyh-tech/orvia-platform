@@ -14,7 +14,7 @@ const DESCRIPTION = JSON.stringify({
 });
 
 test.describe("workspace brief (docs/features/workspace-brief.md)", () => {
-  test("an owner prepares a new workspace: drafts it from a description, checks each section and saves it", async ({
+  test("an owner prepares a new workspace: one description fills the brief, then they read it and change what they like", async ({
     page,
   }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 50");
@@ -25,43 +25,35 @@ test.describe("workspace brief (docs/features/workspace-brief.md)", () => {
     await expect(page.getByRole("heading", { name: "Prepare your workspace" })).toBeVisible();
     await expect(page.getByText("A few things first")).toBeVisible();
 
-    await page.getByRole("button", { name: "Tell us about your business" }).click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Your business, in your own words").fill(DESCRIPTION);
-    await dialog.getByRole("button", { name: "Draft it" }).click();
-    await expect(page.getByText("Your draft is ready to check")).toBeVisible();
-    // Nothing is saved by the draft.
-    await expect(page.getByRole("status").filter({ hasText: "required sections done" })).toHaveText(
-      "0 of 4 required sections done",
-    );
+    // An empty brief is one box: no section to fill in yet.
+    await expect(page.getByRole("region", { name: "The business" })).toHaveCount(0);
+    await page.getByLabel("Your business, in your own words").fill(DESCRIPTION);
+    await page.getByRole("button", { name: "Fill my brief" }).click();
+    // Everything came back whole, so the brief is filled and the workspace is ready.
+    await expect(page.getByText("Your team filled your brief")).toBeVisible();
+    await expect(page.getByText("Your workspace is ready")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "required sections done" })).toHaveText("4 of 4 required sections done");
+    await page.screenshot({ path: testInfo.outputPath("filled.png"), fullPage: true });
+    await page.getByRole("button", { name: "Got it" }).click();
 
+    // The person reads each part, and changes or adds what they like.
     const business = page.getByRole("region", { name: "The business" });
-    await business.getByRole("button", { name: "Check the draft" }).click();
-    await expect(business.getByLabel("What you sell, in one line")).toHaveValue("Handmade leather bags");
-    await business.getByRole("button", { name: "Save" }).click();
-    await expect(business.getByText("Done", { exact: true })).toBeVisible();
+    await expect(business.getByText("Handmade leather bags")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Audience" }).getByText("Gift buyers")).toBeVisible();
 
     const products = page.getByRole("region", { name: "Products or services" });
-    await products.getByRole("button", { name: "Check and add Classic tote" }).click();
+    await products.getByRole("button", { name: "Edit Classic tote" }).click();
     await products.getByRole("checkbox", { name: "This is a key product" }).click();
     await products.getByRole("button", { name: "Save" }).click();
-    await expect(products.getByRole("button", { name: "Edit Classic tote" })).toBeVisible();
     await expect(products.getByText("Key", { exact: true })).toBeVisible();
 
-    const audience = page.getByRole("region", { name: "Audience" });
-    await audience.getByRole("button", { name: "Check the draft" }).click();
-    await audience.getByRole("button", { name: "Save" }).click();
-    await expect(audience.getByText("Done", { exact: true })).toBeVisible();
-
     const voice = page.getByRole("region", { name: "Voice" });
-    await voice.getByRole("button", { name: "Check the draft" }).click();
+    await voice.getByRole("button", { name: "Edit Voice" }).click();
     await expect(voice.getByRole("checkbox", { name: "Warm" })).toBeChecked();
     await voice.getByRole("textbox", { name: "Words to use" }).fill("handmade");
     await voice.getByRole("textbox", { name: "Words to use" }).press("Enter");
     await voice.getByRole("button", { name: "Save" }).click();
-
-    await expect(page.getByText("Your workspace is ready")).toBeVisible();
-    await expect(page.getByText("Your draft is ready to check")).toBeHidden();
+    await expect(voice.getByText("handmade")).toBeVisible();
 
     // An optional section, by hand.
     const channels = page.getByRole("region", { name: "Channels" });
@@ -91,6 +83,9 @@ test.describe("workspace brief (docs/features/workspace-brief.md)", () => {
     await page.getByRole("link", { name: "نشاطك" }).click();
     await expect(page.getByRole("heading", { name: "جهّز مساحة العمل بتاعتك" })).toBeVisible();
 
+    // The one box is there in Arabic; this owner fills the sections in themselves.
+    await expect(page.getByLabel("نشاطك بكلامك")).toBeVisible();
+    await page.getByRole("button", { name: "املاه بنفسك" }).click();
     const business = page.getByRole("region", { name: "النشاط" });
     await business.getByRole("button", { name: "عدّل النشاط" }).click();
     await business.getByRole("button", { name: "احفظ" }).click();

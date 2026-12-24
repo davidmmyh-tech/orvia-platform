@@ -25,6 +25,12 @@ export interface ProposalResult {
  */
 export interface ProposalKind<T = unknown> extends ProposalKindInfo {
   schema: z.ZodType<T>;
+  /**
+   * For a kind whose proposal names pictures. What the Team lead wrote is held to the pictures the
+   * person sent in this chat (`sent`, their file ids): the proposal with only those, or null when
+   * it cannot stand without the rest. So a picture is never made up, and never another chat's.
+   */
+  keepPictures?(payload: T, sent: ReadonlySet<string>): T | null;
   /** Only the account's owner and admins confirm it (the same rule as the page it is asked from). */
   managersOnly?: boolean;
   /** Whether it can be proposed now (its flags are on). Off, the model is not told of it. */

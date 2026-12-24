@@ -7,27 +7,63 @@ import { chosen, type Control, controlsFor, type ElementInfo, isBlockName } from
 import { type FieldsProps, LinkFields, PictureFields } from "./element-fields";
 
 /** The chosen element's few choices, and what can be done with it. Each applies at once and can be undone. UI only. */
-export function ElementPanel({ typing, onAskPicture, ...fields }: FieldsProps & { /** Words are being typed in the canvas: bold, italic and a link are offered. */ typing: boolean; onAskPicture: () => void }) {
+export function ElementPanel({
+  typing,
+  onAskPicture,
+  ...fields
+}: FieldsProps & {
+  /** Words are being typed in the canvas: bold, italic and a link are offered. */ typing: boolean;
+  onAskPicture: () => void;
+}) {
   const { t } = useT();
   const { canvas, element } = fields;
   const block = element.attributes["data-block"];
-  const name = t(element.kind !== "block" ? `pages.element.${element.kind}` : isBlockName(block) ? `pages.block.${block}` : "pages.element.box");
+  const name = t(
+    element.kind !== "block"
+      ? `pages.element.${element.kind}`
+      : isBlockName(block)
+        ? `pages.block.${block}`
+        : "pages.element.box",
+  );
   const tool = (label: string, icon: ReactNode, onClick: () => void, disabled = false) => (
-    <Button type="button" variant="ghost" size="icon-sm" aria-label={label} disabled={disabled} onClick={onClick}>
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
       {icon}
     </Button>
   );
   return (
     <div className="space-y-5">
       <div className="space-y-2">
-        <Button type="button" variant="ghost" size="sm" className="-ms-2" onClick={() => canvas.unselect()}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="-ms-2"
+          onClick={() => canvas.unselect()}
+        >
           <ArrowLeft aria-hidden className="rtl:rotate-180" />
           {t("pages.panel.back")}
         </Button>
         <div className="flex items-center gap-1">
           <h2 className="flex-1 font-display text-base font-semibold">{name}</h2>
-          {tool(t("pages.tool.earlier"), <ArrowUp aria-hidden />, () => canvas.move(-1), !element.canMoveUp)}
-          {tool(t("pages.tool.later"), <ArrowDown aria-hidden />, () => canvas.move(1), !element.canMoveDown)}
+          {tool(
+            t("pages.tool.earlier"),
+            <ArrowUp aria-hidden />,
+            () => canvas.move(-1),
+            !element.canMoveUp,
+          )}
+          {tool(
+            t("pages.tool.later"),
+            <ArrowDown aria-hidden />,
+            () => canvas.move(1),
+            !element.canMoveDown,
+          )}
           {tool(t("pages.tool.copy"), <Copy aria-hidden />, () => canvas.copy())}
           {tool(t("pages.tool.remove"), <Trash2 aria-hidden />, () => canvas.remove())}
         </div>
@@ -37,9 +73,19 @@ export function ElementPanel({ typing, onAskPicture, ...fields }: FieldsProps & 
         <div className="space-y-2">
           <p className="text-[13px] text-muted-foreground">{t("pages.text.hint")}</p>
           {/* Pressed without taking the typing away from the canvas. */}
-          <div role="group" aria-label={t("pages.text.tools")} className="flex gap-1" onMouseDown={(event) => event.preventDefault()}>
+          <div
+            role="group"
+            aria-label={t("pages.text.tools")}
+            className="flex gap-1"
+            onMouseDown={(event) => event.preventDefault()}
+          >
             {tool(t("pages.text.bold"), <Bold aria-hidden />, () => canvas.text("bold"), !typing)}
-            {tool(t("pages.text.italic"), <Italic aria-hidden />, () => canvas.text("italic"), !typing)}
+            {tool(
+              t("pages.text.italic"),
+              <Italic aria-hidden />,
+              () => canvas.text("italic"),
+              !typing,
+            )}
             {tool(t("pages.text.link"), <Link2 aria-hidden />, () => canvas.text("link"), !typing)}
           </div>
         </div>
@@ -51,7 +97,9 @@ export function ElementPanel({ typing, onAskPicture, ...fields }: FieldsProps & 
       {block === "products" && <ProductsFields {...fields} />}
       {block === "discount" && <DiscountField {...fields} />}
       {block === "video" && <VideoField {...fields} />}
-      {block === "chat" && <p className="text-sm text-muted-foreground">{t("pages.block.chat.note")}</p>}
+      {block === "chat" && (
+        <p className="text-sm text-muted-foreground">{t("pages.block.chat.note")}</p>
+      )}
 
       {controlsFor(element.kind).map((control) => (
         <ChoiceRow key={control.key} control={control} {...fields} />
@@ -99,14 +147,28 @@ const CHOICE_LABEL = {
 } as const;
 
 /** One question with two to four answers, side by side. */
-function ChoiceRow({ control, element, canvas }: { control: Control; element: ElementInfo; canvas: FieldsProps["canvas"] }) {
+function ChoiceRow({
+  control,
+  element,
+  canvas,
+}: {
+  control: Control;
+  element: ElementInfo;
+  canvas: FieldsProps["canvas"];
+}) {
   const { t } = useT();
   const id = useId();
   const now = chosen(control, element);
   const pick = (choice: Control["choices"][number]) => {
     if (control.key === "level") canvas.setTag(choice.value);
     else if ("style" in choice) canvas.setStyle(control.property!, choice.style);
-    else canvas.setClass(control.choices.flatMap((one) => ("className" in one && one.className ? [one.className] : [])), choice.className);
+    else
+      canvas.setClass(
+        control.choices.flatMap((one) =>
+          "className" in one && one.className ? [one.className] : [],
+        ),
+        choice.className,
+      );
   };
   return (
     <div className="space-y-2">

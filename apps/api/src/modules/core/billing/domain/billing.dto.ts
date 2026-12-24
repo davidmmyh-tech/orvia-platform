@@ -424,6 +424,7 @@ export class PaymentDto {
   @ApiProperty({ type: String, nullable: true, description: "Pending with a real provider: its page, where the owner pays. Null otherwise." }) checkoutUrl: string | null;
   @ApiProperty({ type: LocalizedTextDto, nullable: true, description: "Charges: the package paid for." }) packageName: LocalizedTextDto | null;
   @ApiProperty({ type: PaymentAddOnDto, nullable: true, description: "Add-on charges: what was bought." }) addOn: PaymentAddOnDto | null;
+  @ApiProperty({ description: "A custom design for a store (sites/custom-designs.md)." }) customDesign: boolean;
   @ApiProperty({ type: [PaymentLineDto], description: "Charges that include renewing lines: what was charged, line by line. Empty otherwise." }) lines: PaymentLineDto[];
   @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod", nullable: true }) period: BillingPeriod | null;
   @ApiProperty({ type: String, format: "date-time", nullable: true, description: "The paid period it bought." }) periodStartsAt: string | null;

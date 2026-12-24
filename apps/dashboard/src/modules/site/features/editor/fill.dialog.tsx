@@ -1,6 +1,13 @@
 import { Field, fieldAria, FormError } from "@orvistra/ui/app/form-field";
 import { Button } from "@orvistra/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@orvistra/ui/ui/dialog";
 import { Switch } from "@orvistra/ui/ui/switch";
 import { Textarea } from "@orvistra/ui/ui/textarea";
 import { Controller } from "react-hook-form";
@@ -35,11 +42,24 @@ export function FillDialog({ group, pictures, fill, flush, onClose }: Props) {
       <DialogContent>
         <form onSubmit={submit} noValidate className="space-y-5">
           <DialogHeader>
-            <DialogTitle>{group ? t("site.fill.titleGroup", { group: group.label }) : t("site.fill.title")}</DialogTitle>
-            <DialogDescription>{t(group ? "site.fill.descriptionGroup" : "site.fill.description")}</DialogDescription>
+            <DialogTitle>
+              {group ? t("site.fill.titleGroup", { group: group.label }) : t("site.fill.title")}
+            </DialogTitle>
+            <DialogDescription>
+              {t(group ? "site.fill.descriptionGroup" : "site.fill.description")}
+            </DialogDescription>
           </DialogHeader>
-          <Field id="site-fill-note" label={t("site.fill.note.label")} hint={hint} error={errors.note}>
-            <Textarea {...fieldAria("site-fill-note", { hint, error: errors.note })} rows={3} {...form.register("note")} />
+          <Field
+            id="site-fill-note"
+            label={t("site.fill.note.label")}
+            hint={hint}
+            error={errors.note}
+          >
+            <Textarea
+              {...fieldAria("site-fill-note", { hint, error: errors.note })}
+              rows={3}
+              {...form.register("note")}
+            />
           </Field>
           {pictures && (
             <div className="space-y-1.5">
@@ -47,7 +67,18 @@ export function FillDialog({ group, pictures, fill, flush, onClose }: Props) {
                 <label htmlFor="site-fill-pictures" className="text-sm font-medium">
                   {t("site.fill.pictures.label")}
                 </label>
-                <Controller control={form.control} name="pictures" render={({ field }) => <Switch id="site-fill-pictures" aria-describedby="site-fill-pictures-hint" checked={field.value} onCheckedChange={field.onChange} />} />
+                <Controller
+                  control={form.control}
+                  name="pictures"
+                  render={({ field }) => (
+                    <Switch
+                      id="site-fill-pictures"
+                      aria-describedby="site-fill-pictures-hint"
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  )}
+                />
               </div>
               <p id="site-fill-pictures-hint" className="text-[13px] text-muted-foreground">
                 {t(pictures.replaces ? "site.fill.pictures.replaces" : "site.fill.pictures.empty")}

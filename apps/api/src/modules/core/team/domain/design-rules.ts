@@ -65,7 +65,7 @@ const HEADING = /^#{1,6}\s*picture\b[^:\n|]*[:|-]?\s*(.*)$/i;
  * heading is one square picture, described by the whole draft. A block with no description is
  * dropped, and the set is capped.
  */
-export function splitPictures(draft: string): SplitPicture[] {
+export function splitPictures(draft: string, headed = false): SplitPicture[] {
   const blocks: Array<{ forPosts: number[]; format: DesignFormat; lines: string[] }> = [];
   for (const line of draft.replace(/\r\n/g, "\n").split("\n")) {
     const heading = HEADING.exec(line.trim());
@@ -77,7 +77,7 @@ export function splitPictures(draft: string): SplitPicture[] {
       blocks.push({ forPosts, format, lines: [] });
     } else blocks.at(-1)?.lines.push(line);
   }
-  const all = blocks.length > 0 ? blocks.map(({ lines, ...block }) => ({ ...block, prompt: lines.join("\n").trim() })) : [{ forPosts: [], format: DESIGN_FORMAT_DEFAULT, prompt: draft.trim() }];
+  const all = blocks.length > 0 ? blocks.map(({ lines, ...block }) => ({ ...block, prompt: lines.join("\n").trim() })) : headed ? [] : [{ forPosts: [], format: DESIGN_FORMAT_DEFAULT, prompt: draft.trim() }];
   return all.filter((picture) => picture.prompt !== "").slice(0, DESIGN_PICTURES_MAX);
 }
 

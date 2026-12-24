@@ -31,10 +31,10 @@ export const toOverrideRequest = (
 });
 
 /** What can be given, in the order the dialog lists it. */
-export const GIFT_FEATURES = ["aiCredits", "storageMb", "users", "workspaces"] as const satisfies readonly LimitFeature[];
+export const GIFT_FEATURES = ["aiCredits", "storageMb", "users", "workspaces", "customDesigns"] as const satisfies readonly LimitFeature[];
 export type GiftFeature = (typeof GIFT_FEATURES)[number];
-export const GIFT_LABELS: Record<LimitFeature, string> = { aiCredits: "AI credits (never expire)", storageMb: "Storage (MB)", users: "Users", workspaces: "Workspaces" };
-const GIFT_UNITS: Record<LimitFeature, [string, string]> = { aiCredits: ["AI credit", "AI credits"], storageMb: ["MB of storage", "MB of storage"], users: ["user", "users"], workspaces: ["workspace", "workspaces"] };
+export const GIFT_LABELS: Record<LimitFeature, string> = { aiCredits: "AI credits (never expire)", storageMb: "Storage (MB)", users: "Users", workspaces: "Workspaces", customDesigns: "Free custom designs" };
+const GIFT_UNITS: Record<LimitFeature, [string, string]> = { aiCredits: ["AI credit", "AI credits"], storageMb: ["MB of storage", "MB of storage"], users: ["user", "users"], workspaces: ["workspace", "workspaces"], customDesigns: ["free custom design", "free custom designs"] };
 
 /** A gift in words: "500 AI credits", "1 workspace". */
 export const giftText = (gift: { feature: LimitFeature; quantity: number }): string => `${gift.quantity.toLocaleString("en")} ${GIFT_UNITS[gift.feature][gift.quantity === 1 ? 0 : 1]}`;

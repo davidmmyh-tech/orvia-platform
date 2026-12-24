@@ -28,4 +28,6 @@ export class DashboardLinks {
   support = () => this.url("/support");
   billing = (accountId: string) => this.url(`/accounts/${accountId}/billing`);
   receipt = (accountId: string, paymentId: string) => this.url(`/accounts/${accountId}/billing/payments/${paymentId}`);
+  /** A store's custom design request (sites/custom-designs.md). */
+  designRequest = (workspaceId: string, requestId: string) => this.url(`/w/${workspaceId}/website/design/${requestId}`);
 }

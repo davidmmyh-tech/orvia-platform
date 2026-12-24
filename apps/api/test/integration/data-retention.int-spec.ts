@@ -8,6 +8,7 @@ import { RETENTION_FAILED_CODE, RetentionRunner } from "@/infra/retention/retent
 import { RetentionJobsModule } from "@/modules/core/retention/retention.jobs.module";
 import { Retention } from "@/modules/core/retention/retention.module";
 import { AccountsJobsModule } from "@/modules/core/accounts/accounts.jobs.module";
+import { DesignsJobsModule } from "@/modules/core/designs/designs.jobs.module";
 import { RetentionRulesModule } from "@/bootstrap/retention.rules";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
@@ -292,7 +293,7 @@ describe("Data retention (integration)", () => {
   describe("the worker", () => {
     it("schedules the daily run, applies it, and the admin then sees when the next one is", async () => {
       const old = await oldRun(400);
-      const worker = await Test.createTestingModule({ imports: [InfraModule, RetentionRulesModule, RetentionJobsModule, AccountsJobsModule] })
+      const worker = await Test.createTestingModule({ imports: [InfraModule, RetentionRulesModule, RetentionJobsModule, AccountsJobsModule, DesignsJobsModule] })
         .overrideProvider(Clock)
         .useValue(t.clock)
         .compile();

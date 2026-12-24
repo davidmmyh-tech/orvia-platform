@@ -22,6 +22,10 @@ export const fillRunning = () => new AppException(ErrorCode.site_fill_running, H
 /** Adapting texts from a template the store has none saved in, or from the one it uses. */
 export const nothingToAdapt = () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field: "from", rule: "nothing_to_adapt" }]);
 export const nothingToFill = () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field: "group", rule: "nothing_to_fill" }]);
+/** A template the store may not choose: a private one made for another account (sites/custom-designs.md). */
+export const notChoosable = () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field: "template", rule: "not_choosable" }]);
+/** A grant for a key that is no private template: a public one needs none, and an unreleased one cannot be looked at. */
+export const notPrivate = () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field: "template", rule: "not_private" }]);
 export const storeNotSetUp = () => new AppException(ErrorCode.store_not_set_up, HttpStatus.CONFLICT, "The store is not set up");
 export const previewUnavailable = () => new AppException(ErrorCode.preview_unavailable, HttpStatus.SERVICE_UNAVAILABLE, "STORES_PREVIEW_URL is not set");
 export const slugTaken = () => new AppException(ErrorCode.slug_taken, HttpStatus.CONFLICT, "Another store has this address, or it is held for one");

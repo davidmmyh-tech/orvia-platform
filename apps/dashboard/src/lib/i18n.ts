@@ -11,7 +11,7 @@ import { catalogMessages, discountsMessages, ordersMessages, revenueMessages } f
 import { inboxMessages } from "@/modules/inbox/messages";
 import { supportMessages } from "@/modules/support/messages";
 import { onboardingMessages } from "@/modules/onboarding/messages";
-import { ownDomainMessages, pagesMessages, siteMessages, templateMessages } from "@/modules/site/messages";
+import { designMessages, ownDomainMessages, pagesMessages, siteMessages, templateMessages } from "@/modules/site/messages";
 import { briefMessages } from "@/modules/brief/messages";
 import { settingsMessages } from "@/modules/settings/messages";
 import { workspaceMessages } from "@/modules/workspace/messages";
@@ -40,7 +40,7 @@ const navMessages = defineMessages("nav", {
     "search.workspaces": "Your workspaces",
     "search.actions": "Actions",
     "search.open": "Open",
-    "search.newChat": "New chat with your Team lead",
+    "search.newChat": "New chat",
     "search.plans": "Plans",
     "search.theme": "Switch light and dark",
     "search.language.en": "Switch to English",
@@ -48,6 +48,7 @@ const navMessages = defineMessages("nav", {
     "search.websiteEditor": "Site editor",
     "search.websitePages": "Store pages",
     "search.websiteTemplates": "Store templates",
+    "search.websiteDesign": "Custom design",
     "search.storeSettings": "Store settings",
     "search.shipping": "Shipping",
     "search.payments": "Online payment",
@@ -58,7 +59,7 @@ const navMessages = defineMessages("nav", {
     "group.selling": "Selling",
     "group.setup": "Setup",
     dashboard: "Dashboard",
-    chat: "Team lead",
+    chat: "Chat",
     campaigns: "Campaigns",
     team: "Your team",
     tasks: "Tasks",
@@ -117,7 +118,7 @@ const navMessages = defineMessages("nav", {
     "search.workspaces": "مساحات شغلك",
     "search.actions": "حاجات تعملها",
     "search.open": "افتح",
-    "search.newChat": "محادثة جديدة مع قائد الفريق",
+    "search.newChat": "محادثة جديدة",
     "search.plans": "الباقات",
     "search.theme": "بدّل بين الفاتح والغامق",
     "search.language.en": "حوّل للإنجليزي",
@@ -125,6 +126,7 @@ const navMessages = defineMessages("nav", {
     "search.websiteEditor": "محرر الموقع",
     "search.websitePages": "صفحات المتجر",
     "search.websiteTemplates": "قوالب المتجر",
+    "search.websiteDesign": "تصميم خاص",
     "search.storeSettings": "إعدادات المتجر",
     "search.shipping": "الشحن",
     "search.payments": "الدفع أونلاين",
@@ -135,7 +137,7 @@ const navMessages = defineMessages("nav", {
     "group.selling": "البيع",
     "group.setup": "التجهيز",
     dashboard: "الداشبورد",
-    chat: "قائد الفريق",
+    chat: "الشات",
     campaigns: "الحملات",
     team: "فريقك",
     tasks: "المهام",
@@ -277,6 +279,7 @@ export const { I18nProvider, useT, messages } = createI18n(
   pagesMessages,
   ownDomainMessages,
   templateMessages,
+  designMessages,
   catalogMessages,
   ordersMessages,
   discountsMessages,

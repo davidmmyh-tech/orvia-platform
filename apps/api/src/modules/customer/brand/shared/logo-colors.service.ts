@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
 import { BrandKits, LOGO_SAMPLE_SIZE, logoPalette } from "@/modules/core/brand/brand.module";
-import { Files } from "@/modules/core/files/files.module";
+import { Files, logoToRead } from "@/modules/core/files/files.module";
 
 const missing = () => new AppException(ErrorCode.brand_logo_missing, HttpStatus.CONFLICT, "The workspace has no main logo");
 const unreadable = () => new AppException(ErrorCode.brand_logo_unreadable, HttpStatus.CONFLICT, "No colour could be read from the main logo");
@@ -20,7 +20,7 @@ export class LogoColors {
   ) {}
 
   async take(workspaceId: string, userId: string): Promise<void> {
-    const logo = (await this.files.logos(workspaceId)).main;
+    const logo = logoToRead(await this.files.logos(workspaceId));
     if (!logo) throw missing();
     const opened = await this.files.open(workspaceId, logo.id);
     const chunks: Buffer[] = [];

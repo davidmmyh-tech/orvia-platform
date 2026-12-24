@@ -26,7 +26,9 @@ export type SiteFillAsk = Schemas["StartSiteFillDto"];
 const at = (workspaceId: string) => ({ params: { path: { workspaceId } } });
 
 export async function getStore(workspaceId: string, signal?: AbortSignal): Promise<Store> {
-  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/store", { ...at(workspaceId), signal }));
+  return unwrap(
+    await api.GET("/v1/workspaces/{workspaceId}/store", { ...at(workspaceId), signal }),
+  );
 }
 
 export async function saveStore(workspaceId: string, body: StoreBody): Promise<Store> {
@@ -45,7 +47,9 @@ export async function unpublishStore(workspaceId: string): Promise<Store> {
 
 /** The store's preview link: the same one until it is reset. */
 export async function getPreviewLink(workspaceId: string, signal?: AbortSignal): Promise<string> {
-  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/store/preview", { ...at(workspaceId), signal })).url;
+  return unwrap(
+    await api.GET("/v1/workspaces/{workspaceId}/store/preview", { ...at(workspaceId), signal }),
+  ).url;
 }
 
 export async function resetPreviewLink(workspaceId: string): Promise<void> {
@@ -53,45 +57,87 @@ export async function resetPreviewLink(workspaceId: string): Promise<void> {
 }
 
 export async function getSite(workspaceId: string, signal?: AbortSignal): Promise<StoreSite> {
-  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/store/site", { ...at(workspaceId), signal }));
+  return unwrap(
+    await api.GET("/v1/workspaces/{workspaceId}/store/site", { ...at(workspaceId), signal }),
+  );
 }
 
 /** Changes the settings named and no other. There is no draft: a published store shows them within seconds. */
 export async function saveSite(workspaceId: string, body: SiteChanges): Promise<StoreSite> {
-  return unwrap(await api.PATCH("/v1/workspaces/{workspaceId}/store/site", { ...at(workspaceId), body }));
+  return unwrap(
+    await api.PATCH("/v1/workspaces/{workspaceId}/store/site", { ...at(workspaceId), body }),
+  );
 }
 
 /** The store's last run of the fill action, or null. */
-export async function getSiteTemplates(workspaceId: string, signal?: AbortSignal): Promise<SiteTemplates> {
-  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/store/site/templates", { params: { path: { workspaceId } }, signal }));
+export async function getSiteTemplates(
+  workspaceId: string,
+  signal?: AbortSignal,
+): Promise<SiteTemplates> {
+  return unwrap(
+    await api.GET("/v1/workspaces/{workspaceId}/store/site/templates", {
+      params: { path: { workspaceId } },
+      signal,
+    }),
+  );
 }
 
 /** Changes the store's template. A public store shows it within seconds. */
-export async function chooseSiteTemplate(workspaceId: string, template: TemplateKey): Promise<SiteTemplates> {
-  return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/store/site/templates/current", { params: { path: { workspaceId } }, body: { template } }));
+export async function chooseSiteTemplate(
+  workspaceId: string,
+  template: TemplateKey,
+): Promise<SiteTemplates> {
+  return unwrap(
+    await api.PUT("/v1/workspaces/{workspaceId}/store/site/templates/current", {
+      params: { path: { workspaceId } },
+      body: { template },
+    }),
+  );
 }
 
-export async function getSiteFill(workspaceId: string, signal?: AbortSignal): Promise<SiteFill | null> {
-  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/store/site/fill", { ...at(workspaceId), signal })).latest;
+export async function getSiteFill(
+  workspaceId: string,
+  signal?: AbortSignal,
+): Promise<SiteFill | null> {
+  return unwrap(
+    await api.GET("/v1/workspaces/{workspaceId}/store/site/fill", { ...at(workspaceId), signal }),
+  ).latest;
 }
 
 /** Asks for a run. The answer is the run, waiting: its end is read with getSiteFill. */
 export async function startSiteFill(workspaceId: string, body: SiteFillAsk): Promise<SiteFill> {
-  return unwrap(await api.POST("/v1/workspaces/{workspaceId}/store/site/fill", { ...at(workspaceId), body }));
+  return unwrap(
+    await api.POST("/v1/workspaces/{workspaceId}/store/site/fill", { ...at(workspaceId), body }),
+  );
 }
 
 /** Applies an open proposal: the store shows it. The answer is the run, decided. */
 export async function approveSiteProposal(workspaceId: string, fillId: string): Promise<SiteFill> {
-  return unwrap(await api.POST("/v1/workspaces/{workspaceId}/store/site/fill/{fillId}/approve", { params: { path: { workspaceId, fillId } } }));
+  return unwrap(
+    await api.POST("/v1/workspaces/{workspaceId}/store/site/fill/{fillId}/approve", {
+      params: { path: { workspaceId, fillId } },
+    }),
+  );
 }
 
 /** Discards an open proposal: the store stays as it is. */
 export async function discardSiteProposal(workspaceId: string, fillId: string): Promise<SiteFill> {
-  return unwrap(await api.POST("/v1/workspaces/{workspaceId}/store/site/fill/{fillId}/discard", { params: { path: { workspaceId, fillId } } }));
+  return unwrap(
+    await api.POST("/v1/workspaces/{workspaceId}/store/site/fill/{fillId}/discard", {
+      params: { path: { workspaceId, fillId } },
+    }),
+  );
 }
 
-export async function checkSlug(workspaceId: string, slug: string, signal?: AbortSignal): Promise<SlugCheck> {
+export async function checkSlug(
+  workspaceId: string,
+  slug: string,
+  signal?: AbortSignal,
+): Promise<SlugCheck> {
   return unwrap(
-    await api.GET("/v1/workspaces/{workspaceId}/store/slug-check", { params: { path: { workspaceId }, query: { slug } }, signal }),
+    await api.GET("/v1/workspaces/{workspaceId}/store/slug-check", {
+      params: { path: { workspaceId }, query: { slug } },
+      signal,
+    }),
   );
 }

@@ -1,4 +1,4 @@
-import { carriedSettings, COLOR_ROLES, type ColorRole, defaultSettings, DEFAULT_TEMPLATE, isTemplateKey, readSettings, type TemplateDefinition, type TemplateKey, templates } from "@orvistra/templates";
+import { carriedSettings, COLOR_ROLES, type ColorRole, defaultSettings, DEFAULT_TEMPLATE, isPrivateTemplate, isTemplateKey, readSettings, type TemplateDefinition, type TemplateKey, templates } from "@orvistra/templates";
 
 /**
  * From what a store keeps to what its pages are drawn from (docs/features/sites/templates.md).
@@ -21,11 +21,15 @@ export function settingsOf(template: TemplateDefinition<Record<string, unknown>>
   return read ? { settings: read, unreadable: false } : { settings: defaultSettings(template), unreadable: true };
 }
 
+/** Every template there is, private ones included: what a request may name before it is checked. */
+export const TEMPLATE_KEYS: TemplateKey[] = Object.keys(templates).filter(isTemplateKey);
+
 /**
- * The templates a store may choose: all of them, for every store. The one answer to that question:
- * a template for one customer, or one a plan pays for, is decided here and nowhere else.
+ * The templates a store may choose: every public one, and the private ones staff granted to its
+ * account (docs/features/sites/custom-designs.md). The one answer to that question: a template for
+ * one customer, or one a plan pays for, is decided here and nowhere else.
  */
-export const choosableTemplates = (): TemplateKey[] => Object.keys(templates).filter(isTemplateKey);
+export const choosableTemplates = (granted: readonly string[]): TemplateKey[] => TEMPLATE_KEYS.filter((key) => !isPrivateTemplate(key) || granted.includes(key));
 
 /**
  * A store's settings in a template it may not use yet: the ones it saved there before, or, the

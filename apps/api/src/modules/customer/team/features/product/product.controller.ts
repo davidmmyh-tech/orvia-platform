@@ -10,7 +10,7 @@ const refusals = "`team_closed` (flag `agents` off), or the workspace refusals: 
 
 /**
  * Asking the Product designer for work (docs/features/team-roles.md, The Product designer):
- * product shots, or a 3D model, from photos of the product or a description. No plan gives this
+ * product shots, or a 3D model, from photos of the product, never from a description alone. No plan gives this
  * role work: a person asks here. Anyone who can open the workspace.
  */
 @ApiTags("team")
@@ -44,7 +44,7 @@ export class ProductController {
   })
   @ApiDataResponse(TaskWorkDto, { status: HttpStatus.CREATED })
   @ApiConflictResponse({ type: ErrorResponse, description: "`role_not_hired`: the Product designer was let go." })
-  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: shots with no photo or no note, a 3D model with neither photos nor a note (`isNotEmpty`), more than six photos (`arrayMaxSize`), or a file that is not a picture of this workspace (`fileIds`, `exists`)." })
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: no photo of the product (`fileIds`, `isNotEmpty`: a product is never drawn from words), shots with no note (`note`, `isNotEmpty`), more than six photos (`arrayMaxSize`), or a file that is not a picture of this workspace (`fileIds`, `exists`)." })
   async ask(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: AskProductDto): Promise<TaskWorkDto> {
     await this.team.assertOpen();
     return this.work.ask(caller.workspaceId!, user.id, { make: body.make, fileIds: body.fileIds ?? [], note: body.note ?? "" });

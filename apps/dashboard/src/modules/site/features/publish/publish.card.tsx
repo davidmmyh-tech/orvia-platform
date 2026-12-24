@@ -32,14 +32,23 @@ export function PublishCard({ workspaceId, store }: { workspaceId: string; store
           {store.state === "draft" && (
             <div className="space-y-1">
               <p>{t("site.publishing.draft")}</p>
-              {store.canEdit && store.publish.allowed && <p className="text-sm text-muted-foreground">{t("site.publishing.ready", { host })}</p>}
+              {store.canEdit && store.publish.allowed && (
+                <p className="text-sm text-muted-foreground">
+                  {t("site.publishing.ready", { host })}
+                </p>
+              )}
             </div>
           )}
           {store.state === "published" && (
             <p>
               {t("site.publishing.live")}{" "}
               {store.url ? (
-                <a href={store.url} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-4">
+                <a
+                  href={store.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium underline underline-offset-4"
+                >
                   {address}
                 </a>
               ) : (
@@ -53,7 +62,12 @@ export function PublishCard({ workspaceId, store }: { workspaceId: string; store
               <h3 className="font-semibold">{t("site.publishing.search.title")}</h3>
               <p className="text-muted-foreground">{t("site.publishing.search.body")}</p>
               <p>
-                <a href={`${store.url}${SITEMAP_PATH}`} target="_blank" rel="noopener noreferrer" className="font-medium break-all underline underline-offset-4">
+                <a
+                  href={`${store.url}${SITEMAP_PATH}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium break-all underline underline-offset-4"
+                >
                   <bdi dir="ltr">{`${store.url}${SITEMAP_PATH}`}</bdi>
                 </a>
               </p>
@@ -63,12 +77,19 @@ export function PublishCard({ workspaceId, store }: { workspaceId: string; store
           {store.state === "unavailable" && (
             <div className="space-y-1">
               <p>{t("site.publishing.unavailable")}</p>
-              <p className="text-sm text-muted-foreground">{t("site.publishing.unavailable.search")}</p>
+              <p className="text-sm text-muted-foreground">
+                {t("site.publishing.unavailable.search")}
+              </p>
             </div>
           )}
           {store.canEdit ? (
             (store.state !== "draft" || store.publish.allowed) && (
-              <PublishDialog key={store.state === "draft" ? "publish" : "unpublish"} workspaceId={workspaceId} action={store.state === "draft" ? "publish" : "unpublish"} host={host} />
+              <PublishDialog
+                key={store.state === "draft" ? "publish" : "unpublish"}
+                workspaceId={workspaceId}
+                action={store.state === "draft" ? "publish" : "unpublish"}
+                host={host}
+              />
             )
           ) : (
             <p className="text-sm text-muted-foreground">{t("site.publishing.memberOnly")}</p>

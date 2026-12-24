@@ -7,7 +7,7 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { Clock } from "@/infra/clock/clock";
 import { BrandKits, FONT_CHOICES } from "@/modules/core/brand/brand.module";
 import { Briefs } from "@/modules/core/brief/brief.module";
-import { Files } from "@/modules/core/files/files.module";
+import { Files, logoToShow } from "@/modules/core/files/files.module";
 import { settingsRefused, siteOutOfDate, storeNotFound, storeNotSetUp } from "./errors";
 import type { StoreSiteDto } from "./site.dto";
 import type { SaveStoreSiteDto, StoreSiteEditorDto } from "./site-editor.dto";
@@ -169,7 +169,8 @@ export class StoreSites {
     const facts: StoreFacts = {
       name: brief.brandName,
       offer: brief.business?.offer.trim() || null,
-      logo: { main: logos.main?.id ?? null, dark: logos.dark?.id ?? null },
+      // Until the brand has its main logo, the uploaded one is shown in its place.
+      logo: { main: logoToShow(logos)?.id ?? null, dark: logos.dark?.id ?? null },
       colors: colorsByRole(brand.colors),
       fonts: { heading: brand.headingFont, body: brand.bodyFont },
       channels: (brief.channels?.items ?? []).map(({ channel, handle }) => ({ channel, handle })),

@@ -33,8 +33,8 @@ stateDiagram-v2
 
 - **Steps and when each is done.** The API works each out from the data, never from what the page says:
   - *Meet the team*: the roles (Team lead, Designer, Web designer, Store manager…) and how "you approve" works. Done when the owner presses Continue (stored).
-  - *Business brief*: the brief's four required sections (`isReady` in `brief-rules.ts`). Drafting it from a description is offered, as on the brief page.
-  - *Brand kit*: a main logo and a main colour. Fonts already have defaults. A new rule (`brandReady` in the brand module), as the kit had no "set up" state. The colours can be taken from the logo in one click (`brand_colorsFromLogo`, the owner's ask): the API reads the logo small on its own server, with no model and no credits, and sets the main colour and an accent clearly apart from it (`logoPalette`, brand-assets.md).
+  - *Business brief*: the brief's four required sections (`isReady` in `brief-rules.ts`). It starts as on the brief page: one box, from which the team fills the brief, then the person reads and edits (workspace-brief.md).
+  - *Brand kit*: a main logo and a main colour. Fonts already have defaults. It starts as on the brand page: the logo alone, and the colours are set from it (brand-assets.md). A new rule (`brandReady` in the brand module), as the kit had no "set up" state. The colours can be taken from the logo in one click (`brand_colorsFromLogo`, the owner's ask): the API reads the logo small on its own server, with no model and no credits, and sets the main colour and an accent clearly apart from it (`logoPalette`, brand-assets.md).
   - *Store address*: the store's address and languages saved (`stores.set_up_at`). Building is free; publishing still needs a plan.
   
   A step whose feature is switched off (`workspace_brief`, `brand_assets`, `sites`) counts as done and is not shown.
@@ -80,8 +80,8 @@ stateDiagram-v2
 | Action | Where, who | Endpoint | While waiting | Result and errors |
 | --- | --- | --- | --- | --- |
 | Continue | step 1, owner | `onboarding_introSeen` | the button is busy | step 2 opens |
-| Save a section, draft the brief | step 2, owner | the brief's own (`brief_*`) | as on the brief page | Next is offered once the four sections are done |
-| Add the logo, a main colour | step 3, owner | the brand kit's own | as on the brand page | Next once both are there |
+| Fill the brief from a description, save a section | step 2, owner | the brief's own (`brief_*`) | as on the brief page | Next is offered once the four sections are done |
+| Add the logo (its colours follow), a main colour | step 3, owner | the brand kit's own | as on the brand page | Next once both are there |
 | Save the address | step 4, owner | `store_save` | as on the website page | Finish is offered |
 | Take colours from logo | step 3 and the brand page, owner and admins, once there is a main logo | `brand_colorsFromLogo` | the button is busy | the main colour (and an accent) set or changed; `brand_logo_missing`, `brand_logo_unreadable` |
 | Finish | the last screen, owner | `onboarding_finish` | the button is busy | the Team lead chat; `onboarding_incomplete` names what is left |

@@ -23,6 +23,8 @@ export const essential: TemplateDefinition<EssentialSettings> = {
   uses: ALL_USES,
   forDesigner:
     "Essential's home page has, in order: an opening with a headline, a line, a button and a picture beside or above them; the first of the store's products; highlights, each a short title and a sentence; a short story with a picture and a button; and a closing invitation with a button. Each section after the opening can be switched off. Its About page has a title, a text and a picture.",
+  look:
+    "Essential is calm and roomy: few elements, clear type and a lot of empty space, in the store's own colours. Pictures in this look are quiet and natural: one clear subject in an uncluttered, everyday setting, in soft even daylight, with room left around the subject and nothing competing with it.",
   schema: essentialSchema,
   groups: essentialGroups,
   fields: essentialFields,

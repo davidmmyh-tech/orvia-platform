@@ -3,7 +3,7 @@
  * one's own name and summary, its thumbnail and the address of its sample store.
  */
 import type { Locale } from "@orvistra/content";
-import { type TemplateKey, templates } from "@orvistra/templates";
+import { publicTemplateKeys, type TemplateKey, templates } from "@orvistra/templates";
 import essentialAr from "@orvistra/templates/thumbnails/essential.ar.jpg";
 import essentialEn from "@orvistra/templates/thumbnails/essential.en.jpg";
 import horizonAr from "@orvistra/templates/thumbnails/horizon.ar.jpg";
@@ -14,10 +14,10 @@ import type { StaticImageData } from "next/image";
 
 /**
  * Every template's thumbnail, taken from its own sample store (docs/features/sites/demo.md,
- * `pnpm --filter @orvistra/sites thumbnails`). Keyed by template, so a new one is refused here
- * until its thumbnails are added.
+ * `pnpm --filter @orvistra/sites thumbnails`). A template made for one merchant has none and no
+ * card (sites/custom-designs.md); a public one with none is left out until its thumbnails are added.
  */
-const THUMBNAILS: Record<TemplateKey, Record<Locale, StaticImageData>> = {
+const THUMBNAILS: Partial<Record<TemplateKey, Record<Locale, StaticImageData>>> = {
   essential: { en: essentialEn, ar: essentialAr },
   showcase: { en: showcaseEn, ar: showcaseAr },
   horizon: { en: horizonEn, ar: horizonAr },
@@ -39,20 +39,28 @@ export interface TemplateCard {
  * app's own; null in production without it, and the cards then have no link.
  */
 function demoBase(): string | null {
-  const base = process.env.STORE_DEMO_URL || (process.env.NODE_ENV === "production" ? undefined : "http://demo.localhost:3001");
+  const base =
+    process.env.STORE_DEMO_URL ||
+    (process.env.NODE_ENV === "production" ? undefined : "http://demo.localhost:3001");
   return base ? base.replace(/\/+$/, "") : null;
 }
 
 /** The templates as the landing shows them: their own names and summaries, in the page's language. */
 export function templateCards(locale: Locale): TemplateCard[] {
   const base = demoBase();
-  return (Object.keys(templates) as TemplateKey[]).map((key) => ({
-    key,
-    name: templates[key].name[locale],
-    summary: templates[key].summary[locale],
-    productTypes: templates[key].productTypes.map((type) => type[locale]),
-    thumbnail: THUMBNAILS[key][locale],
-    // The sample store's own language is English at its root, Arabic under /ar.
-    demo: base ? `${base}/${key}${locale === "ar" ? "/ar" : ""}` : null,
-  }));
+  return publicTemplateKeys().flatMap((key) => {
+    const thumbnail = THUMBNAILS[key];
+    if (!thumbnail) return [];
+    return [
+      {
+        key,
+        name: templates[key].name[locale],
+        summary: templates[key].summary[locale],
+        productTypes: templates[key].productTypes.map((type) => type[locale]),
+        thumbnail: thumbnail[locale],
+        // The sample store's own language is English at its root, Arabic under /ar.
+        demo: base ? `${base}/${key}${locale === "ar" ? "/ar" : ""}` : null,
+      },
+    ];
+  });
 }

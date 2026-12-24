@@ -1,7 +1,14 @@
 import { errorKeyOf } from "@orvistra/api-client/form";
 import { Loader } from "@orvistra/ui/app/loader";
 import { Button } from "@orvistra/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@orvistra/ui/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@orvistra/ui/ui/tabs";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
@@ -48,11 +55,22 @@ export function TemplatePreviewDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="flex h-[90vh] w-[min(80rem,calc(100%-2rem))] max-w-none flex-col gap-4 sm:max-w-none">
         <DialogHeader className="pe-10">
-          <DialogTitle>{shown === "sample" ? name : t("template.preview.title", { name })}</DialogTitle>
-          <DialogDescription>{shown === "sample" ? t("template.preview.sampleNote", { name }) : inUse ? t("template.using", { name }) : t("template.preview.only")}</DialogDescription>
+          <DialogTitle>
+            {shown === "sample" ? name : t("template.preview.title", { name })}
+          </DialogTitle>
+          <DialogDescription>
+            {shown === "sample"
+              ? t("template.preview.sampleNote", { name })
+              : inUse
+                ? t("template.using", { name })
+                : t("template.preview.only")}
+          </DialogDescription>
         </DialogHeader>
         {sample && (
-          <Tabs value={shown} onValueChange={(value) => setShown(value === "yours" ? "yours" : "sample")}>
+          <Tabs
+            value={shown}
+            onValueChange={(value) => setShown(value === "yours" ? "yours" : "sample")}
+          >
             <TabsList aria-label={t("template.preview.which")}>
               <TabsTrigger value="sample">{t("template.preview.sample")}</TabsTrigger>
               <TabsTrigger value="yours">{t("template.preview.yours")}</TabsTrigger>
@@ -63,10 +81,21 @@ export function TemplatePreviewDialog({
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-subtle">
           {shown === "sample" && sample ? (
             // Its sample store: the template with sample products and words. It acts on nothing.
-            <iframe src={sample} title={t("template.preview.sampleTitle", { name })} sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" className="min-h-0 w-full flex-1 border-0 bg-white" />
+            <iframe
+              src={sample}
+              title={t("template.preview.sampleTitle", { name })}
+              sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+              className="min-h-0 w-full flex-1 border-0 bg-white"
+            />
           ) : previewUrl ? (
             // The store's real page. It may run its own scripts and nothing more: it cannot move this window.
-            <iframe ref={setFrame} src={previewUrl} title={t("template.preview.title", { name })} sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" className="min-h-0 w-full flex-1 border-0 bg-white" />
+            <iframe
+              ref={setFrame}
+              src={previewUrl}
+              title={t("template.preview.title", { name })}
+              sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+              className="min-h-0 w-full flex-1 border-0 bg-white"
+            />
           ) : link.isError ? (
             <div className="m-auto flex max-w-sm flex-col items-center gap-3 p-6 text-center text-sm text-muted-foreground">
               <p>
@@ -85,7 +114,13 @@ export function TemplatePreviewDialog({
 
         {!inUse && canEdit && (
           <DialogFooter>
-            <ChooseTemplateDialog workspaceId={workspaceId} templateKey={viewing.key} name={name} isPublic={isPublic} onDone={onChanged} />
+            <ChooseTemplateDialog
+              workspaceId={workspaceId}
+              templateKey={viewing.key}
+              name={name}
+              isPublic={isPublic}
+              onDone={onChanged}
+            />
           </DialogFooter>
         )}
       </DialogContent>

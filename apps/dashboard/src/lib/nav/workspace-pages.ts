@@ -106,6 +106,7 @@ export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
       { id: "website.editor", to: "/w/$workspaceId/website/editor", label: "nav.search.websiteEditor" },
       { id: "website.pages", to: "/w/$workspaceId/website/pages", label: "nav.search.websitePages" },
       { id: "website.templates", to: "/w/$workspaceId/website/templates", label: "nav.search.websiteTemplates" },
+      { id: "website.design", to: "/w/$workspaceId/website/design", label: "nav.search.websiteDesign", show: managers },
     ],
   },
   {

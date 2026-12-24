@@ -19,6 +19,7 @@ import { LineUses } from "./domain/lines/line-uses";
 import { RenewalQuotes } from "./domain/lines/renewal-quotes";
 import { PaymentEvents } from "./domain/payments/payment-events";
 import { Payments } from "./domain/payments/payments";
+import { PaidPurposes } from "./domain/payments/paid-purposes";
 import { Refunds } from "./domain/payments/refunds";
 import { Subscriptions } from "./domain/subscriptions";
 
@@ -28,6 +29,9 @@ export { billingRules } from "./retention";
 export { BillingRecords, type PaymentFilter } from "./domain/billing-records";
 export { Refunds } from "./domain/payments/refunds";
 export { Subscriptions } from "./domain/subscriptions";
+export { BillingMail } from "./domain/billing-mail";
+export { Payments, failureOf } from "./domain/payments/payments";
+export { type PaidPurpose, PaidPurposes } from "./domain/payments/paid-purposes";
 export { PaymentEvents } from "./domain/payments/payment-events";
 export * from "./domain/billing.dto";
 export { periodEnd } from "./domain/billing-rules";
@@ -46,8 +50,8 @@ export { LineUses } from "./domain/lines/line-uses";
 
 @Module({
   imports: [AccountsModule, CustomerAuthModule, NotificationsModule, FlagsModule, EntitlementsModule],
-  providers: [Payments, Subscriptions, PaymentEvents, Refunds, BillingRecords, BillingMail, AddOns, AddOnPurchases, Lines, LinePurchases, LineUses, RenewalQuotes],
-  exports: [Payments, Subscriptions, PaymentEvents, Refunds, BillingRecords, BillingMail, AddOns, AddOnPurchases, Lines, LinePurchases, LineUses, RenewalQuotes],
+  providers: [Payments, PaidPurposes, Subscriptions, PaymentEvents, Refunds, BillingRecords, BillingMail, AddOns, AddOnPurchases, Lines, LinePurchases, LineUses, RenewalQuotes],
+  exports: [Payments, PaidPurposes, Subscriptions, PaymentEvents, Refunds, BillingRecords, BillingMail, AddOns, AddOnPurchases, Lines, LinePurchases, LineUses, RenewalQuotes],
 })
 export class BillingModule implements OnModuleInit {
   constructor(

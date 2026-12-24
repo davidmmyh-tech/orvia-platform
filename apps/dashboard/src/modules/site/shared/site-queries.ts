@@ -1,6 +1,14 @@
 /** The site module's reads with their cache keys. */
 import { queryOptions } from "@tanstack/react-query";
-import { checkSlug, getPreviewLink, getSite, getSiteFill, getSiteTemplates, getStore, type SiteFill } from "./site.service";
+import {
+  checkSlug,
+  getPreviewLink,
+  getSite,
+  getSiteFill,
+  getSiteTemplates,
+  getStore,
+  type SiteFill,
+} from "./site.service";
 
 export const storeKey = (workspaceId: string) => ["workspaces", workspaceId, "store"] as const;
 
@@ -10,7 +18,8 @@ export const storeQuery = (workspaceId: string) =>
     queryFn: ({ signal }) => getStore(workspaceId, signal),
   });
 
-export const previewLinkKey = (workspaceId: string) => [...storeKey(workspaceId), "preview"] as const;
+export const previewLinkKey = (workspaceId: string) =>
+  [...storeKey(workspaceId), "preview"] as const;
 
 /** The store's preview link. It changes only when it is reset. */
 export const previewLinkQuery = (workspaceId: string) =>
@@ -36,7 +45,8 @@ export const siteQuery = (workspaceId: string) =>
     refetchOnReconnect: false,
   });
 
-export const siteTemplatesKey = (workspaceId: string) => [...storeKey(workspaceId), "templates"] as const;
+export const siteTemplatesKey = (workspaceId: string) =>
+  [...storeKey(workspaceId), "templates"] as const;
 
 /** The templates the store may choose (sites/templates.md), each with the store as it would be in it. */
 export const siteTemplatesQuery = (workspaceId: string) =>
@@ -47,7 +57,8 @@ export const siteTemplatesQuery = (workspaceId: string) =>
 
 export const siteFillKey = (workspaceId: string) => [...siteKey(workspaceId), "fill"] as const;
 /** A run that has not ended: the site is not edited while it goes. */
-export const isFillRunning = (fill: SiteFill | null | undefined): boolean => fill?.status === "queued" || fill?.status === "working";
+export const isFillRunning = (fill: SiteFill | null | undefined): boolean =>
+  fill?.status === "queued" || fill?.status === "working";
 /** How often a run that is going is asked about. */
 const FILL_POLL_MS = 1500;
 

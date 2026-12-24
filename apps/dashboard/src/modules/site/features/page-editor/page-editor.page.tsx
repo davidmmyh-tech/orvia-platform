@@ -45,11 +45,21 @@ export function PageEditorPage(props: PageProps) {
       <Padded>
         <Alert variant={gone ? "default" : "destructive"}>
           <AlertDescription className="flex flex-wrap items-center gap-3">
-            <span>{gone ? t("pages.editor.gone") : `${t("pages.editor.loadFailed")} ${t(errorKeyOf(failed))}`}</span>
+            <span>
+              {gone
+                ? t("pages.editor.gone")
+                : `${t("pages.editor.loadFailed")} ${t(errorKeyOf(failed))}`}
+            </span>
             {gone ? (
               props.back(t("pages.editor.back"))
             ) : (
-              <Button variant="outline" size="sm" onClick={() => void Promise.all([page.isError && page.refetch(), site.isError && site.refetch()])}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  void Promise.all([page.isError && page.refetch(), site.isError && site.refetch()])
+                }
+              >
                 {t("common.retry")}
               </Button>
             )}
@@ -73,10 +83,23 @@ export function PageEditorPage(props: PageProps) {
       </Padded>
     );
   // A page read again starts a new editor.
-  return <Editor key={page.dataUpdatedAt} {...props} page={page.data} site={site.data} template={template} previewUrl={link.data} run={run} onReload={() => void page.refetch()} />;
+  return (
+    <Editor
+      key={page.dataUpdatedAt}
+      {...props}
+      page={page.data}
+      site={site.data}
+      template={template}
+      previewUrl={link.data}
+      run={run}
+      onReload={() => void page.refetch()}
+    />
+  );
 }
 
-const Padded = ({ children }: { children: ReactNode }) => <div className="px-6 pt-7 pb-12 lg:px-8">{children}</div>;
+const Padded = ({ children }: { children: ReactNode }) => (
+  <div className="px-6 pt-7 pb-12 lg:px-8">{children}</div>
+);
 
 function Reload({ text, onReload }: { text: string; onReload: () => void }) {
   const { t } = useT();
@@ -92,7 +115,24 @@ function Reload({ text, onReload }: { text: string; onReload: () => void }) {
   );
 }
 
-function Editor({ workspaceId, leftBytes, back, page, site, template, previewUrl, run, onReload }: PageProps & { page: StorePage; site: StoreSite; template: Template; previewUrl: string | undefined; run: PageRunState; onReload: () => void }) {
+function Editor({
+  workspaceId,
+  leftBytes,
+  back,
+  page,
+  site,
+  template,
+  previewUrl,
+  run,
+  onReload,
+}: PageProps & {
+  page: StorePage;
+  site: StoreSite;
+  template: Template;
+  previewUrl: string | undefined;
+  run: PageRunState;
+  onReload: () => void;
+}) {
   const { t, locale } = useT();
   const editor = usePageEditor(workspaceId, page, site, previewUrl);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -107,26 +147,44 @@ function Editor({ workspaceId, leftBytes, back, page, site, template, previewUrl
             <h1 className="truncate font-display text-lg font-semibold" dir="auto">
               {status.title[locale] || status.title.en || status.title.ar}
             </h1>
-            <Badge variant={PAGE_STATE_TONE[status.state]}>{t(`pages.state.${status.state}`)}</Badge>
+            <Badge variant={PAGE_STATE_TONE[status.state]}>
+              {t(`pages.state.${status.state}`)}
+            </Badge>
           </div>
           <p role="status" className="text-[13px] text-muted-foreground">
-            {t(!status.canEdit ? "pages.editor.readOnly" : run.going ? "pages.designer.writing" : `pages.editor.${editor.saveState}`)}
+            {t(
+              !status.canEdit
+                ? "pages.editor.readOnly"
+                : run.going
+                  ? "pages.designer.writing"
+                  : `pages.editor.${editor.saveState}`,
+            )}
           </p>
         </div>
         {site.facts.languages.length > 1 && status.canEdit && !run.going && (
-          <Tabs value={editor.language} onValueChange={(value) => void editor.showLanguage(value as Language)}>
+          <Tabs
+            value={editor.language}
+            onValueChange={(value) => void editor.showLanguage(value as Language)}
+          >
             <TabsList aria-label={t("pages.editor.language")}>
-              {LANGUAGES.filter((language) => site.facts.languages.includes(language)).map((language) => (
-                <TabsTrigger key={language} value={language}>
-                  {t(LANGUAGE_NAME[language])}
-                </TabsTrigger>
-              ))}
+              {LANGUAGES.filter((language) => site.facts.languages.includes(language)).map(
+                (language) => (
+                  <TabsTrigger key={language} value={language}>
+                    {t(LANGUAGE_NAME[language])}
+                  </TabsTrigger>
+                ),
+              )}
             </TabsList>
           </Tabs>
         )}
         {editor.previewHref && (
           <Button asChild variant="outline" size="sm">
-            <a href={editor.previewHref} target="_blank" rel="noopener noreferrer" onClick={() => void editor.flush()}>
+            <a
+              href={editor.previewHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => void editor.flush()}
+            >
               <ExternalLink aria-hidden />
               {t("pages.editor.preview")}
             </a>
@@ -139,11 +197,24 @@ function Editor({ workspaceId, leftBytes, back, page, site, template, previewUrl
               {t("pages.settings.open")}
             </Button>
             {status.state !== "draft" && (
-              <Button variant="outline" size="sm" loading={publish.isPending && publish.variables === "draft"} disabled={publish.isPending} onClick={() => publish.mutate("draft")}>
+              <Button
+                variant="outline"
+                size="sm"
+                loading={publish.isPending && publish.variables === "draft"}
+                disabled={publish.isPending}
+                onClick={() => publish.mutate("draft")}
+              >
                 {t("pages.unpublish")}
               </Button>
             )}
-            <Button size="sm" loading={publish.isPending && publish.variables === "public"} disabled={status.state === "public" && editor.saveState === "saved" && !editor.waiting} onClick={() => publish.mutate("public")}>
+            <Button
+              size="sm"
+              loading={publish.isPending && publish.variables === "public"}
+              disabled={
+                status.state === "public" && editor.saveState === "saved" && !editor.waiting
+              }
+              onClick={() => publish.mutate("public")}
+            >
               {t("pages.publish")}
             </Button>
           </>
@@ -156,9 +227,35 @@ function Editor({ workspaceId, leftBytes, back, page, site, template, previewUrl
       ) : status.canEdit ? (
         <>
           <Notices workspaceId={workspaceId} editor={editor} run={run} onReload={onReload} />
-          <Workspace key={editor.language} workspaceId={workspaceId} leftBytes={leftBytes} site={site} template={template} editor={editor} onAskDesigner={() => setAskOpen(true)} />
-          {askOpen && <AskDesignerDialog again={Object.values(editor.sources).some((source) => Boolean(source?.html))} hasPictures={Object.values(editor.sources).some((source) => source?.html.includes("data-file=") ?? false)} run={run} flush={editor.flush} onClose={() => setAskOpen(false)} />}
-          {settingsOpen && <PageSettingsDialog workspaceId={workspaceId} page={status} site={site} onSaved={editor.setStatus} onClose={() => setSettingsOpen(false)} />}
+          <Workspace
+            key={editor.language}
+            workspaceId={workspaceId}
+            leftBytes={leftBytes}
+            site={site}
+            template={template}
+            editor={editor}
+            onAskDesigner={() => setAskOpen(true)}
+          />
+          {askOpen && (
+            <AskDesignerDialog
+              again={Object.values(editor.sources).some((source) => Boolean(source?.html))}
+              hasPictures={Object.values(editor.sources).some(
+                (source) => source?.html.includes("data-file=") ?? false,
+              )}
+              run={run}
+              flush={editor.flush}
+              onClose={() => setAskOpen(false)}
+            />
+          )}
+          {settingsOpen && (
+            <PageSettingsDialog
+              workspaceId={workspaceId}
+              page={status}
+              site={site}
+              onSaved={editor.setStatus}
+              onClose={() => setSettingsOpen(false)}
+            />
+          )}
         </>
       ) : (
         <Padded>
@@ -179,19 +276,42 @@ const RULE_TEXT = {
 } as const;
 
 /** What went wrong with a save or with publishing, and what the page could not keep. */
-function Notices({ workspaceId, editor, run, onReload }: { workspaceId: string; editor: PageEditorState; run: PageRunState; onReload: () => void }) {
+function Notices({
+  workspaceId,
+  editor,
+  run,
+  onReload,
+}: {
+  workspaceId: string;
+  editor: PageEditorState;
+  run: PageRunState;
+  onReload: () => void;
+}) {
   const { t } = useT();
-  const rule = editor.saveError instanceof ApiError ? editor.saveError.details.find(({ field }) => field === "html")?.rule : undefined;
+  const rule =
+    editor.saveError instanceof ApiError
+      ? editor.saveError.details.find(({ field }) => field === "html")?.rule
+      : undefined;
   // A block or a picture still to be chosen is no loss: the canvas itself says it waits.
-  const lost = editor.removed.filter(({ kind, name }) => kind !== "block" && !(kind === "picture" && name === ""));
-  const box = (notice: ReactNode) => <div className="border-b border-border px-4 py-3 lg:px-6">{notice}</div>;
-  if (editor.outOfDate) return box(<Reload text={t("pages.editor.outOfDate")} onReload={onReload} />);
+  const lost = editor.removed.filter(
+    ({ kind, name }) => kind !== "block" && !(kind === "picture" && name === ""),
+  );
+  const box = (notice: ReactNode) => (
+    <div className="border-b border-border px-4 py-3 lg:px-6">{notice}</div>
+  );
+  if (editor.outOfDate)
+    return box(<Reload text={t("pages.editor.outOfDate")} onReload={onReload} />);
   if (editor.saveError !== null)
     return box(
       <Alert variant="destructive">
         <AlertDescription className="flex flex-wrap items-center gap-3">
           <span>
-            {t("pages.editor.saveFailed")} {t(rule && rule in RULE_TEXT ? RULE_TEXT[rule as keyof typeof RULE_TEXT] : errorKeyOf(editor.saveError))}
+            {t("pages.editor.saveFailed")}{" "}
+            {t(
+              rule && rule in RULE_TEXT
+                ? RULE_TEXT[rule as keyof typeof RULE_TEXT]
+                : errorKeyOf(editor.saveError),
+            )}
           </span>
           <Button variant="outline" size="sm" onClick={editor.retry}>
             {t("common.retry")}
@@ -207,7 +327,10 @@ function Notices({ workspaceId, editor, run, onReload }: { workspaceId: string; 
         </AlertDescription>
       </Alert>,
     );
-  if (run.ended) return box(<RunEnded workspaceId={workspaceId} run={run} ended={run.ended} touched={editor.touched} />);
+  if (run.ended)
+    return box(
+      <RunEnded workspaceId={workspaceId} run={run} ended={run.ended} touched={editor.touched} />,
+    );
   if (lost.length > 0)
     return box(
       <Alert variant="warning">
@@ -226,21 +349,42 @@ function Notices({ workspaceId, editor, run, onReload }: { workspaceId: string; 
 }
 
 /** How the Web designer's run ended, what it took, and the way back to the page it replaced. */
-function RunEnded({ workspaceId, run, ended, touched }: { workspaceId: string; run: PageRunState; ended: NonNullable<PageRunState["ended"]>; touched: boolean }) {
+function RunEnded({
+  workspaceId,
+  run,
+  ended,
+  touched,
+}: {
+  workspaceId: string;
+  run: PageRunState;
+  ended: NonNullable<PageRunState["ended"]>;
+  touched: boolean;
+}) {
   const { t } = useT();
   const done = ended.status === "done";
   return (
     <Alert variant={done ? "success" : "destructive"}>
       <AlertDescription className="flex flex-wrap items-center gap-3">
         <span role="status">
-          {done ? t("pages.designer.done") : `${t("pages.designer.failed")} ${t(runErrorKey(ended.error))}`}
-          {ended.picturesAsked > 0 && ` ${t("pages.designer.pictures.made", { made: String(ended.pictures), asked: String(ended.picturesAsked) })}`}
-          {ended.pictureError && ` ${ended.picturesAsked === 0 ? `${t("pages.designer.pictures.none")} ` : ""}${t(pictureErrorKey(ended.pictureError))}`}
-          {ended.credits > 0 && ` ${t("pages.designer.credits", { credits: String(ended.credits) })}`}
-          {run.undo.isError && ` ${t("pages.designer.undoFailed")} ${t(errorKeyOf(run.undo.error))}`}
+          {done
+            ? t("pages.designer.done")
+            : `${t("pages.designer.failed")} ${t(runErrorKey(ended.error))}`}
+          {ended.picturesAsked > 0 &&
+            ` ${t("pages.designer.pictures.made", { made: String(ended.pictures), asked: String(ended.picturesAsked) })}`}
+          {ended.pictureError &&
+            ` ${ended.picturesAsked === 0 ? `${t("pages.designer.pictures.none")} ` : ""}${t(pictureErrorKey(ended.pictureError))}`}
+          {ended.credits > 0 &&
+            ` ${t("pages.designer.credits", { credits: String(ended.credits) })}`}
+          {run.undo.isError &&
+            ` ${t("pages.designer.undoFailed")} ${t(errorKeyOf(run.undo.error))}`}
         </span>
         {ended.canUndo && !touched && (
-          <Button variant="outline" size="sm" loading={run.undo.isPending} onClick={() => run.undo.mutate(ended.id)}>
+          <Button
+            variant="outline"
+            size="sm"
+            loading={run.undo.isPending}
+            onClick={() => run.undo.mutate(ended.id)}
+          >
             {t("pages.designer.undo")}
           </Button>
         )}
@@ -254,17 +398,31 @@ function RunEnded({ workspaceId, run, ended, touched }: { workspaceId: string; r
 }
 
 /** One language's page: its canvas and the panel, or, where nothing is written in it yet, how to start. */
-function Workspace(props: { workspaceId: string; leftBytes: number | null; site: StoreSite; template: Template; editor: PageEditorState; onAskDesigner: () => void }) {
+function Workspace(props: {
+  workspaceId: string;
+  leftBytes: number | null;
+  site: StoreSite;
+  template: Template;
+  editor: PageEditorState;
+  onAskDesigner: () => void;
+}) {
   const { t } = useT();
   const { editor } = props;
   if (editor.source !== null || !editor.other) return <CanvasArea {...props} />;
-  const words = { language: t(LANGUAGE_NAME[editor.language]), other: t(LANGUAGE_NAME[editor.other]) };
+  const words = {
+    language: t(LANGUAGE_NAME[editor.language]),
+    other: t(LANGUAGE_NAME[editor.other]),
+  };
   return (
     <div className="m-auto max-w-md space-y-4 p-6 text-center">
-      <h2 className="font-display text-lg font-semibold">{t("pages.start.title", { language: words.language })}</h2>
+      <h2 className="font-display text-lg font-semibold">
+        {t("pages.start.title", { language: words.language })}
+      </h2>
       <p className="text-muted-foreground">{t("pages.start.body", words)}</p>
       <div className="flex flex-wrap justify-center gap-2">
-        <Button onClick={() => editor.startFrom(editor.other)}>{t("pages.start.copy", { other: words.other })}</Button>
+        <Button onClick={() => editor.startFrom(editor.other)}>
+          {t("pages.start.copy", { other: words.other })}
+        </Button>
         <Button variant="outline" onClick={() => editor.startFrom(null)}>
           {t("pages.start.empty")}
         </Button>

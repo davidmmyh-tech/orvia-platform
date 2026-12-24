@@ -14,7 +14,7 @@ import { Files } from "@/modules/core/files/files.module";
 import { fitContext } from "./ai-cost-rules";
 import { AiRunner } from "./ai-runner";
 import { ChatEvent } from "./ai.events";
-import { campaignContext, CHAT_PAGE, PICTURE_ACTION, PICTURE_WORDS_TOKENS, pictureTurns, withPictureWords, CHAT_ROLE, chatContext, chatSystemTurn, chatWindow, mayDelete, REPLY_ACTION, titleOf } from "./campaign-rules";
+import { campaignContext, CHAT_PAGE, PICTURE_ACTION, PICTURE_WORDS_TOKENS, pictureTurns, PICTURES_NOTE, withPictureWords, CHAT_ROLE, chatContext, chatSystemTurn, chatWindow, mayDelete, REPLY_ACTION, titleOf } from "./campaign-rules";
 import { Campaigns } from "./campaigns";
 import { ChatSummaries } from "./chat-summaries";
 import { OutputFeedbacks } from "./output-feedback";
@@ -79,6 +79,8 @@ const messageSelect = {
   author: { select: { name: true } },
   files: { orderBy: { position: "asc" }, select: { fileId: true, file: { select: { originalName: true } } } },
 } as const;
+/** The pictures the person sent in a chat, by file id: the only ones a proposal of it may name. */
+const sentIn = (messages: ReadonlyArray<{ role: string; files: ReadonlyArray<{ fileId: string | null }> }>): Set<string> => new Set(messages.filter((message) => message.role === "user").flatMap((message) => message.files.flatMap((file) => (file.fileId ? [file.fileId] : []))));
 const conversationSelect = { id: true, title: true, campaignId: true, summary: true, compactedAt: true, createdById: true, createdAt: true, updatedAt: true } as const;
 type ConversationRow = Prisma.ChatConversationGetPayload<{ select: typeof conversationSelect }>;
 /** Who started it, or the owner and admins, rename and delete a chat; a campaign's chat goes with its campaign. */
@@ -188,8 +190,11 @@ export class Chats {
   /** With the reader's own rating on each reply. */
   async get(caller: Membership, conversationId: string, userId: string): Promise<ChatConversationDetailDto> {
     const workspaceId = caller.workspaceId!;
-    const conversation = await this.prisma.chatConversation.findFirst({ where: { id: conversationId, workspaceId }, select: { ...conversationSelect, messages: { orderBy: { createdAt: "asc" }, select: messageSelect } } });
+    const read = () => this.prisma.chatConversation.findFirst({ where: { id: conversationId, workspaceId }, select: { ...conversationSelect, messages: { orderBy: { createdAt: "asc" }, select: messageSelect } } });
+    let conversation = await read();
     if (!conversation) throw notFound();
+    // An older reply that still shows a proposal's JSON becomes its card (Proposals.adoptWritten).
+    if (await this.proposals.adoptWritten(workspaceId, conversation.messages.filter((message) => message.role === "assistant" && message.status === "complete"), sentIn(conversation.messages))) conversation = (await read()) ?? conversation;
     const { messages, ...rest } = conversation;
     const mine = await this.feedback.mine(workspaceId, userId, "chat_reply", messages.filter((message) => message.role === "assistant").map((message) => message.id));
     const proposed = await this.proposals.ofMessages(caller, messages.filter((message) => message.role === "assistant").map((message) => message.id));
@@ -230,13 +235,15 @@ export class Chats {
       // A picture is read into words once, the first time the team answers after it was sent; from then on its words are read in its place (plan 15).
       const { words, credits: readCredits } = await this.pictureWords(caller.accountId, workspaceId, history.flatMap((m) => m.files));
       // The model reads the latest messages; the older ones reach it through the working summary.
-      const read = chatWindow(history).window.map((m): TextTurn => ({ role: m.role, content: withPictureWords(m.content, m.files.map((file) => words.get(file.id) ?? file.description)) }));
+      const read = chatWindow(history).window.map((m): TextTurn => ({ role: m.role, content: withPictureWords(m.content, m.files.map((file) => ({ fileId: file.fileId, words: words.get(file.id) ?? file.description }))) }));
       // What the person may read, the Team lead may read for them (reading-rules.ts): never more.
       const asker = { workspaceId, accountId: caller.accountId, managesMoney: manages(caller.role) };
       const readers = this.readers.for(asker);
       // What it may propose (proposal-rules.ts): the work the person confirms, done by the module whose it is.
-      const proposing = proposalNote(await this.kinds.offered());
-      const fitted = fitContext(chatSystemTurn(brief, [readingNote(readers), proposing].filter(Boolean).join("\n")), read, MAX_CONTEXT_TOKENS);
+      const offered = await this.kinds.offered();
+      const kinds = offered.map((kind) => kind.kind);
+      const proposing = proposalNote(offered);
+      const fitted = fitContext(chatSystemTurn(brief, [readingNote(readers), proposing, PICTURES_NOTE].filter(Boolean).join("\n")), read, MAX_CONTEXT_TOKENS);
       // What is read starts at a message the person wrote, also when the oldest dropped off to fit.
       while (fitted[1]?.role === "assistant" && fitted.length > 2) fitted.splice(1, 1);
       const [system, ...kept] = fitted;
@@ -251,11 +258,11 @@ export class Chats {
       return {
         run: async (signal, onText, onReading) => {
           try {
-            const outcome = await this.answer({ spentBefore: readCredits, first, ask, turns, signal, onText, onReading: onReading ?? (() => undefined), read: (asks) => this.readers.read(asker, asks) });
+            const outcome = await this.answer({ spentBefore: readCredits, first, ask, turns, kinds, signal, onText, onReading: onReading ?? (() => undefined), read: (asks) => this.readers.read(asker, asks) });
             const now = this.clock.now();
             // The proposal blocks are taken off what is shown, and kept as cards when their kind reads them.
-            const { text: said, proposals: written } = splitProposals(outcome.text);
-            const kept = outcome.status === "complete" ? await this.proposals.read(written) : [];
+            const { text: said, proposals: written } = splitProposals(outcome.text, kinds);
+            const kept = outcome.status === "complete" ? await this.proposals.read(written, sentIn(history)) : [];
             const [message] = await this.prisma.$transaction([
               this.prisma.chatMessage.create({
                 data: {
@@ -305,6 +312,8 @@ export class Chats {
     first: Awaited<ReturnType<AiRunner["start"]>>;
     ask: (turns: TextTurn[]) => ReturnType<AiRunner["start"]>;
     turns: TextTurn[];
+    /** The kinds of work that can be proposed now: a block of one is held back from what streams. */
+    kinds: readonly string[];
     signal: AbortSignal;
     onText: (text: string) => void;
     onReading: (readers: string[]) => void;
@@ -321,7 +330,7 @@ export class Chats {
         held += piece;
         if (mayBeRead(held)) return;
         // Shown up to a proposal block, and nothing that could still start one.
-        const upTo = showable(held);
+        const upTo = showable(held, work.kinds);
         if (upTo > sent) {
           work.onText(held.slice(sent, upTo));
           sent = upTo;
@@ -335,7 +344,7 @@ export class Chats {
       if (!asks || asks.length === 0 || work.signal.aborted) {
         const text = withoutReads(outcome.text);
         // A short answer never reached the point where it could not be a read line.
-        if (sent === 0 && text) work.onText(splitProposals(text).text);
+        if (sent === 0 && text) work.onText(splitProposals(text, work.kinds).text);
         return { ...outcome, ...spent, text };
       }
       work.onReading(asks.map((one) => one.name));

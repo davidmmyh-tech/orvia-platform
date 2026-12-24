@@ -52,6 +52,12 @@ export type TemplateKey = keyof typeof templates;
 export const DEFAULT_TEMPLATE: TemplateKey = "essential";
 export const isTemplateKey = (value: string): value is TemplateKey => Object.hasOwn(templates, value);
 
+/** Whether a template is one made for one merchant (docs/features/sites/custom-designs.md). */
+export const isPrivateTemplate = (key: TemplateKey): boolean => (templates[key] as { private?: true }).private === true;
+
+/** The templates anyone may see and choose: every one but those made for one merchant. */
+export const publicTemplateKeys = (): TemplateKey[] => (Object.keys(templates) as TemplateKey[]).filter((key) => !isPrivateTemplate(key));
+
 /** Every picture a template's settings name, whatever their shape: a file's id wherever a `picture` field is. */
 export const picturesIn = (template: Pick<TemplateDefinition, "fields">, settings: unknown): string[] => filesIn(template, settings, "picture");
 

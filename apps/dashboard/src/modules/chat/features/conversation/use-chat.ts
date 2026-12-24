@@ -124,8 +124,9 @@ export function useChat(workspaceId: string, conversationId: string | null, onEx
         { content, pictures },
         { onSuccess: () => onResult?.(true), onError: () => onResult?.(false) },
       ),
-    /** Asks again for the reply to the last message (after one failed). */
+    /** Asks again for the reply to the last message (after one failed, or never started). */
     retry: () => {
+      setError(null);
       if (conversationId !== null) void answer(conversationId);
     },
     stop: () => stop.current?.abort(),

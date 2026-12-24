@@ -17,6 +17,7 @@ Each lives in `packages/templates/src/<key>/` and is gathered in `<key>/index.ts
 | `fields.ts` | How the editor shows each setting (`Field`: kind, group, label in both languages, bounds). The dashboard knows only the kinds of field, never a template. |
 | `notes.ts` | One `SettingNote` per setting, for the Web designer: `purpose`, `style`, and `source` (below). A test fails for a setting without one. |
 | `forDesigner` | What the template's pages draw, in English, as facts: the sections of each page in order, what each holds, what can be switched off. Never who the template is for, never how a site should turn out ("suits", "looks finished", "should" fail a test). |
+| `look` | Its look and feel, in English, as facts: the mood of its pages, then a sentence starting "Pictures in this look" (light, ground, how the subject sits). Told to the Web designer with `forDesigner`, and to whoever makes a picture for the store (the site's and a page's pictures, a campaign's pictures, product shots). Never a colour or a font: those are the store's own. |
 | `uses` | Which store features its pages use, and how (`kit/uses.ts`, below). |
 | `view/` | The markup (`@orvistra/templates/view`, registered in `src/view.ts`). It draws only what it is handed in `ViewProps`. |
 | `customPage` | The CSS, sections and `instructions` (style rules for the Web designer) of the merchant's custom pages in this template's look. |
@@ -99,4 +100,4 @@ pnpm turbo run typecheck lint test --filter=@orvistra/templates --filter=./apps/
 pnpm docs:code-map && pnpm docs:code-map:check
 ```
 
-`every-template.test.tsx` holds each template to: a note per setting, defaults that make a complete site in both languages, a `forDesigner` of facts, a `uses` from the platform's list, product types, a sample store that fits its settings with its pictures and logo. Then look at it, down every page (`visual-checks.md`): the demo store at `http://demo.localhost:3001/<key>` (and `/ar`), at 1280 and 390 px.
+`every-template.test.tsx` holds each template to: a note per setting, defaults that make a complete site in both languages, a `forDesigner` of facts, a `look`, a `uses` from the platform's list, product types, a sample store that fits its settings with its pictures and logo. Then look at it, down every page (`visual-checks.md`): the demo store at `http://demo.localhost:3001/<key>` (and `/ar`), at 1280 and 390 px.

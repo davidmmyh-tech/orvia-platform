@@ -1,0 +1,124 @@
+/// Where a custom design request stands (docs/features/sites/custom-designs.md).
+enum DesignRequestStatus {
+  submitted
+  in_review
+  /// Accepted at a price; waits for the merchant to pay it.
+  awaiting_payment
+  in_progress
+  /// The design is released and granted: the merchant can see their store in it.
+  ready
+  /// The one round of changes was asked for.
+  changes_requested
+  delivered
+  declined
+  cancelled
+
+  @@map("design_request_status")
+}
+
+/// How an accepted request is paid: with one of the account's free designs, or a payment.
+enum DesignPaidWith {
+  free
+  payment
+
+  @@map("design_paid_with")
+}
+
+/// A store's request for a design of its own, made by Orvistra's team as a private template.
+/// Kept while its workspace exists; its payment is a money record and stays apart.
+model DesignRequest {
+  id            String              @id @default(uuid()) @db.Uuid
+  accountId     String              @map("account_id") @db.Uuid
+  /// The workspace whose store it is for.
+  workspaceId   String              @map("workspace_id") @db.Uuid
+  /// Who sent it; null once they are removed.
+  requestedById String?             @map("requested_by_id") @db.Uuid
+  status        DesignRequestStatus @default(submitted)
+  /// Since when it has been in its status: staff's order, and the time limits.
+  statusSince   DateTime            @map("status_since")
+  /// The store's pages that matter most (DESIGN_PAGES).
+  pages         String[]
+  notes         String
+  /// What staff asked for it, in piastres, set when accepting; null before.
+  price         Int?
+  /// Staff's reason for a price other than the default. Never shown to the merchant.
+  priceReason   String?             @map("price_reason")
+  /// Staff's words when declining, shown to the merchant as written.
+  declineReason String?             @map("decline_reason")
+  paidWith      DesignPaidWith?     @map("paid_with")
+  /// The charge that pays for it, while one is open or once it is paid.
+  paymentId     String?             @unique @map("payment_id") @db.Uuid
+  /// The private template made for it, from `ready`.
+  templateKey   String?             @map("template_key")
+  /// The one round of changes: what the merchant asked, and when.
+  changes       String?
+  changesAt     DateTime?           @map("changes_at")
+  createdAt     DateTime            @map("created_at")
+  acceptedAt    DateTime?           @map("accepted_at")
+  readyAt       DateTime?           @map("ready_at")
+  /// Delivered, declined or cancelled: its reference pictures go 30 days after.
+  endedAt       DateTime?           @map("ended_at")
+
+  account     Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  requestedBy User?             @relation(fields: [requestedById], references: [id], onDelete: SetNull)
+  payment     Payment?          @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  references  DesignReference[]
+  grants      TemplateGrant[]
+
+  @@index([status, statusSince])
+  @@index([workspaceId, createdAt])
+  @@index([accountId])
+  @@index([endedAt])
+  @@map("design_requests")
+}
+
+/// One reference of a request: a link, a picture or both, and what the merchant likes about it.
+/// Round 0 is the request's, round 1 the changes'.
+model DesignReference {
+  id               String    @id @default(uuid()) @db.Uuid
+  requestId        String    @map("request_id") @db.Uuid
+  round            Int       @default(0)
+  position         Int
+  url              String?
+  note             String
+  /// The picture was deleted 30 days after the request ended; the link and the note stay.
+  pictureRemovedAt DateTime? @map("picture_removed_at")
+
+  request DesignRequest  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  picture WorkspaceFile?
+
+  @@index([requestId, round, position])
+  @@map("design_references")
+}
+
+/// A private template one account may choose (decided 2026-12-23): data, never code, so it is
+/// given on staging and production apart, and taken back without a release.
+model TemplateGrant {
+  templateKey String   @map("template_key")
+  accountId   String   @map("account_id") @db.Uuid
+  /// The request it was made for; null for one given by hand.
+  requestId   String?  @map("request_id") @db.Uuid
+  grantedById String   @map("granted_by_id") @db.Uuid
+  grantedAt   DateTime @map("granted_at")
+
+  account Account        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  request DesignRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+
+  @@id([templateKey, accountId])
+  @@index([accountId])
+  @@map("template_grants")
+}
+
+/// Custom designs' settings, one row (id 1): the default price staff set. None: not sold yet.
+model DesignSetting {
+  id          Int      @id @default(1)
+  /// Piastres. Null: no price yet, so a request can only be accepted with a price typed for it.
+  price       Int?
+  /// Goes up by one on every save; a save must name the one it read.
+  revision    Int      @default(1)
+  updatedAt   DateTime @map("updated_at")
+  updatedById String?  @map("updated_by_id") @db.Uuid
+
+  @@map("design_settings")
+}

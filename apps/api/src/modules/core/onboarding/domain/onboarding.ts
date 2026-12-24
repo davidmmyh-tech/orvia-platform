@@ -102,7 +102,7 @@ export class Onboarding {
     const [flagsOn, brief, logo, colors, store] = await Promise.all([
       Promise.all(Object.entries(STEP_FLAGS).map(async ([step, flag]) => [step, await this.flags.isEnabled(flag)] as const)),
       this.prisma.workspaceBrief.findUnique({ where: { workspaceId }, select: { readyAt: true } }),
-      this.prisma.workspaceFile.count({ where: { workspaceId, kind: "logo", logoSlot: "main", status: "ready" } }),
+      this.prisma.workspaceFile.count({ where: { workspaceId, kind: "logo", logoSlot: { in: ["uploaded", "main"] }, status: "ready" } }),
       this.prisma.brandColor.findMany({ where: { workspaceId }, select: { role: true } }),
       this.prisma.store.findUnique({ where: { workspaceId }, select: { setUpAt: true } }),
     ]);

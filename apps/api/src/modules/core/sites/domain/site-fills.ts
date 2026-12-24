@@ -250,7 +250,7 @@ export class SiteFills {
         workspaceId: job.workspaceId,
         action: SITE_FILL_ACTION,
         role: SITE_WRITER,
-        turns: [fillSystemTurn(job.brief), fillRequest({ targets, languages, note: job.note, now: written, pictures, template: job.template.forDesigner, has: describeUses(job.template.uses), before: job.before })],
+        turns: [fillSystemTurn(job.brief), fillRequest({ targets, languages, note: job.note, now: written, pictures, template: job.template.forDesigner, look: job.template.look, has: describeUses(job.template.uses), before: job.before })],
         maxOutputTokens: Math.min(ROLES[SITE_WRITER].maxOutputTokens, fillMaxTokens(targets, languages)),
         cache: "5m",
       });
@@ -270,7 +270,7 @@ export class SiteFills {
 
   /** The Designer's part: a picture for each place, the ones made put in their places. A picture that was not made leaves its place as it was. Never throws. */
   private async draw(job: FillWork, slots: PictureSlot[]): Promise<{ changes: Changes; credits: number; error: PictureError | null }> {
-    const { files: changes, credits, error } = await this.pictures.draw({ ...job, about: { fillId: job.fillId }, places: slots.map((slot) => ({ key: slot.path, ratio: slot.ratio, note: noteOf(slot) })) });
+    const { files: changes, credits, error } = await this.pictures.draw({ ...job, look: job.template.look, about: { fillId: job.fillId }, places: slots.map((slot) => ({ key: slot.path, ratio: slot.ratio, note: noteOf(slot) })) });
     try {
       if (!job.proposes && Object.keys(changes).length > 0) await this.sites.save(job.workspaceId, { template: job.template.key, version: job.template.version, changes }, job.userId);
       return { changes, credits, error };

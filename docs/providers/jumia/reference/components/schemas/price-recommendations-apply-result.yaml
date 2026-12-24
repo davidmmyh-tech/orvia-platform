@@ -1,0 +1,57 @@
+type: object
+title: priceRecommendationsApplyResult
+description: One result per product, in the order the products were sent.
+properties:
+  results:
+    type: array
+    items:
+      type: object
+      properties:
+        configSku:
+          type: string
+          description: Config SKU of the product, as sent.
+        success:
+          type: boolean
+          description: true when the price was applied (or had already been applied with the same price).
+        status:
+          type: string
+          nullable: true
+          enum:
+            - UPDATED
+            - null
+          description: UPDATED on success. null on failure.
+        newPrice:
+          type: number
+          nullable: true
+          description: The price now in effect for all variations of the product. null on failure.
+        updatedWith:
+          type: string
+          nullable: true
+          enum:
+            - RECOMMENDED_PRICE
+            - OWN_PRICE
+            - null
+          description: Whether the recommended price or your own price was applied. null on failure.
+        errorCode:
+          type: string
+          nullable: true
+          enum:
+            - RECOMMENDATION_NOT_FOUND
+            - ALREADY_UPDATED
+            - NO_RECOMMENDED_PRICE
+            - INVALID_PRICE
+            - SALE_DATES_REQUIRED
+            - SALES_PRICE_NOT_BELOW_PRICE
+            - PRICE_UPDATE_FAILED
+            - UNEXPECTED_ERROR
+            - null
+          description: Why the price was not applied. null on success.
+        message:
+          type: string
+          nullable: true
+          description: Human-readable detail of the failure. null on success.
+      required:
+        - configSku
+        - success
+required:
+  - results

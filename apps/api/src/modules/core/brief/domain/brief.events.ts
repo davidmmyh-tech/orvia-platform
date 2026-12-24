@@ -4,5 +4,6 @@ export const BriefEvent = {
   productSaved: "brief.product_saved",
   productRemoved: "brief.product_removed",
   drafted: "brief.drafted",
+  filled: "brief.filled",
   draftFailed: "brief.draft_failed",
 } as const;

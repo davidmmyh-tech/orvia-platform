@@ -9,7 +9,12 @@ import { useT } from "@/lib/i18n";
 import { storeQuery } from "../../shared/site-queries";
 import type { Store } from "../../shared/site.service";
 
-const TONE: Record<Store["state"], "off" | "ok" | "warn" | "bad"> = { draft: "off", published: "ok", unavailable: "warn", suspended: "bad" };
+const TONE: Record<Store["state"], "off" | "ok" | "warn" | "bad"> = {
+  draft: "off",
+  published: "ok",
+  unavailable: "warn",
+  suspended: "bad",
+};
 
 /**
  * On a workspace's home (workspace-home.md): whether the store is live, as the API works it out,
@@ -19,7 +24,8 @@ export function StoreStatus({ workspaceId }: { workspaceId: string }) {
   const { t } = useT();
   const store = useQuery(storeQuery(workspaceId));
 
-  if (store.isPending) return <Loader inline label={t("home.storeStatus.loading")} className="min-h-9" />;
+  if (store.isPending)
+    return <Loader inline label={t("home.storeStatus.loading")} className="min-h-9" />;
   if (store.isError)
     return (
       <p className="flex min-h-9 flex-wrap items-center gap-2 text-sm text-error">
@@ -34,7 +40,9 @@ export function StoreStatus({ workspaceId }: { workspaceId: string }) {
   return (
     <div className="flex min-h-9 flex-wrap items-center gap-3">
       {setUp && <Badge variant={TONE[state]}>{t(`site.state.${state}`)}</Badge>}
-      <span className="text-sm">{t(setUp ? `home.storeStatus.${state}` : "home.storeStatus.notSetUp")}</span>
+      <span className="text-sm">
+        {t(setUp ? `home.storeStatus.${state}` : "home.storeStatus.notSetUp")}
+      </span>
       {state === "published" && url ? (
         <Button asChild variant="outline" size="sm">
           <a href={url} target="_blank" rel="noreferrer">

@@ -1,0 +1,10 @@
+title: stockRecommendation
+description: One stock recommendation, with the columns of the Vendor Center Stock Recommendation page.
+allOf:
+  - $ref: './stock-recommendation-base.yaml'
+  - type: object
+    properties:
+      productName:
+        type: string
+        nullable: true
+        description: Product name. null when it is not available.

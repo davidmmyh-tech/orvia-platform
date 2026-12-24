@@ -1,8 +1,22 @@
 import { Field, fieldAria, FormError, TextField } from "@orvistra/ui/app/form-field";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvistra/ui/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@orvistra/ui/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@orvistra/ui/ui/select";
 import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller } from "react-hook-form";
@@ -12,7 +26,11 @@ import { NEW_PAGE_TITLE_MAX } from "./new-page.schema";
 import { useNewPage, usePageCampaigns } from "./use-pages";
 
 /** Starts a page: what it is for and its title. The editor opens with it. UI only; see useNewPage. */
-export function NewPageDialog(props: { workspaceId: string; language: "en" | "ar"; onCreated: (page: StorePage) => void }) {
+export function NewPageDialog(props: {
+  workspaceId: string;
+  language: "en" | "ar";
+  onCreated: (page: StorePage) => void;
+}) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -35,7 +53,19 @@ export function NewPageDialog(props: { workspaceId: string; language: "en" | "ar
   );
 }
 
-function NewPageForm({ workspaceId, language, onCreated, onBusy, onCancel }: { workspaceId: string; language: "en" | "ar"; onCreated: (page: StorePage) => void; onBusy: (busy: boolean) => void; onCancel: () => void }) {
+function NewPageForm({
+  workspaceId,
+  language,
+  onCreated,
+  onBusy,
+  onCancel,
+}: {
+  workspaceId: string;
+  language: "en" | "ar";
+  onCreated: (page: StorePage) => void;
+  onBusy: (busy: boolean) => void;
+  onCancel: () => void;
+}) {
   const { t } = useT();
   const { form, submit, pending } = useNewPage(workspaceId, language, onCreated);
   const campaigns = usePageCampaigns(workspaceId);
@@ -46,14 +76,25 @@ function NewPageForm({ workspaceId, language, onCreated, onBusy, onCancel }: { w
   return (
     <form className="space-y-5" onSubmit={submit} noValidate>
       <FormError error={errors.root} />
-      <TextField id="new-page-title" label={t("pages.new.title")} hint={t("pages.new.title.hint")} dir="auto" maxLength={NEW_PAGE_TITLE_MAX} error={errors.title} {...form.register("title")} />
+      <TextField
+        id="new-page-title"
+        label={t("pages.new.title")}
+        hint={t("pages.new.title.hint")}
+        dir="auto"
+        maxLength={NEW_PAGE_TITLE_MAX}
+        error={errors.title}
+        {...form.register("title")}
+      />
       <Field id="new-page-kind" label={t("pages.new.kind")} hint={t(`pages.kind.${kind}.hint`)}>
         <Controller
           control={form.control}
           name="kind"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger {...fieldAria("new-page-kind", { hint: t(`pages.kind.${kind}.hint`) })} className="w-full">
+              <SelectTrigger
+                {...fieldAria("new-page-kind", { hint: t(`pages.kind.${kind}.hint`) })}
+                className="w-full"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -75,13 +116,25 @@ function NewPageForm({ workspaceId, language, onCreated, onBusy, onCancel }: { w
             </AlertDescription>
           </Alert>
         ) : (
-          <Field id="new-page-campaign" label={t("pages.new.campaign")} hint={campaigns.items.length === 0 ? t("pages.new.campaign.none") : undefined} error={errors.campaignId}>
+          <Field
+            id="new-page-campaign"
+            label={t("pages.new.campaign")}
+            hint={campaigns.items.length === 0 ? t("pages.new.campaign.none") : undefined}
+            error={errors.campaignId}
+          >
             <Controller
               control={form.control}
               name="campaignId"
               render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange} disabled={campaigns.items.length === 0}>
-                  <SelectTrigger {...fieldAria("new-page-campaign", { error: errors.campaignId })} className="w-full">
+                <Select
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  disabled={campaigns.items.length === 0}
+                >
+                  <SelectTrigger
+                    {...fieldAria("new-page-campaign", { error: errors.campaignId })}
+                    className="w-full"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

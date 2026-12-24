@@ -2,7 +2,7 @@ import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsBoolean, IsDefined, IsIn, IsInt, IsOptional, IsString, Length, Max, MaxLength, Min, ValidateIf, ValidateNested } from "class-validator";
 import { CreditEntryKind, LimitFeature } from "@/generated/prisma/enums";
-import { BOUGHT_ADD_ON_FEATURES, type BoughtAddOnFeature, GIFT_FEATURES, PLAN_SOURCES, type PlanSource } from "./limit-rules";
+import { BOUGHT_ADD_ON_FEATURES, type BoughtAddOnFeature, GIFT_FEATURES, LIMIT_FEATURES, type PlanFeature, PLAN_SOURCES, type PlanSource } from "./limit-rules";
 
 /** The largest number a limit can hold, as on packages. */
 export const MAX_LIMIT = 1_000_000;
@@ -21,8 +21,8 @@ export class LimitValueDto {
 }
 
 export class UsageRowDto {
-  @ApiProperty({ enum: LimitFeature, enumName: "LimitFeature", example: "workspaces" })
-  feature: LimitFeature;
+  @ApiProperty({ enum: LIMIT_FEATURES, enumName: "PlanFeature", example: "workspaces" })
+  feature: PlanFeature;
 
   @ApiProperty({ type: LimitValueDto, description: "With no plan: people and workspaces as the last plan stated them, 0 monthly credits, and the base storage with what was given." })
   limit: LimitValueDto;
@@ -123,7 +123,7 @@ export class CreditLedgerDto {
 }
 
 export class LimitOverrideDto {
-  @ApiProperty({ enum: LimitFeature, enumName: "LimitFeature" }) feature: LimitFeature;
+  @ApiProperty({ enum: LIMIT_FEATURES, enumName: "PlanFeature" }) feature: PlanFeature;
   @ApiProperty({ type: LimitValueDto }) limit: LimitValueDto;
   @ApiProperty({ description: "Staff's reason. Never shown to the customer." }) reason: string;
   @ApiProperty({ type: String, format: "date-time" }) setAt: Date;
@@ -172,11 +172,11 @@ export class AccountLimitsDto {
 }
 
 export class GiveGiftDto {
-  @ApiProperty({ enum: LimitFeature, enumName: "LimitFeature", description: "What is given: `aiCredits` (credits that never expire), `storageMb`, `users` or `workspaces` (added to the plan's limit)." })
+  @ApiProperty({ enum: LimitFeature, enumName: "LimitFeature", description: "What is given: `aiCredits` (credits that never expire), `storageMb`, `users` or `workspaces` (added to the plan's limit), or `customDesigns` (free custom designs to spend, sites/custom-designs.md)." })
   @IsIn([...GIFT_FEATURES])
   feature: LimitFeature;
 
-  @ApiProperty({ description: "How much: credits, MB, people or workspaces.", minimum: 1, maximum: MAX_LIMIT, example: 500 })
+  @ApiProperty({ description: "How much: credits, MB, people, workspaces or designs.", minimum: 1, maximum: MAX_LIMIT, example: 500 })
   @IsInt()
   @Min(1)
   @Max(MAX_LIMIT)

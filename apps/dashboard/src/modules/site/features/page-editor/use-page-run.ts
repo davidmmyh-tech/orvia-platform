@@ -24,17 +24,32 @@ export function usePageRun(workspaceId: string, pageId: string) {
   /** The run whose page this editor has read. */
   const [read, setRead] = useState<string | null>(null);
   if (going && latest && watched !== latest.id) setWatched(latest.id);
-  const ended = latest && !going && dismissed !== latest.id && (watched === latest.id || latest.canUndo) ? latest : null;
+  const ended =
+    latest && !going && dismissed !== latest.id && (watched === latest.id || latest.canUndo)
+      ? latest
+      : null;
   const wrote = ended?.status === "done" && watched === ended.id ? ended.id : null;
-  const readPage = () => queryClient.invalidateQueries({ queryKey: pageQuery(workspaceId, pageId).queryKey, exact: true });
-  const readRun = () => queryClient.invalidateQueries({ queryKey: pageRunQuery(workspaceId, pageId).queryKey, exact: true });
+  const readPage = () =>
+    queryClient.invalidateQueries({
+      queryKey: pageQuery(workspaceId, pageId).queryKey,
+      exact: true,
+    });
+  const readRun = () =>
+    queryClient.invalidateQueries({
+      queryKey: pageRunQuery(workspaceId, pageId).queryKey,
+      exact: true,
+    });
 
   useEffect(() => {
-    if (wrote) void queryClient.invalidateQueries({ queryKey: pageQuery(workspaceId, pageId).queryKey, exact: true }).then(() => setRead(wrote));
+    if (wrote)
+      void queryClient
+        .invalidateQueries({ queryKey: pageQuery(workspaceId, pageId).queryKey, exact: true })
+        .then(() => setRead(wrote));
   }, [wrote, queryClient, workspaceId, pageId]);
 
   const ask = useMutation({
-    mutationFn: ({ note, pictures }: AskDesignerValues) => askForPage(workspaceId, pageId, { pictures, ...(note ? { note } : {}) }),
+    mutationFn: ({ note, pictures }: AskDesignerValues) =>
+      askForPage(workspaceId, pageId, { pictures, ...(note ? { note } : {}) }),
     onSuccess: (run) => queryClient.setQueryData(pageRunQuery(workspaceId, pageId).queryKey, run),
     // Another person's run is going: this editor watches that one.
     onError: (error) => {
@@ -49,13 +64,27 @@ export function usePageRun(workspaceId: string, pageId: string) {
     },
   });
   // Still going for the editor until what it wrote is here: the page before it is never drawn again.
-  return { going: going || (wrote !== null && read !== wrote), ended, dismiss: () => setDismissed(ended?.id ?? null), start: ask.mutateAsync, undo };
+  return {
+    going: going || (wrote !== null && read !== wrote),
+    ended,
+    dismiss: () => setDismissed(ended?.id ?? null),
+    start: ask.mutateAsync,
+    undo,
+  };
 }
 export type PageRunState = ReturnType<typeof usePageRun>;
 
 /** The dialog's form: an optional note, and whether the Designer makes pictures: yes for a page that has none yet. What was drawn is saved first, so the run starts from the page as the person sees it. */
-export function useAskDesigner(run: Pick<PageRunState, "start">, hasPictures: boolean, flush: () => Promise<boolean>, onAsked: () => void) {
-  const form = useAppForm<AskDesignerValues>({ resolver: zodResolver(askDesignerSchema), defaultValues: { note: "", pictures: !hasPictures } });
+export function useAskDesigner(
+  run: Pick<PageRunState, "start">,
+  hasPictures: boolean,
+  flush: () => Promise<boolean>,
+  onAsked: () => void,
+) {
+  const form = useAppForm<AskDesignerValues>({
+    resolver: zodResolver(askDesignerSchema),
+    defaultValues: { note: "", pictures: !hasPictures },
+  });
   const submit = form.handleSubmit(async (values) => {
     try {
       // The save's own failure is shown on the page, behind the dialog: it closes for it.

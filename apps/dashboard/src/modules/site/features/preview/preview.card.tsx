@@ -64,7 +64,11 @@ export function PreviewCard({ workspaceId, canReset }: { workspaceId: string; ca
           )}
           {/* The line keeps its place, so the answer to Copy moves nothing. */}
           <p role="status" className="min-h-5 text-sm text-muted-foreground">
-            {copy === "copied" ? t("site.preview.copied") : copy === "failed" ? t("site.preview.copyFailed") : ""}
+            {copy === "copied"
+              ? t("site.preview.copied")
+              : copy === "failed"
+                ? t("site.preview.copyFailed")
+                : ""}
           </p>
         </CardContent>
       </Card>

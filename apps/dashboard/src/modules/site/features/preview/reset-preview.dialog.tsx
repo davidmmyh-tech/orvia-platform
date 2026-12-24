@@ -1,7 +1,15 @@
 import { errorKeyOf } from "@orvistra/api-client/form";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvistra/ui/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@orvistra/ui/ui/dialog";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import { useResetPreviewLink } from "./use-preview";
@@ -43,7 +51,12 @@ export function ResetPreviewDialog({ workspaceId }: { workspaceId: string }) {
               </Alert>
             )}
             <DialogFooter>
-              <Button type="button" variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={pending}
+                onClick={() => onOpenChange(false)}
+              >
                 {t("common.cancel")}
               </Button>
               <Button variant="destructive" loading={pending} onClick={reset}>

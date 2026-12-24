@@ -3,7 +3,13 @@ import { useAppForm } from "@orvistra/api-client/form";
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { queryClient } from "@/lib/api";
-import { checkDomain, connectDomain, getOwnDomain, type OwnDomain, removeDomain } from "../../shared/own-domain.service";
+import {
+  checkDomain,
+  connectDomain,
+  getOwnDomain,
+  type OwnDomain,
+  removeDomain,
+} from "../../shared/own-domain.service";
 import { storeKey } from "../../shared/site-queries";
 import { domainSchema, type DomainValues, isWaiting, refusalOf } from "./own-domain.schema";
 
@@ -28,7 +34,10 @@ function keep(workspaceId: string, answer: OwnDomain) {
 export const useOwnDomain = (workspaceId: string) => useQuery(ownDomainQuery(workspaceId));
 
 export function useConnectDomain(workspaceId: string) {
-  const form = useAppForm<DomainValues>({ resolver: zodResolver(domainSchema), defaultValues: { hostname: "" } });
+  const form = useAppForm<DomainValues>({
+    resolver: zodResolver(domainSchema),
+    defaultValues: { hostname: "" },
+  });
   const connect = useMutation({
     mutationFn: ({ hostname }: DomainValues) => connectDomain(workspaceId, hostname),
     onSuccess: (answer) => keep(workspaceId, answer),
@@ -38,13 +47,25 @@ export function useConnectDomain(workspaceId: string) {
       else form.setServerErrors(error, { fields: { own_domain_taken: "hostname" } });
     },
   });
-  return { form, submit: form.handleSubmit((values) => connect.mutate(values)), pending: connect.isPending };
+  return {
+    form,
+    submit: form.handleSubmit((values) => connect.mutate(values)),
+    pending: connect.isPending,
+  };
 }
 
-export const useCheckDomain = (workspaceId: string) => useMutation({ mutationFn: () => checkDomain(workspaceId), onSuccess: (answer) => keep(workspaceId, answer) });
+export const useCheckDomain = (workspaceId: string) =>
+  useMutation({
+    mutationFn: () => checkDomain(workspaceId),
+    onSuccess: (answer) => keep(workspaceId, answer),
+  });
 
 /** Takes visitors away from an address people may know, so it is confirmed and waits for the API. */
-export const useRemoveDomain = (workspaceId: string) => useMutation({ mutationFn: () => removeDomain(workspaceId), onSuccess: (answer) => keep(workspaceId, answer) });
+export const useRemoveDomain = (workspaceId: string) =>
+  useMutation({
+    mutationFn: () => removeDomain(workspaceId),
+    onSuccess: (answer) => keep(workspaceId, answer),
+  });
 
 /** Copies one value and says how it went. */
 export function useCopyValue(value: string) {

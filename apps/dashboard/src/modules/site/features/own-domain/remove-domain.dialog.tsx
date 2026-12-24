@@ -1,13 +1,27 @@
 import { errorKeyOf } from "@orvistra/api-client/form";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvistra/ui/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@orvistra/ui/ui/dialog";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import { useRemoveDomain } from "./use-own-domain";
 
 /** Lets the domain go after a confirmation. The card changes when it is done. UI only. */
-export function RemoveDomainDialog({ workspaceId, hostname }: { workspaceId: string; hostname: string }) {
+export function RemoveDomainDialog({
+  workspaceId,
+  hostname,
+}: {
+  workspaceId: string;
+  hostname: string;
+}) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
   const remove = useRemoveDomain(workspaceId);
@@ -32,7 +46,12 @@ export function RemoveDomainDialog({ workspaceId, hostname }: { workspaceId: str
           </Alert>
         )}
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={remove.isPending} onClick={() => onOpenChange(false)}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={remove.isPending}
+            onClick={() => onOpenChange(false)}
+          >
             {t("common.cancel")}
           </Button>
           <Button variant="destructive" loading={remove.isPending} onClick={() => remove.mutate()}>

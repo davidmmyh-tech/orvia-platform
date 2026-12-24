@@ -37,6 +37,11 @@ export async function getCustomerAccount(accountId: string, signal?: AbortSignal
   return unwrap(await api.GET("/v1/admin/customer-accounts/{accountId}", { params: { path: { accountId } }, signal }));
 }
 
+/** Deletes the account at once: no grace period, no way back. */
+export async function deleteCustomerAccount(accountId: string): Promise<void> {
+  unwrap(await api.DELETE("/v1/admin/customer-accounts/{accountId}", { params: { path: { accountId } } }));
+}
+
 export async function suspendAccount(accountId: string, body: { reason: SuspensionReason; message: string | null }): Promise<void> {
   unwrap(await api.PUT("/v1/admin/customer-accounts/{accountId}/suspension", { params: { path: { accountId } }, body }));
 }

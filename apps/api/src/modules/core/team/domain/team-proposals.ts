@@ -28,7 +28,8 @@ const campaign = z.object({
 
 const productWork = z.object({
   make: z.enum(PRODUCT_MAKES),
-  fileIds: z.array(z.uuid()).max(PRODUCT_PHOTOS_MAX).default([]),
+  // At least one: the product's photo is its reference, and a product is never drawn from words (productAskProblem).
+  fileIds: z.array(z.uuid()).min(1).max(PRODUCT_PHOTOS_MAX),
   note: z.string().trim().max(MAX_NOTE).default(""),
 });
 
@@ -63,8 +64,13 @@ export class TeamProposals implements OnModuleInit {
     });
     this.kinds.register({
       kind: "product_work",
-      about: `product shots or a 3D model of one product, by the Product designer: {"make": "shots" or "model3d", "fileIds": [ids of photos of the product the person sent, up to ${PRODUCT_PHOTOS_MAX}], "note": "the setting for shots, or what to change"}. Shots need a photo; a 3D model can be made from words alone.`,
+      about: `product shots or a 3D model of one product, by the Product designer: {"make": "shots" or "model3d", "fileIds": [ids of photos of the product the person sent, up to ${PRODUCT_PHOTOS_MAX}], "note": "the setting for shots, or what to change"}. A photo of the product is its reference: shots keep the product exactly as the photo shows it, so the note says only the setting and the mood; never describe the product's look, and never ask for another product, container, colour, flavour or size than a photo shows (for those, a photo of that very product is needed). A pack or a box of one item needs one photo of the item: the note says how many of it to show together and how. A set of different items needs a photo of each item, all in "fileIds": the note says they are a set and how they sit together, and an item with no photo is not in it until the person sends its photo. A product's picture is never made up: "fileIds" always holds at least one photo of this very product that the person sent in this chat, for shots and for a 3D model alike. You check every reference before you propose, from what its words say, and you decide: a photo that shows the product whole, sharp and well lit is used as it is. What is wrong only around the product (a hand, other objects, a busy background, a shadow) is put right by the work itself: say so in the note. What is wrong with the product in the photo (cut off by the frame, partly covered, blurred, too dark, its label unreadable, or not this product) cannot be put right without making it up: leave that photo out, tell the person in a line what is wrong with it, and ask for a better one. With no usable photo, propose nothing: ask the person to send a photo of the product here in the chat. Never propose it from a description, and never from a photo of something else.`,
       schema: productWork,
+      // The photos are the person's own from this chat; with none left, there is nothing to start from.
+      keepPictures: (payload, sent) => {
+        const fileIds = payload.fileIds.filter((id) => sent.has(id));
+        return fileIds.length > 0 ? { ...payload, fileIds } : null;
+      },
       offered: async () => (await this.flags.isEnabled("agents")) && (await this.flags.isEnabled("ai_media")),
       confirm: async ({ workspaceId, userId }, payload) => {
         await this.team.assertOpen();

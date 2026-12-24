@@ -8,12 +8,19 @@ import type { LimitFeature, SubscriptionStatus } from "@/generated/prisma/enums"
 
 /** Every feature a plan limits, in the order the apps list them. */
 export const LIMIT_FEATURES = ["users", "workspaces", "aiCredits", "storageMb"] as const satisfies readonly LimitFeature[];
+/** A feature a plan limits. `customDesigns` shares the column type but is no limit: a count gifts add to. */
+export type PlanFeature = (typeof LIMIT_FEATURES)[number];
+export const isPlanFeature = (feature: LimitFeature): feature is PlanFeature => (LIMIT_FEATURES as readonly LimitFeature[]).includes(feature);
 
 /** The features counted when something is added. AI credits are a balance instead (credit-rules.ts), and storage is measured in bytes (storageAllows). */
 export type CountedFeature = "users" | "workspaces";
 
-/** What staff can give on top of a plan (gifts.md): every limit. Credits are a balance; the rest raise the limit. */
-export const GIFT_FEATURES = LIMIT_FEATURES;
+/**
+ * What staff can give on top of a plan (gifts.md): every limit, and free custom designs
+ * (sites/custom-designs.md). Credits are a balance, designs a count to spend; the rest raise the limit.
+ */
+export const GIFT_FEATURES = [...LIMIT_FEATURES, "customDesigns"] as const satisfies readonly LimitFeature[];
+export type GiftFeature = (typeof GIFT_FEATURES)[number];
 /** The limits that extras (add-ons bought, gifts) are added to. Credits are a balance instead. */
 export type ExtraFeature = CountedFeature | "storageMb";
 export const EXTRA_FEATURES = ["users", "workspaces", "storageMb"] as const satisfies readonly ExtraFeature[];
@@ -51,7 +58,7 @@ export const storageAllows = (limit: Limit, usedBytes: number, addingBytes: numb
 /** Whole MB in use, rounded up: a file of one byte uses 1 MB of the number shown. */
 export const usedMb = (bytes: number): number => Math.ceil(bytes / BYTES_PER_MB);
 
-export type Limits = Record<LimitFeature, Limit>;
+export type Limits = Record<PlanFeature, Limit>;
 
 /** Where an account's limits come from (free-account.md, Main flow): a paying subscription, or none (the free account). */
 export type PlanSource = "subscription" | "none";

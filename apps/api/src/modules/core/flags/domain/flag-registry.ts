@@ -30,6 +30,8 @@ export const FLAG_KEYS = [
   "store_messages",
   /** The support chat (docs/features/support-chat.md). Off: the dashboard has no Help button and nothing is sent; staff still read what was said. */
   "support_chat",
+  /** Custom designs (docs/features/sites/custom-designs.md). Off: no new request can be sent; requests already sent go on, and can be paid. */
+  "custom_designs",
   /** Onboarding a new account (docs/features/onboarding.md). Off: nobody is held to its steps, and accounts that had not finished open as usual; nothing is lost. */
   "onboarding",
   /** The workspace chat (docs/features/ai-and-chat.md). Off: no new replies (the kill switch); conversations stay readable. */
@@ -58,5 +60,5 @@ export const isFlagKey = (value: string): value is FlagKey => (FLAG_KEYS as read
  * The flags the customer apps read (`flags_get`), to hide or disable what is off before anyone
  * asks. Staff-only switches (`account_purge_paused`, `retention_paused`) are left out. The API still refuses on its own.
  */
-export const CUSTOMER_FLAG_KEYS = ["customer_signup", "customer_invites", "account_recovery", "customer_subscriptions", "add_ons", "sites", "ai_chat", "ai_feedback", "workspace_brief", "brand_assets", "ai_media", "agents", "social_publishing", "store_payments", "site_pages", "own_domains", "store_messages", "support_chat"] as const satisfies readonly FlagKey[];
+export const CUSTOMER_FLAG_KEYS = ["customer_signup", "customer_invites", "account_recovery", "customer_subscriptions", "add_ons", "sites", "ai_chat", "ai_feedback", "workspace_brief", "brand_assets", "ai_media", "agents", "social_publishing", "store_payments", "site_pages", "own_domains", "store_messages", "support_chat", "custom_designs"] as const satisfies readonly FlagKey[];
 export type CustomerFlagKey = (typeof CUSTOMER_FLAG_KEYS)[number];

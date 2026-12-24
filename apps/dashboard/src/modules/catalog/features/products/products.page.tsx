@@ -5,7 +5,8 @@ import { Checkbox } from "@orvistra/ui/ui/checkbox";
 import { Input } from "@orvistra/ui/ui/input";
 import { Label } from "@orvistra/ui/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
-import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableLoadingRows, TableRow, TableRowHeader } from "@orvistra/ui/ui/table";
+import { Table, TableAction, TableActions, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableLoadingRows, TableRow, TableRowHeader } from "@orvistra/ui/ui/table";
+import { Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { PictureTile } from "@/lib/files/picture-tile";
 import { useT } from "@/lib/i18n";
@@ -13,11 +14,12 @@ import { formatMoney, localText } from "../../shared/catalog-rules";
 import type { Catalog, ProductFilter, ProductSummary } from "../../shared/catalog.service";
 import { LoadFailed } from "../../shared/load-failed";
 import { ProductStateBadge } from "../../shared/product-state";
+import { DeleteProductDialog } from "./delete-product.dialog";
 import { NewProductDialog } from "./new-product.dialog";
-import { useProducts } from "./use-products";
+import { useDeleteProduct, useProducts } from "./use-products";
 
 const FILTERS = ["all", "draft", "ready", "published", "archived"] as const satisfies ReadonlyArray<ProductFilter | "all">;
-const COLUMNS = 5;
+const COLUMNS = 6;
 const PAGE_ROWS = 6;
 
 /**
@@ -50,6 +52,7 @@ export function ProductsPage({
   const { t, locale } = useT();
   const list = useProducts(workspaceId);
   const [adding, setAdding] = useState(false);
+  const remove = useDeleteProduct(workspaceId);
 
   if (list.catalog.isPending) return <PageLoader label={t("catalog.loading")} />;
   if (list.catalog.isError) return <LoadFailed error={list.catalog.error} what={t("catalog.loadFailed")} retry={() => void list.catalog.refetch()} websiteLink={websiteLink} />;
@@ -138,6 +141,7 @@ export function ProductsPage({
               <TableHead>{t("catalog.column.price")}</TableHead>
               <TableHead>{t("catalog.column.stock")}</TableHead>
               <TableHead>{t("catalog.column.variants")}</TableHead>
+              <TableHead className="text-end">{t("catalog.actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -167,7 +171,7 @@ export function ProductsPage({
                 />
               )
             ) : (
-              items.map((product) => <ProductRow key={product.id} workspaceId={workspaceId} product={product} catalog={catalog} link={productLink} />)
+              items.map((product) => <ProductRow key={product.id} workspaceId={workspaceId} product={product} catalog={catalog} link={productLink} onDelete={remove.ask} />)
             )}
           </TableBody>
         </Table>
@@ -181,12 +185,13 @@ export function ProductsPage({
         </div>
       )}
 
+      <DeleteProductDialog remove={remove} />
       <NewProductDialog workspaceId={workspaceId} languages={catalog.languages} open={adding} onOpenChange={setAdding} onCreated={onCreated} />
     </div>
   );
 }
 
-function ProductRow({ workspaceId, product, catalog, link }: { workspaceId: string; product: ProductSummary; catalog: Catalog; link: (productId: string, label: string) => ReactNode }) {
+function ProductRow({ workspaceId, product, catalog, link, onDelete }: { workspaceId: string; product: ProductSummary; catalog: Catalog; link: (productId: string, label: string) => ReactNode; onDelete: (product: { id: string; title: string }) => void }) {
   const { t, locale } = useT();
   const title = localText(product.title, locale) || t("catalog.untitled");
   const money = (amount: number) => formatMoney(amount, catalog.currency, catalog.minorUnits, locale);
@@ -213,6 +218,13 @@ function ProductRow({ workspaceId, product, catalog, link }: { workspaceId: stri
       </TableCell>
       <TableCell className="tabular-nums">
         {new Intl.NumberFormat(locale).format(product.variants)}
+      </TableCell>
+      <TableCell>
+        <TableActions>
+          <TableAction tone="negative" label={t("catalog.delete.named", { name: title })} onClick={() => onDelete({ id: product.id, title })}>
+            <Trash2 aria-hidden />
+          </TableAction>
+        </TableActions>
       </TableCell>
     </TableRow>
   );

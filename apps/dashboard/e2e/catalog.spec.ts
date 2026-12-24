@@ -89,6 +89,7 @@ test.describe("a store's products (docs/features/commerce/catalog.md)", () => {
     await expect(sections.getByText("Care", { exact: true })).toBeVisible();
 
     const published = page.waitForResponse((response) => response.request().method() === "POST" && response.url().endsWith("/publish"));
+    await page.screenshot({ path: testInfo.outputPath("product-page.png"), fullPage: true });
     await page.getByRole("button", { name: "Publish" }).click();
     expect((await published).status()).toBe(200);
     await expect(page.getByLabel("Status: On your store")).toBeVisible();

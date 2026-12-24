@@ -112,7 +112,7 @@ export class AskProductDto {
   @IsIn(PRODUCT_MAKES)
   make: ProductMake;
 
-  @ApiPropertyOptional({ type: [String], format: "uuid", maxItems: PRODUCT_PHOTOS_MAX, description: "Photos of the product, pictures of the workspace's files, the main one first: the same product from several sides. Needed for shots. For a 3D model, left out or empty: the product is drawn from the note first. The model in use may take fewer (`productWork_options`); the first ones are used." })
+  @ApiPropertyOptional({ type: [String], format: "uuid", maxItems: PRODUCT_PHOTOS_MAX, description: "Photos of the product, pictures of the workspace's files, the main one first: the same product from several sides, or one of each item of a set. Always needed, at least one (`isNotEmpty`): a product's picture is never made from words alone. The model in use may take fewer (`productWork_options`); the first ones are used." })
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(PRODUCT_PHOTOS_MAX)
@@ -120,7 +120,7 @@ export class AskProductDto {
   @IsUUID(undefined, { each: true })
   fileIds?: string[];
 
-  @ApiPropertyOptional({ maxLength: PRODUCT_NOTE_MAX, description: "For shots, the setting, and needed: where the product stands, the mood, how many. For a 3D model with no photos, the product described, and needed. Otherwise it may be left out.", example: "On a marble counter in morning light, three shots" })
+  @ApiPropertyOptional({ maxLength: PRODUCT_NOTE_MAX, description: "For shots, the setting, and needed: where the product stands, the mood, how many. For a 3D model it may be left out.", example: "On a marble counter in morning light, three shots" })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value))
   @IsString()

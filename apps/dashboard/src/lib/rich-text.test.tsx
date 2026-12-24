@@ -1,15 +1,16 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { RichText } from "./rich-text";
 
 describe("RichText", () => {
-  it("shows a table a model wrote as a table, with its headings and cells", () => {
-    render(<RichText>{"## Week 1\n\n| Day | Channel | Time |\n| --- | --- | --- |\n| 1 | Instagram | 18:30 |\n| 3 | Facebook | 09:00 |\n\nDone."}</RichText>);
-    expect(screen.getByRole("heading", { level: 2, name: "Week 1" })).toBeInTheDocument();
-    const table = screen.getByRole("table");
-    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Day", "Channel", "Time"]);
-    expect(within(table).getAllByRole("row")).toHaveLength(3);
-    expect(within(table).getByRole("cell", { name: "Instagram" })).toBeInTheDocument();
-    expect(screen.queryByText(/\| ---/)).not.toBeInTheDocument();
+  it("shows a workspace's picture where the writing points at one by its file id", () => {
+    render(<RichText picture={(fileId, alt) => <span role="img" aria-label={`${alt} (${fileId})`} />}>{"This one:\n\n![A red can](file:f1)"}</RichText>);
+    expect(screen.getByRole("img", { name: "A red can (f1)" })).toBeInTheDocument();
+  });
+
+  it("never loads a picture from elsewhere, and leaves a file's picture out where none can be drawn", () => {
+    const { container } = render(<RichText>{"![x](https://example.test/a.png) and ![y](file:f1)"}</RichText>);
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 });

@@ -10,6 +10,7 @@ import {
   BRIEF_GOALS,
   BRIEF_LANGUAGES,
   BRIEF_SEASONS,
+  BRIEF_SECTIONS,
   BRIEF_SELLS_VIA,
   BRIEF_TONES,
   type BriefCategory,
@@ -19,6 +20,7 @@ import {
   type BriefGoal,
   type BriefLanguage,
   type BriefSeason,
+  type BriefSection,
   type BriefSellsVia,
   type BriefTone,
 } from "./brief-rules";
@@ -307,6 +309,11 @@ export class DraftBriefDto {
   @Matches(NOT_BLANK)
   @MaxLength(1500)
   text: string;
+
+  @ApiPropertyOptional({ description: "Fill again: the sections that come back whole also replace what the brief has. The products, the link people are sent to, the sample of the voice and the business's own dates are kept.", default: false })
+  @IsOptional()
+  @IsBoolean()
+  replace?: boolean;
 }
 
 export class BriefBusinessDraftDto extends PartialType(BriefBusinessDto) {}
@@ -317,8 +324,9 @@ export class BriefRulesDraftDto extends PartialType(BriefRulesDto) {}
 export class BriefProductDraftDto extends PartialType(BriefProductInputDto) {}
 
 /**
- * What the shortcut could fill: each section holds only the fields it found, within the brief's
- * caps and lists. Nothing here is saved: the person checks and saves each section.
+ * What the shortcut found and could not save as it is: each section holds only the fields it
+ * found, within the brief's caps and lists, for the person to complete and save. What was whole
+ * is already in the brief and named in `filled`.
  */
 export class BriefDraftDto {
   @ApiProperty({ type: BriefBusinessDraftDto, nullable: true, description: "Null when nothing was found; the same for every section." })
@@ -338,6 +346,9 @@ export class BriefDraftDto {
 
   @ApiProperty({ type: BriefRulesDraftDto, nullable: true })
   rules: BriefRulesDraftDto | null;
+
+  @ApiProperty({ enum: BRIEF_SECTIONS, enumName: "BriefSectionName", isArray: true, description: "The sections saved into the brief as drafted: those that were still empty and came back whole (`products`: the brief had none). They are null or left out above; read the brief again for them.", example: ["business", "audience"] })
+  filled: BriefSection[];
 
   @ApiProperty({ description: "The credits the draft used.", example: 2 })
   credits: number;

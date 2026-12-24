@@ -34,15 +34,17 @@ export function PaymentsPage({ accountId }: { accountId: string }) {
   const what = (payment: Payment) =>
     payment.kind === "refund"
       ? t("billing.payments.refund")
-      : payment.addOn
-        ? addOnText(payment.addOn)
-        : payment.packageName && payment.period
-          ? t("billing.receipt.for", {
-              package: text(payment.packageName),
-              period: t(`billing.period.${payment.period}`),
-            })
-          : // A line bought inside a period: what its slots paid for.
-            payment.lines.flatMap((line) => lineText(line) ?? []).join(" · ");
+      : payment.customDesign
+        ? t("billing.payments.customDesign")
+        : payment.addOn
+          ? addOnText(payment.addOn)
+          : payment.packageName && payment.period
+            ? t("billing.receipt.for", {
+                package: text(payment.packageName),
+                period: t(`billing.period.${payment.period}`),
+              })
+            : // A line bought inside a period: what its slots paid for.
+              payment.lines.flatMap((line) => lineText(line) ?? []).join(" · ");
 
   return (
     <section className="space-y-6">

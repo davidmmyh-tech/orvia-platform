@@ -19,6 +19,7 @@ export const activePackage: Package = {
   websitesCovered: 0,
   includesMarketing: true,
   includesOwnDomain: false,
+  customDesigns: 0,
   kind: "marketing",
   prices: [
     { period: "month_1", amount: 150_000, currency: "EGP" },

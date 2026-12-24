@@ -33,6 +33,8 @@ export type PackageContent = {
   includesMarketing: boolean;
   /** Whether a store may open at the merchant's own domain (sites/own-domains.md). */
   includesOwnDomain: boolean;
+  /** Free custom designs it includes, given once per account (sites/custom-designs.md). */
+  customDesigns: number;
   prices: PriceInput[];
   /** The landing card's copy around the name and prices. */
   card: PackageCard;
@@ -51,6 +53,8 @@ export function packageKind(content: Pick<PackageContent, "includesMarketing" | 
 }
 
 export const MAX_LIMIT = 1_000_000;
+/** The most free custom designs a package can include. */
+export const MAX_CUSTOM_DESIGNS = 10;
 export const KEY_PATTERN = /^[a-z0-9-]{1,40}$/;
 
 export const emptyLimits = (): StoredLimits => ({ users: null, workspaces: null, aiCredits: null, storageMb: null });

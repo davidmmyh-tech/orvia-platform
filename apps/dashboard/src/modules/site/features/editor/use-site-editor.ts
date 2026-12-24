@@ -1,12 +1,26 @@
 import { ApiError } from "@orvistra/api-client";
 import { useAppForm } from "@orvistra/api-client/form";
-import { EDITOR_SOURCE, type Language, type PreviewPlace, type ReadyMessage, type ShownPage, withValue } from "@orvistra/templates";
+import {
+  EDITOR_SOURCE,
+  type Language,
+  type PreviewPlace,
+  type ReadyMessage,
+  type ShownPage,
+  withValue,
+} from "@orvistra/templates";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FieldErrors, Resolver } from "react-hook-form";
 import { previewLinkQuery, siteQuery, storeKey } from "../../shared/site-queries";
 import { saveSite, type StoreSite } from "../../shared/site.service";
-import { changesToSave, problemKey, problemsIn, SAVE_DELAY_MS, type Settings, settingsToShow } from "./editor.schema";
+import {
+  changesToSave,
+  problemKey,
+  problemsIn,
+  SAVE_DELAY_MS,
+  type Settings,
+  settingsToShow,
+} from "./editor.schema";
 import type { Template } from "../../shared/template";
 import { usePreviewFrame } from "../../shared/use-preview-frame";
 
@@ -24,7 +38,8 @@ const resolverFor =
     const problems = problemsIn(template, values);
     if (problems.length === 0) return { values, errors: {} };
     let errors: Record<string, unknown> = {};
-    for (const { path, rule } of problems) errors = withValue(errors, path, { type: rule, message: problemKey(rule) });
+    for (const { path, rule } of problems)
+      errors = withValue(errors, path, { type: rule, message: problemKey(rule) });
     return { values: {}, errors: errors as FieldErrors<Settings> };
   };
 
@@ -35,8 +50,18 @@ const resolverFor =
  * sends only the fields that differ from what the API last took, so a slow answer never undoes
  * what was typed after it was sent.
  */
-export function useSiteEditor(workspaceId: string, site: StoreSite, template: Template, previewUrl: string | undefined, proposed: Readonly<Record<string, unknown>> | null = null) {
-  const form = useAppForm<Settings>({ defaultValues: site.settings, resolver: resolverFor(template), mode: "onChange" });
+export function useSiteEditor(
+  workspaceId: string,
+  site: StoreSite,
+  template: Template,
+  previewUrl: string | undefined,
+  proposed: Readonly<Record<string, unknown>> | null = null,
+) {
+  const form = useAppForm<Settings>({
+    defaultValues: site.settings,
+    resolver: resolverFor(template),
+    mode: "onChange",
+  });
   // The form object is new on every render; its methods are not, and the callbacks below hang on those.
   const { getValues, setError, subscribe } = form;
   const queryClient = useQueryClient();
@@ -60,7 +85,10 @@ export function useSiteEditor(workspaceId: string, site: StoreSite, template: Te
   /** A page of the preview has loaded: it is sent what is being edited (set below, once there is something to send). */
   const ready = useRef<(shown: Language) => void>(() => undefined);
   /** The page the preview shows, and the pages it can go to (sites/editor.md, "Every page"): the preview says, as the editor knows no template. */
-  const [at, setAt] = useState<{ page: ShownPage | null; places: PreviewPlace[] }>({ page: null, places: [] });
+  const [at, setAt] = useState<{ page: ShownPage | null; places: PreviewPlace[] }>({
+    page: null,
+    places: [],
+  });
   const { setFrame, send } = usePreviewFrame(
     previewUrl,
     useCallback((message: ReadyMessage) => {
@@ -74,8 +102,17 @@ export function useSiteEditor(workspaceId: string, site: StoreSite, template: Te
   const show = useCallback(() => {
     const values = getValues();
     let settings = settingsToShow(template, saved.current, values, problemsIn(template, values));
-    for (const [path, value] of Object.entries(overlay.current ?? {})) settings = withValue(settings, path, value);
-    send({ source: EDITOR_SOURCE, type: "settings", template: template.key, version: template.version, settings, pictures: shownPictures.current, models: shownModels.current });
+    for (const [path, value] of Object.entries(overlay.current ?? {}))
+      settings = withValue(settings, path, value);
+    send({
+      source: EDITOR_SOURCE,
+      type: "settings",
+      template: template.key,
+      version: template.version,
+      settings,
+      pictures: shownPictures.current,
+      models: shownModels.current,
+    });
   }, [getValues, template, send]);
 
   const save = useCallback(async () => {
@@ -86,12 +123,23 @@ export function useSiteEditor(workspaceId: string, site: StoreSite, template: Te
       // Again after each answer: what was typed while the save ran is sent next.
       for (;;) {
         const values = getValues();
-        const changes = changesToSave(template, saved.current, values, problemsIn(template, values), refused.current);
+        const changes = changesToSave(
+          template,
+          saved.current,
+          values,
+          problemsIn(template, values),
+          refused.current,
+        );
         for (const path of held.current) delete changes[path];
         if (Object.keys(changes).length === 0) return;
         try {
-          const answer = await saveSite(workspaceId, { template: template.key, version: template.version, changes });
-          for (const [path, value] of Object.entries(changes)) saved.current = withValue(saved.current, path, value);
+          const answer = await saveSite(workspaceId, {
+            template: template.key,
+            version: template.version,
+            changes,
+          });
+          for (const [path, value] of Object.entries(changes))
+            saved.current = withValue(saved.current, path, value);
           // A picture just chosen is the store's now: the preview may show it.
           shownPictures.current = answer.pictures;
           shownModels.current = answer.models;
@@ -105,7 +153,10 @@ export function useSiteEditor(workspaceId: string, site: StoreSite, template: Te
             stopped.current = true;
             return setOutOfDate(true);
           }
-          const details = error instanceof ApiError && error.errorCode === "validation_failed" ? error.details.filter(({ field }) => Object.hasOwn(changes, field)) : [];
+          const details =
+            error instanceof ApiError && error.errorCode === "validation_failed"
+              ? error.details.filter(({ field }) => Object.hasOwn(changes, field))
+              : [];
           if (details.length === 0) return setSaveError(error);
           // Under its field, and not sent again until it is edited. The rest is tried again.
           for (const { field, rule } of details) {
@@ -162,7 +213,10 @@ export function useSiteEditor(workspaceId: string, site: StoreSite, template: Te
     await save();
     while (running.current) await new Promise((resolve) => setTimeout(resolve, 50));
   }, [save]);
-  const hold = useCallback((path: string, on: boolean) => void (on ? held.current.add(path) : held.current.delete(path)), []);
+  const hold = useCallback(
+    (path: string, on: boolean) => void (on ? held.current.add(path) : held.current.delete(path)),
+    [],
+  );
 
   return {
     form,

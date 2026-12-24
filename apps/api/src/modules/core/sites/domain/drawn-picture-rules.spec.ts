@@ -14,6 +14,10 @@ describe("the Designer's pictures for a store", () => {
     expect(read).toHaveLength(2);
     expect(pictureForPost(read, 2)!.prompt).toContain("The workshop");
     expect(pictureForPost(read, 3)).toBeNull();
+    // The template's look comes first, in its own words, and the places are still read as before.
+    const styled = picturesRequest({ places, note: "Warm light", look: "A night: dark, one lit subject." }).content;
+    expect(styled.startsWith("[The store's look]\nA night: dark, one lit subject.\n")).toBe(true);
+    expect(splitPictures(styled)).toHaveLength(2);
   });
 
   it("makes a picture in its place's shape, the longest side fixed", () => {

@@ -62,6 +62,8 @@ describe("PackageDetailPage", () => {
       websitesCovered: 2,
       includesMarketing: false,
       includesOwnDomain: false,
+      // Sent with the section it is edited in, unchanged here.
+      customDesigns: 0,
     });
   });
 

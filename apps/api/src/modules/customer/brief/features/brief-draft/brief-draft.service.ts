@@ -5,7 +5,7 @@ import { ErrorCode } from "@/common/errors/error-codes";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
 import { AiRunner } from "@/modules/core/ai/ai.module";
 import type { Membership } from "@/modules/core/accounts/accounts.module";
-import { type BriefDraftDto, BriefEvent, DRAFT_MAX_TOKENS, DRAFT_SYSTEM, DRAFT_TEXT_MIN, draftFrom, draftIsEmpty } from "@/modules/core/brief/brief.module";
+import { type BriefDraftDto, BriefEvent, Briefs, DRAFT_MAX_TOKENS, DRAFT_SYSTEM, DRAFT_TEXT_MIN, draftFrom, draftIsEmpty, fillFrom, isWholeProduct } from "@/modules/core/brief/brief.module";
 
 /** The action's name in the ledger, the AI call records and the admin's numbers. */
 export const BRIEF_DRAFT_ACTION = "brief.draft";
@@ -15,20 +15,22 @@ const tooShort = () => new AppException(ErrorCode.validation_failed, HttpStatus.
 
 /**
  * The shortcut "Tell us about your business" (docs/features/workspace-brief.md): one AI action
- * turns the person's own words into a draft of the sections. Nothing is saved here. The text and
- * the draft are never logged.
+ * turns the person's own words into the brief: what comes back whole is saved where the brief is
+ * still empty (everywhere when the person fills again), and the rest is a draft they complete. The text and the draft are never logged.
  */
 @Injectable()
 export class BriefDraftService {
   constructor(
     private readonly runner: AiRunner,
+    private readonly briefs: Briefs,
     private readonly counters: DailyCounters,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(BriefDraftService.name);
   }
 
-  async draft(caller: Membership, userId: string, text: string, signal: AbortSignal): Promise<BriefDraftDto> {
+  /** `replace`: filling again, so what comes back whole also takes the place of what the brief has. */
+  async draft(caller: Membership, userId: string, text: string, replace: boolean, signal: AbortSignal): Promise<BriefDraftDto> {
     const description = text.trim();
     if (description.length < DRAFT_TEXT_MIN) throw tooShort();
     const base = { accountId: caller.accountId, workspaceId: caller.workspaceId, userId };
@@ -54,6 +56,10 @@ export class BriefDraftService {
     await this.counters.add("brief_drafts_used");
     const sections = (["business", "audience", "voice", "goals", "rules"] as const).filter((section) => draft[section] !== null);
     this.logger.info({ event: BriefEvent.drafted, ...base, sections, products: draft.products.length, credits: outcome.credits }, "Brief drafted");
-    return { ...draft, credits: outcome.credits };
+    // Whole sections go into the brief where it is still empty, and over what is there only when the person asked to fill again.
+    const filled = await this.briefs.fill(caller.workspaceId!, userId, fillFrom(draft), replace);
+    const left = { ...draft, products: filled.products > 0 ? draft.products.filter((product) => !isWholeProduct(product)) : draft.products };
+    for (const section of filled.sections) left[section] = null;
+    return { ...left, filled: [...filled.sections, ...(filled.products > 0 ? (["products"] as const) : [])], credits: outcome.credits };
   }
 }

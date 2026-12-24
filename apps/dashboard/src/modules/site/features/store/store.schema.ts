@@ -24,26 +24,46 @@ export const storeSchema = z
     languages: z.array(z.enum(STORE_LANGUAGES)).min(1, { error: "validation.pickOne" }),
     defaultLanguage: z.enum(STORE_LANGUAGES),
   })
-  .refine((values) => values.languages.includes(values.defaultLanguage), { path: ["defaultLanguage"], error: "site.defaultLanguage.notChosen" });
+  .refine((values) => values.languages.includes(values.defaultLanguage), {
+    path: ["defaultLanguage"],
+    error: "site.defaultLanguage.notChosen",
+  });
 
 export type StoreValues = z.infer<typeof storeSchema>;
 
 /** What the form opens with: the store's facts, or what is offered before it is set up. */
 export function storeValues(store: Store, pageLanguage: StoreLanguage): StoreValues {
   if (store.setUp) {
-    return { slug: store.slug ?? "", languages: store.languages, defaultLanguage: store.defaultLanguage ?? store.languages[0] ?? pageLanguage };
+    return {
+      slug: store.slug ?? "",
+      languages: store.languages,
+      defaultLanguage: store.defaultLanguage ?? store.languages[0] ?? pageLanguage,
+    };
   }
-  return { slug: store.suggested?.slug ?? "", languages: [pageLanguage], defaultLanguage: pageLanguage };
+  return {
+    slug: store.suggested?.slug ?? "",
+    languages: [pageLanguage],
+    defaultLanguage: pageLanguage,
+  };
 }
 
 /** The languages after one is ticked or cleared, in the fixed order, and a default that is still one of them. */
-export function withLanguage(values: Pick<StoreValues, "languages" | "defaultLanguage">, language: StoreLanguage, chosen: boolean) {
-  const languages = STORE_LANGUAGES.filter((one) => (one === language ? chosen : values.languages.includes(one)));
-  const defaultLanguage = languages.includes(values.defaultLanguage) ? values.defaultLanguage : (languages[0] ?? values.defaultLanguage);
+export function withLanguage(
+  values: Pick<StoreValues, "languages" | "defaultLanguage">,
+  language: StoreLanguage,
+  chosen: boolean,
+) {
+  const languages = STORE_LANGUAGES.filter((one) =>
+    one === language ? chosen : values.languages.includes(one),
+  );
+  const defaultLanguage = languages.includes(values.defaultLanguage)
+    ? values.defaultLanguage
+    : (languages[0] ?? values.defaultLanguage);
   return { languages, defaultLanguage };
 }
 
 /** True when the text could be an address, so asking the API about it is worth it. */
-export const couldBeSlug = (text: string): boolean => text.length >= SLUG_MIN && text.length <= SLUG_MAX && SLUG_PATTERN.test(text);
+export const couldBeSlug = (text: string): boolean =>
+  text.length >= SLUG_MIN && text.length <= SLUG_MAX && SLUG_PATTERN.test(text);
 
 export const toStoreBody = (values: StoreValues): StoreBody => ({ ...values });

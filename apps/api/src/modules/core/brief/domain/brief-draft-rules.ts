@@ -14,14 +14,16 @@ import {
   type BriefProductFacts,
   type BriefRules,
   type BriefVoice,
+  audienceProblems,
   clean,
   cleanList,
 } from "./brief-rules";
 
 /**
  * The shortcut "Tell us about your business" (docs/features/workspace-brief.md): what the model
- * is asked, and how its answer becomes a draft. Pure. The answer is never trusted: only fields
- * that fit the brief's lists and caps are kept, and nothing is saved from here.
+ * is asked, how its answer becomes a draft, and which parts of a draft are whole enough to be
+ * saved as they are (`fillFrom`). Pure. The answer is never trusted: only fields that fit the
+ * brief's lists and caps are kept.
  */
 
 export const DRAFT_TEXT_MIN = 20;
@@ -37,6 +39,7 @@ export const DRAFT_SYSTEM = [
   "You fill in a marketing brief from a business owner's own description of their business.",
   "Answer with one JSON object and nothing else. Use only what the description says: never invent a price, a claim, a name or a fact. Leave out any field you cannot fill from the description.",
   "Write each text in the language the description is written in. Keep every text short.",
+  "Facts come only from the description. Choices are yours to make: always give \"category\", \"language\" (and \"dialect\" when the content is Arabic), \"tones\", \"emoji\" and \"mainGoal\", choosing what fits the description best.",
   "The JSON object has these optional fields:",
   `"business": { "name": the brand's name, only if they say it, "offer": what they sell in one line, "category": ${oneOf(BRIEF_CATEGORIES)}, "sellsVia": array of ${oneOf(BRIEF_SELLS_VIA)}, "customersIn": where their customers are, "sendTo": the link or place where people buy, only if they give it }`,
   `"products": array of up to ${DRAFT_PRODUCTS} { "name", "description", "difference": what makes it different, "priceRange": only if stated }`,
@@ -154,6 +157,49 @@ export function draftFrom(answer: string): BriefDraft | null {
       competitors: text(rules.competitors, BRIEF_CAPS.competitors),
       difference: text(rules.difference, BRIEF_CAPS.difference),
     }),
+  };
+}
+
+/** The sections a draft can fill (channels are never drafted). */
+export const FILL_SECTIONS = ["business", "audience", "voice", "goals", "rules"] as const;
+export type FillSection = (typeof FILL_SECTIONS)[number];
+
+/** What of a draft is saved as it is: a section or a product that has everything its own form asks for. */
+export interface BriefFill {
+  business: BriefBusiness | null;
+  audience: BriefAudience | null;
+  voice: BriefVoice | null;
+  goals: BriefGoals | null;
+  rules: BriefRules | null;
+  products: BriefProductFacts[];
+}
+
+/** A drafted product with what a product needs: its name, what it is and what makes it different. */
+export const isWholeProduct = (product: BriefDraft["products"][number]): boolean => Boolean(product.description && product.difference);
+
+/**
+ * The parts of a draft that are whole: each one would pass its section's own rules as it stands,
+ * with nothing added but the empty defaults of the fields that are optional. A part that misses
+ * something its form asks for is null here and stays a draft the person completes.
+ */
+export function fillFrom(draft: BriefDraft): BriefFill {
+  const { business, audience, voice, goals, rules } = draft;
+  const audienceWhole = audience?.who && audience.why && audience.language ? { who: audience.who, why: audience.why, language: audience.language, dialect: audience.dialect ?? null } : null;
+  return {
+    business:
+      business?.offer && business.category && business.sellsVia?.length && business.customersIn
+        ? { name: business.name ?? null, offer: business.offer, category: business.category, sellsVia: business.sellsVia, customersIn: business.customersIn, sendTo: business.sendTo ?? null }
+        : null,
+    audience: audienceWhole && audienceProblems(audienceWhole).length === 0 ? audienceWhole : null,
+    voice:
+      voice?.emoji && (voice.tones?.length ?? 0) >= BRIEF_CAPS.tonesMin
+        ? { tones: voice.tones!, wordsToUse: voice.wordsToUse ?? [], wordsToAvoid: voice.wordsToAvoid ?? [], emoji: voice.emoji, sample: null }
+        : null,
+    goals: goals?.mainGoal ? { mainGoal: goals.mainGoal, seasons: goals.seasons ?? [], ownDates: null } : null,
+    rules: rules ? { neverSay: rules.neverSay ?? [], competitors: rules.competitors ?? null, difference: rules.difference ?? null } : null,
+    products: draft.products
+      .filter(isWholeProduct)
+      .map((product) => ({ name: product.name, description: product.description!, difference: product.difference!, priceRange: product.priceRange ?? null, link: null, isKey: false })),
   };
 }
 

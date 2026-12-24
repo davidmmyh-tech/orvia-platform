@@ -1,10 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { AuditAction, AuditLog, AuditTarget, systemActor, userActor } from "@/infra/audit/audit.module";
+import { type AuditActor, AuditAction, AuditLog, AuditTarget, staffActor, systemActor, userActor } from "@/infra/audit/audit.module";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import type { Locale } from "@/generated/prisma/enums";
+import { FreeCredits } from "@/modules/core/entitlements/entitlements.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { DashboardLinks, UserSessionStore } from "@/modules/core/auth/auth.module";
 import { Notifications } from "@/modules/core/notifications/notifications.module";
@@ -62,6 +63,7 @@ export class AccountDeletions {
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
     private readonly lifecycle: AccountLifecycle,
+    private readonly freeCredits: FreeCredits,
   ) {
     this.logger.setContext(AccountDeletions.name);
   }
@@ -171,6 +173,29 @@ export class AccountDeletions {
     return "deleted";
   }
 
+  /**
+   * Staff delete an account at once, with no grace period: a test account, or one whose owner asked.
+   * It is the purge of a deletion due now, so nothing is deleted a second way; a deletion the owner
+   * already scheduled is the one purged. The owner's user goes when they are in no other account,
+   * and their email's mark for the free credits is cleared.
+   */
+  async deleteNow(accountId: string, staffId: string): Promise<void> {
+    const owner = await this.prisma.accountMember.findFirst({ where: { accountId, role: "owner" }, select: { userId: true, user: { select: { email: true } } } });
+    if (!owner) throw notFound();
+    const select = { id: true, accountId: true, requestedById: true, withUser: true } as const;
+    const now = this.clock.now();
+    let row = await this.prisma.accountDeletion.findFirst({ where: { accountId, status: "scheduled" }, select });
+    if (!row) {
+      row = await this.prisma.accountDeletion.create({ data: { accountId, requestedById: owner.userId, requestedAt: now, dueAt: now, status: "scheduled" }, select });
+      // As when the owner asks: other modules end what they hold (billing: its subscription).
+      await this.lifecycle.deletionScheduled(accountId);
+    }
+    await this.purgeOne(row, staffActor(staffId));
+    // A staff deletion is a clean start: the owner's email may have the free credits again.
+    await this.freeCredits.forget(owner.user.email);
+    this.logger.info({ event: AccountsEvent.deletedByStaff, accountId, actorId: staffId }, "Account deleted by staff");
+  }
+
   /** Accounts whose deletion is due now: what the next purge would delete. */
   countDue(): Promise<number> {
     return this.prisma.accountDeletion.count({ where: { status: "scheduled", dueAt: { lte: this.clock.now() } } });
@@ -204,7 +229,7 @@ export class AccountDeletions {
     return { purged, failed, paused: false };
   }
 
-  private async purgeOne(row: { id: string; accountId: string; requestedById: string; withUser: boolean }): Promise<void> {
+  private async purgeOne(row: { id: string; accountId: string; requestedById: string; withUser: boolean }, actor: AuditActor = systemActor()): Promise<void> {
     const [account] = await this.refs([row.accountId]);
     const people = await this.people(row.accountId);
     const requester = await this.prisma.user.findUnique({ where: { id: row.requestedById }, select: { id: true, name: true, email: true, locale: true } });
@@ -220,7 +245,7 @@ export class AccountDeletions {
       const goes = !!requester && (row.withUser || (await tx.accountMember.count({ where: { userId: requester.id } })) === 0);
       if (goes) await tx.user.delete({ where: { id: requester.id } });
       await tx.accountDeletion.update({ where: { id: row.id }, data: { status: "completed", finishedAt: this.clock.now(), userDeleted: goes } });
-      await this.audit.record({ actor: systemActor(), action: AuditAction.accountDeleted, target: { type: AuditTarget.account, id: row.accountId }, after: { deletionId: row.id, userDeleted: goes } }, tx);
+      await this.audit.record({ actor, action: AuditAction.accountDeleted, target: { type: AuditTarget.account, id: row.accountId }, after: { deletionId: row.id, userDeleted: goes, byStaff: actor.type === "staff" } }, tx);
       return goes;
     });
 

@@ -2,6 +2,9 @@ import type { components } from "@orvistra/api-client";
 import { api, unwrap } from "@/lib/api";
 
 // A workspace's files are shared with the library picker: their calls live in lib/files.
+import { fileUrl } from "@/lib/files/files.service";
+import type { WorkspaceFile } from "@/lib/files/files.service";
+
 export { fileUrl, listFiles, uploadFile } from "@/lib/files/files.service";
 export type { FileKind, FilesPage, LogoSlot, PhotoLabel, UploadFields, UploadKind, WorkspaceFile } from "@/lib/files/files.service";
 
@@ -37,6 +40,24 @@ export async function addColor(workspaceId: string, body: BrandColorBody): Promi
 export async function colorsFromLogo(workspaceId: string): Promise<void> {
   unwrap(await api.POST("/v1/workspaces/{workspaceId}/brand/colors/from-logo", at(workspaceId)));
 }
+
+/** The Designer draws the brand's two logos from the uploaded one: each that comes out is in the brand. Uses credits; waits for the pictures. */
+export type LogoRedraw = Schemas["LogoRedrawDto"];
+export async function redrawLogo(workspaceId: string): Promise<LogoRedraw> {
+  return unwrap(await api.POST("/v1/workspaces/{workspaceId}/brand/logo/redraw", at(workspaceId)));
+}
+
+/**
+ * One reading of the main logo: its colours are set (no credits), and fonts that suit it are saved
+ * when the brand had none, or come back as a suggestion. The fonts use credits.
+ */
+export type LogoIdentity = Schemas["LogoIdentityDto"];
+export async function identityFromLogo(workspaceId: string): Promise<LogoIdentity> {
+  return unwrap(await api.POST("/v1/workspaces/{workspaceId}/brand/identity/from-logo", at(workspaceId)));
+}
+
+/** Where a file is downloaded from, whole and under its name. */
+export const fileDownloadUrl = (workspaceId: string, file: Pick<WorkspaceFile, "id" | "hasThumbnail">): string => `${fileUrl(workspaceId, file, false)}?download=1`;
 
 export async function updateColor(workspaceId: string, colorId: string, body: BrandColorBody): Promise<void> {
   unwrap(await api.PUT("/v1/workspaces/{workspaceId}/brand/colors/{colorId}", { ...colorAt(workspaceId, colorId), body }));

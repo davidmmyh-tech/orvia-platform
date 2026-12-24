@@ -16,6 +16,7 @@ import { ProductWork } from "./domain/product-work";
 import { TaskRunner } from "./domain/task-runner";
 import { RUN_TASKS_QUEUE, Tasks } from "./domain/tasks";
 import { Team } from "./domain/team";
+import { StoreLooks } from "./domain/store-looks";
 
 /** Public surface for other modules (they import only this file). */
 export { roleIdOf, Team } from "./domain/team";
@@ -34,7 +35,8 @@ export { PLAN_ACTION } from "./domain/plan-rules";
 export { EditPlanTaskDto, DraftPlanDto, PlanDto, PlanTaskDto } from "./domain/plan.dto";
 export { RUN_TASKS_QUEUE, type TaskChange, Tasks } from "./domain/tasks";
 export { TaskRunner } from "./domain/task-runner";
-export { DESIGN_ACTION, TASK_ACTION, TASK_ERRORS, TASK_STUCK_MINUTES, type TaskError, taskSystemTurn } from "./domain/task-rules";
+export { DESIGN_ACTION, TASK_ACTION, TASK_ERRORS, TASK_STUCK_MINUTES, type TaskError, lookNote, taskSystemTurn } from "./domain/task-rules";
+export { type StoreLookReader, StoreLooks } from "./domain/store-looks";
 export { pictureForPost, splitPictures } from "./domain/design-rules";
 export { TASK_STATUSES, type TaskStatusName } from "./domain/plan.dto";
 export { teamRules } from "./retention";
@@ -46,7 +48,7 @@ export { teamRules } from "./retention";
  */
 @Module({
   imports: [BullModule.registerQueue({ name: RUN_TASKS_QUEUE }), FlagsModule, AiModule, BriefModule, FilesModule, SocialModule, EntitlementsModule],
-  providers: [LandingPages, Team, Plans, Posts, Tasks, TaskRunner, ProductWork, TeamFeedback, TeamReaders, TeamProposals],
-  exports: [LandingPages, Team, Plans, Posts, Tasks, TaskRunner, ProductWork],
+  providers: [LandingPages, Team, Plans, Posts, Tasks, TaskRunner, ProductWork, TeamFeedback, TeamReaders, TeamProposals, StoreLooks],
+  exports: [LandingPages, Team, Plans, Posts, Tasks, TaskRunner, ProductWork, StoreLooks],
 })
 export class TeamModule {}

@@ -52,15 +52,25 @@ describe("PublishCard", () => {
       },
     });
     renderWithApp(<Mounted />);
-    expect(await screen.findByText("Your store is a draft. Nobody outside your team can see it.")).toBeInTheDocument();
-    expect(screen.getByText("Publish it to make it public at test-store-1.stores.test.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Your store is a draft. Nobody outside your team can see it."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Publish it to make it public at test-store-1.stores.test."),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
     const dialog = await screen.findByRole("dialog", { name: "Publish your store?" });
-    expect(within(dialog).getByText("It becomes public at once at test-store-1.stores.test. Your brief's link for where to send people becomes this address, so your team's campaigns lead to your store. You can take it back to a draft at any time.")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        "It becomes public at once at test-store-1.stores.test. Your brief's link for where to send people becomes this address, so your team's campaigns lead to your store. You can take it back to a draft at any time.",
+      ),
+    ).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Publish" }));
     // While it runs: the button loads, and the dialog cannot be left.
-    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Publish" })).toBeDisabled());
+    await waitFor(() =>
+      expect(within(dialog).getByRole("button", { name: "Publish" })).toBeDisabled(),
+    );
     expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeDisabled();
     // Not optimistic: nothing says "public" before the API answers.
     expect(screen.queryByText("Your store is public at")).not.toBeInTheDocument();
@@ -72,8 +82,12 @@ describe("PublishCard", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByRole("button", { name: "Unpublish" })).toBeInTheDocument();
     // A public store: how to tell search engines, with its sitemap's address.
-    expect(screen.getByRole("heading", { name: "Help search engines find your store" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "https://test-store-1.stores.test/sitemap.xml" })).toHaveAttribute("href", "https://test-store-1.stores.test/sitemap.xml");
+    expect(
+      screen.getByRole("heading", { name: "Help search engines find your store" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "https://test-store-1.stores.test/sitemap.xml" }),
+    ).toHaveAttribute("href", "https://test-store-1.stores.test/sitemap.xml");
   });
 
   it("unpublishes after a confirmation, back to a draft", async () => {
@@ -81,9 +95,15 @@ describe("PublishCard", () => {
     renderWithApp(<Mounted />);
     fireEvent.click(await screen.findByRole("button", { name: "Unpublish" }));
     const dialog = await screen.findByRole("dialog", { name: "Take your store back to a draft?" });
-    expect(within(dialog).getByText("Visitors stop seeing it at once. Nothing is deleted, and the address stays yours. If your brief sends people to this address, that link is cleared.")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        "Visitors stop seeing it at once. Nothing is deleted, and the address stays yours. If your brief sends people to this address, that link is cleared.",
+      ),
+    ).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Unpublish" }));
-    expect(await screen.findByText("Your store is a draft. Nobody outside your team can see it.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Your store is a draft. Nobody outside your team can see it."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Publish" })).toBeInTheDocument();
   });
 
@@ -100,35 +120,76 @@ describe("PublishCard", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Publish" }));
     const dialog = await screen.findByRole("dialog", { name: "Publish your store?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Publish" }));
-    expect(await within(dialog).findByText("Publishing stores isn't open yet.")).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText("Publishing stores isn't open yet."),
+    ).toBeInTheDocument();
     await waitFor(() => expect(reads).toBe(2));
     // Leaving and coming back starts clean.
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     fireEvent.click(await screen.findByRole("button", { name: "Publish" }));
-    expect(within(await screen.findByRole("dialog")).queryByText("Publishing stores isn't open yet.")).not.toBeInTheDocument();
+    expect(
+      within(await screen.findByRole("dialog")).queryByText("Publishing stores isn't open yet."),
+    ).not.toBeInTheDocument();
   });
 
   it("offers no Publish while something stands in the way, and Unpublish for a store that is unavailable", () => {
-    const { unmount } = renderWithApp(<PublishCard workspaceId="w1" store={{ ...draft, publish: { allowed: false, refusal: "website_not_paid" } }} />);
-    expect(screen.getByText("Your store is a draft. Nobody outside your team can see it.")).toBeInTheDocument();
+    const { unmount } = renderWithApp(
+      <PublishCard
+        workspaceId="w1"
+        store={{ ...draft, publish: { allowed: false, refusal: "website_not_paid" } }}
+      />,
+    );
+    expect(
+      screen.getByText("Your store is a draft. Nobody outside your team can see it."),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Publish" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Publish it to make it public/)).not.toBeInTheDocument();
     unmount();
 
-    renderWithApp(<PublishCard workspaceId="w1" store={{ ...draft, state: "unavailable", publish: { allowed: false, refusal: "workspace_locked" } }} />);
-    expect(screen.getByText("Your store is published, but visitors see a page that says it is temporarily unavailable.")).toBeInTheDocument();
-    expect(screen.getByText("A store that stays unavailable for long can lose its place in search results.")).toBeInTheDocument();
+    renderWithApp(
+      <PublishCard
+        workspaceId="w1"
+        store={{
+          ...draft,
+          state: "unavailable",
+          publish: { allowed: false, refusal: "workspace_locked" },
+        }}
+      />,
+    );
+    expect(
+      screen.getByText(
+        "Your store is published, but visitors see a page that says it is temporarily unavailable.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "A store that stays unavailable for long can lose its place in search results.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Unpublish" })).toBeInTheDocument();
   });
 
   it("a member reads the state and changes nothing; a suspended store shows no card", () => {
-    const { unmount } = renderWithApp(<PublishCard workspaceId="w1" store={{ ...published, canEdit: false }} />);
+    const { unmount } = renderWithApp(
+      <PublishCard workspaceId="w1" store={{ ...published, canEdit: false }} />,
+    );
     expect(screen.getByRole("link", { name: "test-store-1.stores.test" })).toBeInTheDocument();
-    expect(screen.getByText("The account's owner or an admin publishes the store and takes it back.")).toBeInTheDocument();
+    expect(
+      screen.getByText("The account's owner or an admin publishes the store and takes it back."),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     unmount();
 
-    renderWithApp(<PublishCard workspaceId="w1" store={{ ...draft, state: "suspended", publish: { allowed: false, refusal: "store_suspended" } }} />);
+    renderWithApp(
+      <PublishCard
+        workspaceId="w1"
+        store={{
+          ...draft,
+          state: "suspended",
+          publish: { allowed: false, refusal: "store_suspended" },
+        }}
+      />,
+    );
     expect(screen.queryByRole("region", { name: "Publishing" })).not.toBeInTheDocument();
   });
 
@@ -156,7 +217,12 @@ describe("PublishCard", () => {
   it("tells a public store's owner about search engines in Arabic, the address left to right", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     renderWithApp(<PublishCard workspaceId="w1" store={published} />);
-    expect(screen.getByRole("heading", { name: "ساعد محركات البحث تلاقي متجرك" })).toBeInTheDocument();
-    expect(screen.getByText("https://test-store-1.stores.test/sitemap.xml")).toHaveAttribute("dir", "ltr");
+    expect(
+      screen.getByRole("heading", { name: "ساعد محركات البحث تلاقي متجرك" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("https://test-store-1.stores.test/sitemap.xml")).toHaveAttribute(
+      "dir",
+      "ltr",
+    );
   });
 });

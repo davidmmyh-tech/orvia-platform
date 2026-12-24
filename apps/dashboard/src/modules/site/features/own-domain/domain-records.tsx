@@ -14,12 +14,22 @@ export function DomainRecords({ records }: { records: DomainRecord[] }) {
         <li key={record.purpose} className="space-y-3 rounded-lg border border-border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-semibold">{t(`domain.record.${record.purpose}`)}</h3>
-            <Badge variant={record.found ? "ok" : "off"}>{t(record.found ? "domain.record.found" : "domain.record.notFound")}</Badge>
+            <Badge variant={record.found ? "ok" : "off"}>
+              {t(record.found ? "domain.record.found" : "domain.record.notFound")}
+            </Badge>
           </div>
           <dl className="space-y-2 text-sm">
             <Line label={t("domain.record.type")} value={record.type} />
-            <Line label={t("domain.record.name")} value={record.host} copyLabel={t("domain.copyName", { type: record.type })} />
-            <Line label={t("domain.record.value")} value={record.value} copyLabel={t("domain.copyValue", { type: record.type })} />
+            <Line
+              label={t("domain.record.name")}
+              value={record.host}
+              copyLabel={t("domain.copyName", { type: record.type })}
+            />
+            <Line
+              label={t("domain.record.value")}
+              value={record.value}
+              copyLabel={t("domain.copyValue", { type: record.type })}
+            />
           </dl>
         </li>
       ))}
@@ -47,12 +57,21 @@ function Line({ label, value, copyLabel }: { label: string; value: string; copyL
         )}
       </dd>
       {copyLabel && (
-        <Button type="button" variant="ghost" size="sm" aria-label={copyLabel} onClick={() => void copy()}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label={copyLabel}
+          onClick={() => void copy()}
+        >
           <Copy aria-hidden />
           <span className="grid">
             {/* Every word in one place: the button keeps its width. */}
             {COPY_WORDS.map((word) => (
-              <span key={word} className={`col-start-1 row-start-1 ${word === state ? "" : "invisible"}`}>
+              <span
+                key={word}
+                className={`col-start-1 row-start-1 ${word === state ? "" : "invisible"}`}
+              >
                 {t(`domain.copy.${word}`)}
               </span>
             ))}

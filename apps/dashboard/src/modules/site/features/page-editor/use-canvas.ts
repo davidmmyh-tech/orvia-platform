@@ -41,14 +41,21 @@ export function useCanvas(options: Options) {
     const { language, source, theme, templateCss, workspaceId } = latest.current;
     void (async () => {
       try {
-        const [{ createCanvas }] = await Promise.all([import("./canvas"), loadFonts([theme.headingFont, theme.bodyFont])]);
+        const [{ createCanvas }] = await Promise.all([
+          import("./canvas"),
+          loadFonts([theme.headingFont, theme.bodyFont]),
+        ]);
         if (left) return;
         made = createCanvas({
           container: box,
           ...source,
           language,
           direction: directionOf(language),
-          look: canvasCss(theme, templateCss, getComputedStyle(box).getPropertyValue("--primary").trim() || "currentcolor"),
+          look: canvasCss(
+            theme,
+            templateCss,
+            getComputedStyle(box).getPropertyValue("--primary").trim() || "currentcolor",
+          ),
           standIn: (attributes) => latest.current.standIn(attributes),
           pictureUrl: (id) => fileUrl(workspaceId, { id, hasThumbnail: false }, false),
           onReady: () => !left && setCanvas(made),

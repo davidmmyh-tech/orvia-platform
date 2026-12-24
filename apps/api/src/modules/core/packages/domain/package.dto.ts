@@ -3,7 +3,7 @@ import { MAX_PRICE_MINOR } from "@orvistra/content";
 import { Type } from "class-transformer";
 import { ArrayMaxSize, IsArray, IsBoolean, IsDefined, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from "class-validator";
 import { BillingPeriod, Currency, PackageStatus } from "@/generated/prisma/enums";
-import { KEY_PATTERN, MAX_LIMIT } from "./package-rules";
+import { KEY_PATTERN, MAX_CUSTOM_DESIGNS, MAX_LIMIT } from "./package-rules";
 
 // ---- Inputs ----
 
@@ -191,6 +191,13 @@ export class UpdatePackageDto extends RevisionDto {
   @IsOptional()
   @IsBoolean()
   includesOwnDomain?: boolean;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: MAX_CUSTOM_DESIGNS, description: "Free custom designs it includes (sites/custom-designs.md), given once per account the first time it pays for a package that includes any.", example: 0 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_CUSTOM_DESIGNS)
+  customDesigns?: number;
 }
 
 export class SetCardDto extends RevisionDto {
@@ -354,6 +361,9 @@ export class PackageDto {
 
   @ApiProperty({ description: "Whether a store may open at the merchant's own domain.", example: false })
   includesOwnDomain: boolean;
+
+  @ApiProperty({ description: "Free custom designs it includes, given once per account.", example: 0 })
+  customDesigns: number;
 
   @ApiProperty({ enum: ["marketing", "website", "bundle", "none"], description: "What the package is, worked out from the marketing switch and the websites it covers. `none`: it sells nothing and cannot be published.", example: "marketing" })
   kind: "marketing" | "website" | "bundle" | "none";

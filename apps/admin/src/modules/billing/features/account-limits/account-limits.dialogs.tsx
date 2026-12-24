@@ -19,10 +19,10 @@ import { Switch } from "@orvistra/ui/ui/switch";
 import { Textarea } from "@orvistra/ui/ui/textarea";
 import { type ReactNode, useState } from "react";
 import { Controller, type FieldError } from "react-hook-form";
-import type { LimitFeature } from "../../shared/billing.service";
+import type { PlanFeature } from "../../shared/billing.service";
 import { useClearOverride, useSetOverride } from "./use-account-limits";
 
-export const FEATURE_LABELS: Record<LimitFeature, string> = {
+export const FEATURE_LABELS: Record<PlanFeature, string> = {
   users: "Users",
   workspaces: "Workspaces",
   aiCredits: "AI credits a month",
@@ -123,7 +123,7 @@ export function SetOverrideDialog({
   feature,
 }: {
   accountId: string;
-  feature: LimitFeature;
+  feature: PlanFeature;
 }) {
   const f = useSetOverride(accountId, feature);
   const errors = f.form.formState.errors;
@@ -170,7 +170,7 @@ export function ClearOverrideDialog({
   feature,
 }: {
   accountId: string;
-  feature: LimitFeature;
+  feature: PlanFeature;
 }) {
   const f = useClearOverride(accountId, feature);
   const errors = f.form.formState.errors;

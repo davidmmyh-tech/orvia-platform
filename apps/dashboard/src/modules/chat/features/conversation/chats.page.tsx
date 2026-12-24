@@ -3,23 +3,35 @@ import { Loader } from "@orvistra/ui/app/loader";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Badge } from "@orvistra/ui/ui/badge";
 import { Button } from "@orvistra/ui/ui/button";
-import { Input } from "@orvistra/ui/ui/input";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@orvistra/ui/ui/tooltip";
 import { cn } from "@orvistra/ui/lib/utils";
-import { ChevronLeft, MessageSquarePlus, Search } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Search, SquarePen } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useT } from "@/lib/i18n";
 import type { Me } from "@/lib/session";
 import type { ChatMessage } from "../../shared/chat.service";
 import { ChatPage } from "./chat.page";
 import { ChatActions } from "./chat-actions";
+import { groupChats } from "./chat-groups";
 import { useChats } from "./use-chats";
 
 type Account = Me["accounts"][number];
 
+/** Whether the list is folded away on a wide screen: the person's choice on this device. */
+const FOLDED_KEY = "orvistra.chat.list-folded";
+const readFolded = () => {
+  try {
+    return localStorage.getItem(FOLDED_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
 /**
- * The chat with your Team lead (ai-and-chat.md, Chats): the workspace's chats beside the open one.
- * `open` is the chat in the address; null shows a new one, started by its first message. On a
- * phone one of the two shows at a time. UI only; see useChats.
+ * The chat (ai-and-chat.md, Chats): the workspace's chats, by day, beside the open one. `open` is
+ * the chat in the address; null shows a new one, started by its first message. The list folds
+ * away to leave the conversation the whole width; on a phone one of the two shows at a time.
+ * UI only; see useChats.
  */
 export function ChatsPage({
   workspaceId,
@@ -35,35 +47,62 @@ export function ChatsPage({
   onOpen: (id: string | null, started?: boolean) => void;
   replyActions?: (message: ChatMessage, conversationId: string) => ReactNode;
 }) {
-  const { t, locale } = useT();
+  const { t } = useT();
   const chats = useChats(workspaceId);
   // A chat started here keeps its page while its first answer streams: only choosing another starts a new one.
   const [started, setStarted] = useState<string | null>(null);
-  const [listOnPhone, setListOnPhone] = useState(open === null);
+  const [listOnPhone, setListOnPhone] = useState(false);
+  const [folded, setFolded] = useState(readFolded);
   // Each new chat is a page of its own; it keeps that page once the first message gives it an id.
   const [fresh, setFresh] = useState(0);
-  const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
   const show = (id: string | null) => {
     setStarted(null);
     if (id === null) setFresh((n) => n + 1);
     setListOnPhone(false);
     onOpen(id);
   };
+  const fold = (next: boolean) => {
+    setFolded(next);
+    try {
+      localStorage.setItem(FOLDED_KEY, next ? "1" : "0");
+    } catch {
+      // The choice is kept for this visit only.
+    }
+  };
+  const tool = (label: string, icon: ReactNode, onClick: () => void, className?: string) => (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label={label} onClick={onClick} className={className}>
+          {icon}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+  const groups = groupChats(chats.items, new Date());
 
   return (
     <div className="flex min-h-0 flex-1">
-      <aside aria-label={t("chat.list.title")} className={cn("w-full shrink-0 flex-col border-e border-border bg-card lg:flex lg:w-80", listOnPhone ? "flex" : "hidden")}>
-        <div className="space-y-3 border-b border-border p-4">
-          <Button className="w-full" onClick={() => show(null)}>
-            <MessageSquarePlus aria-hidden />
-            {t("chat.list.new")}
-          </Button>
-          <div className="relative">
-            <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input type="search" value={chats.search} onChange={(event) => chats.setSearch(event.target.value)} placeholder={t("chat.list.search")} aria-label={t("chat.list.search")} className="ps-9" />
+      <aside aria-label={t("chat.list.title")} className={cn("w-full shrink-0 flex-col border-e border-border bg-background lg:w-72", listOnPhone ? "flex" : "hidden", !folded && "lg:flex")}>
+        <div className="flex items-center justify-between gap-2 px-3 pt-3">
+          <h2 className="px-1 text-sm font-semibold">{t("chat.list.title")}</h2>
+          <div className="flex items-center gap-1">
+            {tool(t("chat.list.new"), <SquarePen aria-hidden />, () => show(null))}
+            {tool(t("chat.list.fold"), <PanelLeftClose aria-hidden className="rtl:rotate-180" />, () => (listOnPhone ? setListOnPhone(false) : fold(true)))}
           </div>
         </div>
-        <div className="relative min-h-0 flex-1 overflow-y-auto p-2">
+        <div className="relative px-3 py-2">
+          <Search aria-hidden className="pointer-events-none absolute start-6 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="search"
+            value={chats.search}
+            onChange={(event) => chats.setSearch(event.target.value)}
+            placeholder={t("chat.list.search")}
+            aria-label={t("chat.list.search")}
+            className="h-9 w-full rounded-lg border border-border bg-card ps-9 pe-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-focus"
+          />
+        </div>
+        <div className="relative min-h-0 flex-1 overflow-y-auto px-2 pb-3">
           {chats.list.isPending ? (
             <Loader className="mt-8" label={t("chat.list.loading")} />
           ) : chats.list.isError ? (
@@ -87,20 +126,33 @@ export function ChatsPage({
               )}
             </div>
           ) : (
-            <ul className="space-y-1">
-              {chats.items.map((chat) => (
-                <li key={chat.id} className={cn("group flex items-center gap-1 rounded-lg pe-1 hover:bg-subtle", chat.id === open && "bg-subtle")}>
-                  <button type="button" aria-current={chat.id === open ? "page" : undefined} onClick={() => show(chat.id)} className="min-w-0 flex-1 space-y-0.5 rounded-lg px-3 py-2.5 text-start focus-visible:outline-2 focus-visible:outline-primary">
-                    <span className="block truncate text-sm font-medium">{chat.title}</span>
-                    <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
-                      {day.format(new Date(chat.updatedAt))}
-                      {chat.campaignId && <Badge variant="off">{t("chat.list.campaign")}</Badge>}
-                    </span>
-                  </button>
-                  {chat.canEdit && <ChatActions chat={chat} chats={chats} onDeleted={() => chat.id === open && show(null)} />}
-                </li>
-              ))}
-            </ul>
+            groups.map(({ group, items }) => (
+              <section key={group} aria-labelledby={`chat-group-${group}`} className="mt-3 first:mt-1">
+                <h3 id={`chat-group-${group}`} className="px-3 pb-1 text-xs font-medium text-muted-foreground">
+                  {t(`chat.list.group.${group}`)}
+                </h3>
+                <ul>
+                  {items.map((chat) => (
+                    <li key={chat.id} className={cn("group flex items-center rounded-lg pe-1 hover:bg-subtle", chat.id === open && "bg-subtle")}>
+                      <button
+                        type="button"
+                        aria-current={chat.id === open ? "page" : undefined}
+                        onClick={() => show(chat.id)}
+                        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-2 text-start focus-visible:outline-2 focus-visible:outline-primary"
+                      >
+                        <span className={cn("truncate text-sm", chat.id === open && "font-medium")}>{chat.title}</span>
+                        {chat.campaignId && <Badge variant="off">{t("chat.list.campaign")}</Badge>}
+                      </button>
+                      {chat.canEdit && (
+                        <span className={cn("lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100 lg:has-[[data-state=open]]:opacity-100", chat.id === open && "lg:opacity-100")}>
+                          <ChatActions chat={chat} chats={chats} onDeleted={() => chat.id === open && show(null)} />
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))
           )}
           {chats.list.hasNextPage && (
             <Button variant="ghost" size="sm" className="mt-2 w-full" loading={chats.list.isFetchingNextPage} onClick={() => void chats.list.fetchNextPage()}>
@@ -110,12 +162,12 @@ export function ChatsPage({
         </div>
       </aside>
 
-      <div className={cn("min-w-0 flex-1 flex-col", listOnPhone ? "hidden lg:flex" : "flex")}>
-        <div className="border-b border-border px-2 py-2 lg:hidden">
-          <Button variant="ghost" size="sm" onClick={() => setListOnPhone(true)}>
-            <ChevronLeft aria-hidden className="rtl:rotate-180" />
-            {t("chat.list.title")}
-          </Button>
+      <div className={cn("relative min-w-0 flex-1 flex-col bg-card", listOnPhone ? "hidden lg:flex" : "flex")}>
+        {/* With the list away: the way back to it, and a new chat. Always on a phone, where the list is its own screen. */}
+        <div className={cn("flex items-center gap-1 px-2 pt-2", !folded && "lg:hidden")}>
+          {tool(t("chat.list.title"), <PanelLeftOpen aria-hidden className="rtl:rotate-180" />, () => fold(false), "hidden lg:inline-flex")}
+          {tool(t("chat.list.title"), <PanelLeftOpen aria-hidden className="rtl:rotate-180" />, () => setListOnPhone(true), "lg:hidden")}
+          {tool(t("chat.list.new"), <SquarePen aria-hidden />, () => show(null))}
         </div>
         {chats.access ? (
           <ChatPage

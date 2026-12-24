@@ -21,6 +21,7 @@ import { LinePurchases } from "./lines/line-purchases";
 import { LineUses } from "./lines/line-uses";
 import { type FirstQuote, type RenewalQuote, RenewalQuotes, type RenewalTerms } from "./lines/renewal-quotes";
 import { failureOf, Payments } from "./payments/payments";
+import { PaidPurposes } from "./payments/paid-purposes";
 
 type Tx = Prisma.TransactionClient;
 
@@ -58,6 +59,7 @@ export class Subscriptions {
     private readonly lines: LinePurchases,
     private readonly quotes: RenewalQuotes,
     private readonly uses: LineUses,
+    private readonly purposes: PaidPurposes,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(Subscriptions.name);
@@ -335,6 +337,11 @@ export class Subscriptions {
       await this.addOns.afterPayment(payment);
       return;
     }
+    // A custom design is its request's to move (sites/custom-designs.md).
+    if (payment.kind === "charge" && payment.purpose === "custom_design") {
+      await this.purposes.afterPayment(payment);
+      return;
+    }
     // A line bought inside a period adds its slot; it never starts a period.
     if (payment.kind === "charge" && payment.purpose === "line") {
       await this.lines.afterPayment(payment);
@@ -517,7 +524,7 @@ export class Subscriptions {
     const now = this.clock.now();
     const summary = { renewed: 0, ended: 0, waiting: 0, errors: 0 };
     // First, so a renewal payment that never came is out of the way before its period is decided.
-    const stale = await this.prisma.payment.findMany({ where: { status: "pending", purpose: { in: ["subscription_start", "renewal", "add_on", "line"] }, createdAt: { lte: new Date(now.getTime() - PENDING_LIMIT_MS) } } });
+    const stale = await this.prisma.payment.findMany({ where: { status: "pending", purpose: { in: ["subscription_start", "renewal", "add_on", "line", "custom_design"] }, createdAt: { lte: new Date(now.getTime() - PENDING_LIMIT_MS) } } });
     for (const payment of stale) {
       await this.expire(payment).catch((err: unknown) => {
         summary.errors += 1;

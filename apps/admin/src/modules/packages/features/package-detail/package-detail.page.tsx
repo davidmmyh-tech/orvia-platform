@@ -40,6 +40,7 @@ const OWN_DOMAIN_HINT =
   "Every published store of the account may open at a domain its owner has, such as www.theirbrand.com. Off: stores stay at their Orvistra address, and a domain connected before sends visitors there.";
 const WEBSITES_HINT =
   "How many workspaces can switch their website on with no website slot. 0: every website is a paid slot.";
+const CUSTOM_DESIGNS_HINT = "Custom designs the account may have for free, given once: the first time it pays for a package that includes any. 0 for none.";
 
 /** One package: its details, limits, landing card, prices and versions. Staff admins only (the route and the API check). */
 export function PackageDetailPage({ packageId, back, statusActions }: Props) {
@@ -196,6 +197,7 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
               ["Websites covered", data.websitesCovered.toLocaleString("en")],
               ["Marketing team", data.includesMarketing ? "Included" : "Not included"],
               ["A store's own domain", data.includesOwnDomain ? "Included" : "Not included"],
+              ["Free custom designs", data.customDesigns === 0 ? "None" : `${data.customDesigns}, once per account`],
               ["Kind", KIND_LABELS[data.kind]],
             ]}
           />
@@ -294,6 +296,15 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
                 error: limitErrors.websitesCovered,
               })}
               {...limits.form.register("websitesCovered")}
+            />
+          </Field>
+          <Field id="custom-designs" label="Free custom designs" hint={CUSTOM_DESIGNS_HINT} error={limitErrors.customDesigns}>
+            <Input
+              inputMode="numeric"
+              dir="ltr"
+              className="max-w-40"
+              {...fieldAria("custom-designs", { hint: CUSTOM_DESIGNS_HINT, error: limitErrors.customDesigns })}
+              {...limits.form.register("customDesigns")}
             />
           </Field>
           <Controller

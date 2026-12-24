@@ -14,7 +14,21 @@ import type { PageEditorState } from "./use-page-editor";
 import type { Template } from "../../shared/template";
 
 /** One language's page on its canvas, and the panel beside it: what can be added, or the choices of what is pressed. UI only. */
-export function CanvasArea({ workspaceId, leftBytes, site, template, editor, onAskDesigner }: { workspaceId: string; leftBytes: number | null; site: StoreSite; template: Template; editor: PageEditorState; onAskDesigner: () => void }) {
+export function CanvasArea({
+  workspaceId,
+  leftBytes,
+  site,
+  template,
+  editor,
+  onAskDesigner,
+}: {
+  workspaceId: string;
+  leftBytes: number | null;
+  site: StoreSite;
+  template: Template;
+  editor: PageEditorState;
+  onAskDesigner: () => void;
+}) {
   const { t } = useT();
   const source = editor.source ?? { html: "", css: "" };
   // What is on the canvas now, for the names of what its blocks show.
@@ -40,29 +54,72 @@ export function CanvasArea({ workspaceId, leftBytes, site, template, editor, onA
     setDevice(next);
     canvas?.device(next);
   };
-  const tool = (label: string, icon: ReactNode, onClick: () => void, more: { disabled?: boolean; pressed?: boolean } = {}) => (
-    <Button type="button" variant={more.pressed ? "outline" : "ghost"} size="icon-sm" aria-label={label} aria-pressed={more.pressed} disabled={!canvas || more.disabled} onClick={onClick}>
+  const tool = (
+    label: string,
+    icon: ReactNode,
+    onClick: () => void,
+    more: { disabled?: boolean; pressed?: boolean } = {},
+  ) => (
+    <Button
+      type="button"
+      variant={more.pressed ? "outline" : "ghost"}
+      size="icon-sm"
+      aria-label={label}
+      aria-pressed={more.pressed}
+      disabled={!canvas || more.disabled}
+      onClick={onClick}
+    >
       {icon}
     </Button>
   );
   const file = element?.attributes["data-file"];
   return (
     <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-1">
-      <section aria-label={t(element ? "pages.panel.element" : "pages.panel.add")} className="relative overflow-y-auto border-b border-border p-4 lg:border-e lg:border-b-0 lg:p-5">
+      <section
+        aria-label={t(element ? "pages.panel.element" : "pages.panel.add")}
+        className="relative overflow-y-auto border-b border-border p-4 lg:border-e lg:border-b-0 lg:p-5"
+      >
         {canvas &&
           (element ? (
-            <ElementPanel key={element.id} workspaceId={workspaceId} canvas={canvas} element={element} typing={typing} language={editor.language} onAskPicture={() => setPicking(true)} />
+            <ElementPanel
+              key={element.id}
+              workspaceId={workspaceId}
+              canvas={canvas}
+              element={element}
+              typing={typing}
+              language={editor.language}
+              onAskPicture={() => setPicking(true)}
+            />
           ) : (
-            <AddPanel canvas={canvas} sections={template.customPage.sections} language={editor.language} onAskDesigner={onAskDesigner} />
+            <AddPanel
+              canvas={canvas}
+              sections={template.customPage.sections}
+              language={editor.language}
+              onAskDesigner={onAskDesigner}
+            />
           ))}
       </section>
       <section aria-label={t("pages.canvas")} className="relative flex min-h-0 flex-col bg-subtle">
         <div className="flex items-center gap-1 px-3 py-1.5">
-          {tool(t("pages.tool.undo"), <Undo2 aria-hidden className="rtl:-scale-x-100" />, () => canvas?.undo(), { disabled: !history.undo })}
-          {tool(t("pages.tool.redo"), <Redo2 aria-hidden className="rtl:-scale-x-100" />, () => canvas?.redo(), { disabled: !history.redo })}
+          {tool(
+            t("pages.tool.undo"),
+            <Undo2 aria-hidden className="rtl:-scale-x-100" />,
+            () => canvas?.undo(),
+            { disabled: !history.undo },
+          )}
+          {tool(
+            t("pages.tool.redo"),
+            <Redo2 aria-hidden className="rtl:-scale-x-100" />,
+            () => canvas?.redo(),
+            { disabled: !history.redo },
+          )}
           <span className="flex-1" />
-          {tool(t("pages.tool.desktop"), <Monitor aria-hidden />, () => show("desktop"), { pressed: device === "desktop" })}
-          {tool(t("pages.tool.phone"), <Smartphone aria-hidden />, () => show("phone"), { pressed: device === "phone" })}
+          {tool(t("pages.tool.desktop"), <Monitor aria-hidden />, () => show("desktop"), {
+            pressed: device === "desktop",
+          })}
+          {tool(t("pages.tool.phone"), <Smartphone aria-hidden />, () => show("phone"), {
+            pressed: device === "phone",
+          })}
         </div>
         <div className="relative min-h-0 flex-1">
           {/* The library fills this box and draws the page in a frame. Left to right: the page inside has its own direction. */}
@@ -89,7 +146,15 @@ export function CanvasArea({ workspaceId, leftBytes, site, template, editor, onA
           )}
         </div>
       </section>
-      <FileLibraryDialog open={picking} onOpenChange={setPicking} workspaceId={workspaceId} max={1} alreadyAdded={file ? [file] : []} leftBytes={leftBytes} onAdd={(files) => files[0] && canvas?.setAttribute("data-file", files[0].id)} />
+      <FileLibraryDialog
+        open={picking}
+        onOpenChange={setPicking}
+        workspaceId={workspaceId}
+        max={1}
+        alreadyAdded={file ? [file] : []}
+        leftBytes={leftBytes}
+        onAdd={(files) => files[0] && canvas?.setAttribute("data-file", files[0].id)}
+      />
     </div>
   );
 }

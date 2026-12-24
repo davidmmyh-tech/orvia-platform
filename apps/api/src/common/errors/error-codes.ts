@@ -142,6 +142,16 @@ export const ErrorCode = {
   onboarding_incomplete: "onboarding_incomplete",
   brand_logo_missing: "brand_logo_missing",
   brand_logo_unreadable: "brand_logo_unreadable",
+  brand_logo_redraw_failed: "brand_logo_redraw_failed",
+  /** Custom designs (docs/features/sites/custom-designs.md): the `custom_designs` flag is off. */
+  designs_closed: "designs_closed",
+  /** The store already has a request that has not ended. */
+  design_request_open: "design_request_open",
+  design_request_not_found: "design_request_not_found",
+  /** The request is no longer in a status that allows this (someone moved it meanwhile). */
+  design_request_moved: "design_request_moved",
+  /** The one round of changes was already asked for. */
+  design_changes_used: "design_changes_used",
   own_domain_not_in_plan: "own_domain_not_in_plan",
   own_domain_taken: "own_domain_taken",
   own_domain_check_failed: "own_domain_check_failed",

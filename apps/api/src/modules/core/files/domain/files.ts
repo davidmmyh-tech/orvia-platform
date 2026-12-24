@@ -301,7 +301,36 @@ export class Files {
     await this.prisma.workspaceFile.deleteMany({ where: { id: fileId, workspaceId, kind: "support_picture", supportLineId: null } });
   }
 
-  private async storeHiddenPicture(workspaceId: string, bytes: Buffer, kind: "channel_picture" | "chat_picture" | "support_picture", side: number): Promise<string | null> {
+  /**
+   * A reference picture for a custom design request (sites/custom-designs.md), kept apart from the
+   * workspace's files: never listed nor counted in storage. It waits `expiresAt` for its request to
+   * take it (`attachDesignReference`), and goes with its reference after. Null: not a picture we take.
+   */
+  async storeDesignReference(workspaceId: string, bytes: Buffer, expiresAt: Date): Promise<string | null> {
+    const fileId = await this.storeHiddenPicture(workspaceId, bytes, "design_reference", CHAT_PICTURE_SIDE);
+    if (fileId) await this.prisma.workspaceFile.updateMany({ where: { id: fileId }, data: { expiresAt } });
+    return fileId;
+  }
+
+  /** The reference pictures of this workspace, among these ids, that no request took yet. */
+  async unsentDesignReferences(workspaceId: string, fileIds: readonly string[]): Promise<Set<string>> {
+    const rows = await this.prisma.workspaceFile.findMany({ where: { id: { in: [...fileIds] }, workspaceId, kind: "design_reference", status: "ready", designReferenceId: null }, select: { id: true } });
+    return new Set(rows.map((row) => row.id));
+  }
+
+  /** Ties a reference picture to its reference, in the request's transaction: it no longer expires, and goes with it. */
+  async attachDesignReference(tx: Tx, workspaceId: string, fileId: string, designReferenceId: string): Promise<void> {
+    await tx.workspaceFile.updateMany({ where: { id: fileId, workspaceId, kind: "design_reference", designReferenceId: null }, data: { designReferenceId, expiresAt: null } });
+  }
+
+  /** Deletes the pictures of these references (sites/custom-designs.md, 30 days after the request ended). Never counted, so no space is given back. */
+  async removeDesignReferences(tx: Tx, designReferenceIds: readonly string[]): Promise<number> {
+    if (designReferenceIds.length === 0) return 0;
+    const { count } = await tx.workspaceFile.deleteMany({ where: { designReferenceId: { in: [...designReferenceIds] }, kind: "design_reference" } });
+    return count;
+  }
+
+  private async storeHiddenPicture(workspaceId: string, bytes: Buffer, kind: "channel_picture" | "chat_picture" | "support_picture" | "design_reference", side: number): Promise<string | null> {
     if (bytes.length > MAX_UPLOAD_BYTES || !sniffImageType(bytes)) return null;
     const picture = await shrinkImage(bytes, side).catch((error: unknown) => {
       if (error instanceof UnreadableImage) return null;
@@ -442,13 +471,28 @@ export class Files {
     return { items: rows.map(toDto), total, page, pageSize: FILES_PAGE_SIZE, workspaceBytes: Number(workspace.storageBytes), canManage };
   }
 
+  /**
+   * Moves a logo to another place that is empty, the file as it is: for a brand whose uploaded
+   * logo sits in the main place from before the uploaded one had its own (brand-assets.md).
+   * Nothing moves when the place it would go to is taken.
+   */
+  async moveLogo(workspaceId: string, from: LogoSlot, to: LogoSlot): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM "workspaces" WHERE "id" = ${workspaceId}::uuid FOR UPDATE`;
+      const taken = await tx.workspaceFile.count({ where: { workspaceId, kind: "logo", logoSlot: to, status: "ready" } });
+      if (taken === 0) await tx.workspaceFile.updateMany({ where: { workspaceId, kind: "logo", logoSlot: from, status: "ready" }, data: { logoSlot: to } });
+    });
+  }
+
   /** The workspace's logos, by slot. */
   async logos(workspaceId: string): Promise<Record<LogoSlot, WorkspaceFileDto | null>> {
     const rows = await this.prisma.workspaceFile.findMany({ where: { workspaceId, status: "ready", kind: "logo" }, select: fileSelect });
     const of = (slot: LogoSlot) => rows.find((row) => row.logoSlot === slot);
-    const main = of("main");
-    const dark = of("dark");
-    return { main: main ? toDto(main) : null, dark: dark ? toDto(dark) : null };
+    const dto = (slot: LogoSlot) => {
+      const row = of(slot);
+      return row ? toDto(row) : null;
+    };
+    return { uploaded: dto("uploaded"), main: dto("main"), dark: dto("dark") };
   }
 
   /**

@@ -4,6 +4,7 @@ import { aiRoutes } from "./modules/ai";
 import { authRoutes } from "./modules/auth";
 import { billingRoutes } from "./modules/billing";
 import { cmsRoutes } from "./modules/cms";
+import { designsRoutes } from "./modules/designs";
 import { flagsRoutes } from "./modules/flags";
 import { monitoringRoutes } from "./modules/monitoring";
 import { staffRoutes } from "./modules/staff";
@@ -38,6 +39,7 @@ const routeTree = rootRoute.addChildren([
     ...staffRoutes,
     ...retentionRoutes,
     ...sitesRoutes,
+    ...designsRoutes,
     ...supportRoutes,
     ...storageRoutes,
   ]),

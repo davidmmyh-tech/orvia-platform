@@ -39,7 +39,7 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
     await expect(page.getByText("Credits used: 0")).toBeVisible();
     // The campaign is talked about in its chat with the Team lead.
     await openCampaignChat(page);
-    await expect(page.getByRole("heading", { name: "Where should your team start?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What can your team do for you?" })).toBeVisible();
 
     const box = page.getByRole("textbox", { name: "Message" });
     await box.fill("Ideas for spring");
@@ -49,7 +49,7 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
     // The reply says what it used.
     await expect(page.getByText(/^Credits used: [1-9]\d*$/)).toHaveCount(1);
     // In the side bar only the Team lead is current, not the Dashboard beside it.
-    await expect(page.getByRole("link", { name: "Team lead", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("link", { name: "Chat", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("link", { name: "Dashboard", exact: true })).not.toHaveAttribute("aria-current", "page");
 
     await box.fill("And for summer");

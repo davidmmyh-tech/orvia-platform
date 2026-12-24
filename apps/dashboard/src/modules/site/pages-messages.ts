@@ -4,9 +4,12 @@ import { defineMessages } from "@orvistra/i18n";
 export const pagesMessages = defineMessages("pages", {
   en: {
     title: "Pages",
-    intro: "Pages of your own beside your store's: a landing page for a campaign, a story, a size guide. Visitors see one once you publish it.",
-    "intro.member": "The pages your team made for this store. The account's owner and admins edit them.",
-    "card.intro": "Build a landing page for a campaign, or any page you need, from ready sections and your own products.",
+    intro:
+      "Pages of your own beside your store's: a landing page for a campaign, a story, a size guide. Visitors see one once you publish it.",
+    "intro.member":
+      "The pages your team made for this store. The account's owner and admins edit them.",
+    "card.intro":
+      "Build a landing page for a campaign, or any page you need, from ready sections and your own products.",
     "card.open": "Open your pages",
     loading: "Loading your pages…",
     loadFailed: "We couldn't load your pages.",
@@ -31,13 +34,15 @@ export const pagesMessages = defineMessages("pages", {
     "new.title.hint": "Shoppers see it in the menu and in search results.",
     "new.kind": "What it is for",
     "new.campaign": "Campaign",
-    "new.campaign.none": "There is no campaign to choose yet. Start one first, or add an extra page.",
+    "new.campaign.none":
+      "There is no campaign to choose yet. Start one first, or add an extra page.",
     "new.campaign.gone": "This campaign was deleted. Choose another.",
     "new.submit": "Add and open it",
     "delete.open": "Delete {title}",
     "delete.title": "Delete {title}?",
     "delete.body": "The page and its draft are deleted for good.",
-    "delete.body.public": "The page is taken off your store now, and it is deleted for good with its draft. Links to it stop working.",
+    "delete.body.public":
+      "The page is taken off your store now, and it is deleted for good with its draft. Links to it stop working.",
     "delete.confirm": "Delete the page",
     publish: "Publish",
     unpublish: "Take off the store",
@@ -54,7 +59,8 @@ export const pagesMessages = defineMessages("pages", {
     "editor.readOnly": "Only the account's owner and admins edit pages.",
     "editor.readOnly.body": "Open the preview to see this page as it is now.",
     "editor.saveFailed": "We couldn't save the draft.",
-    "editor.outOfDate": "Someone else changed this page while you had it open. Reload it to go on from their version.",
+    "editor.outOfDate":
+      "Someone else changed this page while you had it open. Reload it to go on from their version.",
     "editor.removed": "A page can't keep some of what was added, so it was left out: {items}.",
     "rule.too_long": "The page is too long. Remove a section, or split it into two pages.",
     "rule.too_deep": "Something on the page is nested too deeply. Undo your last change.",
@@ -68,7 +74,8 @@ export const pagesMessages = defineMessages("pages", {
     canvas: "Your page",
     "canvas.failed": "We couldn't start the editor. Check your connection and try again.",
     "canvas.empty.title": "Start with a section",
-    "canvas.empty.body": "Choose one from the list. Then press any text on the page to write your own.",
+    "canvas.empty.body":
+      "Choose one from the list. Then press any text on the page to write your own.",
     "panel.add": "Add to the page",
     "panel.element": "What you chose",
     "panel.back": "Add to the page",
@@ -145,7 +152,8 @@ export const pagesMessages = defineMessages("pages", {
     "block.discount": "Discount",
     "block.discount.note": "Its value, its code and until when",
     "block.chat": "WhatsApp button",
-    "block.chat.note": "Opens a chat with the number your store takes orders on. With no number set, it does not show.",
+    "block.chat.note":
+      "Opens a chat with the number your store takes orders on. With no number set, it does not show.",
     "block.video": "Video",
     "block.video.note": "Plays when a shopper opens it",
     "product.find": "Find a product",
@@ -164,35 +172,43 @@ export const pagesMessages = defineMessages("pages", {
     "designer.open": "Ask your Web designer",
     "designer.title": "Have your Web designer write this page?",
     "designer.title.again": "Have your Web designer write this page again?",
-    "designer.intro": "Your Web designer writes it from your brief, in your store's languages and look, with your own products. It uses credits. Nothing is public until you publish.",
-    "designer.intro.again": "Your Web designer starts from the page as it is and changes what you ask. It uses credits. You can put the page back as it was, and nothing is public until you publish.",
+    "designer.intro":
+      "Your Web designer writes it from your brief, in your store's languages and look, with your own products. It uses credits. Nothing is public until you publish.",
+    "designer.intro.again":
+      "Your Web designer starts from the page as it is and changes what you ask. It uses credits. You can put the page back as it was, and nothing is public until you publish.",
     "designer.note": "What is the page for? (optional)",
     "designer.note.again": "What should change?",
     "designer.note.hint": "For example: our winter gift sets, for people buying a present.",
     "designer.note.hint.again": "For example: a shorter opening, and the bags category under it.",
     "designer.note.tooLong": "Keep this under 1,000 characters.",
     "designer.pictures.label": "Ask your Designer for pictures",
-    "designer.pictures.hint": "Up to 4, made for this page. Your Web designer places them. Each picture uses more credits than the text.",
-    "designer.pictures.hint.more": "Up to 4 new ones. The pictures on the page stay. Each picture uses more credits than the text.",
+    "designer.pictures.hint":
+      "Up to 4, made for this page. Your Web designer places them. Each picture uses more credits than the text.",
+    "designer.pictures.hint.more":
+      "Up to 4 new ones. The pictures on the page stay. Each picture uses more credits than the text.",
     "designer.pictures.made": "Pictures made by your Designer: {made} of {asked}.",
     "designer.pictures.none": "No pictures were made.",
     "designer.pictures.failed": "The rest could not be made. Ask again, or add your own.",
     "designer.start": "Write it",
     "designer.writing": "Being written",
-    "designer.going": "Your Web designer is writing this page. This takes a few minutes, more with pictures.",
-    "designer.done": "Your Web designer wrote this page. Read it, change what is not right, then publish it.",
+    "designer.going":
+      "Your Web designer is writing this page. This takes a few minutes, more with pictures.",
+    "designer.done":
+      "Your Web designer wrote this page. Read it, change what is not right, then publish it.",
     "designer.failed": "Your Web designer couldn't write this page.",
     "designer.credits": "Credits used: {credits}.",
     "designer.undo": "Put the old page back",
     "designer.undoFailed": "The old page was not put back.",
     "designer.ok": "OK",
-    "designer.error.nothing_usable": "Nothing usable came back. Try again, or say more about the page.",
+    "designer.error.nothing_usable":
+      "Nothing usable came back. Try again, or say more about the page.",
     "designer.error.failed": "Something went wrong on our side. Try again.",
     "settings.open": "Page settings",
     "settings.intro": "These apply at once, on a public page too.",
     "settings.title": "Title",
     "settings.slug": "Address",
-    "settings.slug.hint": "After /pages/ in your store's address. It is fixed once the page has been public.",
+    "settings.slug.hint":
+      "After /pages/ in your store's address. It is fixed once the page has been public.",
     "settings.description": "Description",
     "settings.description.hint": "For search results and shared links. Empty: your store's own.",
     "settings.inMenu": "In the store's menu",
@@ -207,7 +223,8 @@ export const pagesMessages = defineMessages("pages", {
   },
   ar: {
     title: "الصفحات",
-    intro: "صفحات بتاعتك جنب صفحات متجرك: صفحة هبوط لحملة، أو قصتك، أو دليل مقاسات. الزوّار بيشوفوها بعد ما تنشرها.",
+    intro:
+      "صفحات بتاعتك جنب صفحات متجرك: صفحة هبوط لحملة، أو قصتك، أو دليل مقاسات. الزوّار بيشوفوها بعد ما تنشرها.",
     "intro.member": "الصفحات اللي فريقك عملها للمتجر ده. مالك الحساب والمسؤولين هم اللي بيعدّلوها.",
     "card.intro": "اعمل صفحة هبوط لحملة، أو أي صفحة محتاجها، من أقسام جاهزة ومن منتجاتك.",
     "card.open": "افتح صفحاتك",
@@ -240,7 +257,8 @@ export const pagesMessages = defineMessages("pages", {
     "delete.open": "امسح {title}",
     "delete.title": "تمسح {title}؟",
     "delete.body": "الصفحة ومسودتها هيتمسحوا نهائيًا.",
-    "delete.body.public": "الصفحة هتتشال من متجرك دلوقتي وهتتمسح نهائيًا مع مسودتها. الروابط اللي بتودّي عليها هتبطّل تشتغل.",
+    "delete.body.public":
+      "الصفحة هتتشال من متجرك دلوقتي وهتتمسح نهائيًا مع مسودتها. الروابط اللي بتودّي عليها هتبطّل تشتغل.",
     "delete.confirm": "امسح الصفحة",
     publish: "انشر",
     unpublish: "شيلها من المتجر",
@@ -334,7 +352,8 @@ export const pagesMessages = defineMessages("pages", {
     "link.address.hint": "عنوان موقع، أو mailto: أو tel: لإيميل أو رقم تليفون.",
     "link.address.invalid": "اكتب عنوان كامل يبدأ بـ https:// أو mailto: أو tel:.",
     "picture.alt": "الصورة فيها إيه",
-    "picture.alt.hint": "بيتقري بصوت للمتسوقين اللي مش قادرين يشوفوها. سيبه فاضي لو الصورة للزينة بس.",
+    "picture.alt.hint":
+      "بيتقري بصوت للمتسوقين اللي مش قادرين يشوفوها. سيبه فاضي لو الصورة للزينة بس.",
     "choices.loading": "بنحمّل الاختيارات…",
     "choices.failed": "ما قدرناش نحمّل الاختيارات.",
     "block.choose": "اختار يعرض إيه",
@@ -348,7 +367,8 @@ export const pagesMessages = defineMessages("pages", {
     "block.discount": "خصم",
     "block.discount.note": "قيمته وكوده ولحد إمتى",
     "block.chat": "زر واتساب",
-    "block.chat.note": "بيفتح محادثة مع الرقم اللي متجرك بيستقبل عليه الطلبات. لو مفيش رقم، مش هيظهر.",
+    "block.chat.note":
+      "بيفتح محادثة مع الرقم اللي متجرك بيستقبل عليه الطلبات. لو مفيش رقم، مش هيظهر.",
     "block.video": "فيديو",
     "block.video.note": "بيشتغل لما المتسوق يفتحه",
     "product.find": "دوّر على منتج",
@@ -367,16 +387,20 @@ export const pagesMessages = defineMessages("pages", {
     "designer.open": "اطلبها من مصمم الموقع",
     "designer.title": "مصمم الموقع يكتب لك الصفحة دي؟",
     "designer.title.again": "مصمم الموقع يكتب لك الصفحة دي من جديد؟",
-    "designer.intro": "مصمم الموقع هيكتبها من ملخص نشاطك، بلغات متجرك وشكله، وبمنتجاتك إنت. ده بيستخدم من رصيدك. مفيش حاجة هتظهر للناس غير لما تنشرها.",
-    "designer.intro.again": "مصمم الموقع هيبدأ من الصفحة زي ما هي ويغيّر اللي تطلبه. ده بيستخدم من رصيدك. تقدر ترجّع الصفحة زي ما كانت، ومفيش حاجة هتظهر للناس غير لما تنشرها.",
+    "designer.intro":
+      "مصمم الموقع هيكتبها من ملخص نشاطك، بلغات متجرك وشكله، وبمنتجاتك إنت. ده بيستخدم من رصيدك. مفيش حاجة هتظهر للناس غير لما تنشرها.",
+    "designer.intro.again":
+      "مصمم الموقع هيبدأ من الصفحة زي ما هي ويغيّر اللي تطلبه. ده بيستخدم من رصيدك. تقدر ترجّع الصفحة زي ما كانت، ومفيش حاجة هتظهر للناس غير لما تنشرها.",
     "designer.note": "الصفحة دي عشان إيه؟ (اختياري)",
     "designer.note.again": "إيه اللي يتغيّر؟",
     "designer.note.hint": "مثلًا: مجموعات هدايا الشتا، للي بيشتري هدية.",
     "designer.note.hint.again": "مثلًا: بداية أقصر، وتحتها فئة الشنط.",
     "designer.note.tooLong": "خليها أقل من 1,000 حرف.",
     "designer.pictures.label": "اطلب صور من المصمم",
-    "designer.pictures.hint": "لحد 4 صور معمولة للصفحة دي، ومصمم الموقع بيحطها في مكانها. كل صورة بتستخدم رصيد أكتر من النص.",
-    "designer.pictures.hint.more": "لحد 4 صور جديدة. الصور اللي في الصفحة هتفضل. كل صورة بتستخدم رصيد أكتر من النص.",
+    "designer.pictures.hint":
+      "لحد 4 صور معمولة للصفحة دي، ومصمم الموقع بيحطها في مكانها. كل صورة بتستخدم رصيد أكتر من النص.",
+    "designer.pictures.hint.more":
+      "لحد 4 صور جديدة. الصور اللي في الصفحة هتفضل. كل صورة بتستخدم رصيد أكتر من النص.",
     "designer.pictures.made": "الصور اللي عملها المصمم: {made} من {asked}.",
     "designer.pictures.none": "ما اتعملتش أي صورة.",
     "designer.pictures.failed": "ما قدرناش نعمل الباقي. اطلب تاني، أو ضيف صورك.",

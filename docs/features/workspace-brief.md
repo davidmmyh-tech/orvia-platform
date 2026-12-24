@@ -19,7 +19,7 @@ sequenceDiagram
         D->>A: brief_draft (the person's own words)
         A->>M: one action, brief.draft
         M-->>A: an answer
-        A-->>D: a draft, kept to the lists and caps (nothing saved)
+        A-->>D: what was whole is saved (`filled`); the rest is a draft, kept to the lists and caps
     end
     loop each section, one at a time
         D->>A: brief_saveBusiness, brief_addProduct, brief_saveAudience, brief_saveVoice…
@@ -38,7 +38,9 @@ sequenceDiagram
 
 ### The shortcut
 
-"Tell us about your business": one box of 20 to 1,500 characters, one AI action. The answer is read as a draft and cut down to the brief's own lists and caps; anything else in it is dropped. **Nothing is saved**: the draft lives on the page until the person checks each section and saves it, and leaving the page drops it. It uses credits like any action, also when nothing usable comes back (`brief_draft_failed`). At most 10 drafts an hour from one address (the request limit).
+"Tell us about your business": one box of 20 to 1,500 characters, one AI action. **An empty brief starts with this box alone** (decided 2026-12-23, the owner): the sections come once it is filled, or when the person chooses "Fill it in yourself"; **the box then stays on the page** as one quiet row above the sections (**Update description** opens it, with what was typed) (decided 2026-12-23, the owner: the input stays on the same screen so the action can be done again). The page is the same component on its own address and as onboarding's step, so both start the same way.
+
+The answer is read as a draft and cut down to the brief's own lists and caps; anything else in it is dropped. **What comes back whole is saved at once** (`fillFrom`, `Briefs.fill`): a section that has everything its own form asks for, where that section is still empty, and the products that have a name, a description and a difference, when the brief has none. Only empty defaults are added (no words, no sample, not a key product); nothing a person saved is replaced by a first fill. **Fill again** (the box on a started brief, `replace` on `brief_draft`) asks first and then lets a whole section take the place of the saved one, the person's own changes included; it keeps what a description never gives (the link people are sent to, the sample of the voice, the business's own dates) and never touches products once there are some. The person then reads each part and uses Edit to change or add. **The rest is a draft**: it lives on the page with what was found already typed in, until the person completes and saves it, and leaving the page drops it. Facts come only from the description; the model is told to make the choices itself (category, language and dialect, tones, emoji, main goal), so a short description still fills what can be chosen. It uses credits like any action, also when nothing usable comes back (`brief_draft_failed`). At most 10 drafts an hour from one address (the request limit). With AI refused (`draft: "unavailable"`), the box is not shown and the sections are filled by hand.
 
 ### The compiled brief
 
@@ -84,9 +86,11 @@ sequenceDiagram
 | Add, change a product | products, **Add a product** or **Edit**, one at a time | `brief_addProduct`, `brief_updateProduct` | button shows progress | its summary row. `brief_products_full`, `validation_failed` (a link must be http or https) |
 | Remove a product | its row, **Remove** | `brief_removeProduct` | button shows progress | the row goes; a line says when it was not removed |
 | Add, change a channel | channels form, a row at a time, **Done** | none until Save | none | the row; Save is off while a row is open |
-| Draft from a description | **Tell us about your business**, a dialog | `brief_draft` | **Draft it** shows progress, the dialog stays | sections and products marked **Draft to check**; errors show in the dialog. `brief_draft_failed`, `credits_exhausted`, `ai_unavailable` |
-| Check a draft | **Check the draft** on a section; **Check and add** on a product | the section's or product's save | as above | the mark goes once saved |
-| Dismiss, discard | **Dismiss** on a drafted product; **Discard the draft** | none | none | the draft is dropped; nothing was saved |
+| Fill the brief from a description | the one box of an empty brief | `brief_draft` | **Fill my brief** shows progress; the box keeps what was typed | the sections that came back whole are saved and shown, the rest are marked **Draft to check**; errors show under the box. `brief_draft_failed`, `credits_exhausted`, `ai_unavailable` |
+| Fill it in yourself | an empty brief, under the box | none | none | the sections open empty, the box staying above them |
+| Fill again | **Update description**, the row above the sections of a started brief, opens the same box | `brief_draft` with `replace` | a dialog asks first (it replaces what is there, and uses credits); then **Fill again** shows progress | the whole sections replace the saved ones and are shown, the rest are marked **Draft to check**; the same errors, under the box |
+| Complete a draft | **Check the draft** on a section; **Check and add** on a product | the section's or product's save | as above | the mark goes once saved |
+| Dismiss, discard | **Dismiss** on a drafted product; **Discard the draft** | none | none | the draft is dropped; what was filled stays |
 
 ## Data
 
@@ -175,7 +179,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | File | What it is for | Writes |
 | --- | --- | --- |
 | `brief-compiler.ts` | Turns a brief into the one compact block that goes first in every agent call (docs/features/workspace-brief.md, Use). |  |
-| `brief-draft-rules.ts` | The shortcut "Tell us about your business" (docs/features/workspace-brief.md): what the model is asked, and how its answer becomes a draft. Pure. |  |
+| `brief-draft-rules.ts` | The shortcut "Tell us about your business" (docs/features/workspace-brief.md): what the model is asked, how its answer becomes a draft, and which parts of a draft are whole enough to be saved as they are (`fillFrom`). |  |
 | `brief-rules.ts` | The workspace brief's rules (docs/features/workspace-brief.md). Pure: no database, no HTTP. |  |
 | `brief.dto.ts` | 1. The business. |  |
 | `brief.events.ts` | Log event names for the workspace brief (backend-logging skill). Ids, the section and counts only: brief text is never logged. |  |
@@ -192,7 +196,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | File | What it is for |
 | --- | --- |
 | `brief-draft/brief-draft.controller.ts` | The brief shortcut (docs/features/workspace-brief.md). The account's owner and admins. |
-| `brief-draft/brief-draft.service.ts` | The shortcut "Tell us about your business" (docs/features/workspace-brief.md): one AI action turns the person's own words into a draft of the sections. Nothing is saved here. |
+| `brief-draft/brief-draft.service.ts` | The shortcut "Tell us about your business" (docs/features/workspace-brief.md): one AI action turns the person's own words into the brief: what comes back whole is saved where the brief is still empty (everywhere when the person fills again), and the rest is a draft they complete. |
 | `brief/brief.controller.ts` | The workspace brief (docs/features/workspace-brief.md). Anyone who can open the workspace reads it; the account's owner and admins edit it, a section at a time. |
 
 **`apps/dashboard/src/modules/brief/`**
@@ -209,13 +213,14 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | --- | --- |
 | `brief-prompt/brief-prompt.tsx` | On a workspace's home while its brief is not ready: where to prepare it. Nothing while the brief loads, fails to load, or is ready. |
 | `prepare/brief-controls.tsx` | The brief's form controls. Rendering only: each takes its value and reports a change. |
+| `prepare/brief-start.tsx` | "Tell us about your business": one box, on the page. |
 | `prepare/brief.page.tsx` | Prepare your workspace (workspace-brief.md): the brief, a section at a time. Each section is a locked summary until Edit; one part is open at a time. |
 | `prepare/brief.schema.ts` | The brief's form rules, one schema per section (workspace-brief.md). Mirrors the API's brief bodies. |
 | `prepare/products-section.tsx` | The brief's products: a summary row each, opened one at a time. Drafted products wait under them until each is checked and added, or dismissed. |
 | `prepare/section-card.tsx` | One section of the brief: its title, its completion mark, and either its locked summary or its form (`children`). `action` is the button that opens it. |
 | `prepare/section-forms.tsx` | The form of each section, open one at a time from its locked summary. Save sends the section; Cancel leaves it as it was. |
 | `prepare/section-summaries.tsx` | The locked summary of each saved section. Rendering only. |
-| `prepare/shortcut.dialog.tsx` | "Tell us about your business": one box, and your team drafts what it can. The draft goes to the page to be checked; nothing is saved here. |
+| `prepare/shortcut.form.tsx` | The one box of "Tell us about your business", with its button, on the page. |
 | `prepare/use-brief.ts` | The brief's data and forms. No markup. |
 
 **`apps/dashboard/src/modules/brief/shared/`**

@@ -26,7 +26,7 @@ export const onboardingMessages = defineMessages("onboarding", {
     "continue": "Continue",
     "back": "Back",
     "next": "Next",
-    "finish": "Open your Team lead's chat",
+    "finish": "Open the chat",
     "failed": "We couldn't save that. Try again.",
   },
   ar: {
@@ -53,7 +53,7 @@ export const onboardingMessages = defineMessages("onboarding", {
     "continue": "كمّل",
     "back": "رجوع",
     "next": "اللي بعده",
-    "finish": "افتح الشات مع قائد الفريق",
+    "finish": "افتح الشات",
     "failed": "ما قدرناش نحفظ ده. جرّب تاني.",
   },
 });

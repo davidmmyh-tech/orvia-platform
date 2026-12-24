@@ -9,12 +9,28 @@ import type { ElementInfo } from "./element-rules";
 import { PageEditorPage } from "./page-editor.page";
 
 /** The canvas itself is the library's, seen in the e2e test; here it is a stand-in that says what it was asked. */
-const canvas = vi.hoisted(() => ({ options: null as unknown, asked: [] as unknown[][], destroyed: 0 }));
+const canvas = vi.hoisted(() => ({
+  options: null as unknown,
+  asked: [] as unknown[][],
+  destroyed: 0,
+}));
 vi.mock("./canvas", () => ({
   createCanvas: (options: { onReady: () => void }) => {
     canvas.options = options;
     queueMicrotask(options.onReady);
-    return new Proxy({}, { get: (_, name) => (name === "then" ? undefined : name === "textOf" ? () => "Shop now" : name === "destroy" ? () => (canvas.destroyed += 1) : (...args: unknown[]) => void canvas.asked.push([name, ...args])) });
+    return new Proxy(
+      {},
+      {
+        get: (_, name) =>
+          name === "then"
+            ? undefined
+            : name === "textOf"
+              ? () => "Shop now"
+              : name === "destroy"
+                ? () => (canvas.destroyed += 1)
+                : (...args: unknown[]) => void canvas.asked.push([name, ...args]),
+      },
+    );
   },
 }));
 const drawn = () => canvas.options as CanvasOptions;
@@ -23,15 +39,52 @@ const PAGE = "/v1/workspaces/w1/store/pages/p1";
 const SITE = "/v1/workspaces/w1/store/site";
 const HTML = "<section><h1>Winter</h1></section>";
 const page = (over: Partial<StorePage> = {}): StorePage => ({
-  id: "p1", kind: "extra", campaignId: null, title: { en: "Winter sale", ar: "" }, description: { en: "", ar: "" }, slug: "winter-sale", state: "draft", inMenu: false, listed: true, updatedAt: "2026-12-20T10:00:00.000Z",
-  slugOpen: true, draft: { en: { html: HTML, css: "" }, ar: null }, revision: 3, missing: [], canEdit: true, ...over,
+  id: "p1",
+  kind: "extra",
+  campaignId: null,
+  title: { en: "Winter sale", ar: "" },
+  description: { en: "", ar: "" },
+  slug: "winter-sale",
+  state: "draft",
+  inMenu: false,
+  listed: true,
+  updatedAt: "2026-12-20T10:00:00.000Z",
+  slugOpen: true,
+  draft: { en: { html: HTML, css: "" }, ar: null },
+  revision: 3,
+  missing: [],
+  canEdit: true,
+  ...over,
 });
 const site = (languages: Array<"en" | "ar"> = ["en"]): StoreSite =>
   ({
-    template: "essential", version: essential.version, settings: defaultSettings(essential), pictures: {}, canEdit: true, fontChoices: [],
-    facts: { name: "Test Business 1", offer: null, country: "EG", languages, defaultLanguage: "en", logo: { main: null, dark: null }, colors: { main: null, accent: null, background: null, text: null }, fonts: { heading: null, body: null }, channels: [] },
+    template: "essential",
+    version: essential.version,
+    settings: defaultSettings(essential),
+    pictures: {},
+    canEdit: true,
+    fontChoices: [],
+    facts: {
+      name: "Test Business 1",
+      offer: null,
+      country: "EG",
+      languages,
+      defaultLanguage: "en",
+      logo: { main: null, dark: null },
+      colors: { main: null, accent: null, background: null, text: null },
+      fonts: { heading: null, body: null },
+      channels: [],
+    },
   }) as unknown as StoreSite;
-const saved = (over: object = {}) => ok({ revision: 4, state: "draft", removed: [], source: { html: HTML, css: "" }, missing: [], ...over });
+const saved = (over: object = {}) =>
+  ok({
+    revision: 4,
+    state: "draft",
+    removed: [],
+    source: { html: HTML, css: "" },
+    missing: [],
+    ...over,
+  });
 
 const mock = (over: Parameters<typeof mockApi>[0] = {}, languages?: Array<"en" | "ar">) =>
   mockApi({
@@ -40,16 +93,44 @@ const mock = (over: Parameters<typeof mockApi>[0] = {}, languages?: Array<"en" |
     [`GET ${PAGE}/run`]: () => ok({ latest: null }),
     "GET /v1/workspaces/w1/store/preview": () => ok({ url: "https://preview.stores.test/token" }),
     "GET /v1/workspaces/w1/store/pages": () => ok({ items: [], canAdd: true, canEdit: true }),
-    "GET /v1/workspaces/w1/catalog/categories": () => ok([{ id: "c1", slug: "bags", name: { en: "Bags", ar: "" }, products: 2 }]),
+    "GET /v1/workspaces/w1/catalog/categories": () =>
+      ok([{ id: "c1", slug: "bags", name: { en: "Bags", ar: "" }, products: 2 }]),
     "GET /v1/workspaces/w1/discounts": () => ok({ items: [] }),
     [`PUT ${PAGE}/draft`]: () => saved(),
     ...over,
   });
-const open = () => renderWithApp(<PageEditorPage workspaceId="w1" pageId="p1" leftBytes={null} back={(label) => <a href="/pages">{label}</a>} />);
+const open = () =>
+  renderWithApp(
+    <PageEditorPage
+      workspaceId="w1"
+      pageId="p1"
+      leftBytes={null}
+      back={(label) => <a href="/pages">{label}</a>}
+    />,
+  );
 const ready = () => screen.findByRole("heading", { name: "Ready sections" });
 const change = (html: string) => act(() => drawn().onChange({ html, css: "" }));
-const select = (element: Partial<ElementInfo>) => act(() => drawn().onSelect({ id: "e1", kind: "box", tag: "div", attributes: {}, classes: [], style: {}, canMoveUp: false, canMoveDown: true, hasParent: false, ...element }));
-const sent = async (requests: Request[], method: string) => Promise.all(requests.filter((request) => request.method === method).map((request) => request.clone().json() as Promise<Record<string, unknown>>));
+const select = (element: Partial<ElementInfo>) =>
+  act(() =>
+    drawn().onSelect({
+      id: "e1",
+      kind: "box",
+      tag: "div",
+      attributes: {},
+      classes: [],
+      style: {},
+      canMoveUp: false,
+      canMoveDown: true,
+      hasParent: false,
+      ...element,
+    }),
+  );
+const sent = async (requests: Request[], method: string) =>
+  Promise.all(
+    requests
+      .filter((request) => request.method === method)
+      .map((request) => request.clone().json() as Promise<Record<string, unknown>>),
+  );
 
 describe("the page editor", () => {
   beforeEach(() => Object.assign(canvas, { options: null, asked: [], destroyed: 0 }));
@@ -62,27 +143,48 @@ describe("the page editor", () => {
     await ready();
     expect(drawn()).toMatchObject({ html: HTML, language: "en", direction: "ltr" });
     expect(drawn().look).toContain(essential.customPage.css);
-    for (const section of essential.customPage.sections) expect(screen.getByRole("button", { name: section.label.en })).toBeInTheDocument();
+    for (const section of essential.customPage.sections)
+      expect(screen.getByRole("button", { name: section.label.en })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Products with a heading" }));
-    expect(canvas.asked).toContainEqual(["add", essential.customPage.sections.find(({ key }) => key === "products")!.html.en]);
+    expect(canvas.asked).toContainEqual([
+      "add",
+      essential.customPage.sections.find(({ key }) => key === "products")!.html.en,
+    ]);
   });
 
   it("saves a change by itself, naming the revision, and publishes the one that was saved", async () => {
-    const requests = mock({ [`POST ${PAGE}/publish`]: () => ok(page({ state: "public", revision: 4 })) });
+    const requests = mock({
+      [`POST ${PAGE}/publish`]: () => ok(page({ state: "public", revision: 4 })),
+    });
     open();
     await ready();
     change("<p>New</p>");
     // Publishing at once sends the waiting change first.
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
     expect(await screen.findByText("Public")).toBeInTheDocument();
-    expect(await sent(requests, "PUT")).toEqual([{ language: "en", revision: 3, html: "<p>New</p>", css: "" }]);
+    expect(await sent(requests, "PUT")).toEqual([
+      { language: "en", revision: 3, html: "<p>New</p>", css: "" },
+    ]);
     expect(await sent(requests, "POST")).toEqual([{ revision: 4 }]);
     expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
   });
 
   it("does not publish what it could not save; says why and tries again", async () => {
     let fails = true;
-    const requests = mock({ [`PUT ${PAGE}/draft`]: () => (fails ? { status: 400, body: { errorCode: "validation_failed", message: "x", requestId: "r", details: [{ field: "html", rule: "too_many_pictures" }] } } : saved()) });
+    const requests = mock({
+      [`PUT ${PAGE}/draft`]: () =>
+        fails
+          ? {
+              status: 400,
+              body: {
+                errorCode: "validation_failed",
+                message: "x",
+                requestId: "r",
+                details: [{ field: "html", rule: "too_many_pictures" }],
+              },
+            }
+          : saved(),
+    });
     open();
     await ready();
     change("<p>New</p>");
@@ -108,7 +210,10 @@ describe("the page editor", () => {
   });
 
   it("says what a page could not keep, and nothing of a block still to be chosen", async () => {
-    let removed = [{ kind: "element", name: "script" }, { kind: "block", name: "product" }];
+    let removed = [
+      { kind: "element", name: "script" },
+      { kind: "block", name: "product" },
+    ];
     mock({ [`PUT ${PAGE}/draft`]: () => saved({ removed }) });
     open();
     await ready();
@@ -128,10 +233,19 @@ describe("the page editor", () => {
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Arabic" }), { button: 0 });
     expect(await screen.findByText("This page has no Arabic text yet")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Start from the English page" }));
-    await waitFor(() => expect(drawn()).toMatchObject({ html: HTML, language: "ar", direction: "rtl" }));
+    await waitFor(() =>
+      expect(drawn()).toMatchObject({ html: HTML, language: "ar", direction: "rtl" }),
+    );
     fireEvent.click(screen.getByRole("link", { name: "Preview" }));
-    expect(screen.getByRole("link", { name: "Preview" })).toHaveAttribute("href", "https://preview.stores.test/token/ar/pages/winter-sale");
-    await waitFor(async () => expect(await sent(requests, "PUT")).toEqual([{ language: "ar", revision: 3, html: HTML, css: "" }]));
+    expect(screen.getByRole("link", { name: "Preview" })).toHaveAttribute(
+      "href",
+      "https://preview.stores.test/token/ar/pages/winter-sale",
+    );
+    await waitFor(async () =>
+      expect(await sent(requests, "PUT")).toEqual([
+        { language: "ar", revision: 3, html: HTML, css: "" },
+      ]),
+    );
   });
 
   it("offers a few choices for what is chosen, in the store's own look", async () => {
@@ -140,8 +254,15 @@ describe("the page editor", () => {
     await ready();
     await select({ kind: "heading", tag: "h2" });
     const color = screen.getByRole("group", { name: "Colour" });
-    expect(within(color).getAllByRole("button").map((button) => button.textContent)).toEqual(["Text", "Main", "Accent"]);
-    expect(within(color).getByRole("button", { name: "Text" })).toHaveAttribute("aria-pressed", "true");
+    expect(
+      within(color)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Text", "Main", "Accent"]);
+    expect(within(color).getByRole("button", { name: "Text" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     fireEvent.click(within(color).getByRole("button", { name: "Main" }));
     expect(canvas.asked).toContainEqual(["setStyle", "color", "var(--s-main)"]);
     // Nothing to make bold until words are being typed.
@@ -155,17 +276,28 @@ describe("the page editor", () => {
     mock();
     open();
     await ready();
-    await select({ kind: "block", attributes: { "data-block": "products", "data-category": "c1", "data-count": "5" } });
-    expect(await screen.findByRole("combobox", { name: "Which products" })).toHaveTextContent("Bags");
+    await select({
+      kind: "block",
+      attributes: { "data-block": "products", "data-category": "c1", "data-count": "5" },
+    });
+    expect(await screen.findByRole("combobox", { name: "Which products" })).toHaveTextContent(
+      "Bags",
+    );
     expect(screen.getByRole("combobox", { name: "How many" })).toHaveTextContent("5");
-    expect(drawn().standIn({ "data-block": "products", "data-category": "c1", "data-count": "5" })).toMatchObject({ title: "Bags", cards: 5 });
-    expect(drawn().standIn({ "data-block": "product" })).toMatchObject({ note: "Choose what it shows" });
+    expect(
+      drawn().standIn({ "data-block": "products", "data-category": "c1", "data-count": "5" }),
+    ).toMatchObject({ title: "Bags", cards: 5 });
+    expect(drawn().standIn({ "data-block": "product" })).toMatchObject({
+      note: "Choose what it shows",
+    });
   });
 
   it("shows a member the page's state and its preview, and no editor", async () => {
     mock({ [`GET ${PAGE}`]: () => ok(page({ canEdit: false })) });
     open();
-    expect(await screen.findByText("Open the preview to see this page as it is now.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Open the preview to see this page as it is now."),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Publish" })).not.toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Preview" })).toBeInTheDocument();
   });
@@ -181,14 +313,33 @@ describe("the page editor", () => {
   });
 
   it("asks the Web designer with a note, waits, then shows the page it wrote; and the old one can be put back", async () => {
-    const run = { id: "r1", status: "queued", error: null, picturesAsked: 0, pictures: 0, pictureError: null, credits: 0, canUndo: false, createdAt: "2026-12-20T10:00:00.000Z", finishedAt: null };
+    const run = {
+      id: "r1",
+      status: "queued",
+      error: null,
+      picturesAsked: 0,
+      pictures: 0,
+      pictureError: null,
+      credits: 0,
+      canUndo: false,
+      createdAt: "2026-12-20T10:00:00.000Z",
+      finishedAt: null,
+    };
     let latest: object | null = null;
     let content = HTML;
     const requests = mock({
       [`GET ${PAGE}`]: () => ok(page({ draft: { en: { html: content, css: "" }, ar: null } })),
       [`GET ${PAGE}/run`]: () => ok({ latest }),
       [`POST ${PAGE}/run`]: () => {
-        latest = { ...run, status: "done", picturesAsked: 3, pictures: 2, pictureError: "storage_full", credits: 42, canUndo: true };
+        latest = {
+          ...run,
+          status: "done",
+          picturesAsked: 3,
+          pictures: 2,
+          pictureError: "storage_full",
+          credits: 42,
+          canUndo: true,
+        };
         content = "<h1>Written</h1>";
         return { status: 201, body: { data: run } };
       },
@@ -202,18 +353,38 @@ describe("the page editor", () => {
     await ready();
     change("<p>Mine</p>");
     fireEvent.click(screen.getByRole("button", { name: "Ask your Web designer" }));
-    const dialog = await screen.findByRole("dialog", { name: "Have your Web designer write this page again?" });
-    fireEvent.change(within(dialog).getByLabelText("What should change?"), { target: { value: "Shorter" } });
+    const dialog = await screen.findByRole("dialog", {
+      name: "Have your Web designer write this page again?",
+    });
+    fireEvent.change(within(dialog).getByLabelText("What should change?"), {
+      target: { value: "Shorter" },
+    });
     // The page has no picture yet, so the Designer is asked for some unless the person says no.
-    expect(within(dialog).getByRole("switch", { name: "Ask your Designer for pictures" })).toBeChecked();
+    expect(
+      within(dialog).getByRole("switch", { name: "Ask your Designer for pictures" }),
+    ).toBeChecked();
     fireEvent.click(within(dialog).getByRole("button", { name: "Write it" }));
-    expect(await screen.findByText("Your Web designer is writing this page. This takes a few minutes, more with pictures.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Your Web designer is writing this page. This takes a few minutes, more with pictures.",
+      ),
+    ).toBeInTheDocument();
     // Nothing is edited meanwhile, and what was typed before it was saved first.
     expect(screen.queryByRole("button", { name: "Publish" })).not.toBeInTheDocument();
-    expect(requests.filter(({ method }) => method !== "GET").map(({ method, url }) => `${method} ${new URL(url).pathname}`)).toEqual([`PUT ${PAGE}/draft`, `POST ${PAGE}/run`]);
+    expect(
+      requests
+        .filter(({ method }) => method !== "GET")
+        .map(({ method, url }) => `${method} ${new URL(url).pathname}`),
+    ).toEqual([`PUT ${PAGE}/draft`, `POST ${PAGE}/run`]);
     expect(await sent(requests, "POST")).toEqual([{ note: "Shorter", pictures: true }]);
 
-    expect(await screen.findByText(/Your Web designer wrote this page\..* Pictures made by your Designer: 2 of 3\. Your account's storage is full\..* Credits used: 42\./, undefined, { timeout: 5_000 })).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /Your Web designer wrote this page\..* Pictures made by your Designer: 2 of 3\. Your account's storage is full\..* Credits used: 42\./,
+        undefined,
+        { timeout: 5_000 },
+      ),
+    ).toBeInTheDocument();
     await waitFor(() => expect(drawn().html).toBe("<h1>Written</h1>"));
     fireEvent.click(await screen.findByRole("button", { name: "Put the old page back" }));
     await waitFor(() => expect(drawn().html).toBe(HTML));
@@ -221,26 +392,64 @@ describe("the page editor", () => {
   });
 
   it("leaves the pictures on a page alone unless new ones are asked for, and says when none could be made", async () => {
-    const run = { id: "r1", status: "done", error: null, picturesAsked: 0, pictures: 0, pictureError: "ai_unavailable", credits: 9, canUndo: true, createdAt: "2026-12-20T10:00:00.000Z", finishedAt: "2026-12-20T10:01:00.000Z" };
-    const requests = mock({ [`GET ${PAGE}`]: () => ok(page({ draft: { en: { html: '<img alt="x" data-file="f1">', css: "" }, ar: null } })), [`GET ${PAGE}/run`]: () => ok({ latest: run }), [`POST ${PAGE}/run`]: () => apiError(409, "page_run_going") });
+    const run = {
+      id: "r1",
+      status: "done",
+      error: null,
+      picturesAsked: 0,
+      pictures: 0,
+      pictureError: "ai_unavailable",
+      credits: 9,
+      canUndo: true,
+      createdAt: "2026-12-20T10:00:00.000Z",
+      finishedAt: "2026-12-20T10:01:00.000Z",
+    };
+    const requests = mock({
+      [`GET ${PAGE}`]: () =>
+        ok(page({ draft: { en: { html: '<img alt="x" data-file="f1">', css: "" }, ar: null } })),
+      [`GET ${PAGE}/run`]: () => ok({ latest: run }),
+      [`POST ${PAGE}/run`]: () => apiError(409, "page_run_going"),
+    });
     open();
-    expect(await screen.findByText(/wrote this page\..* No pictures were made\. .+ Credits used: 9\./)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/wrote this page\..* No pictures were made\. .+ Credits used: 9\./),
+    ).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Ask your Web designer" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("switch", { name: "Ask your Designer for pictures" })).not.toBeChecked();
+    expect(
+      within(dialog).getByRole("switch", { name: "Ask your Designer for pictures" }),
+    ).not.toBeChecked();
     expect(within(dialog).getByText(/The pictures on the page stay\./)).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Write it" }));
     await waitFor(async () => expect(await sent(requests, "POST")).toEqual([{ pictures: false }]));
   });
 
   it("says why the Web designer wrote nothing, and keeps a refusal in the dialog", async () => {
-    const run = { id: "r1", status: "working", error: null as string | null, picturesAsked: 0, pictures: 0, pictureError: null, credits: 0, canUndo: false, createdAt: "2026-12-20T10:00:00.000Z", finishedAt: null };
+    const run = {
+      id: "r1",
+      status: "working",
+      error: null as string | null,
+      picturesAsked: 0,
+      pictures: 0,
+      pictureError: null,
+      credits: 0,
+      canUndo: false,
+      createdAt: "2026-12-20T10:00:00.000Z",
+      finishedAt: null,
+    };
     let latest = run;
-    mock({ [`GET ${PAGE}/run`]: () => ok({ latest }), [`POST ${PAGE}/run`]: () => apiError(409, "brief_incomplete") });
+    mock({
+      [`GET ${PAGE}/run`]: () => ok({ latest }),
+      [`POST ${PAGE}/run`]: () => apiError(409, "brief_incomplete"),
+    });
     open();
     expect(await screen.findByText(/is writing this page/)).toBeInTheDocument();
     latest = { ...run, status: "failed", error: "nothing_usable" };
-    expect(await screen.findByText(/couldn't write this page\. Nothing usable came back\./, undefined, { timeout: 5_000 })).toBeInTheDocument();
+    expect(
+      await screen.findByText(/couldn't write this page\. Nothing usable came back\./, undefined, {
+        timeout: 5_000,
+      }),
+    ).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Ask your Web designer" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Write it" }));
@@ -249,7 +458,20 @@ describe("the page editor", () => {
 
   it("changes a page's settings at once, and puts a refusal under its field", async () => {
     let taken = true;
-    const requests = mock({ [`PATCH ${PAGE}`]: () => (taken ? { status: 400, body: { errorCode: "validation_failed", message: "x", requestId: "r", details: [{ field: "slug", rule: "taken" }] } } : ok(page({ title: { en: "Sale", ar: "" }, inMenu: true }))) });
+    const requests = mock({
+      [`PATCH ${PAGE}`]: () =>
+        taken
+          ? {
+              status: 400,
+              body: {
+                errorCode: "validation_failed",
+                message: "x",
+                requestId: "r",
+                details: [{ field: "slug", rule: "taken" }],
+              },
+            }
+          : ok(page({ title: { en: "Sale", ar: "" }, inMenu: true })),
+    });
     open();
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "Page settings" }));
@@ -257,11 +479,17 @@ describe("the page editor", () => {
     fireEvent.change(within(dialog).getByLabelText("Title"), { target: { value: "Sale" } });
     fireEvent.click(within(dialog).getByRole("switch", { name: "In the store's menu" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    expect(await within(dialog).findByText("Another page has this address. Choose another.")).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText("Another page has this address. Choose another."),
+    ).toBeInTheDocument();
     taken = false;
     fireEvent.change(within(dialog).getByLabelText("Address"), { target: { value: "sale-2" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Sale" })).toBeInTheDocument();
-    expect((await sent(requests, "PATCH")).at(-1)).toMatchObject({ slug: "sale-2", inMenu: true, listed: true });
+    expect((await sent(requests, "PATCH")).at(-1)).toMatchObject({
+      slug: "sale-2",
+      inMenu: true,
+      listed: true,
+    });
   });
 });

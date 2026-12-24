@@ -1,0 +1,38 @@
+description: |-
+  Bad Request. A parameter or the request body is missing or not valid, the `country` code is not known, the page
+  `token` was not issued by this API or belongs to another sort, or (for Apply Prices) only one of `saleStartAt` and
+  `saleEndAt` was sent, or the end is not after the start.
+content:
+  application/json:
+    schema:
+      $ref: '../../schemas/error-code-name-details.yaml'
+    examples:
+      Invalid field:
+        value:
+          code: 3001
+          name: INVALID_PAYLOAD
+          details: Invalid payload
+          errors:
+            - code: 3001
+              name: INVALID_PAYLOAD
+              details: "'101' rejected for field 'size': must be less than or equal to 100"
+      Unknown country:
+        value:
+          code: 4002
+          name: BAD_REQUEST
+          details: 'Unknown country: XX'
+      Invalid page token:
+        value:
+          code: 4002
+          name: BAD_REQUEST
+          details: Invalid page token
+      Page token of another sort:
+        value:
+          code: 4002
+          name: BAD_REQUEST
+          details: The page token belongs to another sort; start again without a token
+      Invalid sale dates:
+        value:
+          code: 4002
+          name: BAD_REQUEST
+          details: saleEndAt must be later than saleStartAt

@@ -186,7 +186,8 @@ describe("ProductPage", () => {
     expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add pictures" })).not.toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Test category 1" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.pointerDown(screen.getByRole("button", { name: "More actions" }), { button: 0, ctrlKey: false });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
     const dialog = within(await screen.findByRole("dialog"));
     expect(dialog.getByText(/deleted for good/)).toBeInTheDocument();
     expect(onDeleted).not.toHaveBeenCalled();

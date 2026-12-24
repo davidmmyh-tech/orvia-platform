@@ -47,6 +47,7 @@ export function ReceiptPage({
   const r = receipt.data;
   const rows: [string, string][] = [[t("billing.payments.date"), date(r.settledAt ?? r.createdAt)]];
   if (r.addOn) rows.push([t("billing.payments.what"), addOnText(r.addOn)]);
+  if (r.customDesign) rows.push([t("billing.payments.what"), t("billing.payments.customDesign")]);
   // A line bought inside a period: one row for each slot it paid for.
   if (!r.packageName)
     for (const line of r.lines) {

@@ -15,7 +15,7 @@ export { type CreditHold, Credits, type CreditSettlement } from "./domain/credit
 export { FreeCredits } from "./domain/free-credits";
 export { PlanRequests } from "./domain/plan-requests";
 export { Gifts } from "./domain/gifts";
-export { ADD_ON_FEATURES, type AddOnFeature, asBoughtAddOn, BOUGHT_ADD_ON_FEATURES, type BoughtAddOnFeature, type CountedFeature, DEFAULT_BASE_STORAGE_MB, FREE_ACCOUNT_SETTING_ID, FREE_USERS, LIMIT_FEATURES, STORAGE_SETTING_ID, type Limits, parseLimits, NO_PLAN_WORKSPACES, PAYING_STATUSES, PLAN_SOURCES, type PlanSource, planSource } from "./domain/limit-rules";
+export { ADD_ON_FEATURES, type AddOnFeature, asBoughtAddOn, BOUGHT_ADD_ON_FEATURES, type BoughtAddOnFeature, type CountedFeature, DEFAULT_BASE_STORAGE_MB, FREE_ACCOUNT_SETTING_ID, FREE_USERS, GIFT_FEATURES, type GiftFeature, LIMIT_FEATURES, type PlanFeature, STORAGE_SETTING_ID, type Limits, parseLimits, NO_PLAN_WORKSPACES, PAYING_STATUSES, PLAN_SOURCES, type PlanSource, planSource } from "./domain/limit-rules";
 export * from "./domain/entitlements.dto";
 
 /**

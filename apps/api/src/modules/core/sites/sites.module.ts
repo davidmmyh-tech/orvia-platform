@@ -1,8 +1,10 @@
 import { BullModule } from "@nestjs/bullmq";
 import { SiteProposals } from "./domain/site-proposals";
 import { StoreSiteReaders } from "./domain/store-site-readers";
+import { SiteLook } from "./domain/site-look";
 import { SiteFillFeedback } from "./domain/site-fill-feedback";
 import { Module } from "@nestjs/common";
+import { TeamModule } from "@/modules/core/team/team.module";
 import { AiModule } from "@/modules/core/ai/ai.module";
 import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.module";
 import { FlagsModule } from "@/modules/core/flags/flags.module";
@@ -17,6 +19,7 @@ import { StoreBriefLink } from "./domain/store-brief-link";
 import { Stores } from "./domain/stores";
 import { StoreSites } from "./domain/store-sites";
 import { SiteTemplates } from "./domain/site-templates";
+import { TemplateGrants } from "./domain/template-grants";
 import { FILL_SITE_QUEUE } from "./domain/site-fill-rules";
 import { SYNC_PICTURES_QUEUE } from "./domain/public-picture-rules";
 import { StorePictureRequests } from "./domain/store-picture-requests";
@@ -40,6 +43,8 @@ export { PUBLISH_REFUSALS, type PublishRefusal, STORE_STATES, type StoreState } 
 export { AccountWebsitesDto, GiveWebsiteDto, PreviewLinkDto, SaveStoreDto, SlugCheckDto, StoreDto, StoreLookupDto, StoreRefDto } from "./domain/sites.dto";
 export { StoreSites } from "./domain/store-sites";
 export { SiteTemplates } from "./domain/site-templates";
+export { TemplateGrants, type TemplateGrantView } from "./domain/template-grants";
+export { choosableTemplates, TEMPLATE_KEYS } from "./domain/site-rules";
 export { ChooseTemplateDto, SiteTemplatesDto } from "./domain/site-templates.dto";
 export { templateOf } from "./domain/site-rules";
 export { StoreFactsDto, StorePictureDto, StoreSiteDto } from "./domain/site.dto";
@@ -80,8 +85,8 @@ export { sitesRules } from "./retention";
  * `modules/customer/site`, staff's in `modules/admin/sites`, a visitor's in `modules/storefront`.
  */
 @Module({
-  imports: [BullModule.registerQueue({ name: FILL_SITE_QUEUE }, { name: SYNC_PICTURES_QUEUE }), EntitlementsModule, FlagsModule, NotificationsModule, BriefModule, BrandModule, FilesModule, AiModule, OutboxModule],
-  providers: [Stores, StoreAddresses, OwnDomains, StoreChanges, SitesCache, StoreBriefLink, StorePictureRequests, StorePictureSources, StorePictures, StoreModeration, StoreReports, StoreSites, SiteTemplates, DrawnPictures, SiteFills, SiteFillFeedback, StoreSiteReaders, SiteProposals],
-  exports: [Stores, StoreAddresses, OwnDomains, StoreChanges, StoreModeration, StoreReports, StoreSites, SiteTemplates, DrawnPictures, SiteFills, StorePictures, StorePictureSources, StorePictureRequests, SitesCache],
+  imports: [BullModule.registerQueue({ name: FILL_SITE_QUEUE }, { name: SYNC_PICTURES_QUEUE }), EntitlementsModule, FlagsModule, NotificationsModule, BriefModule, BrandModule, FilesModule, AiModule, OutboxModule, TeamModule],
+  providers: [SiteLook, Stores, StoreAddresses, OwnDomains, StoreChanges, SitesCache, StoreBriefLink, StorePictureRequests, StorePictureSources, StorePictures, StoreModeration, StoreReports, StoreSites, SiteTemplates, TemplateGrants, DrawnPictures, SiteFills, SiteFillFeedback, StoreSiteReaders, SiteProposals],
+  exports: [Stores, StoreAddresses, OwnDomains, StoreChanges, StoreModeration, StoreReports, StoreSites, SiteTemplates, TemplateGrants, DrawnPictures, SiteFills, StorePictures, StorePictureSources, StorePictureRequests, SitesCache],
 })
 export class SitesModule {}

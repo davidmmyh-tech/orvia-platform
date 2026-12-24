@@ -16,36 +16,50 @@ export const siteMessages = defineMessages("site", {
     "state.suspended": "Suspended",
 
     "publish.allowed": "This workspace has its website, so its store can be public.",
-    "publish.publishing_closed": "Publishing stores isn't open yet. You can build and preview your store until it is.",
+    "publish.publishing_closed":
+      "Publishing stores isn't open yet. You can build and preview your store until it is.",
     "publishing.title": "Publishing",
     "publishing.draft": "Your store is a draft. Nobody outside your team can see it.",
     "publishing.ready": "Publish it to make it public at {host}.",
     "publishing.live": "Your store is public at",
-    "publishing.unavailable": "Your store is published, but visitors see a page that says it is temporarily unavailable.",
-    "publishing.unavailable.search": "A store that stays unavailable for long can lose its place in search results.",
-    "publishing.memberOnly": "The account's owner or an admin publishes the store and takes it back.",
+    "publishing.unavailable":
+      "Your store is published, but visitors see a page that says it is temporarily unavailable.",
+    "publishing.unavailable.search":
+      "A store that stays unavailable for long can lose its place in search results.",
+    "publishing.memberOnly":
+      "The account's owner or an admin publishes the store and takes it back.",
     "publishing.publish": "Publish",
     "publishing.publish.title": "Publish your store?",
-    "publishing.publish.description": "It becomes public at once at {host}. Your brief's link for where to send people becomes this address, so your team's campaigns lead to your store. You can take it back to a draft at any time.",
+    "publishing.publish.description":
+      "It becomes public at once at {host}. Your brief's link for where to send people becomes this address, so your team's campaigns lead to your store. You can take it back to a draft at any time.",
     "publishing.search.title": "Help search engines find your store",
-    "publishing.search.body": "Search engines find a new store by themselves, but it can take weeks. To speed it up, add your store's address to Google Search Console and give it your sitemap:",
+    "publishing.search.body":
+      "Search engines find a new store by themselves, but it can take weeks. To speed it up, add your store's address to Google Search Console and give it your sitemap:",
     "publishing.search.note": "The sitemap lists every page of your store and updates itself.",
     "publishing.unpublish": "Unpublish",
     "publishing.unpublish.title": "Take your store back to a draft?",
-    "publishing.unpublish.description": "Visitors stop seeing it at once. Nothing is deleted, and the address stays yours. If your brief sends people to this address, that link is cleared.",
+    "publishing.unpublish.description":
+      "Visitors stop seeing it at once. Nothing is deleted, and the address stays yours. If your brief sends people to this address, that link is cleared.",
     "publish.store_not_set_up": "Choose an address and languages to start your store.",
-    "publish.store_not_set_up.member": "The account's owner or an admin chooses the address to start the store.",
-    "publish.plan_required": "Building and previewing your store are free. To publish it, choose a plan.",
-    "publish.website_not_paid": "This workspace's website is not switched on. Switch it on in billing to publish the store.",
-    "publish.workspace_locked": "This workspace is locked, so its store cannot be published. Unlock it in billing.",
-    "publish.store_suspended": "This store is suspended. Visitors cannot open it, and its preview link is off. We emailed the account's owner about it.",
-    "publish.policies_missing": "Write your store's four policies to publish it: returns, shipping, privacy and terms of sale.",
+    "publish.store_not_set_up.member":
+      "The account's owner or an admin chooses the address to start the store.",
+    "publish.plan_required":
+      "Building and previewing your store are free. To publish it, choose a plan.",
+    "publish.website_not_paid":
+      "This workspace's website is not switched on. Switch it on in billing to publish the store.",
+    "publish.workspace_locked":
+      "This workspace is locked, so its store cannot be published. Unlock it in billing.",
+    "publish.store_suspended":
+      "This store is suspended. Visitors cannot open it, and its preview link is off. We emailed the account's owner about it.",
+    "publish.policies_missing":
+      "Write your store's four policies to publish it: returns, shipping, privacy and terms of sale.",
     "publish.writePolicies": "Write the policies",
     "publish.billing": "Go to billing",
 
     "preview.title": "Preview",
     "preview.intro": "See your store as it is now, before it is published.",
-    "preview.share": "Anyone with the link can look at it, without signing in. Nobody can order or change anything through it.",
+    "preview.share":
+      "Anyone with the link can look at it, without signing in. Nobody can order or change anything through it.",
     "preview.open": "Open the preview",
     "preview.copy": "Copy the link",
     "preview.copied": "Link copied.",
@@ -53,17 +67,20 @@ export const siteMessages = defineMessages("site", {
     "preview.loadFailed": "We couldn't get the preview link.",
     "preview.reset": "Reset the link",
     "preview.reset.title": "Reset the preview link?",
-    "preview.reset.description": "The link you shared stops working at once, for everyone who has it. You get a new link.",
+    "preview.reset.description":
+      "The link you shared stops working at once, for everyone who has it. You get a new link.",
     "preview.reset.confirm": "Reset the link",
     "preview.reset.done": "The old link no longer works. Your new link is ready.",
     "preview.reset.close": "Done",
 
     "editor.open": "Edit your site",
     "editor.card.title": "Design and content",
-    "editor.card.intro": "Its texts, pictures, colours and pages. You see every change as you make it.",
+    "editor.card.intro":
+      "Its texts, pictures, colours and pages. You see every change as you make it.",
     "editor.title": "Edit your site",
     "editor.back": "Back to your website",
-    "editor.saving": "Every change is saved as you make it. A published store shows it within seconds.",
+    "editor.saving":
+      "Every change is saved as you make it. A published store shows it within seconds.",
     "editor.loading": "Loading your site…",
     "editor.loadFailed": "We couldn't load your site.",
     "editor.notSetUp": "Choose your store's address first. Then you can edit its site.",
@@ -76,8 +93,10 @@ export const siteMessages = defineMessages("site", {
     "editor.problems": "{count} to fix",
     "editor.toTranslate": "{count} to translate",
     "editor.untranslated": "Not written in {language} yet. Shoppers see the {other} text.",
-    "editor.warning.text_hard_to_read": "This colour is hard to read on your background. Your pages use a readable one in its place.",
-    "editor.warning.main_hard_to_see": "This colour is hard to see on your background. Links use your text colour in its place.",
+    "editor.warning.text_hard_to_read":
+      "This colour is hard to read on your background. Your pages use a readable one in its place.",
+    "editor.warning.main_hard_to_see":
+      "This colour is hard to see on your background. Links use your text colour in its place.",
     "editor.warning.other": "Check how this looks on your site.",
     "editor.offer.title": "From your brief:",
     "editor.offer.add": "Add {name}",
@@ -85,11 +104,15 @@ export const siteMessages = defineMessages("site", {
     "fill.openGroup": "Draft this section again",
     "fill.title": "Have your Web designer draft your site?",
     "fill.titleGroup": "Have “{group}” drafted again?",
-    "fill.description": "Your Web designer writes the texts from your brief, in your store's languages, and chooses which sections show and how they are laid out. They also choose your store's colours, fonts and corners from your brand kit. This replaces what is there now; your policies, links and menu stay as they are. On a public store nothing changes until you approve what they made. This uses AI credits.",
-    "fill.descriptionGroup": "Your Web designer writes this section again from your brief. This replaces what is there now. On a public store nothing changes until you approve it. This uses AI credits.",
+    "fill.description":
+      "Your Web designer writes the texts from your brief, in your store's languages, and chooses which sections show and how they are laid out. They also choose your store's colours, fonts and corners from your brand kit. This replaces what is there now; your policies, links and menu stay as they are. On a public store nothing changes until you approve what they made. This uses AI credits.",
+    "fill.descriptionGroup":
+      "Your Web designer writes this section again from your brief. This replaces what is there now. On a public store nothing changes until you approve it. This uses AI credits.",
     "proposal.title": "Your Web designer proposes changes to your site.",
-    "proposal.body": "Your store shows none of it until you approve. The preview shows your site with the proposal.",
-    "proposal.bodyLive": "Your store shows none of it until you approve. The preview shows your store as it is now.",
+    "proposal.body":
+      "Your store shows none of it until you approve. The preview shows your site with the proposal.",
+    "proposal.bodyLive":
+      "Your store shows none of it until you approve. The preview shows your store as it is now.",
     "proposal.changes": "What changes:",
     "proposal.group": "{group}: {settings}",
     "proposal.approve": "Approve",
@@ -101,14 +124,18 @@ export const siteMessages = defineMessages("site", {
     "proposal.discarded": "Discarded. Your store is as it was.",
     "proposal.locked": "Approve or discard the proposal to edit your site again.",
     "fill.pictures.label": "Ask your Designer for pictures",
-    "fill.pictures.empty": "Only where there is no picture yet: yours are kept. Each picture uses more credits than the texts.",
-    "fill.pictures.replaces": "A new picture for this section, in place of the one there now. Each picture uses more credits than the texts.",
+    "fill.pictures.empty":
+      "Only where there is no picture yet: yours are kept. Each picture uses more credits than the texts.",
+    "fill.pictures.replaces":
+      "A new picture for this section, in place of the one there now. Each picture uses more credits than the texts.",
     "fill.note.label": "Anything to tell your team? (optional)",
     "fill.note.hint": "For example: shorter, warmer, about the new collection.",
     "fill.note.tooLong": "Keep this under 1,000 characters.",
     "fill.start": "Draft",
-    "fill.running": "Your Web designer is drafting your site. This takes a minute or two, longer with pictures.",
-    "fill.done": "Your Web designer drafted your site. Read it and change what is not right. Texts and layout choices written: {count}.",
+    "fill.running":
+      "Your Web designer is drafting your site. This takes a minute or two, longer with pictures.",
+    "fill.done":
+      "Your Web designer drafted your site. Read it and change what is not right. Texts and layout choices written: {count}.",
     "fill.doneNothing": "Your Web designer wrote nothing.",
     "fill.pictures.made": "Pictures made by your Designer: {made} of {asked}.",
     "fill.failed": "Your Web designer couldn't draft your site.",
@@ -120,7 +147,8 @@ export const siteMessages = defineMessages("site", {
     "editor.remove": "Remove",
     "editor.preview.title": "Preview of your site",
     "editor.preview.loading": "Loading the preview…",
-    "editor.preview.failed": "We couldn't get the preview. You can still edit; your changes are saved.",
+    "editor.preview.failed":
+      "We couldn't get the preview. You can still edit; your changes are saved.",
     "editor.preview.open": "Open in a new tab",
     "editor.place.label": "Page shown",
     "editor.place.other": "Another page",
@@ -145,8 +173,10 @@ export const siteMessages = defineMessages("site", {
     "editor.model.choose": "Choose a 3D model",
     "editor.model.remove": "Remove the 3D model: {label}",
     "editor.model.unnamed": "3D model of {date}",
-    "editor.model.none": "Your team hasn't made a 3D model yet. Ask the Designer for one in chat, then choose it here. Until then the page shows the picture.",
-    "editor.model.gone": "The model chosen here is no longer in your files. Choose another or remove it.",
+    "editor.model.none":
+      "Your team hasn't made a 3D model yet. Ask the Designer for one in chat, then choose it here. Until then the page shows the picture.",
+    "editor.model.gone":
+      "The model chosen here is no longer in your files. Choose another or remove it.",
     "editor.model.loading": "Loading your 3D models",
     "editor.model.failed": "Your 3D models didn't load.",
     "editor.model.retry": "Try again",
@@ -183,11 +213,13 @@ export const siteMessages = defineMessages("site", {
 
     "form.slug": "Address",
     "form.slugHint": "Lowercase letters, numbers and hyphens. 3 to 40 characters.",
-    "form.slugChange": "If you change the address, the old one stays held for your account for {days} days.",
+    "form.slugChange":
+      "If you change the address, the old one stays held for your account for {days} days.",
     "form.languages": "Languages",
     "form.defaultLanguage": "Main language",
     "form.defaultLanguageHint": "Shoppers see this one first.",
-    "form.defaultLanguageChange": "Your pages in {language} move to the start of your store's address. Links to the old addresses still work.",
+    "form.defaultLanguageChange":
+      "Your pages in {language} move to the start of your store's address. Links to the old addresses still work.",
     "form.save": "Save",
     "form.cancel": "Cancel",
 
@@ -214,36 +246,45 @@ export const siteMessages = defineMessages("site", {
     "state.suspended": "موقوف",
 
     "publish.allowed": "مساحة العمل دي موقعها مفعّل، فمتجرها ينفع يتنشر للناس.",
-    "publish.publishing_closed": "نشر المتاجر لسه مش متاح. لحد ما يتفتح، تقدر تبني متجرك وتشوف معاينته.",
+    "publish.publishing_closed":
+      "نشر المتاجر لسه مش متاح. لحد ما يتفتح، تقدر تبني متجرك وتشوف معاينته.",
     "publishing.title": "النشر",
     "publishing.draft": "متجرك مسودة. محدش بره فريقك يقدر يشوفه.",
     "publishing.ready": "انشره عشان يظهر للناس على {host}.",
     "publishing.live": "متجرك ظاهر للناس على",
     "publishing.unavailable": "متجرك منشور، بس الزوّار بيشوفوا صفحة بتقول إنه مش متاح مؤقتًا.",
-    "publishing.unavailable.search": "المتجر اللي يفضل مش متاح مدة طويلة ممكن يخسر مكانه في نتايج البحث.",
+    "publishing.unavailable.search":
+      "المتجر اللي يفضل مش متاح مدة طويلة ممكن يخسر مكانه في نتايج البحث.",
     "publishing.memberOnly": "مالك الحساب أو أي مسؤول هو اللي بينشر المتجر ويرجّعه مسودة.",
     "publishing.publish": "انشر",
     "publishing.publish.title": "تنشر متجرك؟",
-    "publishing.publish.description": "هيظهر للناس على طول على {host}. رابط «تبعت الناس فين عشان يشتروا» في ملخص نشاطك هيبقى العنوان ده، عشان حملات فريقك تودّي على متجرك. تقدر ترجّعه مسودة في أي وقت.",
+    "publishing.publish.description":
+      "هيظهر للناس على طول على {host}. رابط «تبعت الناس فين عشان يشتروا» في ملخص نشاطك هيبقى العنوان ده، عشان حملات فريقك تودّي على متجرك. تقدر ترجّعه مسودة في أي وقت.",
     "publishing.search.title": "ساعد محركات البحث تلاقي متجرك",
-    "publishing.search.body": "محركات البحث بتلاقي المتجر الجديد لوحدها، بس ده ممكن ياخد أسابيع. عشان تسرّعها، ضيف عنوان متجرك في Google Search Console واديها خريطة موقعك:",
+    "publishing.search.body":
+      "محركات البحث بتلاقي المتجر الجديد لوحدها، بس ده ممكن ياخد أسابيع. عشان تسرّعها، ضيف عنوان متجرك في Google Search Console واديها خريطة موقعك:",
     "publishing.search.note": "خريطة الموقع فيها كل صفحات متجرك وبتتحدّث لوحدها.",
     "publishing.unpublish": "الغي النشر",
     "publishing.unpublish.title": "ترجّع متجرك مسودة؟",
-    "publishing.unpublish.description": "الزوّار هيبطّلوا يشوفوه على طول. مفيش حاجة هتتمسح، والعنوان هيفضل بتاعك. لو ملخص نشاطك بيودّي الناس على العنوان ده، الرابط هيتشال منه.",
+    "publishing.unpublish.description":
+      "الزوّار هيبطّلوا يشوفوه على طول. مفيش حاجة هتتمسح، والعنوان هيفضل بتاعك. لو ملخص نشاطك بيودّي الناس على العنوان ده، الرابط هيتشال منه.",
     "publish.store_not_set_up": "اختار عنوان ولغات عشان تبدأ متجرك.",
     "publish.store_not_set_up.member": "مالك الحساب أو أي مسؤول بيختار العنوان عشان المتجر يبدأ.",
     "publish.plan_required": "بناء متجرك ومعاينته ببلاش. عشان تنشره، اختار باقة.",
     "publish.website_not_paid": "موقع مساحة العمل دي مش مفعّل. فعّله من الفواتير عشان تنشر المتجر.",
-    "publish.workspace_locked": "مساحة العمل دي مقفولة، فمتجرها ما ينفعش يتنشر. افتحها من الفواتير.",
-    "publish.store_suspended": "المتجر ده موقوف. الزوّار مش هيقدروا يفتحوه، ورابط المعاينة مقفول. بعتنا إيميل لمالك الحساب عن ده.",
-    "publish.policies_missing": "اكتب سياسات متجرك الأربعة عشان تنشره: الاسترجاع والشحن والخصوصية وشروط البيع.",
+    "publish.workspace_locked":
+      "مساحة العمل دي مقفولة، فمتجرها ما ينفعش يتنشر. افتحها من الفواتير.",
+    "publish.store_suspended":
+      "المتجر ده موقوف. الزوّار مش هيقدروا يفتحوه، ورابط المعاينة مقفول. بعتنا إيميل لمالك الحساب عن ده.",
+    "publish.policies_missing":
+      "اكتب سياسات متجرك الأربعة عشان تنشره: الاسترجاع والشحن والخصوصية وشروط البيع.",
     "publish.writePolicies": "اكتب السياسات",
     "publish.billing": "روح للفواتير",
 
     "preview.title": "المعاينة",
     "preview.intro": "شوف متجرك زي ما هو دلوقتي، قبل ما يتنشر.",
-    "preview.share": "أي حد معاه الرابط يقدر يتفرّج من غير تسجيل دخول. محدش يقدر يطلب أو يغيّر حاجة منه.",
+    "preview.share":
+      "أي حد معاه الرابط يقدر يتفرّج من غير تسجيل دخول. محدش يقدر يطلب أو يغيّر حاجة منه.",
     "preview.open": "افتح المعاينة",
     "preview.copy": "انسخ الرابط",
     "preview.copied": "الرابط اتنسخ.",
@@ -251,7 +292,8 @@ export const siteMessages = defineMessages("site", {
     "preview.loadFailed": "ما قدرناش نجيب رابط المعاينة.",
     "preview.reset": "غيّر الرابط",
     "preview.reset.title": "تغيّر رابط المعاينة؟",
-    "preview.reset.description": "الرابط اللي شاركته هيبطّل يشتغل على طول، عند كل اللي معاه. وهتاخد رابط جديد.",
+    "preview.reset.description":
+      "الرابط اللي شاركته هيبطّل يشتغل على طول، عند كل اللي معاه. وهتاخد رابط جديد.",
     "preview.reset.confirm": "غيّر الرابط",
     "preview.reset.done": "الرابط القديم ما بقاش شغّال. رابطك الجديد جاهز.",
     "preview.reset.close": "تم",
@@ -274,8 +316,10 @@ export const siteMessages = defineMessages("site", {
     "editor.problems": "{count} محتاجة تتصلّح",
     "editor.toTranslate": "{count} محتاجة تترجم",
     "editor.untranslated": "لسه مش مكتوب باللغة {language}. المتسوقين بيشوفوا النص باللغة {other}.",
-    "editor.warning.text_hard_to_read": "اللون ده صعب يتقري على خلفيتك. صفحاتك بتستخدم مكانه لون مقروء.",
-    "editor.warning.main_hard_to_see": "اللون ده صعب يبان على خلفيتك. الروابط بتستخدم مكانه لون النص بتاعك.",
+    "editor.warning.text_hard_to_read":
+      "اللون ده صعب يتقري على خلفيتك. صفحاتك بتستخدم مكانه لون مقروء.",
+    "editor.warning.main_hard_to_see":
+      "اللون ده صعب يبان على خلفيتك. الروابط بتستخدم مكانه لون النص بتاعك.",
     "editor.warning.other": "راجع ده شكله إيه في موقعك.",
     "editor.offer.title": "من ملخص نشاطك:",
     "editor.offer.add": "ضيف {name}",
@@ -283,11 +327,14 @@ export const siteMessages = defineMessages("site", {
     "fill.openGroup": "اكتب مسودة القسم ده من جديد",
     "fill.title": "مصمم الموقع يكتب لك مسودة موقعك؟",
     "fill.titleGroup": "نكتب مسودة «{group}» من جديد؟",
-    "fill.description": "مصمم الموقع هيكتب النصوص من ملخص نشاطك، بلغات متجرك، ويختار أنهي أقسام تظهر وتترتّب إزاي. وكمان هيختار ألوان متجرك وخطوطه وزواياه من هوية علامتك. ده هيحل مكان الموجود دلوقتي؛ سياساتك وروابطك وترتيب القائمة هيفضلوا زي ما هم. لو المتجر منشور، مفيش حاجة هتتغيّر غير لما توافق على اللي اتعمل. ده بيستخدم من رصيد الذكاء الاصطناعي.",
-    "fill.descriptionGroup": "مصمم الموقع هيكتب القسم ده من جديد من ملخص نشاطك. ده هيحل مكان الموجود دلوقتي. لو المتجر منشور، مفيش حاجة هتتغيّر غير لما توافق. ده بيستخدم من رصيد الذكاء الاصطناعي.",
+    "fill.description":
+      "مصمم الموقع هيكتب النصوص من ملخص نشاطك، بلغات متجرك، ويختار أنهي أقسام تظهر وتترتّب إزاي. وكمان هيختار ألوان متجرك وخطوطه وزواياه من هوية علامتك. ده هيحل مكان الموجود دلوقتي؛ سياساتك وروابطك وترتيب القائمة هيفضلوا زي ما هم. لو المتجر منشور، مفيش حاجة هتتغيّر غير لما توافق على اللي اتعمل. ده بيستخدم من رصيد الذكاء الاصطناعي.",
+    "fill.descriptionGroup":
+      "مصمم الموقع هيكتب القسم ده من جديد من ملخص نشاطك. ده هيحل مكان الموجود دلوقتي. لو المتجر منشور، مفيش حاجة هتتغيّر غير لما توافق. ده بيستخدم من رصيد الذكاء الاصطناعي.",
     "proposal.title": "مصمم الموقع بيقترح تغييرات على موقعك.",
     "proposal.body": "مفيش حاجة منها هتظهر في متجرك غير لما توافق. المعاينة بتعرض موقعك بالاقتراح.",
-    "proposal.bodyLive": "مفيش حاجة منها هتظهر في متجرك غير لما توافق. المعاينة بتعرض متجرك زي ما هو دلوقتي.",
+    "proposal.bodyLive":
+      "مفيش حاجة منها هتظهر في متجرك غير لما توافق. المعاينة بتعرض متجرك زي ما هو دلوقتي.",
     "proposal.changes": "إيه اللي هيتغيّر:",
     "proposal.group": "{group}: {settings}",
     "proposal.approve": "وافق",
@@ -299,19 +346,23 @@ export const siteMessages = defineMessages("site", {
     "proposal.discarded": "تجاهلت الاقتراح. متجرك زي ما كان.",
     "proposal.locked": "وافق على الاقتراح أو تجاهله عشان تعدّل موقعك تاني.",
     "fill.pictures.label": "اطلب صور من المصمم",
-    "fill.pictures.empty": "بس في الأماكن اللي لسه مفيهاش صورة: صورك هتفضل زي ما هي. كل صورة بتستخدم رصيد أكتر من النصوص.",
-    "fill.pictures.replaces": "صورة جديدة للقسم ده، مكان الموجودة دلوقتي. كل صورة بتستخدم رصيد أكتر من النصوص.",
+    "fill.pictures.empty":
+      "بس في الأماكن اللي لسه مفيهاش صورة: صورك هتفضل زي ما هي. كل صورة بتستخدم رصيد أكتر من النصوص.",
+    "fill.pictures.replaces":
+      "صورة جديدة للقسم ده، مكان الموجودة دلوقتي. كل صورة بتستخدم رصيد أكتر من النصوص.",
     "fill.note.label": "عايز تقول حاجة لفريقك؟ (اختياري)",
     "fill.note.hint": "مثلًا: أقصر، أدفى، عن المجموعة الجديدة.",
     "fill.note.tooLong": "خليها أقل من 1,000 حرف.",
     "fill.start": "اكتب المسودة",
     "fill.running": "مصمم الموقع بيكتب مسودة موقعك. هياخد دقيقة أو اتنين، وأكتر لو فيه صور.",
-    "fill.done": "مصمم الموقع كتب مسودة موقعك. اقراها وغيّر اللي مش مظبوط. النصوص واختيارات الترتيب اللي اتكتبت: {count}.",
+    "fill.done":
+      "مصمم الموقع كتب مسودة موقعك. اقراها وغيّر اللي مش مظبوط. النصوص واختيارات الترتيب اللي اتكتبت: {count}.",
     "fill.doneNothing": "مصمم الموقع ما كتبش حاجة.",
     "fill.pictures.made": "الصور اللي عملها المصمم: {made} من {asked}.",
     "fill.failed": "مصمم الموقع ما قدرش يكتب مسودة موقعك.",
     "fill.creditsUsed": "الرصيد المستخدم: {credits}.",
-    "fill.error.nothing_usable": "ما وصلناش لحاجة تنفع. جرّب تاني، أو ضيف تفاصيل أكتر في ملخص نشاطك.",
+    "fill.error.nothing_usable":
+      "ما وصلناش لحاجة تنفع. جرّب تاني، أو ضيف تفاصيل أكتر في ملخص نشاطك.",
     "fill.error.failed": "حصلت مشكلة من ناحيتنا. جرّب تاني.",
     "fill.dismiss": "تمام",
     "editor.fromBrand": "من هوية علامتك",
@@ -343,7 +394,8 @@ export const siteMessages = defineMessages("site", {
     "editor.model.choose": "اختار موديل ثلاثي الأبعاد",
     "editor.model.remove": "شيل الموديل: {label}",
     "editor.model.unnamed": "موديل ثلاثي الأبعاد من {date}",
-    "editor.model.none": "فريقك لسه ما عملش موديل ثلاثي الأبعاد. اطلبه من المصمم في الشات، وبعدين اختاره هنا. لحد ما يبقى فيه، الصفحة هتعرض الصورة.",
+    "editor.model.none":
+      "فريقك لسه ما عملش موديل ثلاثي الأبعاد. اطلبه من المصمم في الشات، وبعدين اختاره هنا. لحد ما يبقى فيه، الصفحة هتعرض الصورة.",
     "editor.model.gone": "الموديل اللي كان مختار هنا ما بقاش في ملفاتك. اختار غيره أو شيله.",
     "editor.model.loading": "بنحمّل موديلاتك الثلاثية الأبعاد",
     "editor.model.failed": "موديلاتك الثلاثية الأبعاد ما اتحمّلتش.",
@@ -385,7 +437,8 @@ export const siteMessages = defineMessages("site", {
     "form.languages": "اللغات",
     "form.defaultLanguage": "اللغة الرئيسية",
     "form.defaultLanguageHint": "المتسوقين بيشوفوها الأول.",
-    "form.defaultLanguageChange": "صفحاتك باللغة {language} هتتنقل لأول عنوان متجرك. روابط العناوين القديمة هتفضل شغّالة.",
+    "form.defaultLanguageChange":
+      "صفحاتك باللغة {language} هتتنقل لأول عنوان متجرك. روابط العناوين القديمة هتفضل شغّالة.",
     "form.save": "احفظ",
     "form.cancel": "إلغاء",
 
@@ -403,3 +456,4 @@ export const siteMessages = defineMessages("site", {
 export { pagesMessages } from "./pages-messages";
 export { ownDomainMessages } from "./own-domain-messages";
 export { templateMessages } from "./template-messages";
+export { designMessages } from "./design-messages";

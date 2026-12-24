@@ -1,4 +1,4 @@
-import { DRAFT_PRODUCTS, DRAFT_SYSTEM, draftFrom, draftIsEmpty, firstJsonObject } from "./brief-draft-rules";
+import { DRAFT_PRODUCTS, DRAFT_SYSTEM, draftFrom, draftIsEmpty, fillFrom, firstJsonObject } from "./brief-draft-rules";
 import { audienceProblems, brandNameOf, BRIEF_CAPS, type BriefSections, clean, cleanList, completion, isLink, isReady } from "./brief-rules";
 
 const none: BriefSections = { business: null, audience: null, voice: null, goals: null, channels: null, rules: null };
@@ -43,6 +43,7 @@ describe("the brief shortcut's draft", () => {
   it("asks for JSON only, from the description only, and names every list", () => {
     expect(DRAFT_SYSTEM).toContain("one JSON object and nothing else");
     expect(DRAFT_SYSTEM).toContain("never invent a price");
+    expect(DRAFT_SYSTEM).toContain("Choices are yours to make");
     expect(DRAFT_SYSTEM).toContain('"egyptian" | "gulf" | "levantine" | "msa"');
   });
 
@@ -84,6 +85,46 @@ describe("the brief shortcut's draft", () => {
     expect(draftFrom("Sorry, I cannot help with that.")).toBeNull();
     expect(draftIsEmpty(draftFrom('{"business": {"category": "weapons"}, "products": "none"}')!)).toBe(true);
     expect(draftIsEmpty(draftFrom('{"products": [{"name": "Tote"}]}')!)).toBe(false);
+  });
+});
+
+describe("what of a draft is saved as it is", () => {
+  const draft = (json: object) => draftFrom(JSON.stringify(json))!;
+
+  it("takes a section that has everything its form asks for, with the empty defaults of the rest", () => {
+    const fill = fillFrom(
+      draft({
+        business: { offer: "Leather bags", category: "handmade", sellsVia: ["social_pages"], customersIn: "Cairo" },
+        audience: { who: "Gift buyers", why: "A gift that lasts", language: "both", dialect: "egyptian" },
+        voice: { tones: ["warm", "calm"], emoji: "few" },
+        goals: { mainGoal: "sales" },
+        rules: { difference: "Made to order" },
+        products: [{ name: "Tote", description: "A bag", difference: "Stitched by hand" }],
+      }),
+    );
+    expect(fill).toEqual({
+      business: { name: null, offer: "Leather bags", category: "handmade", sellsVia: ["social_pages"], customersIn: "Cairo", sendTo: null },
+      audience: { who: "Gift buyers", why: "A gift that lasts", language: "both", dialect: "egyptian" },
+      voice: { tones: ["warm", "calm"], wordsToUse: [], wordsToAvoid: [], emoji: "few", sample: null },
+      goals: { mainGoal: "sales", seasons: [], ownDates: null },
+      rules: { neverSay: [], competitors: null, difference: "Made to order" },
+      products: [{ name: "Tote", description: "A bag", difference: "Stitched by hand", priceRange: null, link: null, isKey: false }],
+    });
+  });
+
+  it("leaves out a part that misses something: it stays a draft the person completes", () => {
+    const fill = fillFrom(
+      draft({
+        business: { offer: "Leather bags", category: "handmade", customersIn: "Cairo" },
+        audience: { who: "Gift buyers", why: "A gift that lasts", language: "ar" },
+        voice: { tones: ["warm"], emoji: "few" },
+        goals: { seasons: ["ramadan"] },
+        products: [{ name: "Tote", description: "A bag" }],
+      }),
+    );
+    expect(fill).toEqual({ business: null, audience: null, voice: null, goals: null, rules: null, products: [] });
+    // English content needs no dialect.
+    expect(fillFrom(draft({ audience: { who: "Gift buyers", why: "A gift that lasts", language: "en" } })).audience).toEqual({ who: "Gift buyers", why: "A gift that lasts", language: "en", dialect: null });
   });
 });
 

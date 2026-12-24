@@ -84,6 +84,8 @@ export function fillRequest(input: {
   pictures?: ReadonlyArray<{ path: string; state: "there" | "coming" | "none" }>;
   /** The template the site is drawn with, as it describes itself to the Web designer (`forDesigner`). */
   template?: string;
+  /** That template's look and feel, in its own words (`look`): what the texts and the choices of look are written for. */
+  look?: string;
   /** What the store has with that template (`describeUses`): facts, so no text points at a page it does not have. */
   has?: string;
   /** After a change of template: the texts the store had in the one it used before, by setting. */
@@ -91,6 +93,7 @@ export function fillRequest(input: {
 }): TextTurn {
   const parts: string[] = [];
   if (input.template) parts.push(`[The template]\n${input.template}`);
+  if (input.look) parts.push(`[The template's look]\n${input.look}`);
   if (input.has) parts.push(`[What the store has]\n${input.has}`);
   if (input.note) parts.push(`[What the person asked for]\n${input.note}`);
   const example = `{ ${input.languages.map((language) => `"${language}": "…"`).join(", ")} }`;

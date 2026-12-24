@@ -9,6 +9,7 @@ const ready = (): PackageContent => ({
   websitesCovered: 0,
   includesMarketing: true,
   includesOwnDomain: false,
+  customDesigns: 0,
   prices: [
     { period: "month_1", amount: 100_000 },
     { period: "month_12", amount: 1_000_000 },

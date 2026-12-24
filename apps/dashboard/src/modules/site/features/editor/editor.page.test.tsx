@@ -12,13 +12,17 @@ const SITE = "/v1/workspaces/w1/store/site";
 const PREVIEW = "/v1/workspaces/w1/store/preview";
 const FILL = "/v1/workspaces/w1/store/site/fill";
 /** The API's answers, with no run of the fill action unless the test says otherwise. */
-const mock = (handlers: Parameters<typeof mockApi>[0]) => mockApi({ [`GET ${FILL}`]: () => ok({ latest: null }), ...handlers });
+const mock = (handlers: Parameters<typeof mockApi>[0]) =>
+  mockApi({ [`GET ${FILL}`]: () => ok({ latest: null }), ...handlers });
 const PREVIEW_URL = `https://preview.stores.test/${"a".repeat(43)}`;
 const ORIGIN = "https://preview.stores.test";
 
 const DEFAULTS = defaultSettings(essential);
 /** The defaults with no highlights, for the list's tests. */
-const NO_HIGHLIGHTS = { ...DEFAULTS, home: { ...DEFAULTS.home, highlights: { ...DEFAULTS.home.highlights, items: [] } } } as StoreSite["settings"];
+const NO_HIGHLIGHTS = {
+  ...DEFAULTS,
+  home: { ...DEFAULTS.home, highlights: { ...DEFAULTS.home.highlights, items: [] } },
+} as StoreSite["settings"];
 
 const site = (over: Partial<StoreSite> = {}): StoreSite =>
   ({
@@ -42,13 +46,25 @@ const site = (over: Partial<StoreSite> = {}): StoreSite =>
     ...over,
   }) as StoreSite;
 
-const page = () => renderWithApp(<EditorPage workspaceId="w1" leftBytes={null} back={(label) => <a href="/website">{label}</a>} />);
+const page = () =>
+  renderWithApp(
+    <EditorPage
+      workspaceId="w1"
+      leftBytes={null}
+      back={(label) => <a href="/website">{label}</a>}
+    />,
+  );
 
 /** The preview's frame, with what the editor sent it. */
 async function frame(title = "Preview of your site") {
   const element = (await screen.findByTitle(title)) as HTMLIFrameElement;
   const posted = vi.spyOn(element.contentWindow!, "postMessage");
-  return { element, posted, last: () => posted.mock.calls.at(-1)?.[0] as { type: string; settings: typeof DEFAULTS; page?: string } };
+  return {
+    element,
+    posted,
+    last: () =>
+      posted.mock.calls.at(-1)?.[0] as { type: string; settings: typeof DEFAULTS; page?: string },
+  };
 }
 
 /** Holds a reply until the test lets it go. */
@@ -70,11 +86,19 @@ describe("EditorPage", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Loading your site…");
 
     const groups = await screen.findByRole("form", { name: "Your site's settings" });
-    expect(within(groups).getAllByRole("button").map((button) => button.textContent)).toEqual(essential.groups.map((group) => group.label.en));
+    expect(
+      within(groups)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(essential.groups.map((group) => group.label.en));
     // One group open at a time, none before the person chooses; and nothing to press to save.
     expect(within(groups).queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /save/i })).not.toBeInTheDocument();
-    expect(screen.getByText("Every change is saved as you make it. A published store shows it within seconds.")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Every change is saved as you make it. A published store shows it within seconds.",
+      ),
+    ).toBeInTheDocument();
     const { element } = await frame();
     expect(element).toHaveAttribute("src", PREVIEW_URL);
     // One language: nothing to switch.
@@ -83,43 +107,79 @@ describe("EditorPage", () => {
 
   it("says why when the site cannot be read, and tries again", async () => {
     let fails = true;
-    mock({ [`GET ${SITE}`]: () => (fails ? apiError(500, "internal_error") : ok(site())), [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }) });
+    mock({
+      [`GET ${SITE}`]: () => (fails ? apiError(500, "internal_error") : ok(site())),
+      [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }),
+    });
     page();
     // A server error is read once more before it is shown.
-    expect(await screen.findByText(/We couldn't load your site\./, {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(
+      await screen.findByText(/We couldn't load your site\./, {}, { timeout: 4000 }),
+    ).toBeInTheDocument();
     fails = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("form", { name: "Your site's settings" })).toBeInTheDocument();
   });
 
   it("sends the person to choose an address when the store has none", async () => {
-    mock({ [`GET ${SITE}`]: () => apiError(409, "store_not_set_up"), [`GET ${PREVIEW}`]: () => apiError(409, "store_not_set_up") });
+    mock({
+      [`GET ${SITE}`]: () => apiError(409, "store_not_set_up"),
+      [`GET ${PREVIEW}`]: () => apiError(409, "store_not_set_up"),
+    });
     page();
-    expect(await screen.findByText("Choose your store's address first. Then you can edit its site.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to your website" })).toHaveAttribute("href", "/website");
+    expect(
+      await screen.findByText("Choose your store's address first. Then you can edit its site."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to your website" })).toHaveAttribute(
+      "href",
+      "/website",
+    );
     expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
   });
 
   it("shows a member the site and no settings", async () => {
-    mock({ [`GET ${SITE}`]: () => ok(site({ canEdit: false })), [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }) });
+    mock({
+      [`GET ${SITE}`]: () => ok(site({ canEdit: false })),
+      [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }),
+    });
     page();
-    expect(await screen.findByText("The account's owner and admins edit the site. This is how it looks now.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "The account's owner and admins edit the site. This is how it looks now.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("form")).not.toBeInTheDocument();
     expect((await frame()).element).toHaveAttribute("src", PREVIEW_URL);
   });
 
   it("keeps the settings usable when the preview's link cannot be read", async () => {
-    mock({ [`GET ${SITE}`]: () => ok(site()), [`GET ${PREVIEW}`]: () => apiError(500, "internal_error") });
+    mock({
+      [`GET ${SITE}`]: () => ok(site()),
+      [`GET ${PREVIEW}`]: () => apiError(500, "internal_error"),
+    });
     page();
-    expect(await screen.findByText("We couldn't get the preview. You can still edit; your changes are saved.", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "We couldn't get the preview. You can still edit; your changes are saved.",
+        {},
+        { timeout: 4000 },
+      ),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Home: opening" }));
     expect(screen.getByLabelText("Title")).toBeEnabled();
   });
 
   it("asks for a reload when the site's template is newer than this page", async () => {
-    mock({ [`GET ${SITE}`]: () => ok(site({ version: essential.version + 1 })), [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }) });
+    mock({
+      [`GET ${SITE}`]: () => ok(site({ version: essential.version + 1 })),
+      [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }),
+    });
     page();
-    expect(await screen.findByText("Your site changed since this page was opened. Reload it to keep editing.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Your site changed since this page was opened. Reload it to keep editing.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("form")).not.toBeInTheDocument();
   });
 
@@ -131,12 +191,29 @@ describe("EditorPage", () => {
       [`PATCH ${SITE}`]: async (request) => {
         const body = (await request.json()) as { changes: Record<string, unknown> };
         await save.reply;
-        return ok(site({ settings: { ...DEFAULTS, home: { ...DEFAULTS.home, hero: { ...DEFAULTS.home.hero, ...(body.changes["home.hero.title"] ? { title: body.changes["home.hero.title"] } : {}) } } } as StoreSite["settings"] }));
+        return ok(
+          site({
+            settings: {
+              ...DEFAULTS,
+              home: {
+                ...DEFAULTS.home,
+                hero: {
+                  ...DEFAULTS.home.hero,
+                  ...(body.changes["home.hero.title"]
+                    ? { title: body.changes["home.hero.title"] }
+                    : {}),
+                },
+              },
+            } as StoreSite["settings"],
+          }),
+        );
       },
     });
     page();
     // The store as the website page last read it.
-    queryClient.setQueryData(storeKey("w1"), { publish: { allowed: false, refusal: "policies_missing" } });
+    queryClient.setQueryData(storeKey("w1"), {
+      publish: { allowed: false, refusal: "policies_missing" },
+    });
     const preview = await frame();
     fireEvent.click(await screen.findByRole("button", { name: "Home: opening" }));
     // Opening a group takes the preview to the page it is about.
@@ -144,21 +221,46 @@ describe("EditorPage", () => {
 
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Bags that last" } });
     // At once, to the preview's own origin and nowhere else; nothing has been sent to the API yet.
-    expect(preview.last()).toMatchObject({ type: "settings", template: "essential", version: essential.version });
+    expect(preview.last()).toMatchObject({
+      type: "settings",
+      template: "essential",
+      version: essential.version,
+    });
     expect(preview.last().settings.home.hero.title).toEqual({ en: "Bags that last", ar: "" });
     expect(preview.posted.mock.calls.every((call) => (call[1] as unknown) === ORIGIN)).toBe(true);
     expect(requests.some((request) => request.method === "PATCH")).toBe(false);
 
-    await waitFor(() => expect(requests.some((request) => request.method === "PATCH")).toBe(true), { timeout: 3000 });
-    const sent = (await requests.find((request) => request.method === "PATCH")!.clone().json()) as object;
-    expect(sent).toEqual({ template: "essential", version: essential.version, changes: { "home.hero.title": { en: "Bags that last", ar: "" } } });
+    await waitFor(() => expect(requests.some((request) => request.method === "PATCH")).toBe(true), {
+      timeout: 3000,
+    });
+    const sent = (await requests
+      .find((request) => request.method === "PATCH")!
+      .clone()
+      .json()) as object;
+    expect(sent).toEqual({
+      template: "essential",
+      version: essential.version,
+      changes: { "home.hero.title": { en: "Bags that last", ar: "" } },
+    });
     // Typed while the save runs: shown at once, and sent after the answer, alone.
-    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Bags that last longer" } });
+    fireEvent.change(screen.getByLabelText("Title"), {
+      target: { value: "Bags that last longer" },
+    });
     expect(preview.last().settings.home.hero.title.en).toBe("Bags that last longer");
     expect(requests.filter((request) => request.method === "PATCH")).toHaveLength(1);
     save.release();
-    await waitFor(() => expect(requests.filter((request) => request.method === "PATCH")).toHaveLength(2), { timeout: 3000 });
-    expect(((await requests.filter((request) => request.method === "PATCH")[1]!.clone().json()) as { changes: object }).changes).toEqual({ "home.hero.title": { en: "Bags that last longer", ar: "" } });
+    await waitFor(
+      () => expect(requests.filter((request) => request.method === "PATCH")).toHaveLength(2),
+      { timeout: 3000 },
+    );
+    expect(
+      (
+        (await requests
+          .filter((request) => request.method === "PATCH")[1]!
+          .clone()
+          .json()) as { changes: object }
+      ).changes,
+    ).toEqual({ "home.hero.title": { en: "Bags that last longer", ar: "" } });
     // What the website page says about publishing is read again when it is next opened: it can turn on what was saved.
     expect(queryClient.getQueryState(storeKey("w1"))?.isInvalidated).toBe(true);
     // Saving said nothing, and what was typed is still there.
@@ -173,11 +275,31 @@ describe("EditorPage", () => {
     await screen.findByRole("form", { name: "Your site's settings" });
     const ready = { source: PREVIEW_SOURCE, type: "ready", page: "home", language: "en" };
     // From another origin, or from another window: not the preview.
-    window.dispatchEvent(new MessageEvent("message", { data: ready, origin: "https://elsewhere.test", source: preview.element.contentWindow }));
-    window.dispatchEvent(new MessageEvent("message", { data: ready, origin: ORIGIN, source: window }));
-    window.dispatchEvent(new MessageEvent("message", { data: { type: "ready" }, origin: ORIGIN, source: preview.element.contentWindow }));
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: ready,
+        origin: "https://elsewhere.test",
+        source: preview.element.contentWindow,
+      }),
+    );
+    window.dispatchEvent(
+      new MessageEvent("message", { data: ready, origin: ORIGIN, source: window }),
+    );
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: { type: "ready" },
+        origin: ORIGIN,
+        source: preview.element.contentWindow,
+      }),
+    );
     expect(preview.posted).not.toHaveBeenCalled();
-    window.dispatchEvent(new MessageEvent("message", { data: ready, origin: ORIGIN, source: preview.element.contentWindow }));
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: ready,
+        origin: ORIGIN,
+        source: preview.element.contentWindow,
+      }),
+    );
     expect(preview.last()).toMatchObject({ type: "settings", settings: DEFAULTS });
   });
 
@@ -188,30 +310,60 @@ describe("EditorPage", () => {
     await screen.findByRole("form", { name: "Your site's settings" });
     // No switcher before the preview says which pages it has.
     expect(screen.queryByRole("combobox", { name: "Page shown" })).not.toBeInTheDocument();
-    const ready = (page: string) => window.dispatchEvent(new MessageEvent("message", { data: { source: PREVIEW_SOURCE, type: "ready", page, language: "en", places: ["home", "about", "contact", "products", "cart", "notFound"] }, origin: ORIGIN, source: preview.element.contentWindow }));
+    const ready = (page: string) =>
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: {
+            source: PREVIEW_SOURCE,
+            type: "ready",
+            page,
+            language: "en",
+            places: ["home", "about", "contact", "products", "cart", "notFound"],
+          },
+          origin: ORIGIN,
+          source: preview.element.contentWindow,
+        }),
+      );
     ready("cart");
     const picker = await screen.findByRole("combobox", { name: "Page shown" });
     expect(picker).toHaveTextContent("Cart");
     fireEvent.click(picker);
-    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Home page", "About page", "Contact page", "All products", "Cart", "Page not found"]);
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Home page",
+      "About page",
+      "Contact page",
+      "All products",
+      "Cart",
+      "Page not found",
+    ]);
     fireEvent.click(screen.getByRole("option", { name: "Page not found" }));
     expect(preview.last()).toEqual({ source: "orvistra-editor", type: "show", page: "notFound" });
     // The group whose settings show there opens.
     expect(await screen.findByLabelText("Text")).toBeInTheDocument();
     // A page with no place of its own (a custom page) is "Another page".
     ready("custom");
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Page shown" })).toHaveTextContent("Another page"));
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Page shown" })).toHaveTextContent(
+        "Another page",
+      ),
+    );
   });
 
   it("marks a value the template does not take, keeps it out of the preview and the save, and counts it on its group", async () => {
-    const requests = mock({ [`GET ${SITE}`]: () => ok(site()), [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }), [`PATCH ${SITE}`]: () => ok(site()) });
+    const requests = mock({
+      [`GET ${SITE}`]: () => ok(site()),
+      [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }),
+      [`PATCH ${SITE}`]: () => ok(site()),
+    });
     page();
     const preview = await frame();
     fireEvent.click(await screen.findByRole("button", { name: "Home: opening" }));
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "x".repeat(81) } });
     expect(await screen.findByText("This is too long.")).toBeInTheDocument();
     expect(screen.getByLabelText("Title")).toHaveAttribute("aria-invalid", "true");
-    expect(within(screen.getByRole("button", { name: /Home: opening/ })).getByText("1 to fix")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("button", { name: /Home: opening/ })).getByText("1 to fix"),
+    ).toBeInTheDocument();
     // The preview keeps the last value that was fine.
     expect(preview.last().settings.home.hero.title).toEqual(DEFAULTS.home.hero.title);
     await new Promise((resolve) => setTimeout(resolve, 800));
@@ -225,7 +377,15 @@ describe("EditorPage", () => {
       [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }),
       [`PATCH ${SITE}`]: () =>
         reply === "refused"
-          ? { status: 400, body: { errorCode: "validation_failed", message: "refused", requestId: "test-request-1", details: [{ field: "footer.note", rule: "invalid" }] } }
+          ? {
+              status: 400,
+              body: {
+                errorCode: "validation_failed",
+                message: "refused",
+                requestId: "test-request-1",
+                details: [{ field: "footer.note", rule: "invalid" }],
+              },
+            }
           : reply === "down"
             ? apiError(503, "service_unavailable")
             : ok(site()),
@@ -248,15 +408,33 @@ describe("EditorPage", () => {
     reply = "fine";
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
-    expect(((await requests.filter((request) => request.method === "PATCH").at(-1)!.clone().json()) as { changes: object }).changes).toEqual({ "footer.note": { en: "Made by hand", ar: "" } });
+    expect(
+      (
+        (await requests
+          .filter((request) => request.method === "PATCH")
+          .at(-1)!
+          .clone()
+          .json()) as { changes: object }
+      ).changes,
+    ).toEqual({ "footer.note": { en: "Made by hand", ar: "" } });
   });
 
   it("stops and asks for a reload when the site changed under the editor", async () => {
-    const requests = mock({ [`GET ${SITE}`]: () => ok(site()), [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }), [`PATCH ${SITE}`]: () => apiError(409, "site_out_of_date") });
+    const requests = mock({
+      [`GET ${SITE}`]: () => ok(site()),
+      [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }),
+      [`PATCH ${SITE}`]: () => apiError(409, "site_out_of_date"),
+    });
     const { unmount } = page();
     fireEvent.click(await screen.findByRole("button", { name: "Header and footer" }));
     fireEvent.change(screen.getByLabelText("A line in the footer"), { target: { value: "Late" } });
-    expect(await screen.findByText("Your site changed since this page was opened. Reload it to keep editing.", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Your site changed since this page was opened. Reload it to keep editing.",
+        {},
+        { timeout: 3000 },
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reload" })).toBeInTheDocument();
     // Nothing more is sent from this editor, not even on leaving it.
     const sent = requests.filter((request) => request.method === "PATCH").length;
@@ -266,17 +444,34 @@ describe("EditorPage", () => {
   });
 
   it("sends what is still waiting when the person leaves the editor", async () => {
-    const requests = mock({ [`GET ${SITE}`]: () => ok(site()), [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }), [`PATCH ${SITE}`]: () => ok(site()) });
+    const requests = mock({
+      [`GET ${SITE}`]: () => ok(site()),
+      [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }),
+      [`PATCH ${SITE}`]: () => ok(site()),
+    });
     const { unmount } = page();
     fireEvent.click(await screen.findByRole("button", { name: "Header and footer" }));
-    fireEvent.change(screen.getByLabelText("A line in the footer"), { target: { value: "Typed, then left" } });
+    fireEvent.change(screen.getByLabelText("A line in the footer"), {
+      target: { value: "Typed, then left" },
+    });
     unmount();
     await waitFor(() => expect(requests.some((request) => request.method === "PATCH")).toBe(true));
-    expect(((await requests.find((request) => request.method === "PATCH")!.clone().json()) as { changes: object }).changes).toEqual({ "footer.note": { en: "Typed, then left", ar: "" } });
+    expect(
+      (
+        (await requests
+          .find((request) => request.method === "PATCH")!
+          .clone()
+          .json()) as { changes: object }
+      ).changes,
+    ).toEqual({ "footer.note": { en: "Typed, then left", ar: "" } });
   });
 
   it("edits a list one item at a time: a new item opens, Cancel takes it away, Done saves it", async () => {
-    const requests = mock({ [`GET ${SITE}`]: () => ok(site({ settings: NO_HIGHLIGHTS })), [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }), [`PATCH ${SITE}`]: () => ok(site()) });
+    const requests = mock({
+      [`GET ${SITE}`]: () => ok(site({ settings: NO_HIGHLIGHTS })),
+      [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }),
+      [`PATCH ${SITE}`]: () => ok(site()),
+    });
     page();
     const preview = await frame();
     fireEvent.click(await screen.findByRole("button", { name: "Home: highlights" }));
@@ -292,19 +487,32 @@ describe("EditorPage", () => {
     const list = screen.getByRole("list");
     fireEvent.change(within(list).getByLabelText("Title"), { target: { value: "Made by hand" } });
     // Shown as it is typed, saved with Done: an item half written is never sent.
-    expect(preview.last().settings.home.highlights.items).toEqual([{ title: { en: "Made by hand", ar: "" }, text: { en: "", ar: "" } }]);
+    expect(preview.last().settings.home.highlights.items).toEqual([
+      { title: { en: "Made by hand", ar: "" }, text: { en: "", ar: "" } },
+    ]);
     await new Promise((resolve) => setTimeout(resolve, 800));
     expect(requests.some((request) => request.method === "PATCH")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(within(list).getByText("Made by hand")).toBeInTheDocument();
     await waitFor(() => expect(requests.some((request) => request.method === "PATCH")).toBe(true));
-    expect(((await requests.find((request) => request.method === "PATCH")!.clone().json()) as { changes: object }).changes).toEqual({
-      "home.highlights.items": [{ title: { en: "Made by hand", ar: "" }, text: { en: "", ar: "" } }],
+    expect(
+      (
+        (await requests
+          .find((request) => request.method === "PATCH")!
+          .clone()
+          .json()) as { changes: object }
+      ).changes,
+    ).toEqual({
+      "home.highlights.items": [
+        { title: { en: "Made by hand", ar: "" }, text: { en: "", ar: "" } },
+      ],
     });
 
     // Cancel on an item that was there puts it back as it was.
     fireEvent.click(screen.getByRole("button", { name: "Edit: Made by hand" }));
-    fireEvent.change(within(list).getByLabelText("Title"), { target: { value: "Changed my mind" } });
+    fireEvent.change(within(list).getByLabelText("Title"), {
+      target: { value: "Changed my mind" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(within(list).getByText("Made by hand")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Remove: Made by hand" }));
@@ -314,16 +522,23 @@ describe("EditorPage", () => {
   it("edits each language's text apart in a store with two, in Arabic too", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mock({
-      [`GET ${SITE}`]: () => ok(site({ facts: { ...site().facts, languages: ["en", "ar"], defaultLanguage: "ar" } })),
+      [`GET ${SITE}`]: () =>
+        ok(site({ facts: { ...site().facts, languages: ["en", "ar"], defaultLanguage: "ar" } })),
       [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }),
       [`PATCH ${SITE}`]: () => ok(site()),
     });
     page();
     const preview = await frame("معاينة موقعك");
     expect(await screen.findByRole("heading", { name: "عدّل موقعك" })).toBeInTheDocument();
-    expect(screen.getByText("كل تغيير بيتحفظ وإنت بتعمله. لو المتجر منشور، هيظهر فيه خلال ثواني.")).toBeInTheDocument();
+    expect(
+      screen.getByText("كل تغيير بيتحفظ وإنت بتعمله. لو المتجر منشور، هيظهر فيه خلال ثواني."),
+    ).toBeInTheDocument();
     // The store's default language is the one edited first.
-    expect(within(screen.getByRole("tablist", { name: "لغة النص" })).getByRole("tab", { selected: true })).toHaveTextContent("العربية");
+    expect(
+      within(screen.getByRole("tablist", { name: "لغة النص" })).getByRole("tab", {
+        selected: true,
+      }),
+    ).toHaveTextContent("العربية");
     fireEvent.click(screen.getByRole("button", { name: "الرئيسية: البداية" }));
     const title = screen.getByLabelText("العنوان");
     expect(title).toHaveAttribute("dir", "rtl");
@@ -332,8 +547,19 @@ describe("EditorPage", () => {
   });
 
   it("shows the preview in the language being edited, follows it when the preview changes language, and marks what is not translated", async () => {
-    const settings = { ...DEFAULTS, home: { ...DEFAULTS.home, hero: { ...DEFAULTS.home.hero, title: { en: "Bags that last", ar: "" } } } } as StoreSite["settings"];
-    mock({ [`GET ${SITE}`]: () => ok(site({ settings, facts: { ...site().facts, languages: ["en", "ar"] } })), [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }), [`PATCH ${SITE}`]: () => ok(site()) });
+    const settings = {
+      ...DEFAULTS,
+      home: {
+        ...DEFAULTS.home,
+        hero: { ...DEFAULTS.home.hero, title: { en: "Bags that last", ar: "" } },
+      },
+    } as StoreSite["settings"];
+    mock({
+      [`GET ${SITE}`]: () =>
+        ok(site({ settings, facts: { ...site().facts, languages: ["en", "ar"] } })),
+      [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }),
+      [`PATCH ${SITE}`]: () => ok(site()),
+    });
     page();
     const preview = await frame();
     const languages = within(await screen.findByRole("tablist", { name: "Text language" }));
@@ -349,33 +575,67 @@ describe("EditorPage", () => {
     const title = screen.getByLabelText("Title");
     expect(title).toHaveValue("");
     expect(title).toHaveAttribute("placeholder", "Bags that last");
-    expect(title).toHaveAccessibleDescription("Not written in Arabic yet. Shoppers see the English text.");
+    expect(title).toHaveAccessibleDescription(
+      "Not written in Arabic yet. Shoppers see the English text.",
+    );
     fireEvent.change(title, { target: { value: "حقائب تدوم" } });
     expect(within(group).queryByText("1 to translate")).not.toBeInTheDocument();
-    expect(title).not.toHaveAccessibleDescription("Not written in Arabic yet. Shoppers see the English text.");
+    expect(title).not.toHaveAccessibleDescription(
+      "Not written in Arabic yet. Shoppers see the English text.",
+    );
 
     // The preview's own language link was followed: the text edited is that language's.
-    window.dispatchEvent(new MessageEvent("message", { data: { source: PREVIEW_SOURCE, type: "ready", page: "home", language: "en" }, origin: ORIGIN, source: preview.element.contentWindow }));
-    await waitFor(() => expect(languages.getByRole("tab", { selected: true })).toHaveTextContent("English"));
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: { source: PREVIEW_SOURCE, type: "ready", page: "home", language: "en" },
+        origin: ORIGIN,
+        source: preview.element.contentWindow,
+      }),
+    );
+    await waitFor(() =>
+      expect(languages.getByRole("tab", { selected: true })).toHaveTextContent("English"),
+    );
     expect(screen.getByLabelText("Title")).toHaveValue("Bags that last");
   });
 
   it("says when a colour is hard to read, without refusing it", async () => {
-    const hard = { ...DEFAULTS, theme: { ...DEFAULTS.theme, colors: { ...DEFAULTS.theme.colors, background: "#FFFFFF", text: "#EEEEEE" } } } as StoreSite["settings"];
-    mock({ [`GET ${SITE}`]: () => ok(site({ settings: hard })), [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }) });
+    const hard = {
+      ...DEFAULTS,
+      theme: {
+        ...DEFAULTS.theme,
+        colors: { ...DEFAULTS.theme.colors, background: "#FFFFFF", text: "#EEEEEE" },
+      },
+    } as StoreSite["settings"];
+    mock({
+      [`GET ${SITE}`]: () => ok(site({ settings: hard })),
+      [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }),
+    });
     page();
     const group = await screen.findByRole("button", { name: "Look" });
     // Not a problem to fix: nothing is counted, and it would be saved.
     expect(within(group).queryByText(/to fix/)).not.toBeInTheDocument();
     fireEvent.click(group);
-    expect(screen.getByLabelText("Text colour")).toHaveAccessibleDescription("This colour is hard to read on your background. Your pages use a readable one in its place.");
+    expect(screen.getByLabelText("Text colour")).toHaveAccessibleDescription(
+      "This colour is hard to read on your background. Your pages use a readable one in its place.",
+    );
     expect(screen.getByLabelText("Text colour")).not.toBeInvalid();
     expect(screen.getByLabelText("Main colour")).not.toHaveAccessibleDescription(/hard to/);
   });
 
   it("offers social links from the brief, and adds one only when it is chosen", async () => {
     const requests = mock({
-      [`GET ${SITE}`]: () => ok(site({ facts: { ...site().facts, channels: [{ channel: "instagram", handle: "@test_brand_1" }, { channel: "website", handle: "https://example.test" }] } })),
+      [`GET ${SITE}`]: () =>
+        ok(
+          site({
+            facts: {
+              ...site().facts,
+              channels: [
+                { channel: "instagram", handle: "@test_brand_1" },
+                { channel: "website", handle: "https://example.test" },
+              ],
+            },
+          }),
+        ),
       [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }),
       [`PATCH ${SITE}`]: () => ok(site()),
     });
@@ -384,8 +644,19 @@ describe("EditorPage", () => {
     expect(screen.getByText("From your brief:")).toBeInTheDocument();
     expect(requests.some((request) => request.method === "PATCH")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Add Instagram" }));
-    await waitFor(() => expect(requests.some((request) => request.method === "PATCH")).toBe(true), { timeout: 3000 });
-    expect(((await requests.find((request) => request.method === "PATCH")!.clone().json()) as { changes: object }).changes).toEqual({ "site.social": [{ network: "instagram", url: "https://www.instagram.com/test_brand_1" }] });
+    await waitFor(() => expect(requests.some((request) => request.method === "PATCH")).toBe(true), {
+      timeout: 3000,
+    });
+    expect(
+      (
+        (await requests
+          .find((request) => request.method === "PATCH")!
+          .clone()
+          .json()) as { changes: object }
+      ).changes,
+    ).toEqual({
+      "site.social": [{ network: "instagram", url: "https://www.instagram.com/test_brand_1" }],
+    });
     // Listed by its network's name, and not offered again.
     expect(screen.getByRole("button", { name: "Edit: Instagram" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add Instagram" })).not.toBeInTheDocument();

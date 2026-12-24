@@ -10,7 +10,7 @@ import { DailyCounters } from "@/infra/metrics/daily-counters";
 import type { AccountGiftDto, AccountLimitsDto, CreditsDto, LimitValueDto, StorageUsageDto, UsageDto } from "./entitlements.dto";
 import { EntitlementsEvent } from "./entitlements.events";
 import { accountNotFound, featureNotInPlan, limitReached, planRequired, storageFull, websiteNotPaid } from "./errors";
-import { allows, asBoughtAddOn, BYTES_PER_MB, type CountedFeature, DEFAULT_BASE_STORAGE_MB, STORAGE_SETTING_ID, type ExtraFeature, LIMIT_FEATURES, type Limits, PAYING_STATUSES, parseLimit, parseLimits, type PlanSource, planSource, storageAllows, storageLimitBytes, usedMb, withAddOns, withOverrides, withoutPlan } from "./limit-rules";
+import { allows, asBoughtAddOn, BYTES_PER_MB, type CountedFeature, DEFAULT_BASE_STORAGE_MB, STORAGE_SETTING_ID, type ExtraFeature, GIFT_FEATURES, isPlanFeature, LIMIT_FEATURES, type Limits, type PlanFeature, PAYING_STATUSES, parseLimit, parseLimits, type PlanSource, planSource, storageAllows, storageLimitBytes, usedMb, withAddOns, withOverrides, withoutPlan } from "./limit-rules";
 
 type Db = Prisma.TransactionClient | PrismaService;
 
@@ -19,7 +19,7 @@ export interface Plan {
   source: PlanSource;
   /** With no plan (the free account): the owner alone and one workspace, or the people its last paid period stated; no monthly credits, no storage but the base and what was given. */
   limits: Limits;
-  overridden: Set<LimitFeature>;
+  overridden: Set<PlanFeature>;
   /** What was paid for on top of the plan, already in `limits`: people bought as add-ons, and workspace slots (`slots.workspaces`). */
   addOns: Record<CountedFeature, number>;
   /** Paid slots that count now (billing/renewing-lines.md): one more workspace each, or one workspace's website. */
@@ -103,7 +103,8 @@ export class Entitlements {
     ]);
     const baseStorageMb = storageSetting?.baseStorageMb ?? DEFAULT_BASE_STORAGE_MB;
     const gifts: Record<ExtraFeature, number> = { users: 0, workspaces: 0, storageMb: 0 };
-    for (const row of given) if (row.feature !== "aiCredits") gifts[row.feature] = row._sum.quantity ?? 0;
+    // Credits are a balance and designs a count to spend (sites/custom-designs.md): neither raises a limit.
+    for (const row of given) if (row.feature !== "aiCredits" && row.feature !== "customDesigns") gifts[row.feature] = row._sum.quantity ?? 0;
     const source = planSource(subscription?.status ?? null);
     // Slots count while their subscription pays; they end with it (billing/renewing-lines.md).
     const slots: Record<LineFeature, number> = { workspaces: 0, websites: 0 };
@@ -117,6 +118,8 @@ export class Entitlements {
     const replaced: Partial<Limits> = {};
     for (const row of overrides) {
       const limit = parseLimit(row.limit);
+      // Only a plan's limits are overridden; staff never set one for free designs.
+      if (row.feature === "customDesigns") continue;
       if (limit && (source !== "none" || row.feature === "users" || row.feature === "workspaces")) replaced[row.feature] = limit;
     }
     return {
@@ -124,7 +127,7 @@ export class Entitlements {
       // Add-ons (paid, for good) and gifts add on top of whatever the limit is, the override included.
       // So does the base storage every account has, plan or not.
       limits: withAddOns(withOverrides(base, replaced), { users: addOns.users + gifts.users, workspaces: addOns.workspaces + gifts.workspaces, storageMb: gifts.storageMb + baseStorageMb }),
-      overridden: new Set(Object.keys(replaced) as LimitFeature[]),
+      overridden: new Set(Object.keys(replaced) as PlanFeature[]),
       addOns,
       slots,
       websitesCovered: source === "subscription" ? (subscription?.periods[0]?.websitesCovered ?? 0) : 0,
@@ -251,7 +254,7 @@ export class Entitlements {
   }
 
   /** What one feature is limited to. */
-  async limitFor(accountId: string, feature: LimitFeature, db: Db = this.prisma): Promise<Limit> {
+  async limitFor(accountId: string, feature: PlanFeature, db: Db = this.prisma): Promise<Limit> {
     return (await this.plan(accountId, db)).limits[feature];
   }
 
@@ -319,7 +322,7 @@ export class Entitlements {
       db.creditBalance.findUnique({ where: { accountId }, select: { monthly: true, packs: true, nextResetAt: true } }),
       this.storageBytes(accountId, db),
     ]);
-    const used: Record<LimitFeature, number | null> = { users, workspaces, aiCredits: null, storageMb: usedMb(storageBytes) };
+    const used: Record<PlanFeature, number | null> = { users, workspaces, aiCredits: null, storageMb: usedMb(storageBytes) };
     return {
       plan: plan.source,
       includesMarketing: plan.includesMarketing,
@@ -349,13 +352,14 @@ export class Entitlements {
     const staffIds = [...new Set([...overrides.map((o) => o.setById), ...gifts.flatMap((g) => (g.revokedById ? [g.givenById, g.revokedById] : [g.givenById]))])];
     const staff = staffIds.length ? await this.prisma.staffUser.findMany({ where: { id: { in: staffIds } }, select: { id: true, displayName: true } }) : [];
     const nameOf = new Map(staff.map((s) => [s.id, s.displayName]));
-    const order = (feature: LimitFeature) => LIMIT_FEATURES.indexOf(feature);
+    const order = (feature: LimitFeature) => (GIFT_FEATURES as readonly LimitFeature[]).indexOf(feature);
     return {
       usage,
       overrides: overrides
         .flatMap((o) => {
           const limit = parseLimit(o.limit);
-          return limit ? [{ feature: o.feature, limit: toLimitValue(limit), reason: o.reason, setAt: o.setAt, setByName: nameOf.get(o.setById) ?? null }] : [];
+          // Only a plan's limits are overridden; the API never writes one for anything else.
+          return limit && isPlanFeature(o.feature) ? [{ feature: o.feature, limit: toLimitValue(limit), reason: o.reason, setAt: o.setAt, setByName: nameOf.get(o.setById) ?? null }] : [];
         })
         .sort((a, b) => order(a.feature) - order(b.feature)),
       addOns: addOns.map(asBoughtAddOn),
@@ -377,7 +381,7 @@ export class Entitlements {
     };
   }
 
-  async setOverride(accountId: string, feature: LimitFeature, value: LimitValueDto, reason: string, actorId: string): Promise<AccountLimitsDto> {
+  async setOverride(accountId: string, feature: PlanFeature, value: LimitValueDto, reason: string, actorId: string): Promise<AccountLimitsDto> {
     await this.assertAccount(accountId);
     const limit = fromLimitValue(value);
     await this.prisma.$transaction(async (tx) => {
@@ -399,7 +403,7 @@ export class Entitlements {
     return this.forStaff(accountId);
   }
 
-  async clearOverride(accountId: string, feature: LimitFeature, reason: string, actorId: string): Promise<AccountLimitsDto> {
+  async clearOverride(accountId: string, feature: PlanFeature, reason: string, actorId: string): Promise<AccountLimitsDto> {
     await this.assertAccount(accountId);
     await this.prisma.$transaction(async (tx) => {
       const before = await tx.accountLimitOverride.findUnique({ where: { accountId_feature: { accountId, feature } }, select: { limit: true } });

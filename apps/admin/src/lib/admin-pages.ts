@@ -5,7 +5,7 @@
  * its own; this keeps out of sight what a role cannot open. English only. Pure.
  */
 import type { LucideIcon } from "lucide-react";
-import { Activity, Building2, LifeBuoy, CalendarClock, CreditCard, FileText, Flag, HardDrive, KeyRound, MailX, Package, Sparkles, Store, ToggleRight, Undo2, UserCheck, Users } from "lucide-react";
+import { Activity, Brush, Building2, LifeBuoy, CalendarClock, CreditCard, FileText, Flag, HardDrive, KeyRound, MailX, Package, Sparkles, Store, ToggleRight, Undo2, UserCheck, Users } from "lucide-react";
 
 export type { StaffRole } from "./session";
 import type { StaffRole } from "./session";
@@ -62,6 +62,7 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
   { id: "signups", to: "/users/pending", label: "Sign-ups", icon: UserCheck, search: { email: undefined }, roles: ADMIN, keywords: ["pending", "verify"] },
   { id: "accounts", to: "/accounts", label: "Accounts", icon: Building2, search: { q: undefined }, roles: ADMIN, keywords: ["customers", "users"] },
   { id: "stores", to: "/stores", label: "Stores", icon: Store, search: { filter: undefined, q: undefined }, roles: ADMIN },
+  { id: "designs", to: "/designs", label: "Design requests", icon: Brush, search: { status: undefined }, roles: ADMIN, keywords: ["custom design", "private templates"] },
   { id: "store-reports", to: "/store-reports", label: "Store reports", icon: Flag, search: { status: undefined }, roles: ADMIN, keywords: ["abuse"] },
   {
     id: "packages",

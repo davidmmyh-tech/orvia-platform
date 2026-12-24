@@ -17,7 +17,7 @@ export function CategoriesCard({ workspaceId, product, categories, locked, setti
       {categories.length === 0 ? (
         <p className="text-muted-foreground">{t("catalog.categories.none")}</p>
       ) : (
-        <ul className="grid gap-x-6 sm:grid-cols-2" aria-busy={patch.isPending}>
+        <ul className="grid gap-x-6 sm:grid-cols-2 xl:grid-cols-1" aria-busy={patch.isPending}>
           {categories.map((category) => (
             <li key={category.id} className="flex min-h-11 items-center gap-2.5">
               <Checkbox id={`product-category-${category.id}`} checked={product.categoryIds.includes(category.id)} disabled={locked || patch.isPending} onCheckedChange={(checked) => toggle(category.id, checked === true)} />

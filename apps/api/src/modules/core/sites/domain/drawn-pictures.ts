@@ -14,6 +14,8 @@ export interface DrawRequest {
   /** The person's own words. Never logged. */
   note: string | null;
   places: readonly PicturePlace[];
+  /** The look of the template the pictures will be shown in (its `look`). */
+  look: string;
   /** Ids of what the pictures are for, for the log. */
   about: Record<string, string>;
 }

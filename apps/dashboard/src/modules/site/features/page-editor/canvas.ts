@@ -44,7 +44,12 @@ export type Canvas = ReturnType<typeof createCanvas>;
 
 const EMPTY_PICTURE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><rect width="800" height="600" fill="#8883"/><path d="M320 360l60-80 50 60 30-34 50 54z" fill="#8889"/><circle cx="450" cy="250" r="22" fill="#8889"/></svg>')}`;
 
-const attributesOf = (component: Component): Record<string, string> => Object.fromEntries(Object.entries(component.getAttributes({ noClass: true, noStyle: true })).filter(([name]) => name !== "id").map(([name, value]) => [name, String(value)]));
+const attributesOf = (component: Component): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(component.getAttributes({ noClass: true, noStyle: true }))
+      .filter(([name]) => name !== "id")
+      .map(([name, value]) => [name, String(value)]),
+  );
 
 function infoOf(component: Component): ElementInfo {
   const tag = String(component.get("tagName") ?? "div").toLowerCase();
@@ -53,7 +58,20 @@ function infoOf(component: Component): ElementInfo {
   const parent = component.parent();
   const count = parent?.components().length ?? 0;
   const el = component.getEl();
-  return { align: el ? el.ownerDocument.defaultView?.getComputedStyle(el).textAlign : undefined, id: component.cid, kind: kindOf(tag, classes, attributes), tag, attributes, classes, style: Object.fromEntries(Object.entries(component.getStyle()).map(([name, value]) => [name, String(value)])), canMoveUp: component.index() > 0, canMoveDown: component.index() < count - 1, hasParent: Boolean(parent?.parent()) };
+  return {
+    align: el ? el.ownerDocument.defaultView?.getComputedStyle(el).textAlign : undefined,
+    id: component.cid,
+    kind: kindOf(tag, classes, attributes),
+    tag,
+    attributes,
+    classes,
+    style: Object.fromEntries(
+      Object.entries(component.getStyle()).map(([name, value]) => [name, String(value)]),
+    ),
+    canMoveUp: component.index() > 0,
+    canMoveDown: component.index() < count - 1,
+    hasParent: Boolean(parent?.parent()),
+  };
 }
 
 /** A block's stand-in, drawn with the store's look. Text only ever goes in as text. */
@@ -65,26 +83,47 @@ function drawStandIn(el: HTMLElement, { title, note, cards = 0, picture }: Stand
     return made;
   };
   const line = "1px solid color-mix(in srgb,var(--s-ink) 14%,var(--s-bg))";
-  const box = make("div", `border:${line};border-radius:var(--s-radius);padding:1rem;background:color-mix(in srgb,var(--s-ink) 4%,var(--s-bg));color:var(--s-ink);display:grid;gap:.75rem`);
+  const box = make(
+    "div",
+    `border:${line};border-radius:var(--s-radius);padding:1rem;background:color-mix(in srgb,var(--s-ink) 4%,var(--s-bg));color:var(--s-ink);display:grid;gap:.75rem`,
+  );
   if (picture) {
-    const shown = make("img", "width:100%;max-width:16rem;aspect-ratio:1;object-fit:cover;border-radius:var(--s-radius)") as HTMLImageElement;
+    const shown = make(
+      "img",
+      "width:100%;max-width:16rem;aspect-ratio:1;object-fit:cover;border-radius:var(--s-radius)",
+    ) as HTMLImageElement;
     shown.src = picture;
     shown.alt = "";
     box.append(shown);
   }
   if (cards > 0) {
-    const row = make("div", "display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(8rem,1fr))");
-    for (let at = 0; at < cards; at += 1) row.append(make("div", `aspect-ratio:1;border-radius:var(--s-radius);background:color-mix(in srgb,var(--s-ink) 10%,var(--s-bg))`));
+    const row = make(
+      "div",
+      "display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(8rem,1fr))",
+    );
+    for (let at = 0; at < cards; at += 1)
+      row.append(
+        make(
+          "div",
+          `aspect-ratio:1;border-radius:var(--s-radius);background:color-mix(in srgb,var(--s-ink) 10%,var(--s-bg))`,
+        ),
+      );
     box.append(row);
   }
   const words = make("div", "");
-  words.append(make("div", "font-weight:600", title), make("div", "font-size:.875rem;color:color-mix(in srgb,var(--s-ink) 65%,var(--s-bg))", note));
+  words.append(
+    make("div", "font-weight:600", title),
+    make("div", "font-size:.875rem;color:color-mix(in srgb,var(--s-ink) 65%,var(--s-bg))", note),
+  );
   box.append(words);
   el.replaceChildren(box);
 }
 
 /** A view drawn again when its element's attributes change. */
-function drawAgain(this: { listenTo: (on: Component, events: string, run: () => void) => void; render: () => void }, { model }: { model: Component }): void {
+function drawAgain(
+  this: { listenTo: (on: Component, events: string, run: () => void) => void; render: () => void },
+  { model }: { model: Component },
+): void {
   this.listenTo(model, "change:attributes", () => this.render());
 }
 
@@ -110,8 +149,16 @@ export function createCanvas(options: CanvasOptions) {
     layerManager: { custom: true },
     assetManager: { custom: true },
     richTextEditor: { custom: true },
-    deviceManager: { devices: [{ id: "desktop", name: "desktop", width: "" }, { id: "phone", name: "phone", width: "390px" }] },
-    parser: { parserCss: readCanvasCss, optionsHtml: { allowScripts: false, allowUnsafeAttr: false, allowUnsafeAttrValue: false } },
+    deviceManager: {
+      devices: [
+        { id: "desktop", name: "desktop", width: "" },
+        { id: "phone", name: "phone", width: "390px" },
+      ],
+    },
+    parser: {
+      parserCss: readCanvasCss,
+      optionsHtml: { allowScripts: false, allowUnsafeAttr: false, allowUnsafeAttrValue: false },
+    },
     canvasCss: options.look,
   } as Parameters<typeof grapesjs.init>[0]);
 
@@ -153,7 +200,10 @@ export function createCanvas(options: CanvasOptions) {
 
   const wrapper = () => editor.getWrapper()!;
   const selected = () => editor.getSelected() ?? null;
-  const content = (): CanvasContent => ({ html: wrapper().getInnerHTML(), css: editor.getCss({ avoidProtected: true, keepUnusedStyles: true }) ?? "" });
+  const content = (): CanvasContent => ({
+    html: wrapper().getInnerHTML(),
+    css: editor.getCss({ avoidProtected: true, keepUnusedStyles: true }) ?? "",
+  });
   let last = "";
   let loaded = false;
   const tell = () => {
@@ -177,7 +227,8 @@ export function createCanvas(options: CanvasOptions) {
     wrapper().addClass("custom-page");
     editor.setStyle(options.css);
     const page = editor.Canvas.getDocument();
-    if (page) Object.assign(page.documentElement, { lang: options.language, dir: options.direction });
+    if (page)
+      Object.assign(page.documentElement, { lang: options.language, dir: options.direction });
     const now = content();
     last = `${now.html}\n${now.css}`;
     editor.UndoManager.clear();
@@ -205,16 +256,28 @@ export function createCanvas(options: CanvasOptions) {
   /** The section the chosen element is in: something new goes after it, or at the end. */
   const nextPlace = (): number => {
     let component = selected();
-    while (component?.parent() && component.parent() !== wrapper()) component = component.parent() ?? null;
-    return component && component !== wrapper() ? component.index() + 1 : wrapper().components().length;
+    while (component?.parent() && component.parent() !== wrapper())
+      component = component.parent() ?? null;
+    return component && component !== wrapper()
+      ? component.index() + 1
+      : wrapper().components().length;
   };
 
   return {
     /** Adds a section, or a block or element in a section of its own unless a box is chosen that can hold it. */
     add(html: string) {
       const target = selected();
-      const inside = target && target !== wrapper() && !/^<section/.test(html) && ["div", "section"].includes(String(target.get("tagName"))) && !("data-block" in target.getAttributes());
-      const [made] = inside ? target.append(html) : wrapper().append(/^<section/.test(html) ? html : `<section>${html}</section>`, { at: nextPlace() });
+      const inside =
+        target &&
+        target !== wrapper() &&
+        !/^<section/.test(html) &&
+        ["div", "section"].includes(String(target.get("tagName"))) &&
+        !("data-block" in target.getAttributes());
+      const [made] = inside
+        ? target.append(html)
+        : wrapper().append(/^<section/.test(html) ? html : `<section>${html}</section>`, {
+            at: nextPlace(),
+          });
       if (made) {
         const shown = !inside && !/^<section/.test(html) ? (made.components().at(0) ?? made) : made;
         editor.select(shown);
@@ -222,7 +285,8 @@ export function createCanvas(options: CanvasOptions) {
       }
       changed();
     },
-    dragStart: (html: string, event: Event) => editor.Blocks.startDrag(editor.Blocks.add("cp-dragged", { label: "", content: html }), event),
+    dragStart: (html: string, event: Event) =>
+      editor.Blocks.startDrag(editor.Blocks.add("cp-dragged", { label: "", content: html }), event),
     dragEnd: () => editor.Blocks.endDrag(false),
     setAttribute(name: string, value: string | null) {
       const component = selected();
@@ -254,7 +318,9 @@ export function createCanvas(options: CanvasOptions) {
     setText(text: string) {
       const component = selected();
       // As text, whatever is typed: nothing here is read as markup.
-      component?.components([{ type: "textnode", content: text.replaceAll("&", "&amp;").replaceAll("<", "&lt;") }]);
+      component?.components([
+        { type: "textnode", content: text.replaceAll("&", "&amp;").replaceAll("<", "&lt;") },
+      ]);
       changed();
     },
     textOf: () => selected()?.getEl()?.textContent ?? "",
@@ -262,7 +328,8 @@ export function createCanvas(options: CanvasOptions) {
       const component = selected();
       const parent = component?.parent();
       // Its place is counted with itself still in the list, so one later is two further on.
-      if (component && parent) component.move(parent, { at: component.index() + (by === 1 ? 2 : -1) });
+      if (component && parent)
+        component.move(parent, { at: component.index() + (by === 1 ? 2 : -1) });
       changed();
     },
     copy() {
@@ -290,7 +357,10 @@ export function createCanvas(options: CanvasOptions) {
     text: (action: TextAction) => editor.RichTextEditor.run(action),
     device: (device: Device) => editor.setDevice(device),
     /** The blocks' stand-ins again, once what they name has been read. */
-    refresh: () => wrapper().findType("cp-block").forEach((component) => component.getView()?.render()),
+    refresh: () =>
+      wrapper()
+        .findType("cp-block")
+        .forEach((component) => component.getView()?.render()),
     destroy: () => editor.destroy(),
   };
 }

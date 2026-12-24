@@ -7,11 +7,20 @@ import type { ConnectedDomain, DomainStatus } from "../../shared/own-domain.serv
 const TYPED_MAX = 300;
 
 export const domainSchema = z.object({
-  hostname: z.string().trim().min(1, { error: "validation.required" }).max(TYPED_MAX, { error: "validation.tooLong" }),
+  hostname: z
+    .string()
+    .trim()
+    .min(1, { error: "validation.required" })
+    .max(TYPED_MAX, { error: "validation.tooLong" }),
 });
 export type DomainValues = z.infer<typeof domainSchema>;
 
-export const STATUS_TONE = { unproved: "warn", connecting: "info", live: "ok", stopped: "bad" } as const satisfies Record<DomainStatus, string>;
+export const STATUS_TONE = {
+  unproved: "warn",
+  connecting: "info",
+  live: "ok",
+  stopped: "bad",
+} as const satisfies Record<DomainStatus, string>;
 
 /** Why the API refused what was typed: its rule names the text (`domain.refused.*`). Null for any other error. */
 export function refusalOf(error: unknown): "invalid" | "reserved" | null {
@@ -30,4 +39,5 @@ export function standingOf(domain: ConnectedDomain) {
 }
 
 /** A domain still on its way is asked about again while the page is open. */
-export const isWaiting = (domain: ConnectedDomain | null | undefined): boolean => domain?.status === "unproved" || domain?.status === "connecting";
+export const isWaiting = (domain: ConnectedDomain | null | undefined): boolean =>
+  domain?.status === "unproved" || domain?.status === "connecting";

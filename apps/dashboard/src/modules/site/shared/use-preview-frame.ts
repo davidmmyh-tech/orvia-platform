@@ -8,7 +8,10 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
  * in it), which page in which language and the pages it can go to, and waits to be sent its
  * settings. Give it a stable function.
  */
-export function usePreviewFrame(previewUrl: string | undefined, onReady: (ready: ReadyMessage) => void) {
+export function usePreviewFrame(
+  previewUrl: string | undefined,
+  onReady: (ready: ReadyMessage) => void,
+) {
   const frame = useRef<HTMLIFrameElement | null>(null);
   /** Given to the frame as its `ref`. */
   const setFrame = useCallback((element: HTMLIFrameElement | null) => {

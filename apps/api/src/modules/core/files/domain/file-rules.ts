@@ -18,7 +18,14 @@ export const UPLOAD_KINDS = ["logo", "photo"] as const;
 export type UploadKind = (typeof UPLOAD_KINDS)[number];
 
 /** The two logos a workspace keeps: the main one, and one for dark backgrounds. */
-export const LOGO_SLOTS = ["main", "dark"] as const satisfies readonly LogoSlot[];
+export const LOGO_SLOTS = ["uploaded", "main", "dark"] as const satisfies readonly LogoSlot[];
+/** The brand's two logos, which the Designer draws from the uploaded one (brand-assets.md). */
+export const LOGO_VARIANTS = ["main", "dark"] as const satisfies readonly LogoSlot[];
+type Logos<T> = Record<LogoSlot, T | null>;
+/** The logo to read from (its colours, the fonts that suit it, a redraw): the uploaded one, else the main one of a brand that has no upload. */
+export const logoToRead = <T>(logos: Logos<T>): T | null => logos.uploaded ?? logos.main;
+/** The logo a page shows where the brand's main logo goes: the main one, and until there is one, the uploaded one. */
+export const logoToShow = <T>(logos: Logos<T>): T | null => logos.main ?? logos.uploaded;
 
 /** What a photo shows. */
 export const PHOTO_LABELS = ["product", "lifestyle", "team"] as const satisfies readonly PhotoLabel[];
@@ -27,7 +34,7 @@ export const PHOTO_LABELS = ["product", "lifestyle", "team"] as const satisfies 
 export const CHANNEL_PICTURE_SIDE = 1080;
 
 /** Kinds a person never sees among their files, and can neither save nor delete: a variant comes with its file, a channel's picture with its channel, a chat's picture with its line. */
-export const HIDDEN_KINDS = ["variant", "channel_picture", "chat_picture", "support_picture"] as const;
+export const HIDDEN_KINDS = ["variant", "channel_picture", "chat_picture", "support_picture", "design_reference"] as const;
 
 /** The longest side of a picture sent in a store's chat (sites/messages.md) or in support (support-chat.md), in pixels: enough to see a damage or a label. */
 export const CHAT_PICTURE_SIDE = 1600;

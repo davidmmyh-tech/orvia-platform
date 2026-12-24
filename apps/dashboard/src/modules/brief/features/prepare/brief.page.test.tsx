@@ -34,6 +34,8 @@ const prepared = {
 };
 
 const card = (name: string) => screen.getByRole("region", { name });
+/** An empty brief opens on the one box: this chooses the sections instead. */
+const byHand = async () => fireEvent.click(await screen.findByRole("button", { name: "Fill it in yourself" }));
 /** Picks from a list the way a keyboard does (Radix selects do not open on a jsdom click). */
 async function choose(label: string, option: string) {
   fireEvent.keyDown(screen.getByRole("combobox", { name: label }), { key: "ArrowDown" });
@@ -56,6 +58,7 @@ describe("PreparePage", () => {
       },
     });
     renderWithApp(<PreparePage workspaceId="w1" />);
+    await byHand();
     expect(await screen.findByRole("heading", { name: "Prepare your workspace" })).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("0 of 4 required sections done");
     expect(screen.getByText("A few things first")).toBeInTheDocument();
@@ -68,7 +71,7 @@ describe("PreparePage", () => {
     // One part open at a time: the others wait.
     expect(screen.getByRole("button", { name: "Edit Audience" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Add a product" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Tell us about your business" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Update description" })).toBeDisabled();
 
     // Nothing is sent while a required field is missing.
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -123,6 +126,7 @@ describe("PreparePage", () => {
       [`PUT ${BRIEF}/audience`]: async (request) => ok({ ...empty, audience: await request.json() }),
     });
     renderWithApp(<PreparePage workspaceId="w1" />);
+    await byHand();
     fireEvent.click(await screen.findByRole("button", { name: "Edit Audience" }));
     fireEvent.change(screen.getByLabelText("Who buys"), { target: { value: "Gift buyers" } });
     fireEvent.change(screen.getByLabelText("Why they buy, or the problem it solves"), {
@@ -152,6 +156,7 @@ describe("PreparePage", () => {
       [`PUT ${BRIEF}/voice`]: async (request) => ok({ ...empty, voice: await request.json() }),
     });
     renderWithApp(<PreparePage workspaceId="w1" />);
+    await byHand();
     fireEvent.click(await screen.findByRole("button", { name: "Edit Voice" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Warm" }));
     const words = screen.getByLabelText("Words to use");
@@ -187,6 +192,7 @@ describe("PreparePage", () => {
       [`PUT ${BRIEF}/channels`]: async (request) => ok({ ...empty, channels: await request.json() }),
     });
     renderWithApp(<PreparePage workspaceId="w1" />);
+    await byHand();
     fireEvent.click(await screen.findByRole("button", { name: "Edit Channels" }));
     fireEvent.click(screen.getByRole("button", { name: "Add a channel" }));
     // While a channel is open the section cannot be saved, and a channel needs both facts.
@@ -230,6 +236,7 @@ describe("PreparePage", () => {
       },
     });
     renderWithApp(<PreparePage workspaceId="w1" />);
+    await byHand();
     expect(await screen.findByText("No products yet. Add at least one.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add a product" }));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Classic tote" } });
@@ -274,70 +281,56 @@ describe("PreparePage", () => {
     expect(screen.queryByRole("button", { name: /Edit/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Remove/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add a product" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Tell us about your business" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Your business, in your own words")).not.toBeInTheDocument();
   });
 
-  it("the shortcut drafts sections to check; nothing is saved until a section is", async () => {
-    const draft = {
-      business: { offer: "Handmade leather bags", category: "handmade" },
+  it("an empty brief starts with one box: your team fills what came back whole, and the rest waits as a draft", async () => {
+    const answer = {
+      business: null,
       products: [{ name: "Classic tote", description: "A large leather tote" }],
       audience: null,
       voice: { tones: ["warm"] },
       goals: null,
       rules: null,
+      filled: ["business"],
       credits: 2,
     };
     let saved: object = empty;
     const requests = mockApi({
       [`GET ${BRIEF}`]: () => ok(saved),
-      [`POST ${BRIEF}/draft`]: () => ok(draft),
-      [`PUT ${BRIEF}/business`]: async (request) => {
-        saved = { ...empty, business: await request.json(), done: { ...none, business: true } };
-        return ok(saved);
+      [`POST ${BRIEF}/draft`]: () => {
+        saved = { ...empty, business, done: { ...none, business: true } };
+        return ok(answer);
       },
       "GET /v1/me": () => ok({}),
     });
     renderWithApp(<PreparePage workspaceId="w1" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Tell us about your business" }));
-    const dialog = screen.getByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText("Your business, in your own words"), {
-      target: { value: "We sell bags" },
-    });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Draft it" }));
-    expect(await within(dialog).findByText("Write a little more: at least 20 characters.")).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText("Your business, in your own words"), {
-      target: { value: "We make leather bags by hand in Cairo and sell them on Instagram." },
-    });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Draft it" }));
-
-    expect(await screen.findByText("Your draft is ready to check")).toBeInTheDocument();
+    // Only the box: no section yet, and no dialog to open.
+    const box = await screen.findByLabelText("Your business, in your own words");
+    expect(screen.queryByRole("region", { name: "The business" })).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.change(box, { target: { value: "We sell bags" } });
+    fireEvent.click(screen.getByRole("button", { name: "Fill my brief" }));
+    expect(await screen.findByText("Write a little more: at least 20 characters.")).toBeInTheDocument();
+    fireEvent.change(box, { target: { value: "We make leather bags by hand in Cairo and sell them on Instagram." } });
+    fireEvent.click(screen.getByRole("button", { name: "Fill my brief" }));
+
+    expect(await screen.findByText("Your team filled what it could")).toBeInTheDocument();
     expect(screen.getByText(/Credits used: 2/)).toBeInTheDocument();
     expect(await requests.find((r) => r.method === "POST")!.json()).toEqual({
       text: "We make leather bags by hand in Cairo and sell them on Instagram.",
+      replace: false,
     });
-    expect(within(card("The business")).getByText("Draft to check")).toBeInTheDocument();
+    // What came back whole is in the brief, read and editable like anything saved.
+    expect(within(card("The business")).getByText("Handmade leather bags")).toBeInTheDocument();
+    expect(within(card("The business")).queryByText("Draft to check")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit The business" })).toBeInTheDocument();
+    // The rest waits as a draft the person completes.
     expect(within(card("Voice")).getByText("Draft to check")).toBeInTheDocument();
     expect(within(card("Audience")).queryByText("Draft to check")).not.toBeInTheDocument();
-    // Still nothing saved: the section is as empty as before.
-    expect(within(card("The business")).getByText("Not filled in yet.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Check and add Classic tote" })).toBeInTheDocument();
-
-    fireEvent.click(within(card("The business")).getByRole("button", { name: "Check the draft" }));
-    expect(screen.getByLabelText("What you sell, in one line")).toHaveValue("Handmade leather bags");
-    // The draft could not read where it sells, so the person fills it in.
-    fireEvent.click(screen.getByRole("checkbox", { name: "Online store" }));
-    fireEvent.change(screen.getByLabelText("Where your customers are"), { target: { value: "Cairo" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() =>
-      expect(within(card("The business")).queryByText("Draft to check")).not.toBeInTheDocument(),
-    );
-    expect(await requests.find((r) => r.method === "PUT")!.json()).toEqual({
-      name: "Test Business 1",
-      ...business,
-      sellsVia: ["online_store"],
-      sendTo: null,
-    });
+    fireEvent.click(within(card("Voice")).getByRole("button", { name: "Check the draft" }));
+    expect(screen.getByRole("checkbox", { name: "Warm" })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     // A drafted product opens filled in; dismissing one drops it. Discarding drops the rest.
     fireEvent.click(screen.getByRole("button", { name: "Check and add Classic tote" }));
@@ -347,7 +340,49 @@ describe("PreparePage", () => {
     expect(screen.queryByRole("button", { name: "Check and add Classic tote" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Discard the draft" }));
     expect(screen.queryByText("Draft to check")).not.toBeInTheDocument();
-    expect(requests.filter((r) => r.method === "PUT" || r.url.endsWith("/products"))).toHaveLength(1);
+    expect(requests.filter((r) => r.method === "PUT" || r.url.endsWith("/products"))).toHaveLength(0);
+  });
+
+  it("says so when everything came back whole, and keeps the box on the page to fill again after a yes", async () => {
+    let saved: object = empty;
+    const requests = mockApi({
+      [`GET ${BRIEF}`]: () => ok(saved),
+      [`POST ${BRIEF}/draft`]: () => {
+        saved = prepared;
+        return ok({ business: null, products: [], audience: null, voice: null, goals: null, rules: null, filled: ["business", "audience", "voice", "products"], credits: 3 });
+      },
+      "GET /v1/me": () => ok({}),
+    });
+    renderWithApp(<PreparePage workspaceId="w1" />);
+    fireEvent.change(await screen.findByLabelText("Your business, in your own words"), { target: { value: "We make leather bags by hand in Cairo." } });
+    fireEvent.click(screen.getByRole("button", { name: "Fill my brief" }));
+    expect(await screen.findByText("Your team filled your brief")).toBeInTheDocument();
+    expect(within(card("Audience")).getByText("Egyptian")).toBeInTheDocument();
+    expect(screen.queryByText("Draft to check")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+    expect(screen.queryByText("Your team filled your brief")).not.toBeInTheDocument();
+    // The box stays on the page with what was typed: changed, it fills again, after a yes.
+    // One quiet row once the brief is filled; it opens the same box.
+    expect(screen.queryByLabelText("Your business, in your own words")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Update description" }));
+    const box = screen.getByLabelText("Your business, in your own words");
+    expect(box).toHaveValue("We make leather bags by hand in Cairo.");
+    fireEvent.change(box, { target: { value: "We make leather bags and belts by hand in Cairo." } });
+    fireEvent.click(screen.getByRole("button", { name: "Fill again" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/replaces what is there now/)).toBeInTheDocument();
+    expect(requests.filter((r) => r.method === "POST")).toHaveLength(1);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Fill again" }));
+    await waitFor(() => expect(requests.filter((r) => r.method === "POST")).toHaveLength(2));
+    expect(await requests.filter((r) => r.method === "POST")[1]!.json()).toEqual({ text: "We make leather bags and belts by hand in Cairo.", replace: true });
+  });
+
+  it("an empty brief can be filled in by hand instead", async () => {
+    mockApi({ [`GET ${BRIEF}`]: () => ok(empty) });
+    renderWithApp(<PreparePage workspaceId="w1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Fill it in yourself" }));
+    expect(within(card("The business")).getByText("Not filled in yet.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Update description" })).toBeInTheDocument();
   });
 
   it("says when a draft gave nothing, and when drafting is not available", async () => {
@@ -358,19 +393,20 @@ describe("PreparePage", () => {
       "GET /v1/me": () => ok({}),
     });
     const first = renderWithApp(<PreparePage workspaceId="w1" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Tell us about your business" }));
-    fireEvent.change(screen.getByLabelText("Your business, in your own words"), {
-      target: { value: "We make leather bags by hand in Cairo." },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Draft it" }));
+    const box = await screen.findByLabelText("Your business, in your own words");
+    fireEvent.change(box, { target: { value: "We make leather bags by hand in Cairo." } });
+    fireEvent.click(screen.getByRole("button", { name: "Fill my brief" }));
     expect(await screen.findByText(/Your team couldn't draft from that/)).toBeInTheDocument();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    // What they wrote stays, to try again.
+    expect(box).toHaveValue("We make leather bags by hand in Cairo.");
     first.unmount();
 
+    // With drafting away, the sections are there to fill in by hand.
     state = { ...empty, draft: "unavailable" };
     renderWithApp(<PreparePage workspaceId="w1" />);
     expect(await screen.findByText(/Drafting is not available right now/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Tell us about your business" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Your business, in your own words")).not.toBeInTheDocument();
+    expect(within(card("The business")).getByText("Not filled in yet.")).toBeInTheDocument();
   });
 
   it("says when the brief could not be opened, and tries again", async () => {

@@ -1,10 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAppForm } from "@orvistra/api-client/form";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { queryClient } from "@/lib/api";
+import { meQuery } from "@/lib/session";
 import { brandChanged, brandQuery, filesChanged, filesQuery, productsQuery } from "../../shared/brand-queries";
 import {
   addColor,
+  identityFromLogo,
+  type Brand,
+  redrawLogo,
   colorsFromLogo,
   type BrandFonts,
   removeColor,
@@ -37,7 +42,80 @@ export type OpenPart = "fonts" | "color:new" | `color:${string}` | `logo:${strin
 
 export function useBrandPage() {
   const [open, setOpen] = useState<OpenPart>(null);
-  return { open, setOpen };
+  // An empty kit starts with the logo alone, unless the person chose to set it up themselves.
+  const [byHand, setByHand] = useState(false);
+  return { open, setOpen, byHand, fillByHand: () => setByHand(true) };
+}
+
+/**
+ * The identity from the logo, in one call: its colours, and fonts that suit it. Asked by the
+ * person as often as they like, and by itself when a main logo is put in a kit that has no colours
+ * yet (`onAuto` tells the place that shows the result); a logo that was already there when the
+ * page opened starts nothing. Fonts the brand had are never replaced: `apply` is the person
+ * using the suggested ones, a part with no match keeping its font.
+ */
+export function useLogoIdentity(workspaceId: string, brand: Brand, onAuto: () => void) {
+  const fill = useMutation({
+    mutationFn: () => identityFromLogo(workspaceId),
+    onSettled: async (result) => {
+      if (result && result.credits > 0) void queryClient.invalidateQueries({ queryKey: meQuery.queryKey });
+      await brandChanged(workspaceId);
+    },
+  });
+  const apply = useMutation({
+    mutationFn: (fonts: BrandFonts) => saveFonts(workspaceId, fonts),
+    onSuccess: () => brandChanged(workspaceId),
+  });
+  const run = () => {
+    apply.reset();
+    fill.mutate();
+  };
+  // The logo it reads: the uploaded one, or the main one of a brand that has no upload.
+  const logoId = (brand.logos.uploaded ?? brand.logos.main)?.id ?? null;
+  const hasColors = brand.colors.length > 0;
+  /** The main logo as last read; undefined until the kit is first read. */
+  const seen = useRef<string | null | undefined>(undefined);
+  const auto = useRef({ run, onAuto });
+  useEffect(() => {
+    auto.current = { run, onAuto };
+  });
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = logoId;
+    if (before !== undefined && logoId !== null && logoId !== before && !hasColors && brand.canEdit) {
+      auto.current.onAuto();
+      auto.current.run();
+    }
+  }, [logoId, hasColors, brand.canEdit]);
+  const suggestion = fill.data?.suggestion ?? null;
+  return {
+    run,
+    running: fill.isPending,
+    result: fill.data,
+    error: fill.error,
+    apply: () => {
+      if (suggestion) apply.mutate({ heading: suggestion.heading ?? brand.fonts.heading, body: suggestion.body ?? brand.fonts.body });
+    },
+    applying: apply.isPending,
+    applied: apply.isSuccess,
+    applyError: apply.error,
+  };
+}
+
+/**
+ * The Designer draws the brand's two logos from the uploaded one: asked as often as the person
+ * likes, each time filling the main logo and the one for dark backgrounds. The brand, the files,
+ * and the credits and storage are read again after each.
+ */
+export function useLogoRedraw(workspaceId: string) {
+  const draw = useMutation({
+    mutationFn: () => redrawLogo(workspaceId),
+    onSettled: async () => {
+      void queryClient.invalidateQueries({ queryKey: meQuery.queryKey });
+      await Promise.all([brandChanged(workspaceId), filesChanged(workspaceId)]);
+    },
+  });
+  return { draw: () => draw.mutate(), drawing: draw.isPending, result: draw.data, error: draw.error };
 }
 
 export function useColorForm(options: {

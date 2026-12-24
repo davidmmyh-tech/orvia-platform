@@ -4,10 +4,13 @@ import { defineMessages } from "@orvistra/i18n";
 export const templateMessages = defineMessages("template", {
   en: {
     title: "Template",
-    "card.intro": "How your store's pages are laid out. See each template's sample store, and your own store in it, before you change it.",
+    "card.intro":
+      "How your store's pages are laid out. See each template's sample store, and your own store in it, before you change it.",
     "card.open": "See the templates",
-    intro: "View a template to see its sample store, and your own store in it. Nothing changes until you confirm.",
-    "intro.member": "View a template to see the store in it. The account's owner and admins change it.",
+    intro:
+      "View a template to see its sample store, and your own store in it. Nothing changes until you confirm.",
+    "intro.member":
+      "View a template to see the store in it. The account's owner and admins change it.",
     back: "Back to your website",
     loading: "Loading the templates…",
     loadFailed: "We couldn't load the templates.",
@@ -27,15 +30,19 @@ export const templateMessages = defineMessages("template", {
     "preview.sample": "Sample store",
     "preview.yours": "Your store",
     "preview.sampleTitle": "A sample store in {name}",
-    "preview.sampleNote": "A sample store in {name}, with sample products and words. Switch to see your own store in it.",
+    "preview.sampleNote":
+      "A sample store in {name}, with sample products and words. Switch to see your own store in it.",
     "preview.only": "A preview: visitors don't see it, and your store stays as it is.",
     "preview.loading": "Loading your store…",
     "preview.failed": "We couldn't open the preview.",
     "confirm.title": "Change your store to {name}?",
-    "confirm.public": "Your store is public: visitors see the new template at once. You can go back at any time, and find your site as you left it.",
-    "confirm.draft": "Your store is not public yet, so nobody sees the change but your team. You can go back at any time, and find your site as you left it.",
+    "confirm.public":
+      "Your store is public: visitors see the new template at once. You can go back at any time, and find your site as you left it.",
+    "confirm.draft":
+      "Your store is not public yet, so nobody sees the change but your team. You can go back at any time, and find your site as you left it.",
     done: "Your store uses {name} now.",
-    "adapt.text": "Your Web designer can write your texts for {name}, reusing your own words from {from} and adding what is missing from your brief. On a public store nothing changes until you approve it. This uses AI credits.",
+    "adapt.text":
+      "Your Web designer can write your texts for {name}, reusing your own words from {from} and adding what is missing from your brief. On a public store nothing changes until you approve it. This uses AI credits.",
     "adapt.action": "Let your team adapt your texts",
     "adapt.started": "Your Web designer is adapting your texts. Follow it in the editor.",
     "adapt.failed": "Your Web designer couldn't start.",
@@ -43,9 +50,11 @@ export const templateMessages = defineMessages("template", {
   },
   ar: {
     title: "القالب",
-    "card.intro": "شكل وترتيب صفحات متجرك. شوف المتجر التجريبي لكل قالب، ومتجرك انت فيه، قبل ما تغيّره.",
+    "card.intro":
+      "شكل وترتيب صفحات متجرك. شوف المتجر التجريبي لكل قالب، ومتجرك انت فيه، قبل ما تغيّره.",
     "card.open": "شوف القوالب",
-    intro: "عاين أي قالب عشان تشوف المتجر التجريبي بتاعه، ومتجرك انت فيه. مفيش حاجة هتتغيّر قبل ما تأكّد.",
+    intro:
+      "عاين أي قالب عشان تشوف المتجر التجريبي بتاعه، ومتجرك انت فيه. مفيش حاجة هتتغيّر قبل ما تأكّد.",
     "intro.member": "عاين أي قالب عشان تشوف المتجر فيه. صاحب الحساب والمديرين هم اللي بيغيّروه.",
     back: "ارجع لموقعك",
     loading: "بنحمّل القوالب…",
@@ -66,15 +75,19 @@ export const templateMessages = defineMessages("template", {
     "preview.sample": "متجر تجريبي",
     "preview.yours": "متجرك",
     "preview.sampleTitle": "متجر تجريبي بقالب {name}",
-    "preview.sampleNote": "متجر تجريبي بقالب {name}، بمنتجات وكلام تجريبي. بدّل عشان تشوف متجرك انت فيه.",
+    "preview.sampleNote":
+      "متجر تجريبي بقالب {name}، بمنتجات وكلام تجريبي. بدّل عشان تشوف متجرك انت فيه.",
     "preview.only": "دي معاينة بس: الزوار مش شايفينها، ومتجرك فاضل زي ما هو.",
     "preview.loading": "بنحمّل متجرك…",
     "preview.failed": "معرفناش نفتح المعاينة.",
     "confirm.title": "تغيّر متجرك لقالب {name}؟",
-    "confirm.public": "متجرك منشور: الزوار هيشوفوا القالب الجديد على طول. تقدر ترجع في أي وقت وتلاقي موقعك زي ما سبته.",
-    "confirm.draft": "متجرك لسه مش منشور، فمحدش هيشوف التغيير غير فريقك. تقدر ترجع في أي وقت وتلاقي موقعك زي ما سبته.",
+    "confirm.public":
+      "متجرك منشور: الزوار هيشوفوا القالب الجديد على طول. تقدر ترجع في أي وقت وتلاقي موقعك زي ما سبته.",
+    "confirm.draft":
+      "متجرك لسه مش منشور، فمحدش هيشوف التغيير غير فريقك. تقدر ترجع في أي وقت وتلاقي موقعك زي ما سبته.",
     done: "متجرك بقى شغال بقالب {name}.",
-    "adapt.text": "مصمم الموقع يقدر يكتب نصوصك لقالب {name}، وياخد من كلامك اللي كان في قالب {from} ويكمّل الناقص من ملخص نشاطك. لو المتجر منشور، مفيش حاجة هتتغيّر غير لما توافق. ده بيستخدم من رصيد الذكاء الاصطناعي.",
+    "adapt.text":
+      "مصمم الموقع يقدر يكتب نصوصك لقالب {name}، وياخد من كلامك اللي كان في قالب {from} ويكمّل الناقص من ملخص نشاطك. لو المتجر منشور، مفيش حاجة هتتغيّر غير لما توافق. ده بيستخدم من رصيد الذكاء الاصطناعي.",
     "adapt.action": "خلّي فريقك يظبط نصوصك",
     "adapt.started": "مصمم الموقع بيظبط نصوصك دلوقتي. تابعه من المحرر.",
     "adapt.failed": "مصمم الموقع معرفش يبدأ.",
