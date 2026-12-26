@@ -11,6 +11,7 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import type { JobData } from "@/infra/queue/queue.module";
 import type { TaskStatusName } from "./plan.dto";
+import { directWorkNote } from "./plan-rules";
 import { Posts } from "./posts";
 import { Proposals } from "@/modules/core/ai/ai.module";
 import { Files } from "@/modules/core/files/files.module";
@@ -39,6 +40,8 @@ const notInReview = () => new AppException(ErrorCode.task_not_in_review, HttpSta
 const OPEN = ["queued", "waiting", "working", "changes_requested", "failed"] as const;
 /** The most tasks listed for a role. */
 const WORK_SHOWN = 50;
+/** The most work asked for directly in a chat that its Team chat is told. */
+const DIRECT_WORK_TOLD = 10;
 
 const workSelect = { id: true, role: true, campaignId: true, make: true, format: true, scenes: true, sceneFileId: true, brief: true, waitsForId: true, plan: { select: { direction: true } }, faceFileIds: true, sourceFileIds: true, cleanFileIds: true, full: true, what: true, status: true, error: true, changeNote: true, changePicture: true, changeSound: true, silentFileId: true, updatedAt: true, approvedAutomatically: true, campaign: { select: { title: true, conversation: { select: { id: true } } } }, drafts: { orderBy: { version: "desc" }, take: 1, select: { id: true, version: true, text: true, fileId: true, preview: true, pageId: true, sound: true, leftOff: true, credits: true, createdAt: true, pictures: { orderBy: { position: "asc" }, select: { id: true, fileId: true, format: true, forPosts: true } } } } } as const;
 type WorkRow = Prisma.CampaignTaskGetPayload<{ select: typeof workSelect }>;
@@ -174,6 +177,13 @@ export class Tasks {
     const [rows, needsYou] = await Promise.all([Promise.all(wanted.map(read)), this.prisma.campaignTask.count({ where: { AND: [where, GROUP_WHERE.needs_you] } })]);
     const items = rows.flat().sort((a, b) => wanted.indexOf(groupOf(a)) - wanted.indexOf(groupOf(b)) || needOrder(a.status) - needOrder(b.status));
     return { items: await this.answered(workspaceId, items), needsYou };
+  }
+
+  /** What the Team chat is told of the work one chat asked for directly, done work included (directWorkNote). */
+  async directWork(workspaceId: string, conversationId: string): Promise<string> {
+    const ids = await this.proposals.startedBy(workspaceId, conversationId);
+    if (ids.length === 0) return "";
+    return directWorkNote(await this.prisma.campaignTask.findMany({ where: { workspaceId, id: { in: ids }, campaignId: null, status: { not: "cancelled" } }, orderBy: { createdAt: "desc" }, take: DIRECT_WORK_TOLD, select: { role: true, what: true, status: true } }));
   }
 
   /**

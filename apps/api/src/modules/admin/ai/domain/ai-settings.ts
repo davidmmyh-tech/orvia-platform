@@ -15,8 +15,8 @@ import type { AiMediaFactsDto, AiMediaStateDto } from "./ai-settings.dto";
 import type { AiBalanceCheckDto, AiModelOptionsDto, AiModelRatesDto, AiRatesRefreshDto, AiSettingDto, AiSettingsStateDto, SetAiSettingsDto } from "./ai-settings.dto";
 
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
-const FIELDS = ["textModel", "imageModel", "model3dModel", "videoModel", "musicModel", "speechModel", "creditMicroUsd", "dailyCapMicroUsd", "balanceAlertMicroUsd"] as const;
-const MEDIA_FIELD = { image: "imageModel", model3d: "model3dModel", video: "videoModel", music: "musicModel", speech: "speechModel" } as const;
+const FIELDS = ["textModel", "imageModel", "model3dModel", "videoModel", "musicModel", "speechModel", "transcriptModel", "creditMicroUsd", "dailyCapMicroUsd", "balanceAlertMicroUsd"] as const;
+const MEDIA_FIELD = { image: "imageModel", model3d: "model3dModel", video: "videoModel", music: "musicModel", speech: "speechModel", transcript: "transcriptModel" } as const;
 
 /** The two amounts kept as BIGINT come back as bigint; everything leaves as a number. */
 const num = (value: number | bigint | null | undefined): number | null => (value == null ? null : Number(value));
@@ -160,7 +160,7 @@ export class AiSettings {
     try {
       const named = (options: Array<{ model: string; name: string; creator: string | null }>) => options.map(({ model, name, creator }) => ({ model, name, creator }));
       const of = async (kind: (typeof MEDIA_KINDS)[number]) => (this.mediaProvider ? named(await this.mediaProvider.models(kind)) : []);
-      return { text: this.model ? await this.model.models() : [], image: await of("image"), model3d: await of("model3d"), video: await of("video"), music: await of("music"), speech: await of("speech") };
+      return { text: this.model ? await this.model.models() : [], image: await of("image"), model3d: await of("model3d"), video: await of("video"), music: await of("music"), speech: await of("speech"), transcript: await of("transcript") };
     } catch (error) {
       if (!(error instanceof ProviderError)) throw error;
       throw new AppException(ErrorCode.ai_unavailable, HttpStatus.SERVICE_UNAVAILABLE, "The provider's models could not be read");
@@ -199,7 +199,7 @@ export class AiSettings {
   private async assertMediaModel(kind: (typeof MEDIA_KINDS)[number], model: string | null | undefined): Promise<void> {
     if (model == null) return;
     const field = MEDIA_FIELD[kind];
-    const current = await this.prisma.aiSetting.findUnique({ where: { id: AI_SETTING_ID }, select: { imageModel: true, model3dModel: true, videoModel: true, musicModel: true, speechModel: true } });
+    const current = await this.prisma.aiSetting.findUnique({ where: { id: AI_SETTING_ID }, select: { imageModel: true, model3dModel: true, videoModel: true, musicModel: true, speechModel: true, transcriptModel: true } });
     if (current?.[field] === model) return;
     const unknown = () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "The model is not a live model of this kind with prices a hold can cover", [{ field, rule: "unknown_model" }]);
     const unreadable = () => new AppException(ErrorCode.ai_unavailable, HttpStatus.SERVICE_UNAVAILABLE, "The provider's prices could not be read");
@@ -222,6 +222,7 @@ export class AiSettings {
     await this.assertMediaModel("video", body.videoModel);
     await this.assertMediaModel("music", body.musicModel);
     await this.assertMediaModel("speech", body.speechModel);
+    await this.assertMediaModel("transcript", body.transcriptModel);
     const data = {
       textModel: body.textModel,
       ...(body.imageModel !== undefined ? { imageModel: body.imageModel } : {}),
@@ -229,6 +230,7 @@ export class AiSettings {
       ...(body.videoModel !== undefined ? { videoModel: body.videoModel } : {}),
       ...(body.musicModel !== undefined ? { musicModel: body.musicModel } : {}),
       ...(body.speechModel !== undefined ? { speechModel: body.speechModel } : {}),
+      ...(body.transcriptModel !== undefined ? { transcriptModel: body.transcriptModel } : {}),
       creditMicroUsd: body.creditMicroUsd,
       dailyCapMicroUsd: body.dailyCapMicroUsd,
       balanceAlertMicroUsd: body.balanceAlertMicroUsd,
@@ -267,6 +269,7 @@ export class AiSettings {
       videoModel: row.videoModel,
       musicModel: row.musicModel,
       speechModel: row.speechModel,
+      transcriptModel: row.transcriptModel,
       creditMicroUsd: row.creditMicroUsd,
       dailyCapMicroUsd: num(row.dailyCapMicroUsd),
       balanceAlertMicroUsd: num(row.balanceAlertMicroUsd),

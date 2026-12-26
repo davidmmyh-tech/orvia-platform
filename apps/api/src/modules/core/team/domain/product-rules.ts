@@ -131,7 +131,7 @@ export const SHOTS_NOTE = [
   "### Product:",
   "<one sentence. A pack or a box of one item: how many of the product from the photo and how they sit together, such as \"Nine of the product from the photo, standing in three rows of three, as one pack.\" A set of different items: one of each item from the photos and how they sit together, such as \"The three products from the photos, one of each, standing side by side as one set.\" Never an item, a box or a wrapping that no photo shows.>",
   "Write each shot as a block of its own, in exactly this shape:",
-  "### Picture: | <format>",
+  "### Picture: | <format> | <title>",
   "<the description of the shot>",
   `<format> is one of: ${DESIGN_FORMAT_IDS.join(", ")} (square for a shop or feed picture, portrait for a feed post that fills more of the screen, tall for a story, wide for a banner). Use square when the task names no use.`,
   `Make ${String(PRODUCT_SHOTS_DEFAULT)} shots unless the task asks for another number, and never more than ${String(PRODUCT_SHOTS_MAX)}. The shots read as one set: the same style and light, and a different angle, distance or moment in each, so no two look alike.`,

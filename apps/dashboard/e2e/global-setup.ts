@@ -37,7 +37,7 @@ const TEST_ADD_ONS = `INSERT INTO add_on_settings (id, prices, credit_pack_size,
  * AI prices (ai-and-chat.md, Cost): $1 per million tokens both ways, one credit covers $0.0001; a daily cap of $50, so the gate is open.
  * A video's sound (videos.md, Sound) is made only by models staff chose: the simulated music and speech models, so a video has music and may have a voiceover.
  */
-const TEST_AI = `INSERT INTO ai_settings (id, credit_micro_usd, daily_cap_micro_usd, music_model, speech_model, updated_at) VALUES ('product', 100, 50000000, 'simulated-music', 'simulated-speech', now());`;
+const TEST_AI = `INSERT INTO ai_settings (id, credit_micro_usd, daily_cap_micro_usd, music_model, speech_model, transcript_model, updated_at) VALUES ('product', 100, 50000000, 'simulated-music', 'simulated-speech', 'simulated-transcript', now());`;
 
 /** The free account (billing/free-account.md): the AI credits each new account gets once, at activation. */
 const TEST_FREE_ACCOUNT = `INSERT INTO free_account_settings (id, ai_credits, revision, updated_at) VALUES ('product', 100000, 1, now());`;

@@ -7,12 +7,14 @@ import { PutOn } from "./put-on";
 
 /** How far ahead the calendar is read. */
 const POSTS_DAYS = 14;
+/** How long finished work is still read: "is it done?" is asked after it is. */
+const TASKS_DONE_DAYS = 7;
 /** How many of the team's tasks are read. */
 const TASKS_READ = 30;
 
 /**
  * What the Team chat can read of the team's work (docs/features/ai-and-chat.md, Reading): the tasks
- * that have not ended, what can be put on a piece, and the posts on the calendar. Through the team's own data, changing nothing.
+ * that have not ended or ended lately, what can be put on a piece, and the posts on the calendar. Through the team's own data, changing nothing.
  */
 @Injectable()
 export class TeamReaders implements OnModuleInit {
@@ -27,10 +29,10 @@ export class TeamReaders implements OnModuleInit {
   onModuleInit(): void {
     this.readers.register({
       name: "tasks",
-      about: "the team's work that has not ended: which role, what it is making, its status (queued, working, in review, changes asked, failed) and its campaign.",
+      about: `the team's work that has not ended, and what was done in the last ${TASKS_DONE_DAYS} days: which role, what it makes, its status (queued, working, in review, changes asked, failed; approved is made and done) and its campaign.`,
       read: ({ workspaceId }) =>
         this.prisma.campaignTask.findMany({
-          where: { workspaceId, status: { notIn: ["approved", "cancelled"] } },
+          where: { workspaceId, OR: [{ status: { notIn: ["approved", "cancelled"] } }, { status: "approved", updatedAt: { gte: new Date(this.clock.now().getTime() - TASKS_DONE_DAYS * 86_400_000) } }] },
           orderBy: { updatedAt: "desc" },
           take: TASKS_READ,
           select: { role: true, what: true, status: true, error: true, updatedAt: true, campaign: { select: { title: true } } },

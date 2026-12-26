@@ -122,6 +122,6 @@ describe("reading the workspace", () => {
     expect(turn.content).toContain("(cut short");
     expect(turn.content).toContain("### orders\n(nothing found)");
     expect(turn.content).toContain("Do not read again.");
-    expect(foundTurn([], false).content).toContain("read once more if you must");
+    expect(foundTurn([], false).content).toContain("read again only if");
   });
 });

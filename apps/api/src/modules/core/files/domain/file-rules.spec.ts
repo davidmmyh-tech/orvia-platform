@@ -1,4 +1,4 @@
-import { ACCEPTED_TYPES, cleanFileName, downloadName, sniffImageType, storageKeyOf, THUMBNAIL_SIDE, thumbnailSize, workspacePrefix, isMp4, parseRange } from "./file-rules";
+import { ACCEPTED_TYPES, cleanFileName, downloadName, madeFileName, sniffImageType, storageKeyOf, THUMBNAIL_SIDE, thumbnailSize, workspacePrefix, isMp4, parseRange } from "./file-rules";
 import { assertStorageKey } from "@/infra/providers/storage/file-storage.port";
 
 const bytes = (...values: number[]) => Uint8Array.from(values);
@@ -38,6 +38,16 @@ describe("file rules", () => {
     expect(key).toBe(`workspaces/${workspaceId}/0e1f2a3b-4c5d-4a6b-9c7d-8a1d2c3b4e5f.jpg`);
     expect(() => assertStorageKey(key)).not.toThrow();
     expect(key.startsWith(workspacePrefix(workspaceId))).toBe(true);
+  });
+
+  it("madeFileName names a made file by its title, or by a cut of what was asked for", () => {
+    expect(madeFileName("Ramadan table at sunset.")).toBe("Ramadan table at sunset");
+    expect(madeFileName(" فانوس\nعلى الترابيزة ")).toBe("فانوس على الترابيزة");
+    expect(madeFileName("Picture of the bottle in a warm Ramadan setting with soft golden light, dates and a lantern")).toBe("Picture of the bottle in a warm Ramadan setting with soft");
+    // A slash is part of a title, never a path.
+    expect(madeFileName("Day/night bottle")).toBe("Day-night bottle");
+    expect(madeFileName("ع".repeat(80))).toBe("ع".repeat(60));
+    expect([madeFileName(undefined), madeFileName("  "), madeFileName("...")]).toEqual([null, null, null]);
   });
 
   describe("cleanFileName", () => {

@@ -21,6 +21,8 @@ import { ChatSummaries } from "./domain/chat-summaries";
 import { Campaigns } from "./domain/campaigns";
 import { Chats } from "./domain/chats";
 import { FeedbackTargets } from "./domain/feedback-targets";
+import { Suggestions } from "./domain/suggestions";
+import { VoiceMessages } from "./domain/voice-messages";
 import { WaitingWork } from "./domain/waiting-work";
 import { WorkspaceReaders } from "./domain/workspace-readers";
 import { OutputFeedbacks } from "./domain/output-feedback";
@@ -57,6 +59,10 @@ export { type SharedText, splitProposals } from "./domain/proposal-rules";
 export { readWork } from "./domain/work-rules";
 export { PROPOSAL_NOTES, type ProposalAsk, type ProposalKind, ProposalKinds, type ProposalNote, type ProposalResult } from "./domain/proposal-kinds";
 export { Proposals } from "./domain/proposals";
+export { Suggestions, type SuggestionSource } from "./domain/suggestions";
+export { isNamed, NEW_PRODUCT_DAYS, type Suggestion, SUGGEST_AHEAD_DAYS, weekOf } from "./domain/suggestion-rules";
+export { SuggestionListDto } from "./domain/suggestions.dto";
+export { VoiceMessages, VoiceTextDto } from "./domain/voice-messages";
 export { WAITING_LISTED, type WaitingSource, WaitingWork } from "./domain/waiting-work";
 export type { WaitingItem, WaitingState } from "./domain/waiting-rules";
 export { WaitingListDto } from "./domain/waiting.dto";
@@ -70,7 +76,7 @@ export { type Asker, asText, type WorkspaceReader, WorkspaceReaders } from "./do
  */
 @Module({
   imports: [FlagsModule, AccountsModule, CustomerAuthModule, EntitlementsModule, FilesModule, BriefModule],
-  providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, ChatSummaries, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, CampaignReaders, ChatCompaction, ProposalKinds, Proposals, WaitingWork, AutoApprovals],
-  exports: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, ChatCompaction, ProposalKinds, Proposals, WaitingWork, AutoApprovals],
+  providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, ChatSummaries, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, CampaignReaders, ChatCompaction, ProposalKinds, Proposals, WaitingWork, Suggestions, VoiceMessages, AutoApprovals],
+  exports: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, ChatCompaction, ProposalKinds, Proposals, WaitingWork, Suggestions, VoiceMessages, AutoApprovals],
 })
 export class AiModule {}

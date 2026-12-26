@@ -14,9 +14,11 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUp, CircleAlert, ImagePlus, RotateCw, Square } from "lucide-react";
 import {
   type ClipboardEvent,
+  type Dispatch,
   type DragEvent,
   type KeyboardEvent,
   type ReactNode,
+  type SetStateAction,
   useEffect,
   useRef,
   useState,
@@ -35,6 +37,11 @@ import { creditsLeft, storageUse } from "@/lib/limits";
 import type { Me } from "@/lib/session";
 import type { TeamChatRole, ChatMessage, ChatPicture, ChatReplies } from "../../shared/chat.service";
 import { WorkCard } from "../../shared/work-card";
+import { canRecord, useVoice } from "../../shared/voice/use-voice";
+import { VoiceButton } from "../../shared/voice/voice-button";
+import { withSpoken } from "../../shared/voice/voice-rules";
+import { FollowUp } from "./follow-up";
+import { Suggestions } from "./suggestions";
 import { useChat } from "./use-chat";
 import { useShownWork } from "./use-shown-work";
 
@@ -51,6 +58,8 @@ export interface ChatAccess {
   /** The model in use reads pictures. */
   pictures: boolean;
   maxPictures: number;
+  /** A message can be spoken: the API can write a recording down. */
+  voice: boolean;
 }
 
 /**
@@ -105,6 +114,9 @@ export function ChatPage({
   // The newest writing stays in view as it grows, unless the person scrolled up to read.
   const { scroller, content: log, follow } = useStickToBottom();
   useShownWork(work, scroller, onWorkShown);
+  // The card the next step leads to, in this same chat.
+  const [shown, setShown] = useState<string | null>(null);
+  useShownWork(shown, scroller, () => setShown(null));
   const start = (words: string) => {
     setText(words);
     composer.current?.focus();
@@ -210,6 +222,8 @@ export function ChatPage({
                   }
                 : null
             }
+            speak={canWrite && access.voice && canRecord()}
+            workspaceId={workspaceId}
             disabled={!canWrite}
             busy={chat.busy}
             streaming={chat.streaming}
@@ -287,6 +301,10 @@ export function ChatPage({
               <ReplyChoices choices={messages.at(-1)!.choices} label={t("chat.choices")} onPick={(choice) => chat.send(choice)} />
             )}
             {campaignId && !campaignShown && <WorkCard workspaceId={workspaceId} kind="campaign" id={campaignId} />}
+            {/* What to do next about the work this chat started: once nothing is being written, so it never comes between a message and its reply. */}
+            {canWrite && !blank && !chat.busy && !chat.draft && chat.reply === null && last?.role === "assistant" && (
+              <FollowUp workspaceId={workspaceId} conversationId={conversationId} campaignId={campaignId} messages={messages} onShow={setShown} onNext={(words) => chat.send(words)} />
+            )}
             {/* Asking again sits right under what it is about: the person's own message (at its end), or the reply that failed. */}
             {(failedLast || unanswered) && !chat.busy && canWrite && (
               <div className={cn("-mt-4 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[13px]", unanswered && "justify-end")}>
@@ -308,6 +326,7 @@ export function ChatPage({
         <div className="mx-auto w-full max-w-3xl px-4 pb-5 lg:px-8">{composerBox}</div>
         {blank && (
           <div className="mb-auto px-4 pb-8 lg:px-8">
+            {canWrite && <Suggestions workspaceId={workspaceId} onPick={start} />}
             {canWrite && (
               <ul aria-label={t("chat.starters")} className="flex flex-wrap justify-center gap-2">
                 {(["chat.starter.posts", "chat.starter.caption", "chat.starter.offer"] as const).map((key) => (
@@ -454,6 +473,8 @@ function Composer({
   pictures,
   onPictures,
   attach,
+  speak,
+  workspaceId,
   disabled,
   busy,
   streaming,
@@ -462,11 +483,14 @@ function Composer({
 }: {
   inputRef: React.Ref<HTMLTextAreaElement>;
   text: string;
-  onText: (text: string) => void;
+  onText: Dispatch<SetStateAction<string>>;
   pictures: ChatPicture[];
   onPictures: (pictures: ChatPicture[]) => void;
   /** Pictures can be added: where from, and how many. Null: the composer takes text only. */
   attach: { workspaceId: string; max: number; leftBytes: number | null; canUpload: boolean } | null;
+  /** The microphone is offered: a message can be spoken here. */
+  speak: boolean;
+  workspaceId: string;
   disabled: boolean;
   busy: boolean;
   streaming: boolean;
@@ -479,6 +503,9 @@ function Composer({
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const upload = useUploadPictures(attach?.workspaceId ?? "", attach?.leftBytes ?? null);
+  // What was said goes into the box, for the person to read and send.
+  const voice = useVoice(workspaceId, (spoken) => onText((written) => withSpoken(written, spoken)));
+  const speaking = voice.seconds !== null || voice.waiting;
   const room = attach ? Math.max(0, attach.max - pictures.length) : 0;
   const add = (files: WorkspaceFile[]) => {
     const fresh = files.filter((file) => !pictures.some((picture) => picture.fileId === file.id));
@@ -505,7 +532,7 @@ function Composer({
     take(Array.from(event.dataTransfer.files));
   };
   const submit = () => {
-    if (!content || busy || disabled || upload.pending) return;
+    if (!content || busy || disabled || upload.pending || speaking) return;
     onSend(content);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -562,6 +589,11 @@ function Composer({
           {upload.noSpace ? t("chat.pictures.noSpace") : t(errorKeyOf(upload.error))}
         </p>
       )}
+      {voice.error && (
+        <p role="alert" className="px-2 text-[13px] font-semibold text-error">
+          {t(voice.error)}
+        </p>
+      )}
       <Textarea
         ref={inputRef}
         dir="auto"
@@ -591,15 +623,18 @@ function Composer({
         ) : (
           <span />
         )}
+        <div className="flex items-center gap-1">
+        {speak && !streaming && <VoiceButton voice={voice} disabled={disabled || busy} />}
         {streaming ? (
           <Button type="button" size="icon-sm" variant="dark" className="rounded-full" onClick={onStop} aria-label={t("chat.stop")}>
             <Square aria-hidden className="size-3 fill-current" />
           </Button>
         ) : (
-          <Button type="submit" size="icon-sm" className="rounded-full" disabled={disabled || busy || !content || upload.pending} aria-label={t("chat.send")}>
+          <Button type="submit" size="icon-sm" className="rounded-full" disabled={disabled || busy || !content || upload.pending || speaking} aria-label={t("chat.send")}>
             <ArrowUp aria-hidden />
           </Button>
         )}
+        </div>
       </div>
     </form>
     {attach && (

@@ -93,17 +93,15 @@ describe("FileLibraryDialog", () => {
 
   it("a file that cannot be chosen is shown with its reason", async () => {
     mockApi({
-      [`GET ${files}`]: () =>
-        page([file("tote"), file("chair", { kind: "generated_model", name: null, hasThumbnail: false })]),
+      [`GET ${files}`]: () => page([file("tote"), file("chair", { name: null })]),
     });
     open({ alreadyAdded: ["tote"] });
     const added = await tile("tote.jpg");
     expect(added).toHaveAttribute("aria-disabled", "true");
     expect(added).toHaveAccessibleDescription("Already added.");
-    const model = await tile("Unnamed file");
-    expect(model).toHaveAccessibleDescription("3D models can't be added here.");
-    fireEvent.click(model);
-    expect(model).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(added);
+    expect(added).toHaveAttribute("aria-checked", "false");
+    expect(await tile("Unnamed file")).not.toHaveAttribute("aria-disabled");
   });
 
   it("a failed load says so and tries again", async () => {
@@ -120,7 +118,7 @@ describe("FileLibraryDialog", () => {
   it("an empty library says what to do: upload for who may, ask the owner for a member", async () => {
     mockApi({ [`GET ${files}`]: () => page([]) });
     open();
-    expect(await screen.findByText("This workspace has no files yet.")).toBeInTheDocument();
+    expect(await screen.findByText("This workspace has no pictures yet.")).toBeInTheDocument();
     expect(screen.getByText("Upload your first picture above.")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Upload new pictures" })).toBeInTheDocument();
   });
@@ -183,7 +181,7 @@ describe("FileLibraryDialog", () => {
       "GET /v1/me": () => apiError(401, "unauthorized"),
     });
     const { onAdd } = open();
-    await screen.findByText("This workspace has no files yet.");
+    await screen.findByText("This workspace has no pictures yet.");
     const zone = screen.getByRole("group", { name: "Upload new pictures" });
     const input = zone.querySelector("input")!;
     fireEvent.change(input, { target: { files: [new File(["x"], "new.jpg", { type: "image/jpeg" })] } });
@@ -195,7 +193,7 @@ describe("FileLibraryDialog", () => {
   it("an upload that does not fit in the storage left is not sent", async () => {
     const requests = mockApi({ [`GET ${files}`]: () => page([]) });
     open({ leftBytes: 0 });
-    await screen.findByText("This workspace has no files yet.");
+    await screen.findByText("This workspace has no pictures yet.");
     const input = screen.getByRole("group", { name: "Upload new pictures" }).querySelector("input")!;
     fireEvent.change(input, { target: { files: [new File(["x"], "new.jpg", { type: "image/jpeg" })] } });
     expect(await screen.findByText("There isn't enough storage left for these files.")).toBeInTheDocument();

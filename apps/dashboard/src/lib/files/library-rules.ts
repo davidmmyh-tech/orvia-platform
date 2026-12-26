@@ -1,6 +1,6 @@
 /**
  * The rules of the library picker (files-and-storage.md, Pictures in chat and the library): which
- * files are pictures, how many may be chosen, and why one cannot be. Pure.
+ * kinds are pictures, how many may be chosen, and why one cannot be. Pure.
  */
 import type { WorkspaceFile } from "./files.service";
 
@@ -8,19 +8,14 @@ import type { WorkspaceFile } from "./files.service";
 export const PICTURE_KINDS = ["photo", "logo", "generated_design"] as const;
 export type PictureKind = (typeof PICTURE_KINDS)[number];
 
-export const isPicture = (file: Pick<WorkspaceFile, "kind">): boolean =>
-  (PICTURE_KINDS as readonly string[]).includes(file.kind);
-
 /** Why a file cannot be chosen, or null when it can. The limit is not one of them: it is said once, for all. */
-export type BlockedReason = "notPicture" | "added";
+export type BlockedReason = "added";
 
 export function blockedReason(
-  file: Pick<WorkspaceFile, "id" | "kind">,
+  file: Pick<WorkspaceFile, "id">,
   alreadyAdded: readonly string[],
 ): BlockedReason | null {
-  if (!isPicture(file)) return "notPicture";
-  if (alreadyAdded.includes(file.id)) return "added";
-  return null;
+  return alreadyAdded.includes(file.id) ? "added" : null;
 }
 
 /** The choice after a click on `file`: taken out if it was in, added if there is room, else unchanged. */

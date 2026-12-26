@@ -4,7 +4,7 @@ import type { Redis } from "ioredis";
 import sharp from "sharp";
 import { REDIS } from "@/infra/redis/redis.module";
 import { Files, LOGO_MARK } from "@/modules/core/files/files.module";
-import { Posts, RUN_TASKS_QUEUE, TASK_STUCK_MINUTES, TaskRunner } from "@/modules/core/team/team.module";
+import { Plans, Posts, RUN_TASKS_QUEUE, TASK_STUCK_MINUTES, TaskRunner } from "@/modules/core/team/team.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { prepareWorkspace, startCampaign } from "./chat-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
@@ -315,6 +315,8 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(listed.posts[0]).toMatchObject({ callToAction: "Shop now.", hashtags: ["gifts", "winter"] });
       expect(listed.posts[1]).toMatchObject({ callToAction: null, hashtags: [] });
       expect(listed.posts[0].campaignTitle).toBe("Winter launch, push the gift sets");
+      // Named by what was asked for: the simulated Designer gives no title.
+      expect((await t.prisma.workspaceFile.findUniqueOrThrow({ where: { id: picture! } })).originalName).toBe("A picture for the posts");
       // A picture a post uses is kept: no longer deleted within days, and counted in the account's storage.
       const kept = await t.prisma.workspaceFile.findUniqueOrThrow({ where: { id: picture! }, select: { expiresAt: true, sizeBytes: true, variants: { select: { expiresAt: true } } } });
       expect(kept.expiresAt).toBeNull();
@@ -325,11 +327,85 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(await t.prisma.post.count()).toBe(2);
     });
 
+    describe("an approved plan changed in the chat and approved again", () => {
+      const plans = () => t.app.get(Plans, { strict: false });
+      const change = (a: Awaited<ReturnType<typeof setUp>>, tasks: object[]) => plans().adopt({ accountId: a.accountId, workspaceId: a.workspaceId, role: "owner" } as never, a.owner.id, a.campaignId, tasks);
+      const stored = () => t.prisma.post.findMany({ orderBy: [{ scheduledAt: "asc" }], select: { id: true, taskId: true, caption: true, fileId: true } });
+
+      it("a new picture for its posts keeps them, their words and their days, and is put on them once approved", async () => {
+        const a = await setUp([TASKS[2]!]);
+        await runner().runWorkspace(a.workspaceId);
+        await t.prisma.taskDraft.updateMany({ where: { taskId: a.ids[0]! }, data: { text: DRAFT } });
+        await approve(a, a.ids[0]!);
+        const before = await stored();
+        expect(before.map((post) => post.fileId)).toEqual([null, null]);
+        // The Team chat is told what there is, by id, with the days.
+        const conversation = await t.prisma.chatConversation.findUniqueOrThrow({ where: { campaignId: a.campaignId }, select: { id: true } });
+        const told = await plans().standing(a.workspaceId, conversation.id);
+        expect(told).toContain(`- task ${a.ids[0]!}: social, done: made and approved`);
+        expect(told).toMatch(/Tuesday,? 6 January 2026.*tomorrow, scheduled/);
+        expect(told).toContain("no picture");
+
+        await change(a, [{ role: "designer", what: "A Ramadan picture", waitsFor: null }]);
+        expect(await stored()).toEqual(before);
+        expect((await a.browser.get(a.campaign).expect(200)).body.data.state).toBe("preparing");
+        await runner().runWorkspace(a.workspaceId);
+        const added = (await plan(a)).at(-1)!;
+        expect(added.status).toBe("in_review");
+        await approve(a, added.id);
+        const picture = (await t.prisma.taskDraft.findFirstOrThrow({ where: { taskId: added.id } })).fileId;
+        expect(await stored()).toEqual(before.map((post) => ({ ...post, fileId: picture })));
+      });
+
+      it("a picture that was tied to no posts is put on them when the campaign's posts are stored again", async () => {
+        const a = await setUp([TASKS[2]!, { role: "designer", what: "A picture", products: [], waitsFor: null }]);
+        // As it was left on 2026-12-26: made and approved, waiting for nothing, with the posts stored without it.
+        await t.prisma.campaignTask.update({ where: { id: a.ids[1]! }, data: { waitsForId: null, status: "queued" } });
+        await runner().runWorkspace(a.workspaceId);
+        await t.prisma.taskDraft.updateMany({ where: { taskId: a.ids[0]! }, data: { text: DRAFT } });
+        await t.prisma.campaignTask.updateMany({ where: { campaignId: a.campaignId }, data: { status: "approved" } });
+        await t.app.get(Posts, { strict: false }).storeForCampaign(a.workspaceId, a.campaignId);
+        const picture = (await t.prisma.taskDraft.findFirstOrThrow({ where: { taskId: a.ids[1]! } })).fileId;
+        await t.prisma.post.updateMany({ data: { fileId: null } });
+        await t.prisma.campaignPlan.updateMany({ data: { postsStoredAt: null } });
+        await runner().sweep();
+        expect((await stored()).map((post) => post.fileId)).toEqual([picture, picture]);
+      });
+
+      it("a post written again comes off the calendar at once, one that went out stays, and only the new ones are stored", async () => {
+        const a = await created();
+        const [first, second] = await stored();
+        await t.prisma.post.update({ where: { id: first!.id }, data: { publishState: "published" } });
+        await change(a, [{ role: "social", what: "One warmer post", waitsFor: null, changes: a.ids[0] }]);
+        expect((await stored()).map((post) => post.id)).toEqual([first!.id]);
+        const tasks = await t.prisma.campaignTask.findMany({ where: { campaignId: a.campaignId }, orderBy: { position: "asc" } });
+        expect(tasks.map((task) => [task.role, task.status])).toEqual([["social", "cancelled"], ["designer", "approved"], ["social", "queued"]]);
+        // The picture it had is the new one's.
+        expect(tasks[1]!.waitsForId).toBe(tasks[2]!.id);
+        await runner().runWorkspace(a.workspaceId);
+        await t.prisma.taskDraft.updateMany({ where: { taskId: tasks[2]!.id }, data: { text: "### Post: facebook | day 2 | 20:00\n\nA warmer one." } });
+        await approve(a, tasks[2]!.id);
+        const after = await stored();
+        expect(after).toHaveLength(2);
+        expect(after.map((post) => post.id)).not.toContain(second!.id);
+        expect(after.find((post) => post.id !== first!.id)).toMatchObject({ taskId: tasks[2]!.id, caption: "A warmer one.", fileId: second!.fileId });
+      });
+
+      it("a change to a task that is no longer there changes nothing", async () => {
+        const a = await created();
+        const before = await stored();
+        await expect(change(a, [{ role: "social", what: "Another", waitsFor: null, changes: "11111111-1111-4111-8111-111111111111" }])).rejects.toMatchObject({ errorCode: "plan_changed" });
+        expect(await stored()).toEqual(before);
+        expect(await t.prisma.campaignTask.count({ where: { campaignId: a.campaignId } })).toBe(2);
+      });
+    });
+
     it("a campaign created before posts existed gets them from the worker's sweep, once; a removed post does not come back", async () => {
       const a = await created();
       // As it was before posts existed: created, with none stored.
       await t.prisma.post.deleteMany();
       await t.prisma.campaignPlan.updateMany({ data: { postsStoredAt: null } });
+      await t.prisma.campaignTask.updateMany({ data: { postsStoredAt: null } });
       // A campaign still being prepared is left alone.
       const b = await setUp([TASKS[2]!], 2_000, "owner-3@example.test");
       await runner().runWorkspace(b.workspaceId);

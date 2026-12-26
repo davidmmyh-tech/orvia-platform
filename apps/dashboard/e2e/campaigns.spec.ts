@@ -71,6 +71,17 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
     await expect(work.getByText("No plan yet")).toBeVisible();
     await expect(work.getByRole("link", { name: "Open the plan" })).toHaveAttribute("href", /\/campaigns\/[0-9a-f-]{36}\/plan$/);
     await expect(page.getByText("The posts made for this campaign reach your calendar once every task of it is approved.")).toBeVisible();
+    // On a short screen and on a phone the page scrolls to its end: the shell keeps it as tall as the screen (seen 2026-12-26: cut off).
+    const full = page.viewportSize()!;
+    for (const size of [{ width: 1280, height: 420 }, { width: 390, height: 600 }]) {
+      await page.setViewportSize(size);
+      const last = page.getByRole("link", { name: "Open the calendar" });
+      await expect(last).not.toBeInViewport();
+      await page.mouse.move(size.width - 60, size.height - 40);
+      await page.mouse.wheel(0, 3_000);
+      await expect(last).toBeInViewport({ ratio: 1 });
+    }
+    await page.setViewportSize(full);
     // The campaign is talked about in its Team chat.
     await openCampaignChat(page);
     await expect(page.getByRole("heading", { name: "What can your team do for you?" })).toBeVisible();
@@ -173,7 +184,7 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
     await openCampaignChat(page);
     await page.getByRole("button", { name: "Add pictures" }).click();
     const dialog = page.getByRole("dialog", { name: "Add pictures" });
-    await expect(dialog.getByText("This workspace has no files yet.")).toBeVisible();
+    await expect(dialog.getByText("This workspace has no pictures yet.")).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Add pictures" })).toBeDisabled();
 
     // Uploaded here: saved to the workspace's files, and already chosen.

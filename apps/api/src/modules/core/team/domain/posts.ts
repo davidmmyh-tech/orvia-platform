@@ -22,10 +22,21 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const CATCH_UP_MAX = 50;
 
 /** The states a post can still be changed in: one that went out, or is going out, is left as it is. */
-const CHANGEABLE = ["scheduled", "failed", "missed"] as const;
+export const CHANGEABLE = ["scheduled", "failed", "missed"] as const;
 /** The tasks that decide which video goes with which posts (videoTaskFor), each with its last draft's file. */
 const chainSelect = { id: true, campaignId: true, role: true, status: true, waitsForId: true, drafts: { orderBy: { version: "desc" }, take: 1, select: { fileId: true } } } as const;
 type ChainRow = Prisma.CampaignTaskGetPayload<{ select: typeof chainSelect }>;
+
+/**
+ * The set of the Designer's task that waited for this Social manager's task, or that it waited for.
+ * With none, the latest set made for no posts in particular, as a video of its own serves every
+ * post of its campaign (videoTaskFor).
+ */
+const setFor = <P>(tasks: ReadonlyArray<{ id: string; role: string; waitsForId: string | null; drafts: ReadonlyArray<{ pictures: P[] }> }>, social: { id: string; waitsForId: string | null }): P[] => {
+  const designers = tasks.filter((task) => task.role === "designer");
+  const own = designers.find((task) => task.waitsForId === social.id || task.id === social.waitsForId);
+  return (own ?? designers.findLast((task) => task.waitsForId === null && !tasks.some((each) => each.waitsForId === task.id)))?.drafts[0]?.pictures ?? [];
+};
 
 const postSelect = { id: true, campaignId: true, taskId: true, channel: true, caption: true, callToAction: true, hashtags: true, fileId: true, videoFileId: true, videoFile: { select: { status: true, kind: true, width: true, height: true, durationMs: true } }, scheduledAt: true, createdAt: true, publishState: true, publishReason: true, publishedAt: true, publishUrl: true, campaign: { select: { title: true } } } as const;
 type PostRow = Prisma.PostGetPayload<{ select: typeof postSelect }>;
@@ -51,8 +62,9 @@ export class Posts {
   /**
    * Stores the campaign's posts once every task of it ended approved (cancelled ones aside): each
    * approved Social manager draft is split into its posts, each with its own picture from the set
-   * of the Designer task that waited for it, or that it waited for (pictureForPost). It happens once per campaign (the plan keeps when),
-   * so a post a person removed does not come back. Every post is scheduled at once, with no step for
+   * of the Designer task that waited for it, or that it waited for (pictureForPost). It happens once per task (the task keeps when), so a post a person removed
+   * does not come back; a plan changed and approved again stores the posts of its new tasks, and
+   * gives the posts it kept a picture made for them since (`attachPictures`). Every post is scheduled at once, with no step for
    * the person: on the day the Social manager planned, or the day after the post before it
    * (plannedDays). Day 1 is tomorrow on the clock of whoever approved last (`utcOffsetMinutes`;
    * UTC when the worker stores them). The campaign's video, when it has one, goes on the posts
@@ -65,7 +77,10 @@ export class Posts {
     if (!planned) return 0;
     // Once per campaign: only the call that marks the plan stores, so two at once, or a later one, add nothing.
     const first = await this.prisma.campaignPlan.updateMany({ where: { campaignId, workspaceId, postsStoredAt: null }, data: { postsStoredAt: now } });
-    if (first.count === 0 || planned.length === 0) return 0;
+    if (first.count === 0) return 0;
+    await this.prisma.campaignTask.updateMany({ where: { campaignId, workspaceId, role: "social", status: "approved", postsStoredAt: null }, data: { postsStoredAt: now } });
+    await this.attachPictures(workspaceId, campaignId);
+    if (planned.length === 0) return 0;
     const rows = planned.map((row) => ({ ...row, createdAt: now, updatedAt: now }));
     const { count } = await this.prisma.post.createMany({ data: rows, skipDuplicates: true });
     if (count > 0) this.logger.info({ event: PostEvent.stored, workspaceId, campaignId, posts: count, withVideo: rows.filter((row) => row.videoFileId).length }, "Campaign posts stored");
@@ -88,18 +103,16 @@ export class Posts {
     const read = await this.prisma.campaignTask.findMany({
       where: { workspaceId, campaignId, status: { not: "cancelled" } },
       orderBy: { position: "asc" },
-      select: { id: true, campaignId: true, role: true, status: true, waitsForId: true, drafts: { orderBy: { version: "desc" }, take: 1, select: { text: true, fileId: true, pictures: { orderBy: { position: "asc" }, select: { fileId: true, forPosts: true } } } } },
+      select: { id: true, campaignId: true, role: true, status: true, waitsForId: true, postsStoredAt: true, drafts: { orderBy: { version: "desc" }, take: 1, select: { text: true, fileId: true, pictures: { orderBy: { position: "asc" }, select: { fileId: true, forPosts: true } } } } },
     });
     const tasks = read.map((task) => (task.id === approving ? { ...task, status: "approved" as const } : task));
     if (tasks.length === 0 || tasks.some((task) => task.status !== "approved")) return null;
-    /** The set of the Designer task that waited for this task, or that it waited for. */
-    const setFor = (taskId: string, waitsForId: string | null) => tasks.find((task) => task.role === "designer" && (task.waitsForId === taskId || task.id === waitsForId))?.drafts[0]?.pictures ?? [];
     const videoFor = await this.videosOf(workspaceId, tasks);
     return tasks
-      .filter((task) => task.role === "social" && task.drafts[0])
+      .filter((task) => task.role === "social" && task.postsStoredAt === null && task.drafts[0])
       .flatMap((task) => {
         const split = splitPosts(task.drafts[0]!.text);
-        const set = setFor(task.id, task.waitsForId);
+        const set = setFor(tasks, task);
         const days = plannedDays(split);
         const video = videoFor(campaignId, task.id);
         return split.map((post, position) => {
@@ -108,6 +121,25 @@ export class Posts {
           return { workspaceId, campaignId, taskId: task.id, position, channel: post.channel, caption: post.caption, callToAction: post.callToAction, hashtags: post.hashtags, scheduledAt: plannedInstant(now, utcOffsetMinutes, days[position]!.day, days[position]!.time), fileId, videoFileId };
         });
       });
+  }
+
+  /** Gives a campaign's posts that can still be changed the picture made for them since they were stored. One with no picture made for it keeps what it has. */
+  private async attachPictures(workspaceId: string, campaignId: string): Promise<void> {
+    const [tasks, posts] = await Promise.all([
+      this.prisma.campaignTask.findMany({ where: { workspaceId, campaignId, status: "approved", role: { in: ["social", "designer"] } }, orderBy: { position: "asc" }, select: { id: true, role: true, waitsForId: true, drafts: { orderBy: { version: "desc" }, take: 1, select: { pictures: { orderBy: { position: "asc" }, select: { fileId: true, forPosts: true } } } } } }),
+      this.prisma.post.findMany({ where: { workspaceId, campaignId, publishState: { in: [...CHANGEABLE] } }, select: { id: true, taskId: true, position: true, fileId: true } }),
+    ]);
+    const given: string[] = [];
+    for (const post of posts) {
+      const social = tasks.find((task) => task.id === post.taskId);
+      const fileId = social ? (pictureForPost(setFor(tasks, social), post.position + 1)?.fileId ?? null) : null;
+      if (fileId === null || fileId === post.fileId) continue;
+      const { count } = await this.prisma.post.updateMany({ where: { id: post.id, workspaceId, publishState: { in: [...CHANGEABLE] } }, data: { fileId, updatedAt: this.clock.now() } });
+      if (count > 0) given.push(fileId);
+    }
+    if (given.length === 0) return;
+    this.logger.info({ event: PostEvent.pictureAttached, workspaceId, campaignId, posts: given.length }, "Campaign pictures put on its posts");
+    await this.keepUsed(workspaceId, campaignId, [...new Set(given)]);
   }
 
   /**

@@ -1,7 +1,7 @@
 import { todayNote } from "@/modules/core/ai/ai.module";
 import { DIRECTION_MAX } from "./task-brief-rules";
 import { defaultSound } from "./video-sound-rules";
-import { directionOf, makersNow, planTasksNote, storedLines, unavailableIn, parsePlan, picturesAfterPosts, videoAfterPictures, VIDEO_MAKER, type PlanLine, PLAN_MAKERS, PLAN_MAX_TASKS, planRequest, planSystemTurn, startingStatus, TASK_WHAT_MAX, withoutLine, withWhat } from "./plan-rules";
+import { changedPlan, directionOf, makersNow, planTasksNote, storedLines, unavailableIn, parsePlan, picturesAfterPosts, videoAfterPictures, VIDEO_MAKER, type PlanLine, PLAN_MAKERS, PLAN_MAX_TASKS, planRequest, planSystemTurn, startingStatus, TASK_WHAT_MAX, withoutLine, withWhat } from "./plan-rules";
 
 const NOW = new Date("2026-12-26T10:00:00Z");
 const products = [
@@ -225,6 +225,38 @@ describe("a plan's video is made of its pictures", () => {
 
   it("a plan with a video is not one where video is not offered", () => {
     expect(parse(answer([{ role: "video", what: "A reel" }]), ["social", "designer"])).toBeNull();
+  });
+});
+
+describe("changing an approved plan", () => {
+  const line = (id: string, role: PlanLine["role"], waitsForId: string | null = null): PlanLine => ({ id, role, what: "x", productIds: [], waitsForId });
+  const task = (id: string, role: string, waitsForId: string | null = null) => ({ id, role, waitsForId });
+  const run = (lines: PlanLine[], changes: Record<string, string>, tasks: ReturnType<typeof task>[]) => {
+    const next = changedPlan(lines, new Map(Object.entries(changes)), tasks);
+    return next && { waits: next.lines.map((each) => each.waitsForId), ended: Object.fromEntries(next.ended) };
+  };
+
+  it("a line of the same role takes the task's place, and starts where it did", () => {
+    expect(run([line("n", "designer")], { n: "d" }, [task("s", "social"), task("d", "designer", "s")])).toEqual({ waits: ["s"], ended: { d: "n" } });
+  });
+  it("a picture for posts starts from them, in place of the one they had; other tasks stay", () => {
+    expect(run([line("n", "designer")], { n: "s" }, [task("s", "social"), task("v", "video", "s")])).toEqual({ waits: ["s"], ended: {} });
+    expect(run([line("n", "designer")], { n: "s" }, [task("s", "social"), task("d", "designer", "s")])).toEqual({ waits: ["s"], ended: { d: "n" } });
+  });
+  it("one made before the posts is not made to wait for them", () => {
+    expect(run([line("n", "designer")], { n: "s" }, [task("d", "designer"), task("s", "social", "d")])).toEqual({ waits: [null], ended: { d: "n" } });
+  });
+  it("both changed together: the picture starts from the new posts", () => {
+    expect(run([line("ns", "social"), line("nd", "designer", "ns")], { ns: "s", nd: "d" }, [task("s", "social"), task("d", "designer", "s")])).toEqual({ waits: [null, "ns"], ended: { s: "ns", d: "nd" } });
+  });
+  it("a picture that does not say what it is for goes to the only posts, or to those with none", () => {
+    expect(run([line("n", "designer")], {}, [task("s", "social")])).toEqual({ waits: ["s"], ended: {} });
+    expect(run([line("n", "designer")], {}, [task("s", "social"), task("d", "designer", "s")])).toEqual({ waits: ["s"], ended: { d: "n" } });
+    expect(run([line("n", "designer")], {}, [task("s1", "social"), task("d", "designer", "s1"), task("s2", "social")])).toEqual({ waits: ["s2"], ended: {} });
+  });
+  it("a line that names nothing is added; one that names a task not there is refused", () => {
+    expect(run([line("n", "social")], {}, [task("s", "social")])).toEqual({ waits: [null], ended: {} });
+    expect(run([line("n", "social")], { n: "gone" }, [task("s", "social")])).toBeNull();
   });
 });
 

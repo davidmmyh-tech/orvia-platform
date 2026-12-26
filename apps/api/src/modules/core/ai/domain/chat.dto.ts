@@ -171,6 +171,8 @@ export class ChatAccessDto {
   @ApiProperty({ description: "The most pictures one message carries.", example: AI_IMAGE_MAX_COUNT })
   maxPictures: number;
 
+  @ApiProperty({ description: "A message can be spoken now (`chat_voice`): staff chose a model that writes recordings down. False also while replies are not `open`." })
+  voice: boolean;
 }
 
 export class ChatListDto extends ChatAccessDto {

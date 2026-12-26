@@ -1,20 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { blockedReason, isPicture, toggled, withAdded } from "./library-rules";
+import { blockedReason, toggled, withAdded } from "./library-rules";
 
 const file = (id: string) => ({ id });
 
 describe("library rules", () => {
-  it("a photo, a logo and a design are pictures; a 3D model is not", () => {
-    expect(isPicture({ kind: "photo" })).toBe(true);
-    expect(isPicture({ kind: "logo" })).toBe(true);
-    expect(isPicture({ kind: "generated_design" })).toBe(true);
-    expect(isPicture({ kind: "generated_model" })).toBe(false);
-  });
-
   it("says why a file cannot be chosen", () => {
-    expect(blockedReason({ id: "a", kind: "generated_model" }, [])).toBe("notPicture");
-    expect(blockedReason({ id: "a", kind: "photo" }, ["a"])).toBe("added");
-    expect(blockedReason({ id: "a", kind: "photo" }, ["b"])).toBeNull();
+    expect(blockedReason({ id: "a" }, ["a"])).toBe("added");
+    expect(blockedReason({ id: "a" }, ["b"])).toBeNull();
   });
 
   it("a click adds a file while there is room, and takes a chosen one out", () => {

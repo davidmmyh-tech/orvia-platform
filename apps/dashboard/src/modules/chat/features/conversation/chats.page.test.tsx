@@ -7,7 +7,7 @@ import { apiError, mockApi, ok, renderWithRouter, sse } from "@/test/render";
 import { ChatsPage } from "./chats.page";
 
 const base = "/v1/workspaces/w1/chat/conversations";
-const access = { replies: "open", role: "chat", briefReady: true, pictures: false, maxPictures: 4 };
+const access = { replies: "open", role: "chat", briefReady: true, pictures: false, maxPictures: 4, voice: false };
 const chat = (id: string, title: string, extra: object = {}) => ({ id, title, campaignId: null, summary: "", compactedAt: null, canEdit: true, createdAt: "2026-01-10T09:00:00.000Z", updatedAt: "2026-01-10T09:00:00.000Z", ...extra });
 const list = (items: object[], nextCursor: string | null = null) => ok({ ...access, items, nextCursor });
 const userMessage = (id: string, content: string) => ({ id, role: "user", content, status: "complete", authorName: "Test Owner", pictures: [], choices: [], credits: null, feedback: null, proposals: [], createdAt: "2026-01-10T09:00:00.000Z" });

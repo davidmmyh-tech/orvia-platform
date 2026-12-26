@@ -34,7 +34,7 @@ export function fileUrl(
 
 export async function listFiles(
   workspaceId: string,
-  query: { kind?: FileKind; q?: string; page?: number },
+  query: { kind?: FileKind; pictures?: "1"; q?: string; page?: number },
   signal?: AbortSignal,
 ): Promise<FilesPage> {
   return unwrap(

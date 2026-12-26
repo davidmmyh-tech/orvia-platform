@@ -10,6 +10,7 @@ import { useWorkspaceAccount } from "@/lib/flow/use-workspace-account";
 import { useT } from "@/lib/i18n";
 import { ChangesForm } from "@/lib/review/changes-form";
 import { ReviewBadge, ReviewCard, ReviewMaking, ReviewUnread } from "@/lib/review/review-card";
+import { isInRow, ReviewFrameProvider, useReviewFrame } from "@/lib/review/review-frame";
 import type { Plan, PlanTask } from "../../shared/plan.service";
 import { isPaused } from "../../shared/task-rules";
 import { TaskStatusBadge } from "../../shared/task-status";
@@ -127,6 +128,11 @@ function Running({ workspaceId, campaignId, title, tasks, created }: { workspace
   const [open, setOpen] = useState("");
   const shown = tasks.filter((task) => task.id === open || waiting.slice(0, CAMPAIGN_SHOWN).includes(task));
   const more = waiting.filter((task) => !shown.includes(task)).length;
+  const inRow = isInRow(useReviewFrame());
+  // The one thing to answer, once there was only one: it stays open as it is answered, not swapped for a row.
+  const [only, setOnly] = useState<string | null>(null);
+  if (inRow && only === null && open === "" && shown.length === 1) setOnly(shown[0]!.id);
+  const alone = only !== null && shown.every((task) => task.id === only) ? only : null;
   return (
     <ReviewCard
       workId={campaignId}
@@ -135,6 +141,8 @@ function Running({ workspaceId, campaignId, title, tasks, created }: { workspace
       badge={waiting.length > 0 ? <ReviewBadge state="waiting" /> : making > 0 ? <ReviewBadge state="making" /> : <Badge variant="ok">{t("team.card.done")}</Badge>}
       phase={waiting.length > 0 ? "ready" : making > 0 ? "making" : "settled"}
     >
+      {/* The row it was opened from counts what waits. */}
+      {!inRow && (
       <ul aria-label={t("team.card.counts")} className="flex flex-wrap gap-2 text-[13px]">
         <li>
           <Badge variant={waiting.length > 0 ? "warn" : "off"}>{t("team.card.count.wait", { count: count.format(waiting.length) })}</Badge>
@@ -146,10 +154,16 @@ function Running({ workspaceId, campaignId, title, tasks, created }: { workspace
           <Badge variant="off">{t("team.card.count.done", { count: count.format(of("done").length), total: count.format(tasks.length) })}</Badge>
         </li>
       </ul>
-      {shown.length > 0 && (
-        <Accordion type="single" collapsible value={open} onValueChange={setOpen} className="rounded-lg border border-border">
+      )}
+      {alone !== null && (
+        <ReviewFrameProvider value="unframed">
+          <TaskReviewCard workspaceId={workspaceId} taskId={alone} />
+        </ReviewFrameProvider>
+      )}
+      {alone === null && shown.length > 0 && (
+        <Accordion type="single" collapsible value={open} onValueChange={setOpen} className={inRow ? "border-y border-border" : "rounded-lg border border-border"}>
           {shown.map((task) => (
-            <AccordionItem key={task.id} value={task.id} className="px-3">
+            <AccordionItem key={task.id} value={task.id} className={inRow ? undefined : "px-3"}>
               <AccordionTrigger className="py-3">
                 <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="min-w-0 flex-1 basis-40">
@@ -162,7 +176,9 @@ function Running({ workspaceId, campaignId, title, tasks, created }: { workspace
                 </span>
               </AccordionTrigger>
               <AccordionContent className="pb-3">
-                <TaskReviewCard workspaceId={workspaceId} taskId={task.id} />
+                <ReviewFrameProvider value="in_live_row">
+                  <TaskReviewCard workspaceId={workspaceId} taskId={task.id} />
+                </ReviewFrameProvider>
               </AccordionContent>
             </AccordionItem>
           ))}

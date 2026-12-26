@@ -12,14 +12,14 @@ export const filesKey = (workspaceId: string) => ["workspaces", workspaceId, "fi
 /** The key of the workspace's brand, which carries its logos. The brand module reads under it. */
 export const brandKey = (workspaceId: string) => ["workspaces", workspaceId, "brand"] as const;
 
-/** The library picker's list: newest first, a page more each time it is asked. */
+/** The library picker's list: only pictures, newest first, a page more each time it is asked. */
 export const libraryQuery = (workspaceId: string, filter: { kind?: FileKind; q: string }) =>
   infiniteQueryOptions({
     queryKey: [...filesKey(workspaceId), "library", { kind: filter.kind ?? null, q: filter.q }],
     queryFn: ({ pageParam, signal }) =>
       listFiles(
         workspaceId,
-        { kind: filter.kind, q: filter.q || undefined, page: pageParam },
+        { kind: filter.kind, pictures: "1", q: filter.q || undefined, page: pageParam },
         signal,
       ),
     initialPageParam: 1,

@@ -9,13 +9,13 @@ import { ProviderError } from "@/infra/providers/provider-error";
 import { AI_SETTING_ID, utcDay } from "./ai-gate";
 import { AiEvent } from "./ai.events";
 
-/** Every kind a media model makes: the files, then a video's sound (music, a voice). */
-export const MEDIA_KINDS = ["image", "model3d", "video", "music", "speech"] as const satisfies readonly MediaKind[];
+/** Every kind a media model does: the files, a video's sound (music, a voice), then a person's recording written down. */
+export const MEDIA_KINDS = ["image", "model3d", "video", "music", "speech", "transcript"] as const satisfies readonly MediaKind[];
 export type MediaFactsRead = { status: "skipped" } | { status: "read"; facts: AiMediaModel; changed: boolean } | { status: "failed"; errorCode: string };
 
 /** After a failed first reading of a model, the next try waits this long. */
 const RETRY_AFTER_MS = 60_000;
-const SETTING_FIELD = { image: "imageModel", model3d: "model3dModel", video: "videoModel", music: "musicModel", speech: "speechModel" } as const satisfies Record<MediaKind, string>;
+const SETTING_FIELD = { image: "imageModel", model3d: "model3dModel", video: "videoModel", music: "musicModel", speech: "speechModel", transcript: "transcriptModel" } as const satisfies Record<MediaKind, string>;
 
 /**
  * The prices as they are compared from one reading to the next: the amounts and what narrows them,
@@ -68,7 +68,7 @@ export class AiMediaModels {
    */
   async model(kind: MediaKind): Promise<string | null> {
     if (!this.provider) return null;
-    const setting = await this.prisma.aiSetting.findUnique({ where: { id: AI_SETTING_ID }, select: { imageModel: true, model3dModel: true, videoModel: true, musicModel: true, speechModel: true } });
+    const setting = await this.prisma.aiSetting.findUnique({ where: { id: AI_SETTING_ID }, select: { imageModel: true, model3dModel: true, videoModel: true, musicModel: true, speechModel: true, transcriptModel: true } });
     return setting?.[SETTING_FIELD[kind]] ?? (isSoundKind(kind) ? null : this.provider.defaultModels[kind]);
   }
 
@@ -105,7 +105,7 @@ export class AiMediaModels {
       const model = await this.model(kind);
       return model ? this.read(model, { alert: true }) : { status: "skipped" };
     };
-    return { image: await read("image"), model3d: await read("model3d"), video: await read("video"), music: await read("music"), speech: await read("speech") };
+    return { image: await read("image"), model3d: await read("model3d"), video: await read("video"), music: await read("music"), speech: await read("speech"), transcript: await read("transcript") };
   }
 
   /**

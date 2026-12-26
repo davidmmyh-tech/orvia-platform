@@ -2,7 +2,7 @@ import { Button } from "@orvistra/ui/ui/button";
 import { Inbox } from "lucide-react";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
-import { useWaiting } from "./use-waiting";
+import { useWaiting } from "../../shared/use-waiting";
 import { WaitingDialog } from "./waiting.dialog";
 
 /**

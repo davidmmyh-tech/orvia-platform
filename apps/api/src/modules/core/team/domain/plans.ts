@@ -15,7 +15,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { Files } from "@/modules/core/files/files.module";
 import { PlanMakers } from "./plan-makers";
 import { PutOn } from "./put-on";
-import { directionOf, parsePlan, PLAN_ACTION, type PlanLine, planRequest, planRetryNote, planSystemTurn, type ReadPlan, startingStatus, storedLines, unavailableIn, VIDEO_MAKER, videoAfterPictures, withoutLine, withWhat } from "./plan-rules";
+import { changedPlan, directionOf, parsePlan, standingPlanNote, PLAN_ACTION, type PlanLine, planRequest, planRetryNote, planSystemTurn, type ReadPlan, startingStatus, storedLines, unavailableIn, VIDEO_MAKER, videoAfterPictures, withoutLine, withWhat } from "./plan-rules";
+import { CHANGEABLE } from "./posts";
 import { TEAM_CHAT, type RoleId, ROLES } from "./roles";
 import { briefPartOf, filesOfBrief, readBrief, storyboardProblem, type TaskBrief } from "./task-brief-rules";
 import type { TaskError } from "./task-rules";
@@ -24,11 +25,24 @@ import { PlanEvent } from "./team.events";
 import { VIDEO_MAKE, VIDEO_PICTURES_MAX } from "./video-rules";
 import { soundMade } from "./video-sound-rules";
 
+/** The most of a campaign's posts the Team chat is told. */
+const STANDING_POSTS = 40;
+const CAIRO = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", dateStyle: "full", timeStyle: "short" });
+/** A moment as the Team chat says it to the person: on Cairo's clock. */
+const cairoTime = (at: Date): string => `${CAIRO.format(at)} (Cairo)`;
+const CAIRO_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" });
+/** How far a day is, said for it: a model counts days wrong (seen 2026-12-26: two days ahead called tomorrow). */
+function daysAway(at: Date, now: Date): string {
+  const days = Math.round((Date.parse(CAIRO_DAY.format(at)) - Date.parse(CAIRO_DAY.format(now))) / 86_400_000);
+  return days === 0 ? "today" : days === 1 ? "tomorrow" : days < 0 ? "already past" : `in ${String(days)} days`;
+}
+
 /** One request for a plan at a time per campaign; released when it ends, and by itself if the process dies. */
 const LOCK_MS = 3 * 60_000;
 
 const running = () => new AppException(ErrorCode.plan_running, HttpStatus.CONFLICT, "A plan is already being written for this campaign");
 const alreadyApproved = () => new AppException(ErrorCode.plan_approved, HttpStatus.CONFLICT, "The plan is approved: its tasks exist");
+const changedSince = () => new AppException(ErrorCode.plan_changed, HttpStatus.CONFLICT, "The campaign no longer has a task the change names");
 const failed = () => new AppException(ErrorCode.plan_failed, HttpStatus.UNPROCESSABLE_ENTITY, "No valid plan came back");
 const noDraft = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "No draft plan, or no such task in it");
 const invalid = (field: string, rule: string) => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Invalid request", [{ field, rule }]);
@@ -221,7 +235,8 @@ export class Plans {
   /**
    * A plan given whole (plan 15): the tasks the Team chat proposed in a chat, read by the same
    * rules as a written plan (`parsePlan`), saved and approved at once, since the person confirmed
-   * them there. No AI is asked. Refused with `plan_approved` when the campaign's plan already is,
+   * them there. No AI is asked. A campaign whose plan is approved is changed (`reapprove`), refused
+   * with `plan_changed` when a task it changes is no longer there;
    * `plan_page_unavailable` or `plan_video_unavailable` when a task is for a role that cannot
    * work here now (`assertAdoptable`), and `validation_failed` when the tasks are no plan at all.
    * `direction`: the campaign's, as proposed and as the person left it on the card.
@@ -229,13 +244,16 @@ export class Plans {
   async adopt(caller: Membership, userId: string, campaignId: string, tasks: unknown, photos: readonly string[] = [], direction = ""): Promise<PlanDto> {
     const workspaceId = caller.workspaceId!;
     await this.campaigns.assertIn(workspaceId, campaignId);
-    if ((await this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: { status: true } }))?.status === "approved") throw alreadyApproved();
+    const approved = (await this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: { status: true } }))?.status === "approved";
     const makers = await this.assertAdoptable(workspaceId, tasks);
     const { products } = await this.briefs.get(workspaceId);
     // A brief names only pictures of this workspace: the photos the campaign carries, and those its scenes and pictures name themselves (all the person's own from its chat, held to it when the card was made).
     const named = (Array.isArray(tasks) ? (tasks as Array<{ role?: unknown; brief?: unknown }>) : []).flatMap((task) => filesOfBrief(readBrief(String(task?.role), task?.brief, { files: null, plan: true })));
     const files = new Set([...photos, ...(await this.files.picturesAmong(workspaceId, [...new Set(named)]))]);
-    const planned = parsePlan(JSON.stringify({ direction, tasks }), makers, products, randomUUID, files);
+    // Each task's id is known by its place, so what it changes is still known once the lines are put in order.
+    const ids = (Array.isArray(tasks) ? tasks : []).map(() => randomUUID() as string);
+    const left = [...ids];
+    const planned = parsePlan(JSON.stringify({ direction, tasks }), makers, products, () => left.shift() ?? randomUUID(), files);
     const designers = new Set((planned?.lines ?? []).filter((line) => line.role === "designer").map((line) => line.id));
     // The product's photos go to whoever draws it: the Designer's pictures start from them. A video with a storyboard starts from what its scenes name; one with none and no Designer's pictures to wait for is made of the photos themselves.
     const given = (line: PlanLine): PlanLine =>
@@ -250,12 +268,52 @@ export class Plans {
               : line;
     const lines = planned?.lines.map(given) ?? null;
     if (!planned || !lines) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "The proposed tasks are not a plan this workspace can run", [{ field: "tasks", rule: "plan" }]);
+    if (approved) {
+      const changes = new Map((tasks as Array<{ changes?: string | null }>).flatMap((task, index) => (task.changes ? [[ids[index]!, task.changes] as const] : [])));
+      return this.reapprove(caller, userId, campaignId, lines, changes, planned.direction);
+    }
     const now = this.clock.now();
     const data = { lines: lines as object[], direction: planned.direction, directionEdited: false, credits: 0, createdAt: now, createdById: userId };
     const { count } = await this.prisma.campaignPlan.updateMany({ where: { campaignId, status: "draft" }, data });
     if (count === 0) await this.prisma.campaignPlan.create({ data: { campaignId, workspaceId, ...data } });
     this.logger.info({ event: PlanEvent.drafted, accountId: caller.accountId, workspaceId, campaignId, tasks: lines.length, credits: 0, from: "chat" }, "Plan given from a chat");
     return this.approve(caller, userId, campaignId);
+  }
+
+  /**
+   * Changes an approved plan and approves it again (decided 2026-12-26, the owner): the new lines
+   * become tasks, the ones they take the place of are cancelled with their posts that have not gone
+   * out, and what waited for one waits for the new one (changedPlan). The posts of the new tasks
+   * are stored once all of the campaign is approved again (Posts.storeForCampaign).
+   */
+  private async reapprove(caller: Membership, userId: string, campaignId: string, lines: PlanLine[], changes: ReadonlyMap<string, string>, direction: string): Promise<PlanDto> {
+    const workspaceId = caller.workspaceId!;
+    const counts = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM "campaign_plans" WHERE "campaign_id" = ${campaignId}::uuid FOR UPDATE`;
+      const plan = await tx.campaignPlan.findUniqueOrThrow({ where: { campaignId }, select: { id: true } });
+      const tasks = await tx.campaignTask.findMany({ where: { campaignId, workspaceId }, orderBy: { position: "asc" }, select: { id: true, role: true, waitsForId: true, position: true, status: true } });
+      const next = changedPlan(lines, changes, tasks.filter((task) => task.status !== "cancelled"));
+      if (!next) throw changedSince();
+      const now = this.clock.now();
+      const ended = [...next.ended.keys()];
+      await tx.campaignTask.updateMany({ where: { id: { in: ended } }, data: { status: "cancelled", error: null, changeNote: null, changePicture: null, updatedAt: now } });
+      const off = await tx.post.deleteMany({ where: { workspaceId, campaignId, taskId: { in: ended }, publishState: { in: [...CHANGEABLE] } } });
+      await this.createTasks(tx, { planId: plan.id, campaignId, workspaceId }, next.lines, (tasks.at(-1)?.position ?? -1) + 1, now);
+      for (const [before, line] of next.ended) await tx.campaignTask.updateMany({ where: { campaignId, waitsForId: before, id: { not: line }, status: { not: "cancelled" } }, data: { waitsForId: line } });
+      await tx.campaignPlan.update({ where: { id: plan.id }, data: { approvedAt: now, approvedById: userId, postsStoredAt: null, ...(direction ? { direction } : {}) }, select: { id: true } });
+      return { ended: ended.length, posts: off.count };
+    });
+    this.logger.info({ event: PlanEvent.changed, accountId: caller.accountId, workspaceId, campaignId, userId, tasks: lines.length, ...counts }, "Approved plan changed and approved again");
+    await this.tasks.wake(workspaceId);
+    return this.read(workspaceId, campaignId);
+  }
+
+  /** The tasks of a plan's lines, from `first` on in its order. First without what they wait for, so the order of the rows does not matter. */
+  private async createTasks(tx: Prisma.TransactionClient, of: { planId: string; campaignId: string; workspaceId: string }, lines: readonly PlanLine[], first: number, now: Date): Promise<void> {
+    await tx.campaignTask.createMany({
+      data: lines.map((line, index) => ({ id: line.id, ...of, role: line.role, make: line.role === VIDEO_MAKER ? VIDEO_MAKE : null, format: line.brief?.video?.shape ?? null, ...(line.brief ? { brief: line.brief as unknown as Prisma.InputJsonObject } : {}), what: line.what, productIds: line.productIds, sourceFileIds: line.sourceFileIds ?? [], position: first + index, status: startingStatus(line), createdAt: now, updatedAt: now })),
+    });
+    for (const line of lines.filter((each) => each.waitsForId)) await tx.campaignTask.update({ where: { id: line.id }, data: { waitsForId: line.waitsForId }, select: { id: true } });
   }
 
   /**
@@ -273,11 +331,7 @@ export class Plans {
       if (plan.status === "approved") return 0;
       const lines = storedLines(plan.lines);
       const now = this.clock.now();
-      // Tasks first without what they wait for, so the order of the rows does not matter.
-      await tx.campaignTask.createMany({
-        data: lines.map((line, position) => ({ id: line.id, planId: plan.id, campaignId, workspaceId, role: line.role, make: line.role === VIDEO_MAKER ? VIDEO_MAKE : null, format: line.brief?.video?.shape ?? null, ...(line.brief ? { brief: line.brief as unknown as Prisma.InputJsonObject } : {}), what: line.what, productIds: line.productIds, sourceFileIds: line.sourceFileIds ?? [], position, status: startingStatus(line), createdAt: now, updatedAt: now })),
-      });
-      for (const line of lines.filter((each) => each.waitsForId)) await tx.campaignTask.update({ where: { id: line.id }, data: { waitsForId: line.waitsForId }, select: { id: true } });
+      await this.createTasks(tx, { planId: plan.id, campaignId, workspaceId }, lines, 0, now);
       await tx.campaignPlan.update({ where: { id: plan.id }, data: { status: "approved", lines: [], approvedAt: now, approvedById: userId }, select: { id: true } });
       return lines.length;
     });
@@ -286,6 +340,19 @@ export class Plans {
       await this.tasks.wake(workspaceId);
     }
     return this.read(workspaceId, campaignId);
+  }
+
+  /** What the Team chat is told of the campaign of a chat once its plan is approved: its tasks by id and its posts, so it changes them and never plans them twice. "" for any other chat. */
+  async standing(workspaceId: string, conversationId: string): Promise<string> {
+    const plan = await this.prisma.campaignPlan.findFirst({
+      where: { workspaceId, status: "approved", campaign: { conversation: { id: conversationId } } },
+      select: {
+        tasks: { where: { status: { not: "cancelled" } }, orderBy: { position: "asc" }, select: { id: true, role: true, waitsForId: true, what: true, status: true } },
+        campaign: { select: { posts: { orderBy: { scheduledAt: "asc" }, take: STANDING_POSTS, select: { taskId: true, channel: true, scheduledAt: true, fileId: true, videoFileId: true, publishState: true } } } },
+      },
+    });
+    if (!plan) return "";
+    return standingPlanNote(plan.tasks, plan.campaign.posts.map((post) => ({ taskId: post.taskId, channel: post.channel, at: `${cairoTime(post.scheduledAt)}, ${daysAway(post.scheduledAt, this.clock.now())}`, picture: post.fileId !== null, video: post.videoFileId !== null, state: post.publishState })));
   }
 
   /**

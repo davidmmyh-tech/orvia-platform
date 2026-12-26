@@ -264,7 +264,7 @@ export class TaskRunner {
     // A role that no longer exists in code.
     if (!isRoleId(role)) throw new TaskStop("failed");
     // Files made are kept under the person who approved the plan, or who asked directly.
-    const who = { accountId, workspaceId, userId: task.plan?.approvedById ?? task.askedById, role: task.role };
+    const who = { accountId, workspaceId, userId: task.plan?.approvedById ?? task.askedById, role: task.role, name: await this.nameFor(task) };
     const charge = async (credits: number) => {
       spent.credits += credits;
       if (campaignId) await this.campaigns.charged(campaignId, credits);
@@ -688,8 +688,17 @@ export class TaskRunner {
     };
   }
 
+  /** What a task's files are called when what makes them gives no title: what was asked for, else the name of the photo it starts from. */
+  private async nameFor(task: Task): Promise<string | undefined> {
+    if (task.what.trim() !== "") return task.what;
+    const [first] = task.sourceFileIds;
+    if (!first) return undefined;
+    const file = await this.prisma.workspaceFile.findFirst({ where: { id: first, workspaceId: task.workspaceId }, select: { originalName: true } });
+    return file?.originalName?.replace(/\.[A-Za-z0-9]{1,5}$/, "") || undefined;
+  }
+
   /** Draws one picture in its format; a model that does not take that shape draws it square. With `photos`, the product in them is what it shows. With `logo`, it is put on the picture before it is stored, and then what `marks` puts on. `working`: a step on the way to something else, kept out of the workspace's files. */
-  private async draw(who: { accountId: string; workspaceId: string; userId: string | null }, picture: SplitPicture, photos: MediaInput[] | null = null, action: string = photos ? PRODUCT_SHOT_ACTION : DESIGN_ACTION, logo: Logo | null = null, working = false, marks: ((bytes: Buffer) => Promise<Buffer>) | null = null) {
+  private async draw(who: { accountId: string; workspaceId: string; userId: string | null; name?: string }, picture: SplitPicture, photos: MediaInput[] | null = null, action: string = photos ? PRODUCT_SHOT_ACTION : DESIGN_ACTION, logo: Logo | null = null, working = false, marks: ((bytes: Buffer) => Promise<Buffer>) | null = null) {
     // A logo that cannot be put (its file does not read) costs the person nothing: the picture is kept as it was drawn.
     const withTheLogo = (bytes: Buffer) =>
       logo
@@ -700,7 +709,7 @@ export class TaskRunner {
         : Promise.resolve(bytes);
     const finish = logo || marks ? async (bytes: Buffer) => (marks ? marks(await withTheLogo(bytes)) : withTheLogo(bytes)) : undefined;
     const ask = (format: DesignFormat) =>
-      this.media.start({ kind: "image", ...who, action, prompt: picture.prompt, width: DESIGN_FORMATS[format][0], height: DESIGN_FORMATS[format][1], format: "png", ...(working ? { working } : {}), ...(photos ? { inputs: photos } : {}), ...(finish ? { finish } : {}) });
+      this.media.start({ kind: "image", ...who, action, ...(picture.title ? { name: picture.title } : {}), prompt: picture.prompt, width: DESIGN_FORMATS[format][0], height: DESIGN_FORMATS[format][1], format: "png", ...(working ? { working } : {}), ...(photos ? { inputs: photos } : {}), ...(finish ? { finish } : {}) });
     try {
       return await (await ask(picture.format)).run();
     } catch (error) {

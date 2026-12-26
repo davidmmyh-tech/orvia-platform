@@ -48,7 +48,7 @@ model CampaignPlan {
   createdById   String?    @map("created_by_id") @db.Uuid
   approvedAt    DateTime?  @map("approved_at")
   approvedById  String?    @map("approved_by_id") @db.Uuid
-  /// When the campaign's posts were stored (docs/features/posts-and-calendar.md): once. Null: not yet.
+  /// When the campaign's posts were stored (docs/features/posts-and-calendar.md): once each time the plan is approved. Null: not yet, or not since it was approved again.
   postsStoredAt DateTime?  @map("posts_stored_at")
 
   campaign   Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
@@ -129,6 +129,8 @@ model CampaignTask {
   changePicture         Int?          @map("change_picture")
   /// When it last started working: a task working too long is stuck.
   startedAt             DateTime?     @map("started_at")
+  /// A Social manager's task of a plan: when its posts were put on the calendar, once. Null: not yet, and every other task.
+  postsStoredAt         DateTime?     @map("posts_stored_at")
   /// Approved by its role's auto-approve, not by a person reviewing it (plan 15).
   approvedAutomatically Boolean       @default(false) @map("approved_automatically")
   createdAt             DateTime      @map("created_at")

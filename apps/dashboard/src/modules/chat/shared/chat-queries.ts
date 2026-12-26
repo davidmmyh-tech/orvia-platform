@@ -1,6 +1,6 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { waitingKey } from "@/lib/review/waiting-key";
-import { getConversation, getWaiting, listChats } from "./chat.service";
+import { getConversation, getSuggestions, getWaiting, listChats } from "./chat.service";
 
 /** What waits for the person in the whole workspace: references, each read by its own card. */
 export const waitingQuery = (workspaceId: string) =>
@@ -8,6 +8,14 @@ export const waitingQuery = (workspaceId: string) =>
     queryKey: waitingKey(workspaceId),
     queryFn: ({ signal }) => getWaiting(workspaceId, signal),
     staleTime: 0,
+  });
+
+/** What a new chat suggests: facts that change by the day, read when a new chat opens. */
+export const suggestionsQuery = (workspaceId: string) =>
+  queryOptions({
+    queryKey: ["workspaces", workspaceId, "chat-suggestions"],
+    queryFn: ({ signal }) => getSuggestions(workspaceId, signal),
+    staleTime: 60_000,
   });
 
 /** The chat's read, with its cache key: a chat with its messages. */

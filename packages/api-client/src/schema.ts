@@ -4121,7 +4121,7 @@ export interface paths {
         put?: never;
         /**
          * Stream the reply to the last message
-         * @description Server-sent events: `reading` events (`{ readers }`, while the Team chat reads the workspace before it answers: up to two rounds, each charged), `text` events (`{ text }`, the reply as it is written), at most one `preparing` event (`{ what }`, once the work it proposes is being written, or written again because part of it could not be read: one more charged call at most), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).
+         * @description Server-sent events: `reading` events (`{ readers }`, while the Team chat reads the workspace before it answers: up to four rounds, each charged), `text` events (`{ text }`, the reply as it is written), at most one `preparing` event (`{ what }`, once the work it proposes is being written, or written again because part of it could not be read: one more charged call at most), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).
          */
         post: operations["chat_reply"];
         delete?: never;
@@ -4224,6 +4224,46 @@ export interface paths {
          * @description Anyone in the workspace. An `open` or `failed` proposal becomes `dismissed`. A `partial` one becomes `confirmed`: what started stays, and the items that were refused are left.
          */
         post: operations["chat_dismissProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/chat/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the business may want to do next
+         * @description Facts of the business worth a message, worked out from its store and calendar with no call to a model and no charge: keys the app turns into words. Nothing is started by it.
+         */
+        get: operations["chat_suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/chat/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write a spoken message down
+         * @description One recording as `multipart/form-data`, up to 2 minutes and 4 MB: WebM, MP4, Ogg, WAV or MP3, told by its content. Answers the words, in the language they were said in; nothing is sent to the chat. Charged by its length, nothing when it fails. The recording is not kept.
+         */
+        post: operations["chat_voice"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10691,6 +10731,11 @@ export interface components {
              */
             speechModel: string | null;
             /**
+             * @description The model that writes a spoken message down. Null: none is chosen, and the chat offers no microphone. There is no default.
+             * @example simulated-transcript
+             */
+            transcriptModel: string | null;
+            /**
              * @description The cost one credit covers, in millionths of a US dollar.
              * @example 1000
              */
@@ -10829,7 +10874,7 @@ export interface components {
             estimated: number;
         };
         /** @enum {string} */
-        AiMediaKind: "image" | "model3d" | "video" | "music" | "speech";
+        AiMediaKind: "image" | "model3d" | "video" | "music" | "speech" | "transcript";
         /**
          * @description `output`: for the file made. `input`: for each picture sent. `megapixel`: for each million pixels of the file. `second`: for each second of a video's clip, or of music. `character`, `byte`: for each character, or each UTF-8 byte, of a text a voice speaks.
          * @enum {string}
@@ -11039,6 +11084,11 @@ export interface components {
              */
             speechModel?: string | null;
             /**
+             * @description The model that writes a spoken message down: one made for it, priced by the second. Null: none, and the chat offers no microphone. Left out: unchanged.
+             * @example simulated-transcript
+             */
+            transcriptModel?: string | null;
+            /**
              * @description The cost one credit covers; at least 1. In millionths of a US dollar; null leaves it unset.
              * @example 1000
              */
@@ -11081,6 +11131,8 @@ export interface components {
             music: components["schemas"]["AiModelOptionDto"][];
             /** @description The live models that make sound from words, by name: the ones to choose a speech model among. Whether one speaks a text in a listed voice is checked when it is saved. */
             speech: components["schemas"]["AiModelOptionDto"][];
+            /** @description The live models made to write recordings down, by name. */
+            transcript: components["schemas"]["AiModelOptionDto"][];
         };
         /**
          * @description `skipped`: no AI provider is configured.
@@ -13987,6 +14039,8 @@ export interface components {
              * @example 4
              */
             maxPictures: number;
+            /** @description A message can be spoken now (`chat_voice`): staff chose a model that writes recordings down. False also while replies are not `open`. */
+            voice: boolean;
             /** @description The workspace's campaigns, newest first, up to 100. */
             campaigns: components["schemas"]["CampaignDto"][];
         };
@@ -14103,7 +14157,7 @@ export interface components {
          * @description What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it). From an item that started, only `no_social_account`, for as long as no channel is connected.
          * @enum {string}
          */
-        ProposalNote: "no_social_account" | "pictures_without_product";
+        ProposalNote: "no_social_account" | "pictures_without_product" | "changes_approved";
         ChatProposalDto: {
             /** Format: uuid */
             id: string;
@@ -14200,6 +14254,8 @@ export interface components {
              * @example 4
              */
             maxPictures: number;
+            /** @description A message can be spoken now (`chat_voice`): staff chose a model that writes recordings down. False also while replies are not `open`. */
+            voice: boolean;
             /** @description Newest first: by its last message. */
             items: components["schemas"]["ChatConversationDto"][];
             /** @description Pass as `cursor` for the next page. Null: this is the last. */
@@ -14248,6 +14304,46 @@ export interface components {
             payload: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * @description `discount_ending`, `discount_starting`: a discount ends or starts within 7 days. `new_product`: published in the last 14 days. All three only while no campaign names it. `quiet_week`: a social account is connected and no post is planned for the next 7 days.
+         * @enum {string}
+         */
+        SuggestionKind: "discount_ending" | "discount_starting" | "new_product" | "quiet_week";
+        SuggestionNameDto: {
+            /** @example Leather tote */
+            en: string;
+            /** @example شنطة جلد */
+            ar: string;
+        };
+        SuggestionDto: {
+            /** @description `discount_ending`, `discount_starting`: a discount ends or starts within 7 days. `new_product`: published in the last 14 days. All three only while no campaign names it. `quiet_week`: a social account is connected and no post is planned for the next 7 days. */
+            kind: components["schemas"]["SuggestionKind"];
+            /** @description What it is about: the discount's or product's id, or the week's Monday. With `kind`, what the app remembers when a person puts one aside. */
+            ref: string;
+            /** @description What it is about, in the business's words; a language it was not written in is empty. A discount's code, when it has one, in both. */
+            name: components["schemas"]["SuggestionNameDto"];
+            /**
+             * Format: date-time
+             * @description When the discount starts or ends.
+             */
+            at: string | null;
+        };
+        SuggestionListDto: {
+            /** @description What matters most first, one of a kind, at most 3. Often empty. */
+            items: components["schemas"]["SuggestionDto"][];
+        };
+        VoiceTextDto: {
+            /**
+             * @description What was said, in the language it was said in. The person reads it in the message box and sends it.
+             * @example Make me three posts about the new bags
+             */
+            text: string;
+            /**
+             * @description The credits writing it down used.
+             * @example 1
+             */
+            credits: number;
         };
         /**
          * @description `task`: work of the team (`task_get`). `plan`: a campaign's plan (`plan_get`). `product_draft`: a product the Store manager drafted (`catalog_getDraft`). `site_fill`: changes proposed for a public store (`store_getSiteFill`). `page`: a page the team wrote, published on its own page (`pages_get`).
@@ -16725,7 +16821,7 @@ export interface components {
             id: string;
             kind: components["schemas"]["WorkspaceFileKind"];
             /**
-             * @description What people call it: the name it was uploaded with until someone changes it (`files_update`). Null for files the team made that nobody named.
+             * @description What people call it: the name it was uploaded with until someone changes it (`files_update`). One the team made is named by its title, or by what was asked for. Null when it has no name.
              * @example classic-tote.jpg
              */
             name: string | null;
@@ -33387,6 +33483,159 @@ export interface operations {
             };
         };
     };
+    chat_suggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SuggestionListDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description The workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chat_voice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["VoiceTextDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: no file, or not a recording. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `ai_chat_closed` (flag `ai_chat` off), `credits_exhausted`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `voice_too_long`, or `file_too_large` over the size any upload may have. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `voice_not_heard`: no words in it. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ai_unavailable`: no model is chosen for it, or it could not be written down. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     chat_waiting: {
         parameters: {
             query?: never;
@@ -37441,13 +37690,15 @@ export interface operations {
     files_list: {
         parameters: {
             query?: {
+                /** @description `1`: only what is a picture (photos, logos and designs), for a place that takes nothing else. Ignored beside `kind`. */
+                pictures?: "1";
                 /** @description Only this kind. */
                 kind?: "logo" | "photo" | "generated_design" | "generated_model" | "generated_video";
                 /** @description Only photos with this label. */
                 label?: components["schemas"]["PhotoLabel"];
                 /** @description Only photos of this product. */
                 productId?: string;
-                /** @description Only files whose name contains this, whatever the case. Files the team made have no name. */
+                /** @description Only files whose name contains this, whatever the case. A file with no name is never found by it. */
                 q?: string;
                 page?: number;
             };

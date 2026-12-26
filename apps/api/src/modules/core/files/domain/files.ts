@@ -28,6 +28,7 @@ import {
   madeFileExpiry,
   madeKeyOf,
   type MadeType,
+  madeFileName,
   MAX_MADE_VIDEO_BYTES,
   MAX_UPLOAD_BYTES,
   MODEL_KINDS,
@@ -122,6 +123,8 @@ export type MadeFileInput = {
   workspaceId: string;
   userId: string | null;
   bytes: Buffer;
+  /** What it is called in the workspace's files: its title, or what was asked for (madeFileName). */
+  name?: string;
   /** A step on the way to a result: never listed, never saved. */
   working?: boolean;
 } & ({ type: ImageType | typeof GLB_TYPE } | { type: typeof VIDEO_TYPE; /** A JPEG, PNG or WebP picture: the video's thumbnail is made from it. */ poster: Buffer; width: number; height: number; durationMs: number; /** It has sound (music, a voice). Left out: silent. */ sound?: boolean });
@@ -295,6 +298,7 @@ export class Files {
           id: fileId,
           kind: video ? "generated_video" : picture ? "generated_design" : "generated_model",
           storageKey: keys.file,
+          originalName: madeFileName(input.name),
           mimeType: type,
           sizeBytes: bytes.length,
           sha256: picture?.sha256 ?? createHash("sha256").update(bytes).digest("hex"),
@@ -571,13 +575,13 @@ export class Files {
     }
   }
 
-  async list(workspaceId: string, canManage: boolean, filter: { kind?: WorkspaceFileKind; label?: PhotoLabel; productId?: string; q?: string; page?: number }): Promise<WorkspaceFilesPageDto> {
+  async list(workspaceId: string, canManage: boolean, filter: { kind?: WorkspaceFileKind; pictures?: "1"; label?: PhotoLabel; productId?: string; q?: string; page?: number }): Promise<WorkspaceFilesPageDto> {
     const page = filter.page ?? 1;
     const where: Prisma.WorkspaceFileWhereInput = {
       workspaceId,
       status: "ready",
       working: false,
-      kind: filter.kind ?? { notIn: [...HIDDEN_KINDS] },
+      kind: filter.kind ?? (filter.pictures ? { in: [...PICTURE_KINDS] } : { notIn: [...HIDDEN_KINDS] }),
       photoLabel: filter.label,
       productId: filter.productId,
       ...(filter.q ? { originalName: { contains: filter.q, mode: "insensitive" } } : {}),

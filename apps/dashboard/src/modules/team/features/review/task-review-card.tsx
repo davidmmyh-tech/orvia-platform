@@ -6,6 +6,7 @@ import { CostNote } from "@/lib/flow/cost-note";
 import { useWorkspaceAccount } from "@/lib/flow/use-workspace-account";
 import { useT } from "@/lib/i18n";
 import { ReviewCard, ReviewMaking, type ReviewPhase, ReviewUnread } from "@/lib/review/review-card";
+import { isInRow, useReviewFrame } from "@/lib/review/review-frame";
 import { type Asking, TaskDecision } from "../../shared/task-decision";
 import { TaskDraft } from "../../shared/task-draft";
 import { TaskProblem } from "../../shared/task-problem";
@@ -41,9 +42,11 @@ function Card({ workspaceId, work }: { workspaceId: string; work: TaskWork }) {
   const named = taskTitleKey(work);
   const title = named ? t(named) : work.what;
   const phase = phaseOf(work);
+  // The row it was opened from says what was asked for.
+  const inRow = isInRow(useReviewFrame());
   return (
     <ReviewCard workId={work.taskId} role={work.role} title={title} badge={<TaskStatusBadge task={work} />} phase={phase}>
-      {named && work.what && (
+      {named && work.what && !inRow && (
         <p dir="auto" className="text-[13px] text-muted-foreground">
           {work.what}
         </p>

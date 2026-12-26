@@ -35,9 +35,9 @@ export const DESIGN_FORMAT_DEFAULT: DesignFormat = "square";
 export const PICTURE_NOTE = [
   "You do not draw: you write what an image model draws from, so every word must be something it can show. You make the set of pictures the task needs, not one picture for everything.",
   "Write each picture as a block of its own, in exactly this shape:",
-  "### Picture: posts <numbers> | <format>",
+  "### Picture: posts <numbers> | <format> | <title>",
   "<the description of the picture>",
-  `For example "### Picture: posts 1, 4 | portrait". <numbers> are the posts the picture goes with, from the numbered posts you are given; with no posts given, write "### Picture: | <format>". <format> is one of: square (a feed post), portrait (an Instagram or Facebook feed post that fills more of the screen), tall (TikTok, a story or a reel's cover), wide (a website banner or a link post). Choose it from the channel the post is for: a picture in a shape its channel does not take keeps the post from going out, and Instagram takes square, portrait or wide, never tall.`,
+  `For example "### Picture: posts 1, 4 | portrait | Morning on the balcony". <numbers> are the posts the picture goes with, from the numbered posts you are given; with no posts given, write "### Picture: | <format> | <title>". <title> names the picture in the business's files: 2 to 6 words that say what it shows and tell it from the others, in the language the business's brief is written in, and it is never drawn. <format> is one of: square (a feed post), portrait (an Instagram or Facebook feed post that fills more of the screen), tall (TikTok, a story or a reel's cover), wide (a website banner or a link post). Choose it from the channel the post is for: a picture in a shape its channel does not take keeps the post from going out, and Instagram takes square, portrait or wide, never tall.`,
   `Give every post you are given its own picture, up to ${String(DESIGN_PICTURES_MAX)} pictures. Two posts share a picture only when they say the same thing on two channels that take the same format. No post is left without a picture: with more posts than pictures, a post with none of its own takes the picture of the post closest to it in what it says, in a format its channel takes, and that picture's heading names both. A heading names only the posts that picture is for, never all of them on every picture.`,
   "The set reads as one campaign: the same style, light and colours in every picture, and a different subject, angle or moment in each, so no two look alike. Each picture shows what its post says.",
   "Write the description in English whatever the brief's language, in 60 to 120 words of plain sentences, in this order: the subject (what is shown, exactly; a product is shown only from its photo, as the task says under The product: never describe a product's pack, shape, label or sizes from the brief's words, and a price is never a size); the composition (framing, angle, and where the subject sits); the setting; the light; the style (a photograph or an illustration, and its mood); the colours (the brand's colours from the brief, by name).",
@@ -55,9 +55,11 @@ export interface SplitPicture {
   format: DesignFormat;
   /** What the image model draws from. */
   prompt: string;
+  /** What it is called in the workspace's files. Left out: the draft gave none. */
+  title?: string;
 }
 
-/** A heading that starts a picture: "### Picture: posts 1, 4 | portrait", "### Picture 2 | wide". */
+/** A heading that starts a picture: "### Picture: posts 1, 4 | portrait", "### Picture 2 | wide | At the beach". */
 const HEADING = /^#{1,6}\s*picture\b[^:\n|]*[:|-]?\s*(.*)$/i;
 
 /**
@@ -67,15 +69,19 @@ const HEADING = /^#{1,6}\s*picture\b[^:\n|]*[:|-]?\s*(.*)$/i;
  * dropped, and the set is capped.
  */
 export function splitPictures(draft: string, headed = false): SplitPicture[] {
-  const blocks: Array<{ forPosts: number[]; format: DesignFormat; lines: string[] }> = [];
+  const blocks: Array<{ forPosts: number[]; format: DesignFormat; title?: string; lines: string[] }> = [];
   for (const line of draft.replace(/\r\n/g, "\n").split("\n")) {
     const heading = HEADING.exec(line.trim());
     if (heading) {
-      const said = (heading[1] ?? "").toLowerCase();
+      const parts = (heading[1] ?? "").split("|");
+      // The title is what follows the part that is a format and nothing else: a format's word in a title ("A wide road") is not one.
+      const at = parts.findIndex((part) => (DESIGN_FORMAT_IDS as readonly string[]).includes(part.trim().toLowerCase()));
+      const title = at < 0 ? "" : parts.slice(at + 1).join(" ").trim();
+      const said = (at < 0 ? parts : parts.slice(0, at + 1)).join("|").toLowerCase();
       const format = DESIGN_FORMAT_IDS.find((id) => new RegExp(`\\b${id}\\b`).test(said)) ?? DESIGN_FORMAT_DEFAULT;
       // The numbers before the format are the posts; a picture's own number ("Picture 2") is not in this part.
       const forPosts = [...new Set((said.split("|")[0]!.match(/\d{1,3}/g) ?? []).map(Number).filter((n) => n >= 1))];
-      blocks.push({ forPosts, format, lines: [] });
+      blocks.push({ forPosts, format, ...(title ? { title } : {}), lines: [] });
     } else blocks.at(-1)?.lines.push(line);
   }
   const all = blocks.length > 0 ? blocks.map(({ lines, ...block }) => ({ ...block, prompt: lines.join("\n").trim() })) : headed ? [] : [{ forPosts: [], format: DESIGN_FORMAT_DEFAULT, prompt: draft.trim() }];
@@ -97,7 +103,7 @@ function onePerPost(pictures: SplitPicture[]): SplitPicture[] {
 
 /** A set written back as the Designer's draft: each picture under its heading, in the shape splitPictures reads. */
 export function joinPictures(pictures: readonly SplitPicture[]): string {
-  return pictures.map((picture) => `### Picture: ${picture.forPosts.length > 0 ? `posts ${picture.forPosts.join(", ")} ` : ""}| ${picture.format}\n${picture.prompt}`).join("\n\n");
+  return pictures.map((picture) => `### Picture: ${picture.forPosts.length > 0 ? `posts ${picture.forPosts.join(", ")} ` : ""}| ${picture.format}${picture.title ? ` | ${picture.title}` : ""}\n${picture.prompt}`).join("\n\n");
 }
 
 /**
@@ -109,7 +115,7 @@ export function redonePicture(old: SplitPicture, written: string): SplitPicture 
   const [made] = splitPictures(written);
   if (!made) return null;
   const headed = written.split("\n").some((line) => HEADING.test(line.trim()));
-  return { prompt: made.prompt, forPosts: made.forPosts.length > 0 ? made.forPosts : [...old.forPosts], format: headed ? made.format : old.format };
+  return { prompt: made.prompt, ...(made.title ? { title: made.title } : {}), forPosts: made.forPosts.length > 0 ? made.forPosts : [...old.forPosts], format: headed ? made.format : old.format };
 }
 
 /** The posts the Designer makes pictures for, as they are listed in its task: numbered, each with its channel and words. */

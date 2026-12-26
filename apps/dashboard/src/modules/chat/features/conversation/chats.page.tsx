@@ -187,7 +187,7 @@ export function ChatsPage({
             workspaceId={workspaceId}
             conversationId={open}
             account={account}
-            access={{ replies: chats.access.replies, role: chats.access.role, briefReady: chats.access.briefReady, pictures: chats.access.pictures, maxPictures: chats.access.maxPictures }}
+            access={{ replies: chats.access.replies, role: chats.access.role, briefReady: chats.access.briefReady, pictures: chats.access.pictures, maxPictures: chats.access.maxPictures, voice: chats.access.voice }}
             onStarted={(id) => {
               setStarted(id);
               setListOnPhone(false);

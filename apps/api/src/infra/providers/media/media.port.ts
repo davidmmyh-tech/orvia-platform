@@ -26,6 +26,8 @@ export const MediaOperation = {
   music: "ai.media.music",
   /** A text spoken by a voice. */
   speech: "ai.media.speech",
+  /** A recording written down as text. */
+  transcript: "ai.media.transcript",
   /** Music and a voice put on a video. */
   mix: "ai.media.mix",
   /** Handing the provider a file of ours, for a mix. */
@@ -54,8 +56,9 @@ export const MediaErrorCode = {
 } as const;
 
 /** What a model makes. A model of a sound kind is used only once staff choose one: there is no default (videos.md, Sound). */
-export type MediaKind = "image" | "model3d" | "video" | "music" | "speech";
-export const SOUND_KINDS = ["music", "speech"] as const;
+export type MediaKind = "image" | "model3d" | "video" | "music" | "speech" | "transcript";
+/** The kinds that work with sound: `transcript` reads a recording into text (ai-and-chat.md, Speaking) and makes no file. */
+export const SOUND_KINDS = ["music", "speech", "transcript"] as const;
 export type SoundKind = (typeof SOUND_KINDS)[number];
 export type FileKind = Exclude<MediaKind, SoundKind>;
 export const isSoundKind = (kind: string): kind is SoundKind => (SOUND_KINDS as readonly string[]).includes(kind);
@@ -145,6 +148,23 @@ export interface SpeechRequest {
   /** The `key` of one of the model's `voices`. */
   voice: string;
   signal?: AbortSignal;
+}
+
+/** A person's recording, to be written down. */
+export interface TranscriptRequest {
+  model: string;
+  profile: MediaProfile;
+  /** The recording as the browser made it. Never logged, and taken away from the provider once it is read. */
+  audio: { bytes: Buffer; mimeType: string };
+  signal?: AbortSignal;
+}
+export interface TranscriptResult {
+  /** The call's id at the provider, for the ledger. */
+  taskId: string;
+  /** What was said, in the language it was said in. Empty when nothing was heard. Never logged. */
+  text: string;
+  /** As for a file (`MediaResult`). */
+  costMicroUsd: number | null;
 }
 
 /**
@@ -312,6 +332,8 @@ export interface MediaProvider {
   generateMusic(request: MusicRequest): Promise<MediaResult>;
   /** One text spoken as an MP3 file, with the `ref` it is mixed by. Throws ProviderRejected (`invalid_request`) for a voice or a language the model does not have; otherwise the same errors as `generateImage`. */
   generateSpeech(request: SpeechRequest): Promise<MediaResult>;
+  /** What was said in a recording, as text; the language is told from the recording. Throws ProviderRejected (`invalid_request`) for one with nothing in it; otherwise the same errors as `generateImage`. */
+  transcribe(request: TranscriptRequest): Promise<TranscriptResult>;
   /**
    * The video with its sound, as one MP4 that starts playing before it is all fetched: the picture
    * as it was, the sound as AAC. Throws ProviderRejected (`invalid_request`) for a ref it did not

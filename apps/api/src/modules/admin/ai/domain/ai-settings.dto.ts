@@ -2,7 +2,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsInt, IsString, Matches, Max, MaxLength, Min, ValidateIf } from "class-validator";
 
-export const AI_MEDIA_KINDS = ["image", "model3d", "video", "music", "speech"] as const;
+export const AI_MEDIA_KINDS = ["image", "model3d", "video", "music", "speech", "transcript"] as const;
 type AiMediaKindName = (typeof AI_MEDIA_KINDS)[number];
 
 /** A million US dollars, in micro-USD: the most any price may be. */
@@ -26,6 +26,9 @@ export class AiSettingDto {
 
   @ApiProperty({ type: String, nullable: true, description: "The model that speaks a video's voiceover. Null: none is chosen, and no voiceover is offered. There is no default.", example: "simulated-speech" })
   speechModel: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "The model that writes a spoken message down. Null: none is chosen, and the chat offers no microphone. There is no default.", example: "simulated-transcript" })
+  transcriptModel: string | null;
 
   @ApiProperty({ type: Number, nullable: true, description: "The cost one credit covers, in millionths of a US dollar.", example: 1_000 })
   creditMicroUsd: number | null;
@@ -312,6 +315,13 @@ export class SetAiSettingsDto {
   @Matches(/^[A-Za-z0-9][A-Za-z0-9:@._-]*$/)
   speechModel?: string | null;
 
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 120, description: "The model that writes a spoken message down: one made for it, priced by the second. Null: none, and the chat offers no microphone. Left out: unchanged.", example: "simulated-transcript" })
+  @ValidateIf((dto: SetAiSettingsDto) => dto.transcriptModel != null)
+  @IsString()
+  @MaxLength(120)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9:@._-]*$/)
+  transcriptModel?: string | null;
+
   @price("The cost one credit covers; at least 1.", 1_000)
   @ValidateIf((dto: SetAiSettingsDto) => dto.creditMicroUsd !== null)
   @IsInt()
@@ -363,6 +373,9 @@ export class AiModelOptionsDto {
 
   @ApiProperty({ type: [AiModelOptionDto], description: "The live models that make sound from words, by name: the ones to choose a speech model among. Whether one speaks a text in a listed voice is checked when it is saved." })
   speech: AiModelOptionDto[];
+
+  @ApiProperty({ type: [AiModelOptionDto], description: "The live models made to write recordings down, by name." })
+  transcript: AiModelOptionDto[];
 }
 
 export class AiRatesRefreshDto {

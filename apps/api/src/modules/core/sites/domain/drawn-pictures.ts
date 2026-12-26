@@ -71,7 +71,7 @@ export class DrawnPictures {
           const picture = pictureForPost(described, index + 1);
           if (!picture) return { key: place.key, fileId: null, credits: 0, error: "nothing_usable" };
           try {
-            const made = await this.picture(ask, picture.prompt, pictureSize(place.ratio));
+            const made = await this.picture(ask, picture, pictureSize(place.ratio));
             return { key: place.key, fileId: made.file?.id ?? null, credits: made.credits, error: made.file ? null : pictureErrorOf(made.errorCode) };
           } catch (error) {
             return { key: place.key, fileId: null, credits: 0, error: this.reason(ask, error) };
@@ -95,9 +95,9 @@ export class DrawnPictures {
   }
 
   /** One picture in its place's shape; an image model that does not take that shape draws it square. */
-  private async picture(ask: DrawRequest, prompt: string, size: { width: number; height: number }): Promise<MediaOutcome> {
+  private async picture(ask: DrawRequest, { prompt, title }: { prompt: string; title?: string }, size: { width: number; height: number }): Promise<MediaOutcome> {
     const start = (shape: { width: number; height: number }) =>
-      this.media.start({ kind: "image", accountId: ask.accountId, workspaceId: ask.workspaceId, userId: ask.userId, action: PICTURE_ACTION, role: PICTURE_ARTIST, prompt, ...shape, format: "png" });
+      this.media.start({ kind: "image", accountId: ask.accountId, workspaceId: ask.workspaceId, userId: ask.userId, action: PICTURE_ACTION, role: PICTURE_ARTIST, name: title, prompt, ...shape, format: "png" });
     try {
       return await (await start(size)).run();
     } catch (error) {

@@ -14,6 +14,8 @@ export const AiEvent = {
   /** A picture or a 3D model was made, or was not. Ids, the model, the cost and the size: never the prompt. */
   mediaMade: "ai.media_made",
   mediaFailed: "ai.media_failed",
+  /** A person's recording was written down. Never the words. */
+  transcribed: "ai.transcribed",
   /** Made and paid for at the provider, and then not kept. */
   mediaNotStored: "ai.media_not_stored",
 } as const;
@@ -39,6 +41,7 @@ export const ChatEvent = {
   proposalsAdopted: "chat.proposals_adopted",
   /** Part of the work a reply proposed could not be read: where and why, never what was written. */
   workUnread: "chat.work_unread",
+  suggestionsUnread: "chat.suggestions_unread",
   waitingUnread: "chat.waiting_unread",
   summarised: "chat.summarised",
   summarySkipped: "chat.summary_skipped",

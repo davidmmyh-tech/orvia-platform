@@ -27,6 +27,8 @@ import {
   type Model3dRequest,
   type MusicRequest,
   type SoundKind,
+  type TranscriptRequest,
+  type TranscriptResult,
   type SpeechRequest,
   VIDEO_MIME,
   type VideoRequest,
@@ -34,7 +36,11 @@ import {
 
 export const SIMULATED_MEDIA_MODELS: Record<FileKind, string> = { image: "simulated-image", model3d: "simulated-3d", video: "simulated-video" };
 /** The simulated music model and speech model. Not defaults: used only once staff (a test) choose them. */
-export const SIMULATED_SOUND_MODELS: Record<SoundKind, string> = { music: "simulated-music", speech: "simulated-speech" };
+export const SIMULATED_SOUND_MODELS: Record<SoundKind, string> = { music: "simulated-music", speech: "simulated-speech", transcript: "simulated-transcript" };
+/** What the simulator hears in a recording, unless the recording is a test's own words (`SAYS`). */
+export const SIMULATED_TRANSCRIPT = "Make me three posts about the new bags";
+/** A test's recording may carry the words it says after this mark, so what is heard can be chosen. */
+export const SAYS = "says:";
 /** The simulated speech model's voices: one for each language, and one for both. */
 export const SIMULATED_VOICES = [
   { key: "nour", name: "Nour", languages: ["ar"] },
@@ -47,7 +53,7 @@ export const SIMULATED_SPEECH_TEXT_MAX = 2000;
 export const SIMULATED_TIERED_IMAGE_MODEL = "simulated-image-tiered";
 
 /** What the simulator charges: a cent a picture (four at high quality), 20 cents a 3D model (5 for a preview) and 15 more with materials; 4 cents a second of video (2 at its low resolution) and a fifth of a cent to join clips; 3 cents a piece of music, 20 millionths of a dollar a character spoken and a fifth of a cent to mix sound onto a video. */
-export const SIMULATED_MEDIA_COST = { image: 10_000, imageHigh: 40_000, model3d: 200_000, model3dPreview: 50_000, materials: 150_000, videoSecond: 40_000, videoSecondLow: 20_000, join: 2_000, music: 30_000, speechCharacter: 20, mix: 2_000 } as const;
+export const SIMULATED_MEDIA_COST = { image: 10_000, imageHigh: 40_000, model3d: 200_000, model3dPreview: 50_000, materials: 150_000, videoSecond: 40_000, videoSecondLow: 20_000, join: 2_000, music: 30_000, speechCharacter: 20, transcriptSecond: 30, mix: 2_000 } as const;
 /** The simulated video model's resolutions, cheapest first. */
 export const SIMULATED_VIDEO_RESOLUTIONS = ["480p", "720p"] as const;
 /** What a simulated clip's `ref` starts with. */
@@ -77,6 +83,7 @@ const FACTS: Record<string, Omit<MediaModelFacts, "model">> = {
     textMax: SIMULATED_SPEECH_TEXT_MAX,
     profile: { kind: "speech" },
   },
+  [SIMULATED_SOUND_MODELS.transcript]: { kind: "transcript", prices: [price(SIMULATED_MEDIA_COST.transcriptSecond, { unit: "second" })], qualities: [], size: null, seconds: null, maxInputs: 0, takesPrompt: false, materials: false, ...NO_VOICE, profile: { kind: "transcript" } },
   [SIMULATED_TIERED_IMAGE_MODEL]: {
     kind: "image",
     prices: [
@@ -261,6 +268,18 @@ export class SimulatedMediaModel implements MediaProvider {
     return { ...this.done(MediaOperation.speech, { bytes: tinyMp3(`voice ${request.voice} ${request.language}`), ...AUDIO_MIME }, request.text, SIMULATED_MEDIA_COST.speechCharacter * request.text.length), ref };
   }
 
+  /** Ten seconds of talk, whatever the recording. */
+  async transcribe(request: TranscriptRequest): Promise<TranscriptResult> {
+    const heard = request.audio.bytes.toString("utf8");
+    const at = heard.indexOf(SAYS);
+    const text = at < 0 ? SIMULATED_TRANSCRIPT : heard.slice(at + SAYS.length).trim();
+    this.requests.push({ kind: "transcript", model: request.model, prompt: null, inputs: 1 });
+    await this.take(MediaOperation.transcript, text, request.signal);
+    if (request.profile.kind !== "transcript" || request.audio.bytes.length === 0) this.refuse(MediaOperation.transcript, "audio");
+    const { taskId, costMicroUsd } = this.done(MediaOperation.transcript, { bytes: Buffer.alloc(0), ...AUDIO_MIME }, text, SIMULATED_MEDIA_COST.transcriptSecond * 10);
+    return { taskId, text, costMicroUsd };
+  }
+
   async mixVideo(request: MixRequest): Promise<MediaResult> {
     const own = "bytes" in request.video;
     this.mixes.push({ video: own ? "bytes" : "ref", music: request.music !== null, voice: request.voice !== null, seconds: request.seconds });
@@ -288,7 +307,7 @@ export class SimulatedMediaModel implements MediaProvider {
     const base = { provider: this.name, operation: MediaOperation.facts };
     await simulatedWait(this.options.callDelayMs);
     if (this.factsFailWith) throw this.factsFailWith;
-    const like = model.includes("3d") ? SIMULATED_MEDIA_MODELS.model3d : model.includes("video") ? SIMULATED_MEDIA_MODELS.video : model.includes("music") ? SIMULATED_SOUND_MODELS.music : model.includes("speech") ? SIMULATED_SOUND_MODELS.speech : SIMULATED_MEDIA_MODELS.image;
+    const like = model.includes("3d") ? SIMULATED_MEDIA_MODELS.model3d : model.includes("video") ? SIMULATED_MEDIA_MODELS.video : model.includes("music") ? SIMULATED_SOUND_MODELS.music : model.includes("transcript") ? SIMULATED_SOUND_MODELS.transcript : model.includes("speech") ? SIMULATED_SOUND_MODELS.speech : SIMULATED_MEDIA_MODELS.image;
     const facts = this.factsNow.get(model) ?? FACTS[model] ?? (model.startsWith("simulated-") && model !== "simulated-missing" ? FACTS[like] : undefined);
     if (!facts) {
       this.options.log.warn({ ...base, event: ProviderEvent.callRejected, attempt: 1, durationMs: 0, errorCode: MediaErrorCode.modelMissing }, "Provider refused the call");
@@ -309,6 +328,7 @@ export class SimulatedMediaModel implements MediaProvider {
       { model: SIMULATED_MEDIA_MODELS.video, name: "Simulated video", creator: "Orvistra tests", kind: "video" },
       { model: SIMULATED_SOUND_MODELS.music, name: "Simulated music", creator: "Orvistra tests", kind: "music" },
       { model: SIMULATED_SOUND_MODELS.speech, name: "Simulated speech", creator: "Orvistra tests", kind: "speech" },
+      { model: SIMULATED_SOUND_MODELS.transcript, name: "Simulated transcript", creator: "Orvistra tests", kind: "transcript" },
     ];
     return all.filter((option) => option.kind === kind);
   }

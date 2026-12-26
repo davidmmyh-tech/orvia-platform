@@ -12,6 +12,12 @@ const MODEL3D_SCHEMA = "https://runware.ai/docs/models/microsoft-trellis-2/schem
 const VIDEO_SCHEMA = "https://runware.ai/docs/models/minimax-h3-max-turbo/schema.json";
 const MUSIC_SCHEMA = "https://runware.ai/docs/models/ace-step-v1-5-turbo/schema.json";
 const SPEECH_SCHEMA = "https://runware.ai/docs/models/xai-tts/schema.json";
+const TRANSCRIPT_SCHEMA = "https://runware.ai/docs/models/microsoft-mai-transcribe-2-5/schema.json";
+/** As published 2026-12-26. */
+const transcriptSchema = {
+  info: { "x-pricing": { currency: "USD", rates: [{ amount: 0.00002975, unit: "durationSecond", display: "$0.107 per hour" }] } },
+  components: { schemas: { RequestBody: { type: "array", items: { properties: { taskType: { const: "caption" }, model: {}, inputs: { properties: { audio: { type: "string" } } }, settings: { properties: { transcriptStyle: { type: "string", oneOf: [{ const: "verbatim" }, { const: "clean" }] } } } } } } } },
+};
 
 type Task = { taskType: string; taskUUID: string; model?: string; positivePrompt?: string; outputFormat?: string; speech?: { text?: string } } & Record<string, unknown>;
 
@@ -26,6 +32,8 @@ const catalog = () => [
   { air: "words:video@1", name: "A Words-Only Video Model", status: "live", capabilities: ["text-to-video"], schema: VIDEO_SCHEMA },
   { air: RUNWARE_SOUND_MODELS.music, name: "ACE-Step v1.5 Turbo", creator: "ACE Studio", status: "live", capabilities: ["text-to-audio", "audio-to-audio"], schema: MUSIC_SCHEMA },
   { air: RUNWARE_SOUND_MODELS.speech, name: "xAI TTS", creator: "xAI", status: "live", capabilities: ["text-to-audio"], schema: SPEECH_SCHEMA },
+  { air: RUNWARE_SOUND_MODELS.transcript, name: "MAI-Transcribe-2.5", creator: "Microsoft", status: "live", capabilities: ["audio-to-text", "caption", "checkpoint"], schema: TRANSCRIPT_SCHEMA },
+  { air: "google:gemini@3.5-flash", name: "Gemini 3.5 Flash", creator: "Google", status: "live", capabilities: ["text-to-text", "image-to-text", "audio-to-text"], schema: "https://runware.ai/docs/models/google-gemini-3-5-flash/schema.json" },
   { air: "other:upscale@1", name: "An Upscaler", status: "live", capabilities: ["image-to-image", "upscale"], schema: "https://runware.ai/docs/models/an-upscaler/schema.json" },
 ];
 const side = { type: "integer", minimum: 256, maximum: 4096, multipleOf: 32 };
@@ -179,6 +187,7 @@ function fakeRunware(fake: Fake = {}) {
     if (url === VIDEO_SCHEMA) return calls.push({ url, headers }), json(fake.videoSchema ?? videoSchema());
     if (url === MUSIC_SCHEMA) return calls.push({ url, headers }), json(fake.musicSchema ?? musicSchema());
     if (url === SPEECH_SCHEMA) return calls.push({ url, headers }), json(fake.speechSchema ?? speechSchema());
+    if (url === TRANSCRIPT_SCHEMA) return calls.push({ url, headers }), json(transcriptSchema);
     if (url.startsWith("https://runware.ai/docs/")) return json({}, 404);
 
     if (url !== RUNWARE_MEDIA_API_URL) {
@@ -209,7 +218,7 @@ function fakeRunware(fake: Fake = {}) {
       const sound = asked.taskType === "audioInference" ? { audioUUID: "u6", audioURL: `https://am.runware.ai/audio/os/a1/ws/2/ai/${asked.taskUUID}.mp3`, cost: asked.speech ? 0.00045 : 0.00225 } : null;
       const video =
         sound ?? (asked.taskType === "videoInference" ? { videoUUID: "u4", videoURL: `https://vm.runware.ai/video/os/a1/ws/2/vi/${asked.taskUUID}.mp4`, cost: 0.125 } : asked.taskType === "tools" ? { outputs: { files: [{ uuid: "u5", url: `https://vm.runware.ai/video/os/a1/ws/2/vi/${asked.taskUUID}.mp4` }] }, cost: 0.00335 } : null);
-      const row = fake.row?.(asked) ?? video ?? (asked.taskType === "3dInference" ? { outputs: { files: [{ role: "lowPoly", uuid: "u1", url: `${address}-low.glb` }, { uuid: "u2", url: `${address}.glb` }] }, cost: 0.0298 } : { imageUUID: "u3", imageURL: `${address}.png`, cost: 0.03 });
+      const row = fake.row?.(asked) ?? (asked.taskType === "caption" ? { text: " words said in the test ", cost: 0.000474 } : null) ?? video ?? (asked.taskType === "3dInference" ? { outputs: { files: [{ role: "lowPoly", uuid: "u1", url: `${address}-low.glb` }, { uuid: "u2", url: `${address}.glb` }] }, cost: 0.0298 } : { imageUUID: "u3", imageURL: `${address}.png`, cost: 0.03 });
       return json({ data: [{ taskType: asked.taskType, taskUUID: asked.taskUUID, status: "success", ...row }] });
     }
 
@@ -255,6 +264,31 @@ async function ask(media: RunwareMediaModel, overrides: Partial<ImageRequest> = 
   const facts = await media.facts(RUNWARE_DEFAULT_MEDIA_MODELS.image);
   return { model: facts.model, profile: facts.profile, prompt: "a paper cup on a table", width: 1024, height: 1024, format: "png", ...overrides };
 }
+
+describe("RunwareMediaModel: a recording written down", () => {
+  it("hands the recording over, asks for clean words, and takes it away again, also when it fails", async () => {
+    const runware = fakeRunware();
+    const media = runware.build();
+    const model = RUNWARE_SOUND_MODELS.transcript;
+    const { profile } = await media.facts(model);
+    const audio = { bytes: Buffer.from([1, 2, 3]), mimeType: "audio/webm" };
+    expect(await media.transcribe({ model, profile, audio })).toMatchObject({ text: "words said in the test", costMicroUsd: 474 });
+    const [upload, task, away] = runware.submitted;
+    expect(upload).toMatchObject({ taskType: "mediaStorage", operation: "upload", media: "data:audio/webm;base64,AQID" });
+    expect(task).toMatchObject({ taskType: "caption", model, settings: { transcriptStyle: "clean" }, includeCost: true });
+    expect(away).toMatchObject({ taskType: "mediaStorage", operation: "delete", media: `stored-${upload!.taskUUID}` });
+
+    const failing = fakeRunware({ look: (asked) => json({ data: [], errors: [{ code: "failedGeneration", status: "error", taskUUID: asked!.taskUUID }] }) });
+    await expect(failing.build().transcribe({ model, profile, audio })).rejects.toMatchObject({ errorCode: MediaErrorCode.generationFailed });
+    expect(failing.submitted.at(-1)).toMatchObject({ taskType: "mediaStorage", operation: "delete" });
+  });
+
+  it("offers only models made to write recordings down, never a chat model that also hears", async () => {
+    const media = fakeRunware().build();
+    expect((await media.models("transcript")).map((option) => option.model)).toEqual([RUNWARE_SOUND_MODELS.transcript]);
+    await expect(media.facts("google:gemini@3.5-flash")).rejects.toMatchObject({ errorCode: MediaErrorCode.modelMissing });
+  });
+});
 
 describe("RunwareMediaModel: the task", () => {
   it("sends one task to run on its own, with its cost asked for and a short life for the file", async () => {

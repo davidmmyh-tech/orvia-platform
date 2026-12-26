@@ -33,7 +33,7 @@ const reply = message({
   credits: 3,
 });
 
-const open: ChatAccess = { replies: "open", role: "chat", briefReady: true, pictures: false, maxPictures: 4 };
+const open: ChatAccess = { replies: "open", role: "chat", briefReady: true, pictures: false, maxPictures: 4, voice: false };
 const withPictures: ChatAccess = { ...open, pictures: true };
 const empty = () => ok({ conversation, messages: [] });
 

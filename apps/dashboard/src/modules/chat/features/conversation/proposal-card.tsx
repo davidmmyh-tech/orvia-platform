@@ -28,6 +28,8 @@ const roleOf = (role: string | null): RoleId | null => ((ROLE_IDS as readonly st
 interface Task {
   role: string;
   what: string;
+  /** The task of the campaign it changes, once the campaign is approved. */
+  changes?: string | null;
   waitsFor?: number | null;
   brief?: unknown;
 }
@@ -194,6 +196,7 @@ function ProposalItem({ workspaceId, conversationId, item, onEdit }: { workspace
                         {": "}
                         <span dir="auto">{task.what}</span>
                         {task.waitsFor ? <span className="text-muted-foreground"> {t("chat.proposal.after", { n: String(task.waitsFor) })}</span> : null}
+                        {task.changes ? <span className="text-muted-foreground"> {t("chat.proposal.changes")}</span> : null}
                       </p>
                       {/* What was decided for the task: what the person confirms, not its text alone. */}
                       {brief && (

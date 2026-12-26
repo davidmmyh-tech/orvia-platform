@@ -12,8 +12,8 @@ export interface ProposalAsk {
   conversationId: string;
 }
 
-/** What a card says before it is confirmed. `no_social_account`: its posts have no connected channel to go out on. `pictures_without_product`: no photo of the product was sent, so its pictures will not show it. */
-export const PROPOSAL_NOTES = ["no_social_account", "pictures_without_product"] as const;
+/** What a card says before it is confirmed. `no_social_account`: its posts have no connected channel to go out on. `pictures_without_product`: no photo of the product was sent, so its pictures will not show it. `changes_approved`: it changes a campaign already approved, and posts it writes again come off the calendar. */
+export const PROPOSAL_NOTES = ["no_social_account", "pictures_without_product", "changes_approved"] as const;
 export type ProposalNote = (typeof PROPOSAL_NOTES)[number];
 /** The notes that still hold once the work started, and are said on the card for as long as they are true: the posts are planned, and still have nowhere to go out. The others are only about what confirming will make. */
 export const NOTES_AFTER_START: readonly ProposalNote[] = ["no_social_account"];
@@ -77,6 +77,8 @@ export interface ProposalKind<T = unknown> extends ProposalKindInfo {
   notes?(workspaceId: string, payload: T): Promise<ProposalNote[]>;
   /** Only the account's owner and admins confirm it (the same rule as the page it is asked from), and so a work that holds one. */
   managersOnly?: boolean;
+  /** What the model is told, with every reply in a chat, of the work of this kind that chat already led to and how to change it; "" for none. */
+  standing?(workspaceId: string, conversationId: string): Promise<string>;
   /** Whether it can be proposed now (its flags are on). Off, the model is not told of it. */
   offered(): Promise<boolean>;
   /** Does the work. Throws the service's own refusals (`AppException`), which the card shows on its item. */
@@ -102,6 +104,11 @@ export class ProposalKinds {
   /** What the model is told of the kinds that can be proposed now in a workspace: each kind's own words for it (`aboutFor`), else its fixed ones. */
   async told(workspaceId: string): Promise<ProposalKindInfo[]> {
     return Promise.all((await this.offered()).map(async (kind) => ({ kind: kind.kind, about: kind.aboutFor ? await kind.aboutFor(workspaceId) : kind.about, shared: kind.sharedFor ? await kind.sharedFor(workspaceId) : kind.shared })));
+  }
+
+  /** What the work a chat already led to is, in the words of each kind that says it (`standing`). */
+  async standing(workspaceId: string, conversationId: string): Promise<string> {
+    return (await Promise.all((await this.offered()).map((kind) => kind.standing?.(workspaceId, conversationId) ?? ""))).filter(Boolean).join("\n\n");
   }
 
   /** The kinds that can be proposed now, in the order they were registered. */

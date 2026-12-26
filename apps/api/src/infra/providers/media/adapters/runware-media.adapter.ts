@@ -31,6 +31,8 @@ import {
   type Model3dRequest,
   type MusicRequest,
   type SoundKind,
+  type TranscriptRequest,
+  type TranscriptResult,
   SPEECH_LANGUAGES,
   type SpeechLanguage,
   type SpeechRequest,
@@ -50,7 +52,7 @@ export const RUNWARE_DEFAULT_MEDIA_MODELS: Record<FileKind, string> = { image: "
  * Sound): the first takes a length and an instrumental setting, the second lists Egyptian Arabic.
  * Not defaults: nothing uses one until staff choose it.
  */
-export const RUNWARE_SOUND_MODELS: Record<SoundKind, string> = { music: "runware:ace-step@v1.5-turbo", speech: "xai:tts@0" };
+export const RUNWARE_SOUND_MODELS: Record<SoundKind, string> = { music: "runware:ace-step@v1.5-turbo", speech: "xai:tts@0", transcript: "microsoft:mai-transcribe@2.5" };
 /** Runware's own tool that runs one FFmpeg command over files at public addresses: how clips are joined, and how sound is put on a video. */
 export const RUNWARE_JOIN_MODEL = "runware:ffmpeg@0";
 
@@ -74,8 +76,8 @@ const POLL_DELAYS_MS = [1_000, 2_000, 3_000, 5_000];
 const LOST_AFTER_LOOKS = 4;
 /** What one call makes: a file of a kind, the join of several clips, or a video with its sound mixed on. */
 type Made = MediaKind | "join" | "mix";
-const MAX_BYTES: Record<Made, number> = { image: 40 * 1024 * 1024, model3d: 150 * 1024 * 1024, video: 200 * 1024 * 1024, join: 200 * 1024 * 1024, mix: 200 * 1024 * 1024, music: 40 * 1024 * 1024, speech: 40 * 1024 * 1024 };
-const WAIT_MS: Record<Made, number> = { image: 5 * 60_000, model3d: 20 * 60_000, video: 20 * 60_000, join: 10 * 60_000, mix: 10 * 60_000, music: 10 * 60_000, speech: 5 * 60_000 };
+const MAX_BYTES: Record<Made, number> = { image: 40 * 1024 * 1024, model3d: 150 * 1024 * 1024, video: 200 * 1024 * 1024, join: 200 * 1024 * 1024, mix: 200 * 1024 * 1024, music: 40 * 1024 * 1024, speech: 40 * 1024 * 1024, transcript: 0 };
+const WAIT_MS: Record<Made, number> = { image: 5 * 60_000, model3d: 20 * 60_000, video: 20 * 60_000, join: 10 * 60_000, mix: 10 * 60_000, music: 10 * 60_000, speech: 5 * 60_000, transcript: 2 * 60_000 };
 
 export interface RunwareMediaOptions {
   /** Never logged. */
@@ -104,6 +106,8 @@ interface RunwareRow {
   mediaURL?: unknown;
   mediaUUID?: unknown;
   outputs?: { files?: Array<{ role?: unknown; url?: unknown }> };
+  /** What was said in a recording. */
+  text?: unknown;
 }
 interface RunwareBody {
   data?: RunwareRow[];
@@ -170,6 +174,8 @@ interface RunwareProfile {
   language: { field: "speech" | "settings"; codes: Partial<Record<SpeechLanguage, string>> } | null;
   /** Speech: the keys of its voices. */
   voices: string[];
+  /** A recording written down: it can leave out "um" and words said twice. */
+  clean: boolean;
 }
 
 /** A seed every 3D model that has one takes: the narrowest range among them starts at 1 and ends at 65535. */
@@ -214,11 +220,11 @@ function detailsOf(settings: Record<string, SchemaNode>): Pick<RunwareProfile, "
 const FORMAT: Record<ImageFormat, string> = { png: "PNG", jpeg: "JPG", webp: "WEBP" };
 const UNIT: Record<string, MediaPrice["unit"]> = { output: "output", inputImage: "input", outputMegapixel: "megapixel", durationSecond: "second", character: "character", utf8Byte: "byte" };
 /** A video model is one that starts from a picture: a video is never made from words alone (videos.md). The catalog does not tell music from speech: both are `text-to-audio`, and a model's schema says which it is. */
-const CAPABILITIES: Record<FileKind | "audio", string[]> = { image: ["text-to-image", "image-to-image"], model3d: ["text-to-3d", "image-to-3d"], video: ["image-to-video"], audio: ["text-to-audio"] };
-const TASK_TYPE: Record<MediaKind, string> = { image: "imageInference", model3d: "3dInference", video: "videoInference", music: "audioInference", speech: "audioInference" };
+const CAPABILITIES: Record<FileKind | "audio" | "transcript", string[]> = { image: ["text-to-image", "image-to-image"], model3d: ["text-to-3d", "image-to-3d"], video: ["image-to-video"], audio: ["text-to-audio"], transcript: ["audio-to-text"] };
+const TASK_TYPE: Record<MediaKind, string> = { image: "imageInference", model3d: "3dInference", video: "videoInference", music: "audioInference", speech: "audioInference", transcript: "caption" };
 const JOIN_TASK_TYPE = "tools";
 const STORAGE_TASK_TYPE = "mediaStorage";
-const OPERATION: Record<Made, string> = { image: MediaOperation.image, model3d: MediaOperation.model3d, video: MediaOperation.video, join: MediaOperation.join, mix: MediaOperation.mix, music: MediaOperation.music, speech: MediaOperation.speech };
+const OPERATION: Record<Made, string> = { image: MediaOperation.image, model3d: MediaOperation.model3d, video: MediaOperation.video, join: MediaOperation.join, mix: MediaOperation.mix, music: MediaOperation.music, speech: MediaOperation.speech, transcript: MediaOperation.transcript };
 /** What Runware calls each of our languages, the first a model lists being used: Egyptian Arabic where it is named, else Arabic. */
 const LANGUAGE_CODES: Record<SpeechLanguage, RegExp[]> = { ar: [/^ar-EG$/i, /^ar$/i, /^ar-/i, /^arabic$/i], en: [/^en$/i, /^en-US$/i, /^en-/i, /^english$/i] };
 /** A voice named after a language (`Arabic_CalmWoman`) is offered for that language alone; after another language, for none of ours. */
@@ -232,8 +238,10 @@ const INPUT_CODES = new Set(["invalidMedia", "unreachableMedia"]);
 const CONFLICT_CODE = "conflictTaskUUID";
 
 const letters = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]/g, "");
-const kindOf = (capabilities: unknown): FileKind | "audio" | null => {
+const kindOf = (capabilities: unknown): FileKind | "audio" | "transcript" | null => {
   if (!Array.isArray(capabilities)) return null;
+  // A chat model that also hears is a text model: only one made to write recordings down is offered.
+  if (CAPABILITIES.transcript.some((name) => capabilities.includes(name)) && !capabilities.includes("text-to-text")) return "transcript";
   if (CAPABILITIES.model3d.some((name) => capabilities.includes(name))) return "model3d";
   if (CAPABILITIES.video.some((name) => capabilities.includes(name))) return "video";
   if (CAPABILITIES.audio.some((name) => capabilities.includes(name))) return "audio";
@@ -446,6 +454,28 @@ export class RunwareMediaModel implements MediaProvider {
     return this.generate("speech", task, "mp3", request.signal);
   }
 
+  async transcribe(request: TranscriptRequest): Promise<TranscriptResult> {
+    const profile = profileOf(request.profile, "transcript");
+    if (request.audio.bytes.length === 0) throw refused(MediaOperation.transcript, "audio");
+    // A recording is private: it is handed to Runware's own storage to be read, and taken away after.
+    const stored = await this.store(request.audio.bytes, request.audio.mimeType, request.signal);
+    try {
+      const waitMs = this.options.waitMs?.transcript ?? WAIT_MS.transcript;
+      return await callProvider({ provider: this.name, operation: MediaOperation.transcript, log: this.options.log, sleep: this.sleep, now: this.now, policy: { attempts: 1, timeoutMs: waitMs + 60_000 } }, async (backstop) => {
+        const stop = request.signal ? AbortSignal.any([backstop, request.signal]) : backstop;
+        const taskUUID = randomUUID();
+        const deadline = this.now() + waitMs;
+        const task = { taskType: TASK_TYPE.transcript, taskUUID, model: request.model, inputs: { audio: stored.url }, ...(profile.clean ? { settings: { transcriptStyle: "clean" } } : {}), includeCost: true, deliveryMethod: "async" };
+        const sent = await this.submit(MediaOperation.transcript, task, stop);
+        const row = sent.row ?? (await this.wait(taskUUID, sent.arrived, deadline, stop));
+        if (typeof row.text !== "string") throw new ProviderUnavailable(ProviderErrorCode.badResponse, { retryable: false });
+        return { taskId: taskUUID, text: row.text.trim(), costMicroUsd: typeof row.cost === "number" && Number.isFinite(row.cost) && row.cost >= 0 ? usdToMicroUp(row.cost) : null };
+      });
+    } finally {
+      await this.discard(stored.uuid);
+    }
+  }
+
   async mixVideo(request: MixRequest): Promise<MediaResult> {
     const { music, voice, seconds } = request;
     if (music === null && voice === null) throw refused(MediaOperation.mix, "nothing_to_mix");
@@ -636,6 +666,7 @@ export class RunwareMediaModel implements MediaProvider {
       // A model that makes sound from words is a speech model when it is asked with a text to speak, else a music model.
       const kind: MediaKind = listed === "audio" ? ("speech" in fields ? "speech" : "music") : listed;
       if (fields.taskType?.const !== TASK_TYPE[kind]) throw missing("not_generation");
+      if (kind === "transcript") return transcriptFacts(model, schema, fields, missing);
       if (kind === "music" || kind === "speech") return soundFacts(model, kind, schema, fields, missing);
       const settings = fields.settings?.properties ?? {};
       const inputs = fields.inputs?.properties ?? {};
@@ -725,10 +756,10 @@ export class RunwareMediaModel implements MediaProvider {
 }
 
 const finished = (row: RunwareRow): boolean =>
-  row.status === "success" || (row.status === undefined && (typeof row.imageURL === "string" || typeof row.videoURL === "string" || typeof row.audioURL === "string" || typeof row.mediaURL === "string" || Array.isArray(row.outputs?.files)));
+  row.status === "success" || (row.status === undefined && (typeof row.imageURL === "string" || typeof row.videoURL === "string" || typeof row.audioURL === "string" || typeof row.mediaURL === "string" || typeof row.text === "string" || Array.isArray(row.outputs?.files)));
 
 /** What a profile says of sound for a model that makes none. */
-const NO_SOUND = { instrumental: null, duration: null, language: null, voices: [] as string[] } satisfies Partial<RunwareProfile>;
+const NO_SOUND = { instrumental: null, duration: null, language: null, voices: [] as string[], clean: false } satisfies Partial<RunwareProfile>;
 
 /** The values a schema lets a field take, each with the provider's words for it when it has some: an `enum`, or a list of constants. */
 function choicesOf(node: SchemaNode | undefined): Array<{ value: string; words: string | null }> {
@@ -745,7 +776,7 @@ function choicesOf(node: SchemaNode | undefined): Array<{ value: string; words: 
  * among ours (`speech.language`, else `settings.languageBoost`), or both when it lists none and
  * reads the language from the text.
  */
-function soundFacts(model: string, kind: SoundKind, schema: ModelSchema, fields: Record<string, SchemaNode>, missing: (vendorCode: string) => ProviderError): MediaModelFacts {
+function soundFacts(model: string, kind: Exclude<SoundKind, "transcript">, schema: ModelSchema, fields: Record<string, SchemaNode>, missing: (vendorCode: string) => ProviderError): MediaModelFacts {
   const settings = fields.settings?.properties ?? {};
   const formats = Array.isArray(fields.outputFormat?.enum) ? fields.outputFormat.enum.filter((value): value is string => typeof value === "string") : [];
   if (!formats.includes("MP3")) throw missing("not_generation");
@@ -785,6 +816,14 @@ function soundFacts(model: string, kind: SoundKind, schema: ModelSchema, fields:
   const profile: RunwareProfile = { ...base, ...NO_SOUND, language: where ? { field: where, codes } : null, voices: voices.map((voice) => voice.key) };
   return { ...shared, seconds: null, takesPrompt: false, voices, textMax, profile: { ...profile } };
 }
+/** A model that writes recordings down: asked with one recording, priced by its seconds. */
+function transcriptFacts(model: string, schema: ModelSchema, fields: Record<string, SchemaNode>, missing: (vendorCode: string) => ProviderError): MediaModelFacts {
+  if (!("audio" in (fields.inputs?.properties ?? {}))) throw missing("not_transcription");
+  const clean = choicesOf(fields.settings?.properties?.transcriptStyle).some((choice) => choice.value === "clean");
+  const profile: RunwareProfile = { kind: "transcript", inputs: null, quality: false, pbr: false, prompt: false, sized: false, formats: [], seed: false, preview: {}, full: {}, resolution: false, audio: false, ...NO_SOUND, clean };
+  return { model, kind: "transcript", prices: pricesOf(schema?.info?.["x-pricing"], [], missing), qualities: [], size: null, seconds: null, maxInputs: 0, takesPrompt: false, materials: false, voices: [], textMax: null, profile: { ...profile } };
+}
+
 /** An address of Runware's own, over HTTPS: the only place a file is fetched from, and the only clips handed to its tool. Null: not one. */
 function ownAddress(address: string): URL | null {
   try {
@@ -841,6 +880,7 @@ function profileOf(profile: MediaProfile, kind: MediaKind): RunwareProfile {
     duration: typeof range.min === "number" && typeof range.max === "number" ? { min: range.min, max: range.max } : null,
     language: language.field === "speech" || language.field === "settings" ? { field: language.field, codes: Object.fromEntries(SPEECH_LANGUAGES.flatMap((each) => (typeof codes[each] === "string" ? [[each, codes[each]]] : []))) } : null,
     voices: Array.isArray(profile.voices) ? profile.voices.filter((value): value is string => typeof value === "string") : [],
+    clean: profile.clean === true,
   };
 }
 

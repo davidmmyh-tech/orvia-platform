@@ -23,6 +23,9 @@ export const musicHoldOf = (prices: MediaPrice[], seconds: number): number => me
 /** What speaking this text may cost: `mediaHoldOf` with nothing but its text. */
 export const speechHoldOf = (prices: MediaPrice[], text: string): number => mediaHoldOf(prices, { megapixels: null, inputs: 0, quality: null, seconds: null, text });
 
+/** The most writing a recording down may cost: every second it may last (its real length is the provider's to say). */
+export const transcriptHoldOf = musicHoldOf;
+
 export const megapixelsOf = (width: number, height: number): number => (width * height) / 1_000_000;
 
 /** A price counts for a request unless something it says rules the request out. */

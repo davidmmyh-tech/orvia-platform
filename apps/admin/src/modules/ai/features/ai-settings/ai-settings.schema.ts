@@ -62,9 +62,12 @@ export function textModelOptions(offered: AiModelOption[], saved: string | null)
 /** What the select shows for a model: its name, and who makes it. */
 export const modelLabel = (option: AiModelOption): string => (option.creator ? `${option.name} (${option.creator})` : option.name);
 
-export const MEDIA_KIND_NAME: Record<AiMediaState["kind"], string> = { image: "Designs", model3d: "3D models", video: "Videos", music: "Video music", speech: "Video voiceover" };
+export const MEDIA_KIND_NAME: Record<AiMediaState["kind"], string> = { image: "Designs", model3d: "3D models", video: "Videos", music: "Video music", speech: "Video voiceover", transcript: "Spoken messages" };
 
-/** The kinds that are a video's sound: none is chosen until staff choose one, and their calls are counted with the video they belong to. */
+/** The kinds with no default: a model is used only once staff choose one. */
+export const hasNoDefault = (kind: AiMediaState["kind"]): boolean => isSoundKind(kind) || kind === "transcript";
+
+/** The kinds that are a video's sound: their calls are counted with the video they belong to. */
 export const isSoundKind = (kind: AiMediaState["kind"]): kind is "music" | "speech" => kind === "music" || kind === "speech";
 
 const CHARGED: Record<AiMediaPrice["unit"], string> = { output: "For the file", input: "For each picture sent", megapixel: "For each megapixel", second: "For each second", character: "For each character spoken", byte: "For each byte of the text spoken" };
@@ -82,6 +85,7 @@ export const aiSettingsSchema = z.object({
   videoModel: modelId,
   musicModel: modelId,
   speechModel: modelId,
+  transcriptModel: modelId,
   credit: dollars(1),
   cap: dollars(1),
   balanceAlert: dollars(1),
@@ -91,7 +95,7 @@ export type AiSettingsValues = z.infer<typeof aiSettingsSchema>;
 const text = (micro: number | null) => (micro === null ? "" : usdText(micro));
 const micro = (value: string) => (value === "" ? null : toMicro(value));
 
-export const EMPTY_VALUES: AiSettingsValues = { textModel: "", imageModel: "", model3dModel: "", videoModel: "", musicModel: "", speechModel: "", credit: "", cap: "", balanceAlert: "" };
+export const EMPTY_VALUES: AiSettingsValues = { textModel: "", imageModel: "", model3dModel: "", videoModel: "", musicModel: "", speechModel: "", transcriptModel: "", credit: "", cap: "", balanceAlert: "" };
 
 export const toValues = (s: AiSetting): AiSettingsValues => ({
   textModel: s.textModel ?? "",
@@ -100,6 +104,7 @@ export const toValues = (s: AiSetting): AiSettingsValues => ({
   videoModel: s.videoModel ?? "",
   musicModel: s.musicModel ?? "",
   speechModel: s.speechModel ?? "",
+  transcriptModel: s.transcriptModel ?? "",
   credit: text(s.creditMicroUsd),
   cap: text(s.dailyCapMicroUsd),
   balanceAlert: text(s.balanceAlertMicroUsd),
@@ -113,6 +118,7 @@ export const toRequest = (revision: number, v: AiSettingsValues): SetAiSettingsB
   videoModel: v.videoModel.trim() === "" ? null : v.videoModel.trim(),
   musicModel: v.musicModel.trim() === "" ? null : v.musicModel.trim(),
   speechModel: v.speechModel.trim() === "" ? null : v.speechModel.trim(),
+  transcriptModel: v.transcriptModel.trim() === "" ? null : v.transcriptModel.trim(),
   creditMicroUsd: micro(v.credit),
   dailyCapMicroUsd: micro(v.cap),
   balanceAlertMicroUsd: micro(v.balanceAlert),

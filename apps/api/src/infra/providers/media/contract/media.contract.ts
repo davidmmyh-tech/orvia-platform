@@ -250,6 +250,22 @@ export function describeMediaContract(name: string, setup: MediaContractSetup): 
       }
     });
 
+    it("writes a recording down as text, with its id and its cost, and refuses one with nothing in it", async () => {
+      const log = recordingLog();
+      const provider = setup(log);
+      const model = provider.soundModels.transcript;
+      const facts = await provider.facts(model);
+      expect(facts).toMatchObject({ model, kind: "transcript", voices: [] });
+      expect(facts.prices.some((price) => price.unit === "second" && !price.extra)).toBe(true);
+      const request = { model, profile: facts.profile, audio: { bytes: Buffer.from("OggS a quiet test recording"), mimeType: "audio/ogg" } };
+      const heard = await provider.transcribe(request);
+      expect(heard.text).toMatch(/\S/);
+      expect(heard.taskId).toMatch(/\S/);
+      expect(heard.costMicroUsd === null || (Number.isInteger(heard.costMicroUsd) && heard.costMicroUsd >= 0)).toBe(true);
+      expect(log.text()).not.toContain(heard.text);
+      await expect(provider.transcribe({ ...request, audio: { ...request.audio, bytes: Buffer.alloc(0) } })).rejects.toBeInstanceOf(ProviderRejected);
+    });
+
     it("never logs a script or the words music is asked with", async () => {
       const log = recordingLog();
       const provider = setup(log);

@@ -127,11 +127,11 @@ describe("AI settings rules", () => {
   });
 
   it("takes a model id or nothing, and sends nothing as the default", () => {
-    const values = { textModel: "", imageModel: "", model3dModel: "", videoModel: "", musicModel: "", speechModel: "", credit: "0.001", cap: "20", balanceAlert: "" };
+    const values = { textModel: "", imageModel: "", model3dModel: "", videoModel: "", musicModel: "", speechModel: "", transcriptModel: "", credit: "0.001", cap: "20", balanceAlert: "" };
     expect(aiSettingsSchema.safeParse(values).success).toBe(true);
     expect(aiSettingsSchema.safeParse({ ...values, textModel: "anthropic:claude@sonnet-4.6" }).success).toBe(true);
     expect(aiSettingsSchema.safeParse({ ...values, textModel: "not a model" }).success).toBe(false);
-    expect(toRequest(3, values)).toEqual({ revision: 3, textModel: null, imageModel: null, model3dModel: null, videoModel: null, musicModel: null, speechModel: null, creditMicroUsd: 1_000, dailyCapMicroUsd: 20_000_000, balanceAlertMicroUsd: null });
+    expect(toRequest(3, values)).toEqual({ revision: 3, textModel: null, imageModel: null, model3dModel: null, videoModel: null, musicModel: null, speechModel: null, transcriptModel: null, creditMicroUsd: 1_000, dailyCapMicroUsd: 20_000_000, balanceAlertMicroUsd: null });
     expect(toRequest(3, { ...values, textModel: " anthropic:claude@sonnet-4.6 " }).textModel).toBe("anthropic:claude@sonnet-4.6");
   });
 
@@ -215,7 +215,7 @@ describe("AiSettingsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(requests.some((r) => r.method === "PUT")).toBe(true));
     const put = requests.find((r) => r.method === "PUT")!;
-    expect(await put.json()).toEqual({ revision: 0, textModel: null, imageModel: null, model3dModel: null, videoModel: null, musicModel: null, speechModel: null, creditMicroUsd: 1_000, dailyCapMicroUsd: 20_000_000, balanceAlertMicroUsd: null });
+    expect(await put.json()).toEqual({ revision: 0, textModel: null, imageModel: null, model3dModel: null, videoModel: null, musicModel: null, speechModel: null, transcriptModel: null, creditMicroUsd: 1_000, dailyCapMicroUsd: 20_000_000, balanceAlertMicroUsd: null });
   });
 
   it("chooses the model from the provider's live text models; a refusal shows under the field and the form stays open", async () => {

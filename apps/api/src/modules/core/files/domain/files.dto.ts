@@ -67,6 +67,11 @@ export class UploadFileBodyDto extends UploadFileDto {
 }
 
 export class ListFilesDto {
+  @ApiPropertyOptional({ enum: ["1"], description: "`1`: only what is a picture (photos, logos and designs), for a place that takes nothing else. Ignored beside `kind`." })
+  @IsOptional()
+  @IsIn(["1"])
+  pictures?: "1";
+
   @ApiPropertyOptional({ enum: LISTED_KINDS, description: "Only this kind." })
   @IsOptional()
   @IsIn(LISTED_KINDS)
@@ -82,7 +87,7 @@ export class ListFilesDto {
   @IsUUID()
   productId?: string;
 
-  @ApiPropertyOptional({ maxLength: 100, description: "Only files whose name contains this, whatever the case. Files the team made have no name.", example: "tote" })
+  @ApiPropertyOptional({ maxLength: 100, description: "Only files whose name contains this, whatever the case. A file with no name is never found by it.", example: "tote" })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() || undefined : value))
   @IsString()
@@ -115,7 +120,7 @@ export class WorkspaceFileDto {
 
   @ApiProperty({ enum: WorkspaceFileKind, enumName: "WorkspaceFileKind" }) kind: WorkspaceFileKind;
 
-  @ApiProperty({ type: String, nullable: true, description: "What people call it: the name it was uploaded with until someone changes it (`files_update`). Null for files the team made that nobody named.", example: "classic-tote.jpg" })
+  @ApiProperty({ type: String, nullable: true, description: "What people call it: the name it was uploaded with until someone changes it (`files_update`). One the team made is named by its title, or by what was asked for. Null when it has no name.", example: "classic-tote.jpg" })
   name: string | null;
 
   @ApiProperty({ type: String, nullable: true, description: "What it shows, in a person's words. Null: not said.", example: "The tote on a white table, seen from the front." })

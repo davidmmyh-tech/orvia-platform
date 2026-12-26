@@ -16,6 +16,8 @@ type Payload = Record<string, unknown>;
 interface Task {
   role: string;
   what: string;
+  /** The task of the campaign it changes, once the campaign is approved. */
+  changes?: string | null;
   waitsFor?: number | null;
   brief?: TaskBrief | null;
 }

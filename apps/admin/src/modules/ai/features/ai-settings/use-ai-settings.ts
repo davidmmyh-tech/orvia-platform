@@ -56,6 +56,7 @@ export function useAiSettings() {
       video: textModelOptions(models.data?.video ?? [], saved?.videoModel ?? null),
       music: textModelOptions(models.data?.music ?? [], saved?.musicModel ?? null),
       speech: textModelOptions(models.data?.speech ?? [], saved?.speechModel ?? null),
+      transcript: textModelOptions(models.data?.transcript ?? [], saved?.transcriptModel ?? null),
       loading: models.isPending && open,
       error: models.error,
     },

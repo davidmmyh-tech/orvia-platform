@@ -180,6 +180,10 @@ describe("Files and storage (integration)", () => {
       expect(all.items.map((item: { id: string }) => item.id)).toEqual([logo.id, first.id]);
       expect(all.workspaceBytes).toBe(first.sizeBytes + logo.sizeBytes);
       expect((await a.browser.get(`${a.files}?kind=logo`).expect(200)).body.data.items.map((item: { id: string }) => item.id)).toEqual([logo.id]);
+      // Only what is a picture, for a place that takes nothing else: not a video, nor a 3D model.
+      await t.prisma.workspaceFile.create({ data: { workspaceId: a.workspaces[0]!.id, kind: "generated_video", storageKey: "test-video", mimeType: "video/mp4", sizeBytes: 1, sha256: "x", status: "ready", createdAt: new Date(0) } });
+      expect((await a.browser.get(`${a.files}?pictures=1`).expect(200)).body.data).toMatchObject({ total: 2, items: [{ id: logo.id }, { id: first.id }] });
+      await t.prisma.workspaceFile.deleteMany({ where: { kind: "generated_video" } });
       expect((await a.browser.get(`${a.files}?page=2`).expect(200)).body.data).toMatchObject({ items: [], total: 2, page: 2 });
       expect((await a.browser.get(`${a.files}?kind=variant`).expect(400)).body.errorCode).toBe("validation_failed");
       // The other workspace of the account has none of them.

@@ -18,6 +18,7 @@ import { ProductDetails } from "./domain/product-details";
 import { DRAFT_PRODUCT_QUEUE } from "./domain/product-draft-rules";
 import { ProductDrafts } from "./domain/product-drafts";
 import { DraftsWaiting } from "./domain/drafts-waiting";
+import { StoreSuggestions } from "./domain/store-suggestions";
 import { ProductVariants } from "./domain/product-variants";
 import { Products } from "./domain/products";
 import { Specs } from "./domain/specs";
@@ -138,7 +139,7 @@ export {
  */
 @Module({
   imports: [BullModule.registerQueue({ name: DRAFT_PRODUCT_QUEUE }), BriefModule, FilesModule, AiModule, SitesModule, NotificationsModule, OutboxModule, FlagsModule, SocialModule, TeamModule],
-  providers: [CatalogOnFacts, Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, MissedSearches, Sales, Revenue, Discounts, ShopperSessionStore, ShopperAccounts, GatewayAccounts, OnlinePayments, ProductDraftFeedback, StoreReaders, DraftProposals, DraftsWaiting],
+  providers: [CatalogOnFacts, Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, MissedSearches, Sales, Revenue, Discounts, ShopperSessionStore, ShopperAccounts, GatewayAccounts, OnlinePayments, ProductDraftFeedback, StoreReaders, DraftProposals, DraftsWaiting, StoreSuggestions],
   exports: [GatewayAccounts, OnlinePayments, Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, MissedSearches, Sales, Revenue, Discounts, ShopperAccounts],
 })
 export class CommerceModule {}

@@ -539,6 +539,8 @@ describe("AI media: pictures, 3D models and videos (integration)", () => {
         // A video's sound: no model until staff choose one, and no default.
         expect.objectContaining({ kind: "music", provider: "simulated", model: null, defaultModel: null, facts: null, made: 0 }),
         expect.objectContaining({ kind: "speech", provider: "simulated", model: null, defaultModel: null, facts: null, made: 0 }),
+        // Spoken messages: the same, no model until staff choose one.
+        expect.objectContaining({ kind: "transcript", provider: "simulated", model: null, defaultModel: null, facts: null, made: 0 }),
       ]);
 
       const a = await account();

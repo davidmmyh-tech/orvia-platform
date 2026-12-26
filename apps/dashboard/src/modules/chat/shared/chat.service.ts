@@ -21,6 +21,13 @@ export async function getWaiting(workspaceId: string, signal?: AbortSignal): Pro
   return unwrap(await api.GET("/v1/workspaces/{workspaceId}/chat/waiting", { params: { path: { workspaceId } }, signal })).items;
 }
 
+export type Suggestion = components["schemas"]["SuggestionDto"];
+
+/** What a new chat suggests before it is asked. */
+export async function getSuggestions(workspaceId: string, signal?: AbortSignal): Promise<Suggestion[]> {
+  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/chat/suggestions", { params: { path: { workspaceId } }, signal })).items;
+}
+
 /** A message's body: its pictures go as the ids of workspace files, and only when it has some. */
 const bodyOf = (content: string, fileIds: string[]) =>
   fileIds.length > 0 ? { content, fileIds } : { content };
@@ -124,4 +131,19 @@ export async function dismissProposal(workspaceId: string, proposalId: string): 
 /** Changes what one item of a proposal holds before it starts. */
 export async function editProposalItem(workspaceId: string, proposalId: string, index: number, payload: Record<string, unknown>): Promise<ChatProposal> {
   return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/chat/proposals/{proposalId}/items/{index}", { params: { path: { workspaceId, proposalId, index } }, body: { payload } }));
+}
+
+/** What a recording says, as text for the message box. The recording is not kept (ai-and-chat.md, Speaking). */
+export async function writeDown(workspaceId: string, recording: Blob): Promise<components["schemas"]["VoiceTextDto"]> {
+  return unwrap(
+    await api.POST("/v1/workspaces/{workspaceId}/chat/voice", {
+      params: { path: { workspaceId } },
+      body: { file: "" },
+      bodySerializer: () => {
+        const form = new FormData();
+        form.append("file", recording, "voice");
+        return form;
+      },
+    }),
+  );
 }

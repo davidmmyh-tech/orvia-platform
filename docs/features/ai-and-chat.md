@@ -94,7 +94,7 @@ Built 2026-12-15 (plan 08, step 6). A campaign's plan, drafts and tasks are in p
 
 Built 2026-12-21 (plan 15, stage 2). The Team chat reads the workspace before it answers when the answer needs facts the brief does not hold.
 
-- **The model calls no tools** (the AI text service has none). It answers with read lines only (`READ products: tote`), our code reads, and the next call is handed what was found as data, marked as not instructions. Up to two rounds of reading, then the answer (`READ_ROUNDS` = 3 calls in all, up to 4 reads a round). Every call is charged by what it cost and recorded as the Team chat's; the reply carries the credits of all of them. When the next call cannot start after a reading round (credits ran out, the gate closed), the reply is saved as `failed` and keeps the credits the rounds before it used.
+- **The model calls no tools** (the AI text service has none). It answers with read lines only (`READ products: tote`), our code reads, and the next call is handed what was found as data, marked as not instructions. Up to four rounds of reading, then the answer (`READ_ROUNDS` = 5 calls in all, up to 4 reads a round; raised from 3 on 2026-12-26), so what one round finds can lead to the next: the best seller, then its stock. The provider has a setting for tools on some models, but its documentation shows no way to answer one, so read lines stay. Every call is charged by what it cost and recorded as the Team chat's; the reply carries the credits of all of them. When the next call cannot start after a reading round (credits ran out, the gate closed), the reply is saved as `failed` and keeps the credits the rounds before it used.
 - **A read line is never shown** (decided 2026-12-24, after "READ campaigns: awareness" reached a person). An answer that opens with words and ends with read lines is read as a reading round all the same (`readsIn`), a read line is taken off what is saved wherever it stands (`withoutReads`), and a line that is or could become one is held back while the answer streams (`readStart`). The same holds for the other ways the models of the trial wrote one (2026-12-26): in brackets (`<READ store>`), in a tag of their own making, or as the markup of a tool call. Read lines standing between words are read too when they name a reader there is and the answer holds no proposal.
 - **One definition of a read line** (stage 12, after "READ putOn" was shown to a person: the reader's name had a capital the rule did not take). `readLine` alone says what a read line is and what it asks: every line that opens with READ in capitals, however the model decorates it (a list's mark, bold, a colon after READ), except a caption in capitals ("READ MORE"). A reader is registered only under a name that rule reads back whole, or the API does not start; names are looked up whatever their case, and a name that is no reader is answered with the ones there are.
 - **A product is found by the words the person used** (`product-search-rules.ts`): the whole phrase first, as the products page searches, then each word by itself, the products that hold the most of them first ("tote bag" finds "Real leather tote"). When no word is in any name, the reader says so and lists the newest products, so "not found" is never told as "you do not have it".
@@ -216,10 +216,50 @@ flowchart LR
 Built 2026-12-26 (plan 17, stage 10).
 
 - **A button above the message box**, "What's waiting for me" with how many, opens the list of everything in the workspace that waits for the person, work asked for elsewhere included. No message is sent and no model is asked. Nothing waits: no button.
-- **A row per thing**, a campaign's drafts as one; each opens the same card as in the chat. What is answered stays in the list, as it stands now, until the list is closed. **All of the team's tasks** leads to the Tasks page, which stays the full list.
+- **A row per thing**, a campaign's drafts as one; each opens the same card as in the chat, without what its row already says: no second title, badge, count or box (`review-frame.ts`, since 2026-12-26). A campaign with one draft waiting opens on that draft. What is answered stays in the list, as it stands now, until the list is closed. **All of the team's tasks** leads to the Tasks page, which stays the full list.
 - **Each module says what of its own waits** (`WaitingWork.register`, `waiting-work.ts`): tasks and plans, product drafts, proposals for a public store, pages written and not published. The last two are the owner's and admins' to answer, so only they are told of them. A kind whose module refuses (its flag is off, no store yet) is left out.
 - **The Team chat is told a count per kind** with every reply, beside today's date (`waitingNote`, under 300 tokens, for the person who asked), and nothing of what the drafts hold. Asked "what is waiting for me?" it says how many of what and points to the button.
 - **Read again** when the tasks or drafts the shell reads change, when a card is answered or its run ends, and each time the list is opened.
+
+## The next step
+
+Built 2026-12-26. When work asked for in a chat becomes ready or stops, the chat says so by itself at its end, with a button for what to do.
+
+- **No model is called and nothing is charged.** The line is worked out from what waits (What's waiting for me), kept to what this chat asked for: its own work, and the campaigns its proposals started (`follow-up-rules.ts`).
+- **What it says:** how much is ready, with **Review**; how much stopped, with **See why**. Both bring the work's card in the same chat into view. A campaign's store page is left out: it has no card here and is published on its own page.
+- **Once all of it is answered** while the chat is open, it offers **What's next?**, which sends "What should we do next?" as an ordinary message, charged like any other.
+- It is not shown while a reply is being written, or when nothing can be sent (no credits, the chat closed).
+
+## Suggestions
+
+Built 2026-12-26. A new chat shows up to 3 things worth doing now, before it is asked.
+
+- **Facts, not a model's ideas:** no call, no charge. Each module says its own (`Suggestions.register`, `suggestions.ts`), and one whose flag is off says nothing. The API answers keys and the business's own names; the dashboard writes the words.
+
+| Kind | When | From |
+| --- | --- | --- |
+| `discount_ending` | a discount ends within 7 days, and no campaign names it | the store |
+| `discount_starting` | a discount starts within 7 days, and no campaign names it | the store |
+| `new_product` | published in the last 14 days, and no campaign names it | the store |
+| `quiet_week` | a social account is connected and no post is planned for 7 days | the calendar |
+
+- **One of a kind, in that order.** "Names it" means its name or code is in the goal or a task of one of the last 50 campaigns, as written.
+- **Choosing one writes the message** in the box, for the person to change and send. Nothing starts by itself.
+- **Put aside with ✕:** remembered in the browser, per workspace. A quiet week comes back with the next week.
+- **It never gets in the way:** nothing is shown while it loads, when there is none, or when it could not be read.
+- The Team chat is not told of them; it reads the store and the calendar when a message needs them.
+
+## Speaking
+
+Built 2026-12-26 (the owner: "add the mic too, use our provider"). A message can be spoken instead of typed.
+
+- **What was said goes into the message box**, after anything already typed there. Nothing is sent: the person reads it, changes or adds to it, and sends it.
+- **The microphone** is beside the send button. It shows only while staff have chosen a model for it in `/ai` (Spoken messages model, none by default), replies are open, and the browser can record. The browser asks for permission the first time.
+- **A recording** is up to 2 minutes and 4 MB, WebM, MP4, Ogg, WAV or MP3, told by its content (`voice-rules.ts`). At 2 minutes it stops by itself and is written down. The browser turns it into WAV (16 kHz, one channel, `to-wav.ts`) before sending: the first real try, on 2026-12-26, was refused with Edge's own WebM. Small bars follow the person's voice while it records, and after 3 seconds with nothing heard it says "We can't hear you" (`voice-level.tsx`, measured in the browser only). It can be cancelled, and the microphone is let go whenever it ends or the page is left.
+- **Written down by the media provider** (`MediaRunner.transcribe`, the action `chat.voice`), in the language it was said in. It is a call of its own, not tokens: priced by the second, held for the full 2 minutes, charged by its real cost and nothing when it fails. A recording in which no words were heard was still listened to, and is charged.
+- **The recording is not kept** by us, and is deleted from the provider's storage once it is written down. No log holds the words.
+- **What can go wrong is said in the box:** no permission, no microphone, too long, no words heard, not available, no credits.
+- **Not proven on the real provider yet:** that it takes the WAV, and how well it writes Egyptian Arabic. Only a refused WebM and the simulator have run.
 
 ## Quick answers
 
@@ -328,6 +368,8 @@ To add a provider:
 - The key, or an empty balance: the balance is read at once, which closes the gate or alerts staff.
 - A bad request: the action fails, is not charged, and staff are alerted. It is a fault in our request or setup.
 
+**What it knows of the work.** With every reply the Team chat is told what its campaign has, and what was asked for directly in the chat, done work included (`ProposalKind.standing`); its `tasks` reader also holds what was done in the last 7 days. Before 2026-12-26 it read open work only, and called an approved picture not made yet.
+
 ## Routes
 
 **Pages**
@@ -356,6 +398,8 @@ To add a provider:
 | `POST /v1/workspaces/{workspaceId}/chat/proposals/{proposalId}/dismiss` | `chat_dismissProposal` | anyone who can open the workspace |
 | `GET /v1/workspaces/{workspaceId}/chat/conversations/{conversationId}` | `chat_get` | anyone who can open the workspace |
 | `GET /v1/workspaces/{workspaceId}/chat/waiting` | `chat_waiting` | anyone who can open the workspace; site changes and pages are listed for the owner and admins |
+| `GET /v1/workspaces/{workspaceId}/chat/suggestions` | `chat_suggestions` | anyone who can open the workspace |
+| `POST /v1/workspaces/{workspaceId}/chat/voice` (multipart, one recording) | `chat_voice` | same |
 | `POST /v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/messages` | `chat_send` | same |
 | `POST /v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/reply` | `chat_reply` (server-sent events) | same |
 | `GET`, `PUT /v1/admin/ai-settings` | `aiSettings_get`, `aiSettings_update` | staff, `admin` |
@@ -667,7 +711,12 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `proposals.ts` | The work the Team chat proposed (docs/features/ai-and-chat.md, Proposals): kept with its reply as one proposal of items, each checked by its kind's schema, and done only when a person confirms it: each item by the module whose work it is (ProposalKinds), one after the other. | `ChatMessage`, `ChatProposal` |
 | `reading-rules.ts` | How the Team chat reads the workspace (docs/features/ai-and-chat.md, Reading): the model cannot call tools, so it asks in lines of its own answer, our code reads and hands it what it found, and it answers. |  |
 | `reply-choices.ts` | Answers a person picks with one click (docs/features/ai-and-chat.md, Quick answers): when the team needs a choice, it ends its reply with the options, each on a line of its own after `>>`. |  |
+| `suggestion-rules.ts` | What the chat may suggest without being asked (docs/features/ai-and-chat.md, Suggestions): the shape of one, whatever module says it, and which are shown. Facts of the business only, no model. |  |
+| `suggestions.dto.ts` | What the chat suggests, as it is answered (docs/features/ai-and-chat.md, Suggestions). |  |
+| `suggestions.ts` | What the chat suggests doing before it is asked (docs/features/ai-and-chat.md, Suggestions): facts of the business, each said by the module that knows them, which registers here. |  |
 | `team-makes.ts` | What the team can and cannot make, said to the model wherever it speaks or works: the campaign chat, a conversation with a role, the Team chat's plan and every task. |  |
+| `voice-messages.ts` | Speaking instead of typing (docs/features/ai-and-chat.md, Speaking): a recording becomes text for the message box. Nothing is sent and the recording is not kept. |  |
+| `voice-rules.ts` | A spoken message (docs/features/ai-and-chat.md, Speaking): what a recording may be. Pure. |  |
 | `waiting-rules.ts` | What waits for a person in a workspace (docs/features/ai-and-chat.md, What's waiting for me): the shape of one waiting thing, whatever module made it, and how the Team chat is told of them. |  |
 | `waiting-work.ts` | Everything in a workspace that waits for the caller's answer, whichever chat or page it was asked from. |  |
 | `waiting.dto.ts` | What waits for the person, as the chat lists it (docs/features/ai-and-chat.md, What's waiting for me). |  |
@@ -707,7 +756,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | File | What it is for |
 | --- | --- |
 | `team-proposals.ts` | What the Team chat can hand to the team (docs/features/ai-and-chat.md, Proposals): a campaign with its tasks, product shots (the Designer's) or a 3D model (the Product designer's), and a video (the Videographer's: its storyboard). |
-| `team-readers.ts` | What the Team chat can read of the team's work (docs/features/ai-and-chat.md, Reading): the tasks that have not ended, what can be put on a piece, and the posts on the calendar. |
+| `team-readers.ts` | What the Team chat can read of the team's work (docs/features/ai-and-chat.md, Reading): the tasks that have not ended or ended lately, what can be put on a piece, and the posts on the calendar. |
 
 **`apps/api/src/modules/customer/ai/`**
 
@@ -772,13 +821,17 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `conversation/chats.page.tsx` | The chat (ai-and-chat.md, Chats): the workspace's chats, by day, beside the open one. `open` is the chat in the address; null shows a new one, started by its first message. |
 | `conversation/copy-reply.tsx` | Copies a reply's text, from the row under it. It says "Copied" for a moment, then is itself again. |
 | `conversation/edit-proposal.dialog.tsx` | Changing one item of a proposal before it starts (ai-and-chat.md, Proposals): the words the Team chat wrote for that role, one form. The API checks it by its kind, as the Team chat's own; what it refuses shows here. |
+| `conversation/follow-up-rules.ts` | Of what waits in the workspace, what this chat asked for. |
+| `conversation/follow-up.tsx` | What the chat says by itself about the work it started, with the next step (ai-and-chat.md, The next step): drafts are ready, some of it stopped, or everything here was answered and what comes after can be asked. |
 | `conversation/proposal-card.tsx` | The work the Team chat proposed (ai-and-chat.md, Proposals): one card, an item for each role that has something to do, then one Confirm and Not now. |
 | `conversation/started-work.tsx` | The work an item started, back in the chat that asked for it (ai-and-chat.md, Reviewing in the chat): its card, which follows it from being made to its answer. |
+| `conversation/suggestion-rules.ts` | What a new chat suggests (ai-and-chat.md, Suggestions): its name in the person's language, and which were put aside here. Pure. |
+| `conversation/suggestions.tsx` | What a new chat suggests before it is asked (ai-and-chat.md, Suggestions): a fact of the business and what to do about it. Choosing one writes the message, for the person to change and send. |
 | `conversation/use-chat.ts` | A chat (ai-and-chat.md): its messages, and sending. With no chat yet (`conversationId` null), the first message starts one and `onStarted` is told its id; its reply streams on as for any message. |
 | `conversation/use-chats.ts` | The workspace's chats (ai-and-chat.md, Chats): the list and its search, renaming and deleting one. No markup. |
 | `conversation/use-proposal.ts` | Confirming, changing or dismissing a proposal (ai-and-chat.md, Proposals). Each waits for the API: confirming starts work and may charge. |
 | `conversation/use-shown-work.ts` | Brings a piece of work's card into view and gives it the focus, once (ai-and-chat.md, Reviewing in the chat): a "ready" notice leads to `?work=<id>`. |
-| `waiting/use-waiting.ts` | What waits for the person in the whole workspace (ai-and-chat.md, What's waiting for me). |
+| `waiting/use-waiting.ts` | The list while it is open: its rows, which one is open, and those opened here kept once they are answered. |
 | `waiting/waiting-button.tsx` | "What's waiting for me", above the message box (ai-and-chat.md): how many things wait for the person in the whole workspace, and the list of them. No message is sent and no model is asked. |
 | `waiting/waiting-rules.ts` | The rows of what waits for the person (ai-and-chat.md, What's waiting for me). Pure. |
 | `waiting/waiting.dialog.tsx` | Everything in the workspace that waits for the person, work asked for outside this chat included (ai-and-chat.md, What's waiting for me): a row each, a campaign's drafts as one, opening the same card the chat shows. |
@@ -789,7 +842,18 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | --- | --- |
 | `chat-queries.ts` | What waits for the person in the whole workspace: references, each read by its own card. |
 | `chat.service.ts` | API calls of the chat module. Hooks and queries call these, never `api` directly. |
+| `use-waiting.ts` | What waits for the person in the whole workspace (ai-and-chat.md, What's waiting for me). |
 | `work-card.tsx` | The review card of one piece of work, drawn by the module that makes it (ai-and-chat.md, Reviewing in the chat). |
+
+**`apps/dashboard/src/modules/chat/shared/voice/`**
+
+| File | What it is for |
+| --- | --- |
+| `to-wav.ts` | Enough for speech, and what speech models work in: two minutes stay under the API's 4 MB. |
+| `use-voice.ts` | Speaking a message (ai-and-chat.md, Speaking): records, at most VOICE_SECONDS_MAX, then has it written down and hands the words to `onText`. |
+| `voice-button.tsx` | The microphone in the message box: speak, then read what was written down before sending it. UI only; see useVoice. |
+| `voice-level.tsx` | How loud the person is while a message is recorded (ai-and-chat.md, Speaking): bars that follow their voice, so they see they are heard, and words when nothing was heard for a while (a muted or a wrong microphone). |
+| `voice-rules.ts` | The longest one recording lasts, in seconds: mirrors the API's VOICE_SECONDS_MAX (core/ai/domain/voice-rules.ts), which holds credits for that much. |
 
 **`apps/dashboard/src/modules/team/features/`**
 
@@ -828,6 +892,8 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 - `apps/api/src/modules/core/ai/domain/proposal-rules.spec.ts`
 - `apps/api/src/modules/core/ai/domain/reading-rules.spec.ts`
 - `apps/api/src/modules/core/ai/domain/reply-choices.spec.ts`
+- `apps/api/src/modules/core/ai/domain/suggestion-rules.spec.ts`
+- `apps/api/src/modules/core/ai/domain/voice-rules.spec.ts`
 - `apps/api/src/modules/core/ai/domain/waiting-rules.spec.ts`
 - `apps/api/src/modules/core/ai/domain/work-rules.spec.ts`
 - `apps/api/src/modules/core/ai/domain/workspace-readers.spec.ts`
@@ -844,9 +910,14 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 - `apps/dashboard/src/modules/chat/features/conversation/chat-groups.test.ts`
 - `apps/dashboard/src/modules/chat/features/conversation/chat.page.test.tsx`
 - `apps/dashboard/src/modules/chat/features/conversation/chats.page.test.tsx`
+- `apps/dashboard/src/modules/chat/features/conversation/follow-up-rules.test.ts`
+- `apps/dashboard/src/modules/chat/features/conversation/next-step.test.tsx`
 - `apps/dashboard/src/modules/chat/features/conversation/proposal-card.test.tsx`
 - `apps/dashboard/src/modules/chat/features/waiting/waiting-button.test.tsx`
 - `apps/dashboard/src/modules/chat/features/waiting/waiting-rules.test.ts`
 - `apps/dashboard/src/modules/chat/shared/chat.service.test.ts`
+- `apps/dashboard/src/modules/chat/shared/voice/to-wav.test.ts`
+- `apps/dashboard/src/modules/chat/shared/voice/voice-button.test.tsx`
+- `apps/dashboard/src/modules/chat/shared/voice/voice-rules.test.ts`
 - `apps/dashboard/src/modules/team/features/campaign-work/campaign-work.test.tsx`
 <!-- /code-map -->

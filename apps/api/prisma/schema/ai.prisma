@@ -12,6 +12,8 @@ model AiSetting {
   /// The model that makes a video's music, and the one that speaks its voiceover (docs/features/videos.md, Sound). Null: none is chosen, which is not a default: videos are then made without music, and no voiceover is offered.
   musicModel           String?  @map("music_model")
   speechModel          String?  @map("speech_model")
+  /// Writes a spoken message down (ai-and-chat.md, Speaking). Null: none chosen, so the chat offers no microphone.
+  transcriptModel      String?  @map("transcript_model")
   /// The cost one credit covers.
   creditMicroUsd       Int?     @map("credit_micro_usd")
   /// The most AI may cost Orvistra in one UTC day, all accounts together. Null: AI actions are refused.

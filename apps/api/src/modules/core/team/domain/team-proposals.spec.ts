@@ -25,7 +25,7 @@ describe("the blocks real models wrote, read by the team's kinds", () => {
     const none = {} as never;
     const putOn = { named: async (_workspaceId: string, written: unknown) => ({ written: withCatalogIds(written, { products: [{ id: TOTE, names: ["Real leather tote", "شنطة توت جلد طبيعي"] }], discounts: [], known: new Set() }), help: "The store's products" }) };
     const media = { soundOptions: async () => ({ music: false, voices: [] }) };
-    new TeamProposals(kinds, none, none, { of: async () => PLAN_MAKERS } as never, none, none, none, putOn as never, media as never, open as never, none).onModuleInit();
+    new TeamProposals(kinds, none, none, none, { of: async () => PLAN_MAKERS } as never, none, none, none, putOn as never, media as never, open as never, none).onModuleInit();
     offered = new Map((await kinds.offered()).map((kind) => [kind.kind, kind]));
   });
 

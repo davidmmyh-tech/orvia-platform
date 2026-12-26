@@ -135,10 +135,13 @@ describe("The Product designer (integration)", () => {
   it("draws the shots straight from a photo that shows the product as it is sold: no picture of the product is made first", async () => {
     const a = await setUp(2);
     const asked = (await a.browser.post(a.work, { make: "shots", fileIds: a.fileIds, note: "On a marble counter" }).expect(201)).body.data;
-    writes("### Picture: | square\nThe product from the photo, unchanged, on a marble counter.\n\n### Picture: | wide\nThe product from the photo, unchanged, on a linen cloth.");
+    writes("### Picture: | square | Marble counter\nThe product from the photo, unchanged, on a marble counter.\n\n### Picture: | wide\nThe product from the photo, unchanged, on a linen cloth.");
     await runner().runWorkspace(a.workspaceId);
     const made = (await a.browser.get(a.task(asked.taskId)).expect(200)).body.data;
     expect(made.draft.pictures).toHaveLength(2);
+    // Each is named in the workspace's files: by its title, or by what was asked for.
+    const names = await t.prisma.workspaceFile.findMany({ where: { id: { in: made.draft.pictures.map((picture: { fileId: string }) => picture.fileId) } }, select: { originalName: true } });
+    expect(names.map((file) => file.originalName).sort()).toEqual(["Marble counter", "On a marble counter"]);
     expect(media().requests).toEqual([expect.objectContaining({ kind: "image", inputs: 2 }), expect.objectContaining({ kind: "image", inputs: 2 })]);
     expect(await t.prisma.aiCall.count({ where: { action: "team.product_concept" } })).toBe(0);
     expect(await t.prisma.aiCall.count({ where: { action: "team.product_shot", status: "complete" } })).toBe(2);

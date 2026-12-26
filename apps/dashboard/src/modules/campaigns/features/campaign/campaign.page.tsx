@@ -68,8 +68,8 @@ export function CampaignPage({
 
   const data = campaign.data;
   return (
-    <div className="flex min-h-96 flex-1 flex-col lg:min-h-0">
-      <header className="flex min-h-14 flex-wrap items-center gap-x-2 gap-y-1 border-b px-4 py-2 lg:px-8">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b px-4 py-2 lg:px-8">
         {back}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -102,6 +102,8 @@ export function CampaignPage({
           )}
         </div>
       </header>
+      {/* A flush page is as tall as the screen: what is under the header scrolls here. */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 lg:px-8">
         <p className="text-lg" dir="auto">
           {data.goal}
@@ -140,11 +142,12 @@ export function CampaignPage({
           </div>
         )}
       </div>
+      </div>
     </div>
   );
 }
 
-/** The page's padding, for the states that are not the chat (the shell gives a flush page none). */
+/** The page's padding, for the states with no campaign to show (the shell gives a flush page none). */
 function Shell({ children }: { children: ReactNode }) {
   return <div className="px-6 py-6 lg:px-8">{children}</div>;
 }

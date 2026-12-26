@@ -105,7 +105,7 @@ describe("A video's sound (integration)", () => {
     // Staff see the two models beside the others, with no default: none is made until one is chosen.
     const state = (await admin.get("/v1/admin/ai-settings").expect(200)).body.data;
     expect(state.setting).toMatchObject({ musicModel: SIMULATED_SOUND_MODELS.music, speechModel: SIMULATED_SOUND_MODELS.speech });
-    expect(state.media.map((kind: { kind: string }) => kind.kind)).toEqual(["image", "model3d", "video", "music", "speech"]);
+    expect(state.media.map((kind: { kind: string }) => kind.kind)).toEqual(["image", "model3d", "video", "music", "speech", "transcript"]);
     expect(state.media.find((kind: { kind: string }) => kind.kind === "speech")).toMatchObject({ model: SIMULATED_SOUND_MODELS.speech, defaultModel: null, facts: { voicesAr: expect.any(Number), voicesEn: expect.any(Number) } });
     const models = (await admin.get("/v1/admin/ai-settings/models").expect(200)).body.data;
     expect(models.music.map((model: { model: string }) => model.model)).toContain(SIMULATED_SOUND_MODELS.music);

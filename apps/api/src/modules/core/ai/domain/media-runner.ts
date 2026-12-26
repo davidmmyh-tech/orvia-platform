@@ -6,7 +6,7 @@ import { ErrorCode } from "@/common/errors/error-codes";
 import { StaffAlerts } from "@/infra/alerts/alerts.module";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { type ImageFormat, IMAGE_MIME, JOIN_MAX, MEDIA_MODEL, MediaErrorCode, type MediaInput, type MediaKind, type MediaModelFacts, type MediaResult, type MediaSlot, type MediaVoice, type Model3dDetail, type SpeechLanguage, VIDEO_MIME } from "@/infra/providers/media/media.port";
+import { type ImageFormat, IMAGE_MIME, JOIN_MAX, MEDIA_MODEL, MediaErrorCode, type MediaInput, type MediaKind, type MediaModelFacts, type MediaResult, type MediaSlot, type MediaVoice, type Model3dDetail, type SpeechLanguage, type TranscriptResult, VIDEO_MIME } from "@/infra/providers/media/media.port";
 import { ProviderError, ProviderErrorCode } from "@/infra/providers/provider-error";
 import { type CreditHold, Credits } from "@/modules/core/entitlements/entitlements.module";
 import { Files, type WorkspaceFileDto } from "@/modules/core/files/files.module";
@@ -17,7 +17,7 @@ import { AI_SETTING_ID, AiGate, type AiGateClosed, utcDay } from "./ai-gate";
 import { AiMediaModels, factsOf } from "./ai-media-models";
 import { aiUnavailable } from "./ai-runner";
 import { AiEvent } from "./ai.events";
-import { mediaAskProblem, mediaHoldOf, megapixelsOf, musicHoldOf, speechHoldOf, videoResolutionFor } from "./media-cost-rules";
+import { mediaAskProblem, mediaHoldOf, megapixelsOf, musicHoldOf, speechHoldOf, transcriptHoldOf, videoResolutionFor } from "./media-cost-rules";
 import { withoutWords } from "./picture-words-rules";
 
 interface MediaActionBase {
@@ -31,6 +31,8 @@ interface MediaActionBase {
   role?: string;
   /** The file is a step on the way to a result: kept out of the workspace's files (Files.storeMade). */
   working?: boolean;
+  /** What the file is called: its title, or what was asked for. Never logged. */
+  name?: string;
 }
 export interface ImageAction extends MediaActionBase {
   kind: "image";
@@ -147,7 +149,7 @@ export interface MediaRun {
 }
 
 /** The switch each kind is under: videos have their own, because one costs far more than a picture. */
-const FLAG = { image: "ai_media", model3d: "ai_media", video: "ai_video", music: "ai_video", speech: "ai_video" } as const satisfies Record<MediaKind, FlagKey>;
+const FLAG = { image: "ai_media", model3d: "ai_media", video: "ai_video", music: "ai_video", speech: "ai_video", transcript: "ai_chat" } as const satisfies Record<MediaKind, FlagKey>;
 const closed = (kind: MediaKind) =>
   kind === "video" ? new AppException(ErrorCode.ai_video_closed, HttpStatus.FORBIDDEN, "Videos are off (flag ai_video)") : new AppException(ErrorCode.ai_media_closed, HttpStatus.FORBIDDEN, "Designs and 3D models are off (flag ai_media)");
 const GATE_CLOSED: Record<Exclude<AiGateClosed, null>, string> = { cap_unset: "The daily AI cap is not set", cap_reached: "The daily AI cap is reached", balance_empty: "The AI provider balance is empty" };
@@ -291,7 +293,7 @@ export class MediaRunner {
         if (made) {
           try {
             const bytes = input.kind === "image" && input.finish ? await input.finish(made.file.bytes) : made.file.bytes;
-            file = await this.files.storeMade({ workspaceId: input.workspaceId, userId: input.userId, working: input.working, bytes, type: input.kind === "image" ? (IMAGE_MIME[input.format].mimeType as "image/png") : "model/gltf-binary" });
+            file = await this.files.storeMade({ workspaceId: input.workspaceId, userId: input.userId, name: input.name, working: input.working, bytes, type: input.kind === "image" ? (IMAGE_MIME[input.format].mimeType as "image/png") : "model/gltf-binary" });
           } catch (err) {
             errorCode = STORE_FAILED;
             this.logger.error({ event: AiEvent.mediaNotStored, accountId: input.accountId, workspaceId: input.workspaceId, action: input.action, taskId: made.taskId, costMicroUsd, errorCode: err instanceof AppException ? err.errorCode : "unknown", ...(err instanceof AppException ? {} : { err }) }, "A made file was not kept");
@@ -406,7 +408,7 @@ export class MediaRunner {
         let file: WorkspaceFileDto | null = null;
         let kept: WorkspaceFileDto | null = null;
         if (video && silent) {
-          const stored = { workspaceId: input.workspaceId, userId: input.userId, type: VIDEO_MIME.mimeType, poster: input.poster, width: input.width, height: input.height, durationMs: length * 1000 };
+          const stored = { workspaceId: input.workspaceId, userId: input.userId, name: input.name, type: VIDEO_MIME.mimeType, poster: input.poster, width: input.width, height: input.height, durationMs: length * 1000 };
           try {
             file = await this.files.storeMade({ ...stored, working: input.working, bytes: video.file.bytes, sound: sounded?.mixed != null });
           } catch (err) {
@@ -438,7 +440,7 @@ export class MediaRunner {
     const { provider, row, creditMicroUsd } = ready;
     if (!Number.isFinite(input.seconds) || input.seconds <= 0) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "The model cannot make this request", [{ field: "seconds", rule: "isPositive" }]);
     const plan = await this.planSound(input.sound, input.seconds);
-    const stored = { workspaceId: input.workspaceId, userId: input.userId, working: input.working, type: VIDEO_MIME.mimeType, poster: input.poster, width: input.width, height: input.height, durationMs: Math.round(input.seconds * 1000) };
+    const stored = { workspaceId: input.workspaceId, userId: input.userId, name: input.name, working: input.working, type: VIDEO_MIME.mimeType, poster: input.poster, width: input.width, height: input.height, durationMs: Math.round(input.seconds * 1000) };
     const base = { provider: provider.name, model: row.model };
 
     if (!plan.music && !plan.voice) {
@@ -593,6 +595,50 @@ export class MediaRunner {
       "Media action ended",
     );
     return outcome;
+  }
+
+  /** Whether a person may speak a message now: a model that writes recordings down is chosen, and can be used. */
+  async hears(): Promise<boolean> {
+    return (await this.models.factsFor("transcript")) !== null;
+  }
+
+  /**
+   * A person's recording written down (docs/features/ai-and-chat.md, Speaking). Held for the longest
+   * it may last, charged what it really cost; nothing when it fails. The recording is kept nowhere.
+   */
+  async transcribe(input: MediaActionBase & { audio: { bytes: Buffer; mimeType: string }; secondsMax: number }): Promise<{ text: string; credits: number }> {
+    const ready = await this.ready("transcript");
+    if (!ready.ok) throw aiUnavailable(ready.why);
+    const gateClosed = await this.gate.closed();
+    if (gateClosed) throw aiUnavailable(GATE_CLOSED[gateClosed]);
+    const { provider, row, creditMicroUsd } = ready;
+    const holdMicroUsd = transcriptHoldOf(factsOf(row).prices, input.secondsMax);
+    await assertWorkspaceInUse(this.prisma, input.workspaceId);
+    const hold = await this.credits.hold(input.accountId, creditsFor(holdMicroUsd, creditMicroUsd), input.action);
+
+    let heard: TranscriptResult | null = null;
+    let errorCode: string | undefined;
+    let vendorCode: string | undefined;
+    try {
+      heard = await provider.transcribe({ model: row.model, profile: factsOf(row).profile, audio: input.audio });
+    } catch (error) {
+      errorCode = error instanceof ProviderError ? error.errorCode : "ai_error";
+      vendorCode = error instanceof ProviderError ? error.vendorCode : undefined;
+      if (!(error instanceof ProviderError)) this.logger.error({ event: AiEvent.mediaFailed, accountId: input.accountId, action: input.action, err: error }, "A recording was not written down");
+    }
+    const status = heard ? ("complete" as const) : ("failed" as const);
+    const costMicroUsd = heard ? (heard.costMicroUsd ?? holdMicroUsd) : 0;
+    const costSource = !heard ? "none" : heard.costMicroUsd === null ? "rates" : "provider";
+    const asked = costMicroUsd > 0 ? creditsFor(costMicroUsd, creditMicroUsd) : 0;
+    const taken = await this.credits.settle(hold, { credits: asked, detail: { status, costMicroUsd, costSource, provider: provider.name, model: row.model, taskId: heard?.taskId ?? null } });
+    const credits = hold.unlimited ? asked : taken;
+    const outcome: MediaOutcome = { status, file: null, credits, costMicroUsd, provider: provider.name, model: row.model, errorCode };
+    await this.record({ ...input, kind: "transcript" }, outcome, { taskId: heard?.taskId ?? null, status, errorCode: errorCode ?? null, holdMicroUsd, holdCredits: hold.amount, costMicroUsd, costSource, credits, step: null });
+    await this.gate.spent(costMicroUsd);
+    await this.afterwards(outcome, holdMicroUsd, vendorCode);
+    this.logger.info({ event: heard ? AiEvent.transcribed : AiEvent.mediaFailed, accountId: input.accountId, workspaceId: input.workspaceId, action: input.action, kind: "transcript", status, sizeBytes: input.audio.bytes.length, credits, costMicroUsd, costSource, provider: provider.name, model: row.model, errorCode }, "Media action ended");
+    if (!heard) throw aiUnavailable("The recording could not be written down");
+    return { text: heard.text, credits };
   }
 
   /** One row per call, with numbers only. Never throws: the action already ran and is settled. */

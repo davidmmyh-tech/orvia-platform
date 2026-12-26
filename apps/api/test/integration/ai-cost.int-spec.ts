@@ -175,6 +175,7 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
         video: expect.any(Array),
         music: expect.any(Array),
         speech: expect.any(Array),
+        transcript: expect.any(Array),
       });
       model().ratesFailWith = new ProviderUnavailable(ProviderErrorCode.unreachable);
       expect((await admin.get("/v1/admin/ai-settings/models").expect(503)).body.errorCode).toBe("ai_unavailable");

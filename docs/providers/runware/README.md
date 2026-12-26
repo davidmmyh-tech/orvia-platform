@@ -44,6 +44,11 @@ Why `async` and not `sync`: Runware keeps no record of a `sync` task whose conne
 
 A `taskUUID` is created by us once per call. It is sent again only when Runware answered that it did not take the task (429, 5xx). When no answer came, the task is polled, and taken as lost if Runware does not know the id after 4 polls.
 
+## Spoken messages
+
+- **Writing a recording down** (`transcribe`): the recording is handed over with `mediaStorage`, then a `caption` task names it in `inputs.audio` with `settings.transcriptStyle: "clean"`, and it is deleted from the storage afterwards, also when the task fails. The language is left for the model to tell.
+- **Models:** those the catalog lists as `audio-to-text` that are not chat models too. The one the reference shows to fit is in `RUNWARE_SOUND_MODELS.transcript` (Arabic and English, $0.00002975 a second on 2026-12-26). It is not a default: staff choose one in `/ai`.
+
 ## A video's sound
 
 - **Music** (`generateMusic`): `audioInference` with the words (a mood and the fixed rules, `MUSIC_RULES`) and a length, the video's, brought inside what the model takes. It is always asked without voices: `settings.instrumental: true` where the model has that switch, else `settings.vocalLanguage: "unknown"`; no lyrics are ever sent. A model with neither is refused when staff choose it (`not_instrumental`).
@@ -82,6 +87,7 @@ Write each result here.
 - A video end to end: a clip from a first frame, two clips joined, and the cost of each against its hold.
 - A video's sound: one piece of instrumental music (that it has no voice), one voiceover in Egyptian Arabic and one in English, and the mix with each and with both: that every filter of `mixFilter` is in Runware's FFmpeg, how the levels sound on a phone, what the tool charges against the 2 cents held, and that a looped piece of music is not heard to restart.
 - A video sent up for a change of sound (`mediaStorage`): the size taken, the cost, and that deleting it afterwards works.
+- A spoken message: that a WAV from the browser is taken (a WebM with Opus was refused on 2026-12-26, `invalidMedia` or alike), how Egyptian Arabic is written, the cost against the hold, and that the recording is gone after its deletion.
 - The music model's terms for commercial use, from Runware in writing.
 - 3D, preview and full on the model in use: that the settings `detailsOf` picks from the model's schema are accepted, what each costs against the hold, and how close a full model with the preview's seed is to its preview.
 

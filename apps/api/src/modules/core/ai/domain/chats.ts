@@ -291,7 +291,7 @@ export class Chats {
       // What waits for the person's answer, counted by kind and nothing more: so "what's waiting for me?" is answered right, and the list itself is the chat's button.
       const waiting = await this.waiting.told(caller);
       // What became of the work last proposed: only a button confirms it, so the model is told and never supposes.
-      const proposed = proposing ? await this.proposals.told(conversationId) : "";
+      const proposed = proposing ? [await this.proposals.told(conversationId), await this.kinds.standing(workspaceId, conversationId)].filter(Boolean).join("\n\n") : "";
       const context = campaign ? campaignContext(this.clock.now(), campaign.goal, summary, earlier, waiting, proposed) : chatContext(this.clock.now(), summary, earlier, waiting, proposed);
       const turns = [system!, context, ...kept];
       // People come back to a chat within the hour, so its system turn is worth keeping in the provider's cache.

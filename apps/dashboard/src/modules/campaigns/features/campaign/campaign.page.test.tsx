@@ -22,7 +22,7 @@ const campaign = (extra: object = {}) => ({
   ...extra,
 });
 const list = () =>
-  ok({ replies: "open", briefReady: true, pictures: false, maxPictures: 4, campaigns: [campaign()] });
+  ok({ replies: "open", briefReady: true, pictures: false, maxPictures: 4, voice: false, campaigns: [campaign()] });
 const messages = () =>
   ok({
     conversation: { id: "c1", title: "Winter launch", createdAt: "2026-01-10T09:00:00.000Z", updatedAt: "2026-01-10T09:00:00.000Z" },

@@ -86,7 +86,7 @@ function AppShell() {
   const hiding = useHiddenGroups(workspaceId ?? undefined);
   const shownGroups = menu.groups.filter((group) => !hiding.isHidden(group.id) || group.id === currentGroup);
   const [customizing, setCustomizing] = useState(false);
-  // A campaign's page is a workspace of its own: its chat fills the space beside the side bar, edge to edge.
+  // A campaign's page is edge to edge: its header stays and what is under it scrolls.
   // So is the team room, and the Team chat: its list beside the open chat.
   // And a site's editors: its settings beside the store's own page, and a custom page on its canvas.
   // Onboarding has its steps alone: no side menu or search to lead away from them (onboarding.md).

@@ -18,7 +18,7 @@ import type { ReactNode } from "react";
 import { type Control, Controller, type FieldError, useWatch } from "react-hook-form";
 import { errorText } from "@/lib/error-text";
 import type { AiSettingsState } from "../../shared/ai.service";
-import { type AiSettingsValues, cacheShare, example, isSoundKind, modelLabel, type textModelOptions, usdText } from "./ai-settings.schema";
+import { type AiSettingsValues, cacheShare, example, hasNoDefault, modelLabel, type textModelOptions, usdText } from "./ai-settings.schema";
 import { MediaModels } from "./media-models";
 import { useAiSettings } from "./use-ai-settings";
 
@@ -59,7 +59,7 @@ export function AiSettingsPage({ actions }: { actions?: ReactNode }) {
   const errors = page.form.formState.errors;
   const preview = example(data.rates, credit ?? "");
   const defaultModel = data.provider.defaultModel;
-  const mediaOf = (kind: "image" | "model3d" | "video" | "music" | "speech") => data.media.find((item) => item.kind === kind);
+  const mediaOf = (kind: "image" | "model3d" | "video" | "music" | "speech" | "transcript") => data.media.find((item) => item.kind === kind);
   const modelsHint = (otherwise: string) => (page.models.error != null ? `The provider's models could not be read (${errorText(page.models.error)}). The model stays as it is.` : otherwise);
 
   return (
@@ -132,6 +132,11 @@ export function AiSettingsPage({ actions }: { actions?: ReactNode }) {
                     <ModelSelect id="ai-speech-model" name="speechModel" control={page.form.control} options={page.models.speech} defaultModel={null} none="None: no voiceover is offered" loading={page.models.loading} error={errors.speechModel} />
                   </Field>
                 )}
+                {mediaOf("transcript")?.provider != null && (
+                  <Field id="ai-transcript-model" label="Spoken messages model" hint={modelsHint("The model that writes down what a person says in the chat, from the provider's live models made for it. None: the chat shows no microphone. Try it in Egyptian Arabic before choosing it. Its price is read when you save.")} error={errors.transcriptModel}>
+                    <ModelSelect id="ai-transcript-model" name="transcriptModel" control={page.form.control} options={page.models.transcript} defaultModel={null} none="None: no microphone in the chat" loading={page.models.loading} error={errors.transcriptModel} />
+                  </Field>
+                )}
                 <TextField
                   id="ai-credit"
                   label="One credit covers (USD)"
@@ -182,13 +187,13 @@ export function AiSettingsPage({ actions }: { actions?: ReactNode }) {
                 {(
                   [
                     ["Text model", saved.textModel ?? `Default${defaultModel ? ` (${defaultModel})` : ""}`],
-                    ...(["image", "model3d", "video", "music", "speech"] as const)
+                    ...(["image", "model3d", "video", "music", "speech", "transcript"] as const)
                       .filter((kind) => mediaOf(kind)?.provider != null)
                       .map((kind) => {
-                        const chosen = { image: saved.imageModel, model3d: saved.model3dModel, video: saved.videoModel, music: saved.musicModel, speech: saved.speechModel }[kind];
+                        const chosen = { image: saved.imageModel, model3d: saved.model3dModel, video: saved.videoModel, music: saved.musicModel, speech: saved.speechModel, transcript: saved.transcriptModel }[kind];
                         const fallback = mediaOf(kind)?.defaultModel;
-                        // A video's sound has no default: none chosen means none is made.
-                        return [{ image: "Design model", model3d: "3D model", video: "Video model", music: "Video music model", speech: "Video voiceover model" }[kind], chosen ?? (isSoundKind(kind) ? "None" : `Default${fallback ? ` (${fallback})` : ""}`)] as const;
+                        // Sound and spoken messages have no default: none chosen means none is made.
+                        return [{ image: "Design model", model3d: "3D model", video: "Video model", music: "Video music model", speech: "Video voiceover model", transcript: "Spoken messages model" }[kind], chosen ?? (hasNoDefault(kind) ? "None" : `Default${fallback ? ` (${fallback})` : ""}`)] as const;
                       }),
                     ["One credit covers", usd(saved.creditMicroUsd)],
                     ["Daily cap", usd(saved.dailyCapMicroUsd)],
@@ -213,7 +218,7 @@ export function AiSettingsPage({ actions }: { actions?: ReactNode }) {
 /** One model, chosen from the provider's list; the first item is the provider's default. */
 function ModelSelect(props: {
   id: string;
-  name: "textModel" | "imageModel" | "model3dModel" | "videoModel" | "musicModel" | "speechModel";
+  name: "textModel" | "imageModel" | "model3dModel" | "videoModel" | "musicModel" | "speechModel" | "transcriptModel";
   /** What the empty choice is called where it means no model at all (a video's sound). Left out: the provider's default. */
   none?: string;
   control: Control<AiSettingsValues>;

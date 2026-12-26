@@ -21,7 +21,7 @@ const campaign = (extra: object = {}) => ({
   ...extra,
 });
 const list = (extra: object = {}) =>
-  ok({ replies: "open", briefReady: true, pictures: true, maxPictures: 4, campaigns: [], ...extra });
+  ok({ replies: "open", briefReady: true, pictures: true, maxPictures: 4, voice: false, campaigns: [], ...extra });
 
 const page = (account = meAccount()) =>
   renderWithRouter(<CampaignsPage workspaceId="w1" account={account} />, "/w/w1/campaigns");

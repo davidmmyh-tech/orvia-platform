@@ -9,6 +9,7 @@ import { Briefs } from "@/modules/core/brief/brief.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { AI_IMAGE_MAX_COUNT } from "./ai-image-rules";
 import { AiRunner } from "./ai-runner";
+import { MediaRunner } from "./media-runner";
 import { ChatEvent } from "./ai.events";
 import type { CampaignDto, CampaignListDto } from "./campaign.dto";
 import type { ChatAccessDto } from "./chat.dto";
@@ -74,6 +75,7 @@ export class Campaigns {
   constructor(
     private readonly prisma: PrismaService,
     private readonly runner: AiRunner,
+    private readonly media: MediaRunner,
     private readonly briefs: Briefs,
     private readonly flags: FeatureFlags,
     private readonly clock: Clock,
@@ -94,9 +96,9 @@ export class Campaigns {
 
   /** What the composer needs to know, wherever a chat is shown (the campaigns' list and the chats' list answer it alike). */
   async access(workspaceId: string): Promise<ChatAccessDto> {
-    const [open, available, readsImages, briefReady] = await Promise.all([this.flags.isEnabled("ai_chat"), this.runner.available(), this.runner.readsImages(), this.briefs.ready(workspaceId)]);
+    const [open, available, readsImages, briefReady, hears] = await Promise.all([this.flags.isEnabled("ai_chat"), this.runner.available(), this.runner.readsImages(), this.briefs.ready(workspaceId), this.media.hears()]);
     const replies = !open ? "closed" : available ? "open" : "unavailable";
-    return { replies, role: CHAT_ROLE, briefReady, pictures: replies === "open" && readsImages === true, maxPictures: AI_IMAGE_MAX_COUNT };
+    return { replies, role: CHAT_ROLE, briefReady, pictures: replies === "open" && readsImages === true, maxPictures: AI_IMAGE_MAX_COUNT, voice: replies === "open" && hears };
   }
 
   async get(reader: Reader, campaignId: string): Promise<CampaignDto> {

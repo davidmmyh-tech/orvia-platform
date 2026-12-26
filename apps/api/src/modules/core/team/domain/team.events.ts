@@ -6,6 +6,7 @@ export const PlanEvent = {
   partUnread: "plan.part_unread",
   edited: "plan.edited",
   approved: "plan.approved",
+  changed: "plan.changed",
 } as const;
 
 /** Log event names for running tasks. Ids, the role, credits and error keys only: never a task's or a draft's text. */
@@ -21,6 +22,7 @@ export const PostEvent = {
   pictureNotKept: "post.picture_not_kept",
   /** A campaign's video was put on posts stored before it was approved. */
   videoAttached: "posts.video_attached",
+  pictureAttached: "posts.picture_attached",
 } as const;
 
 export const TaskEvent = {

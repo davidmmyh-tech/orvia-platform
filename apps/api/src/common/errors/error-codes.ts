@@ -86,6 +86,8 @@ export const ErrorCode = {
   // AI and chat (docs/features/ai-and-chat.md)
   ai_unavailable: "ai_unavailable",
   ai_chat_closed: "ai_chat_closed",
+  voice_too_long: "voice_too_long",
+  voice_not_heard: "voice_not_heard",
   ai_media_closed: "ai_media_closed",
   ai_video_closed: "ai_video_closed",
   video_sound_unchangeable: "video_sound_unchangeable",
@@ -104,6 +106,7 @@ export const ErrorCode = {
   // A campaign's plan (docs/features/plan-and-tasks.md)
   plan_running: "plan_running",
   plan_approved: "plan_approved",
+  plan_changed: "plan_changed",
   plan_failed: "plan_failed",
   plan_page_unavailable: "plan_page_unavailable",
   plan_video_unavailable: "plan_video_unavailable",

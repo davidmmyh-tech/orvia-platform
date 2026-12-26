@@ -9,9 +9,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { useT } from "@/lib/i18n";
+import { ReviewFrameProvider } from "@/lib/review/review-frame";
 import { ROLE_IDS } from "@/lib/roles/role-ids";
 import { WorkCard } from "../../shared/work-card";
-import { useWaitingRows, type Waiting } from "./use-waiting";
+import type { Waiting } from "../../shared/use-waiting";
+import { useWaitingRows } from "./use-waiting";
 import type { WaitingRow } from "./waiting-rules";
 
 type RoleId = (typeof ROLE_IDS)[number];
@@ -56,7 +58,9 @@ export function WaitingDialog({ workspaceId, waiting, onClose }: { workspaceId: 
                     <RowTitle row={row} />
                   </AccordionTrigger>
                   <AccordionContent className="pb-3">
-                    <WorkCard workspaceId={workspaceId} kind={row.kind} id={row.id} />
+                    <ReviewFrameProvider value="in_row">
+                      <WorkCard workspaceId={workspaceId} kind={row.kind} id={row.id} />
+                    </ReviewFrameProvider>
                   </AccordionContent>
                 </AccordionItem>
               ))}
@@ -86,7 +90,8 @@ function RowTitle({ row }: { row: WaitingRow }) {
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
         <span className="min-w-0 flex-1 basis-40">
           <span className="block text-[13px] font-normal text-muted-foreground">
-            {t(`roles.${role}.name`)} · {t(`chat.waiting.kind.${row.kind}`)}
+            {/* A campaign is everyone's, and a draft of the team's work is told by its role. */}
+            {[...(row.kind === "campaign" ? [] : [t(`roles.${role}.name`)]), ...(row.kind === "task" ? [] : [t(`chat.waiting.kind.${row.kind}`)])].join(" · ")}
           </span>
           {row.title && (
             <span className="line-clamp-2">

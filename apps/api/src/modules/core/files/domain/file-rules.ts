@@ -124,6 +124,17 @@ export function cleanFileName(name: string | undefined | null): string | null {
   return cleaned === "" || cleaned === "." || cleaned === ".." ? null : cleaned;
 }
 
+/** The longest name given to a file the team made: a title, not a sentence. */
+const MADE_NAME_MAX = 60;
+
+/** The name of a file the team made, from its title or from what was asked for: one line, cut between words. Null when there is nothing to name it by. */
+export function madeFileName(said: string | undefined | null): string | null {
+  const line = (said ?? "").replace(/[\\/]/g, "-").replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim();
+  if (line.length <= MADE_NAME_MAX) return cleanFileName(line.replace(/[.\s]+$/, ""));
+  const cut = line.slice(0, MADE_NAME_MAX + 1);
+  return cleanFileName(cut.slice(0, cut.lastIndexOf(" ") > 0 ? cut.lastIndexOf(" ") : MADE_NAME_MAX).replace(/[\s,;:.-]+$/, ""));
+}
+
 /**
  * The name a download gets: the file's name without its extension, with the stored type's
  * extension; or the id. Only what looks like an extension is taken off: a name a person typed

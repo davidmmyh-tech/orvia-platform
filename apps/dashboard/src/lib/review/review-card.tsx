@@ -3,10 +3,12 @@ import { AgentAvatar } from "@orvistra/ui/app/agent-avatar";
 import { Loader } from "@orvistra/ui/app/loader";
 import { Badge } from "@orvistra/ui/ui/badge";
 import { Button } from "@orvistra/ui/ui/button";
+import { cn } from "@orvistra/ui/lib/utils";
 import { type ComponentProps, type ReactNode, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import type { ROLE_IDS } from "@/lib/roles/role-ids";
+import { isInRow, useReviewFrame } from "./review-frame";
 
 /** Where the work a card shows stands, for telling it: on its way, waiting for the person, or neither. */
 export type ReviewPhase = "making" | "ready" | "settled";
@@ -16,17 +18,21 @@ export type ReviewPhase = "making" | "ready" | "settled";
  * is, its name, where it stands, and what its module puts inside. The same frame whichever module
  * drew it, in a chat and in what waits for the person. `workId` marks it for a link that leads to
  * it (`?work=`). A draft that becomes ready while the card is on screen is announced politely; the
- * rest of the card changes in silence, as it sits inside the chat's own log. UI only.
+ * rest of the card changes in silence, as it sits inside the chat's own log. Opened from a row that
+ * already says some of it, it draws the rest (review-frame.ts). UI only.
  */
 export function ReviewCard({ workId, role, title, badge, phase, children }: { workId: string; role: (typeof ROLE_IDS)[number]; title: string; badge: ReactNode; phase: ReviewPhase; children?: ReactNode }) {
   const { t } = useT();
   const told = useReadyAnnouncement(phase);
+  const frame = useReviewFrame();
   return (
-    <article aria-label={title} aria-live="off" data-review={workId} tabIndex={-1} className="relative min-w-0 scroll-mt-4 space-y-3 rounded-xl border border-border bg-background p-3 outline-none focus-visible:ring-4 focus-visible:ring-focus sm:p-4">
+    <article aria-label={title} aria-live="off" data-review={workId} tabIndex={-1} className={cn("relative min-w-0 scroll-mt-4 space-y-3 rounded-xl outline-none focus-visible:ring-4 focus-visible:ring-focus", frame === "alone" && "border border-border bg-background p-3 sm:p-4")}>
       {/* First, not last: out of the flow, it would leave a gap under the card's last line. */}
       <p role="status" aria-live="polite" className="sr-only">
         {told ? t("review.ready", { title }) : ""}
       </p>
+      {frame === "in_row" && phase !== "ready" && badge}
+      {!isInRow(frame) && (
       <header className="flex flex-wrap items-start gap-x-3 gap-y-2">
         <AgentAvatar id={role} size={28} />
         <div className="min-w-0 flex-1 basis-40">
@@ -38,6 +44,7 @@ export function ReviewCard({ workId, role, title, badge, phase, children }: { wo
         </div>
         {badge}
       </header>
+      )}
       {children}
     </article>
   );
@@ -79,10 +86,11 @@ export function ReviewMaking({ label }: { label: string }) {
  */
 export function ReviewUnread({ workId, error, onRetry }: { workId: string; /** Null while it loads. */ error: unknown; onRetry: () => void }) {
   const { t } = useT();
+  const frame = useReviewFrame();
   const gone = error instanceof ApiError && error.status === 404;
   return (
     // Not marked while it loads: a link that leads here waits for the card that takes this one's place.
-    <div data-review={error == null ? undefined : workId} tabIndex={-1} className="rounded-xl border border-border bg-background p-3 text-[13px] outline-none sm:p-4">
+    <div data-review={error == null ? undefined : workId} tabIndex={-1} className={cn("rounded-xl text-[13px] outline-none", frame === "alone" && "border border-border bg-background p-3 sm:p-4")}>
       {error == null ? (
         <Loader inline label={t("review.loading")} />
       ) : gone ? (

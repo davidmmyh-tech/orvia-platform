@@ -70,13 +70,14 @@ describe("design rules", () => {
   it("a picture made again keeps its posts and shape unless the Designer named others", () => {
     const old = { forPosts: [2], format: "tall" as const, prompt: "A hand lifting a can." };
     expect(redonePicture(old, "A hand lifting a can, at night.")).toEqual({ forPosts: [2], format: "tall", prompt: "A hand lifting a can, at night." });
+    expect(redonePicture(old, "### Picture: posts 2 | square | A can at night\nA can.")).toMatchObject({ title: "A can at night" });
     expect(redonePicture(old, "### Picture: posts 2 | square\nA can at night.")).toEqual({ forPosts: [2], format: "square", prompt: "A can at night." });
     expect(redonePicture(old, "### Picture: | wide\nA can at night.\n### Picture: posts 9 | tall\nAnother.")).toEqual({ forPosts: [2], format: "wide", prompt: "A can at night." });
     expect(redonePicture(old, "  ")).toBeNull();
   });
 
   it("the Designer is told the picture brief, and the Team chat how to ask for pictures", () => {
-    expect(ROLES.designer.instructions).toContain("### Picture: posts <numbers> | <format>");
+    expect(ROLES.designer.instructions).toContain("### Picture: posts <numbers> | <format> | <title>");
     // No writer of pictures asks a model for words: a campaign's, product shots', a scene's still.
     for (const told of [ROLES.designer.instructions, instructionsOf("designer", "shots"), instructionsOf("video", "scene")]) {
       expect(told).toContain(WRITES_NO_WORDS);

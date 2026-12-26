@@ -185,6 +185,69 @@ export function parsePlan(answer: string, makers: readonly RoleId[], products: r
   return { direction: directionOf(parsed.data.direction), lines: videoAfterPictures(picturesAfterPosts(lines)) };
 }
 
+/** A task a campaign already has, as changing its plan reads it. */
+export interface PlannedTask {
+  id: string;
+  role: string;
+  waitsForId: string | null;
+}
+
+/**
+ * What changing an approved plan does (docs/features/plan-and-tasks.md, Changing an approved
+ * plan). `changes`: for a new line, the task of the campaign it changes; a line with none is added.
+ * A line of the same role takes that task's place. A line of another role is made for it (a
+ * picture or a video for posts that are planned): it starts from that task, and takes the place of
+ * the one of its role that was made for it before. A picture or a
+ * video that names none, with no new posts beside it, is for the posts that have none, or for the
+ * campaign's only ones (seen 2026-12-26: a model left the name out, and the picture reached no
+ * post). Everything no line names stays. Answers the
+ * lines as they start, the tasks that end, and for each the line that takes its place; null when a
+ * line names a task the campaign does not have.
+ */
+export function changedPlan(lines: readonly PlanLine[], changes: ReadonlyMap<string, string>, tasks: readonly PlannedTask[]): { lines: PlanLine[]; ended: Map<string, string> } | null {
+  const socials = tasks.filter((task) => task.role === "social");
+  const serves = (role: string, social: PlannedTask) => tasks.some((task) => task.role === role && (task.waitsForId === social.id || task.id === social.waitsForId));
+  /** The posts a picture or a video is for when it does not say. */
+  const meant = (line: PlanLine): string | undefined => {
+    if ((line.role !== "designer" && line.role !== VIDEO_MAKER) || line.waitsForId !== null || lines.some((each) => each.role === "social")) return undefined;
+    return (socials.length === 1 ? socials[0] : socials.find((social) => !serves(line.role, social)))?.id;
+  };
+  const ended = new Map<string, string>();
+  const from = new Map<string, string | null>();
+  for (const line of lines) {
+    const named = changes.get(line.id) ?? meant(line);
+    if (named === undefined) continue;
+    const target = tasks.find((task) => task.id === named);
+    if (!target) return null;
+    const before = target.role === line.role ? target : tasks.find((task) => task.role === line.role && (task.waitsForId === target.id || task.id === target.waitsForId));
+    if (before && !ended.has(before.id)) ended.set(before.id, line.id);
+    // What it takes the place of says where it starts, so a task made first is not made to wait for the one that waits for it.
+    from.set(line.id, before ? before.waitsForId : target.id);
+  }
+  const place = (id: string | null) => (id === null ? null : (ended.get(id) ?? id));
+  return { lines: lines.map((line) => ({ ...line, waitsForId: line.waitsForId ?? place(from.get(line.id) ?? null) })), ended };
+}
+
+/** Where a task stands, in words the Team chat can say: a bare "approved" was read as not made yet (seen 2026-12-26). */
+const STANDS: Record<string, string> = { waiting: "not started, waits for another task", queued: "about to start", working: "being made now", in_review: "made, waits for the person to approve it", changes_requested: "being made again with the person's changes", approved: "done: made and approved", failed: "stopped, needs the person" };
+
+/** What the Team chat is told of work asked for directly in a chat (pictures, a 3D model, a video): done work too, so it is never offered again as if it were not made. "" for none. */
+export function directWorkNote(tasks: ReadonlyArray<{ role: string; what: string; status: string }>): string {
+  if (tasks.length === 0) return "";
+  return ["[Work asked for in this chat outside a campaign, the latest first]", ...tasks.map((task) => `- ${task.role}, ${STANDS[task.status] ?? task.status}: ${task.what.slice(0, TASK_WHAT_MAX)}`), "What is done is in the workspace's Files. It is on no post by itself."].join("\n");
+}
+
+/** What the Team chat is told of a campaign whose plan is approved: what it has, by id, and how to change it. Times are the workspace's, as written. */
+export function standingPlanNote(tasks: ReadonlyArray<PlannedTask & { what: string; status: string }>, posts: ReadonlyArray<{ taskId: string | null; channel: string | null; at: string; picture: boolean; video: boolean; state: string }>): string {
+  return [
+    "[What this campaign already has]",
+    "Its plan is approved and can still be changed: propose a campaign item with only the tasks that change or are new, never the whole campaign again. Everything you do not name stays as it is.",
+    ...tasks.map((task) => `- task ${task.id}: ${task.role}, ${STANDS[task.status] ?? task.status}${task.waitsForId ? `, starts from task ${task.waitsForId}` : ""}: ${task.what.slice(0, TASK_WHAT_MAX)}`),
+    ...(posts.length > 0 ? ["Its posts on the calendar:", ...posts.map((post) => `- ${post.channel ?? "no channel"}, ${post.at}, ${post.state}, ${post.picture ? "with a picture" : "no picture"}${post.video ? ", with a video" : ""}${post.taskId ? ` (from task ${post.taskId})` : ""}`)] : ["It has no posts on the calendar yet."]),
+    'To change something, give the new task "changes": the id of the task it changes. A social task that changes a social task writes its posts again: the ones that have not gone out come off the calendar when the person confirms, and the new ones go on it once approved. To give posts that stay a picture or a video, propose a designer or a video task alone, always with "changes" the id of the social task: the words, the day and the time stay. A post\'s day in "what" is counted from the day after approval (day 1), with its time. To move a post that stays to another day or time, the person moves it on the calendar page; say so. Say plainly what is on the calendar and when, from this list.',
+  ].join("\n");
+}
+
 /** A direction as it is kept: one paragraph's worth of plain lines, cut to DIRECTION_MAX. */
 export const directionOf = (written: string | null | undefined): string =>
   (written ?? "")

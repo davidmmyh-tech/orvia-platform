@@ -385,6 +385,25 @@ describe("AI and chat (integration)", () => {
       expect(read.messages[1].proposals[0]).toMatchObject({ status: "confirmed", items: [{ state: "started", targetId: campaignId }] });
     });
 
+    it("a card in a chat whose campaign is approved changes it: only the task it names is replaced, and nothing is planned twice", async () => {
+      await saveSettings();
+      const a = await account();
+      const { chat, cards } = await proposed(a, campaignWork);
+      const campaignId = (await confirm(a, cards[0]!.id)).items[0]!.targetId!;
+      const tasks = () => t.prisma.campaignTask.findMany({ where: { campaignId }, orderBy: { position: "asc" }, select: { id: true, what: true, status: true } });
+      const [page, posts] = await tasks();
+      await a.browser.post(`${base(a)}/conversations/${chat.id}/messages`, { content: `Change it ${work({ kind: "campaign", goal: "Spring sale", tasks: [{ role: "social", what: "Two posts", changes: posts!.id }] })}` }).expect(201);
+      const card = ((await reply(a.browser, `${base(a)}/conversations/${chat.id}`)).at(-1)!.data.proposals as Card[])[0]!;
+      expect(card).toMatchObject({ status: "open", notes: expect.arrayContaining(["changes_approved"]), items: [{ payload: { tasks: [{ what: "Two posts", changes: posts!.id }] } }] });
+      expect(await confirm(a, card.id)).toMatchObject({ status: "confirmed", items: [{ state: "started", target: "campaign", targetId: campaignId }] });
+      expect((await tasks()).map((task) => [task.what, task.status])).toEqual([[page!.what, "queued"], [posts!.what, "cancelled"], ["Two posts", "waiting"]]);
+      // Changed since: the task it names was replaced already.
+      await a.browser.post(`${base(a)}/conversations/${chat.id}/messages`, { content: `Again ${work({ kind: "campaign", goal: "Spring sale", tasks: [{ role: "social", what: "One post", changes: posts!.id }] })}` }).expect(201);
+      const late = ((await reply(a.browser, `${base(a)}/conversations/${chat.id}`)).at(-1)!.data.proposals as Card[])[0]!;
+      expect(await confirm(a, late.id)).toMatchObject({ status: "failed", items: [{ state: "refused", errorCode: "plan_changed" }] });
+      expect(await tasks()).toHaveLength(3);
+    });
+
     it("an item that is refused does not stop the others: the work is partial, confirming again tries only what did not start, and Not now leaves the rest", async () => {
       await saveSettings();
       const a = await account();
@@ -505,7 +524,7 @@ describe("AI and chat (integration)", () => {
     it("takes a message, streams the reply, saves both and charges what the reply cost", async () => {
       await saveSettings();
       const a = await account();
-      expect((await a.browser.get(a.campaigns).expect(200)).body.data).toEqual({ replies: "open", role: "chat", briefReady: true, pictures: true, maxPictures: 4, campaigns: [] });
+      expect((await a.browser.get(a.campaigns).expect(200)).body.data).toEqual({ replies: "open", role: "chat", briefReady: true, pictures: true, maxPictures: 4, voice: false, campaigns: [] });
 
       const started = await startChat(a.browser, a.workspaceId, { content: "  Ideas for spring?  " });
       expect(started.title).toBe("Ideas for spring?");
