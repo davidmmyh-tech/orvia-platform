@@ -63,8 +63,8 @@ export function RoleHistoryPage({ workspaceId, roleId }: { workspaceId: string; 
         <div className="space-y-3 rounded-2xl border bg-card px-6 py-10 text-center">
           <p className="text-muted-foreground">{t("team.work.empty", { role })}</p>
           <Button asChild variant="outline">
-            <Link to="/w/$workspaceId/campaigns" params={{ workspaceId }}>
-              {t("team.analysis.open")}
+            <Link to="/w/$workspaceId" params={{ workspaceId }}>
+              {t("team.work.empty.open")}
             </Link>
           </Button>
         </div>

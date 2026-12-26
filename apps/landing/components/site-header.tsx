@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { type MouseEvent, useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { LogoTile } from "@orvistra/brand";
@@ -60,9 +60,13 @@ export function SiteHeader({ copy, locale, dashboard }: SiteHeaderProps) {
   }
 
   /** Remember the choice: it wins over the browser's language from then on (proxy.ts). */
-  function rememberLocale() {
+  function rememberLocale(event: MouseEvent<HTMLAnchorElement>) {
     const oneYear = 60 * 60 * 24 * 365;
     document.cookie = `${LOCALE_COOKIE}=${other}; path=/; max-age=${oneYear}; SameSite=Lax`;
+    // What the address says (the plan being customised) is the same in the other language.
+    if (!window.location.search || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    window.location.assign(alternateHref + window.location.search);
   }
 
   const themeLabel = dark ? copy.themeSwitch.toLight : copy.themeSwitch.toDark;

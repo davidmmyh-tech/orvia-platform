@@ -53,17 +53,45 @@ sequenceDiagram
 
 ## Routes
 
+### Pages
+
+| App | Path | Who | Otherwise |
+| --- | --- | --- | --- |
+| dashboard | `/w/$workspaceId/channels` (the "store links" card) | anyone in the workspace | signed out: `/sign-in`, and back after. Another workspace: `/`. `sites` off: the card is not shown. A store that is not public: the card says so, with the way to the website page |
+| dashboard | `/w/$workspaceId/orders/$orderId` (where the order came from) | anyone in the workspace | as the order's page ([orders.md](orders.md)) |
+| sites | any page of a public store with `?via=` | anyone | a code the store does not have: the page as usual, and no source kept |
+
+A scheduled post in the calendar says whether the store's link goes out with it. The admin's stores page (`/stores`) counts the last 7 days' orders from tracked links.
+
+### API
+
 | Method and path | Operation | Who | What |
 | --- | --- | --- | --- |
 | `GET /v1/workspaces/{workspaceId}/store-links?campaignId=` | `sales_storeLinks` | member | the links to copy; `public: false` and none while the store is not public |
 
-The sites app sends the touch in the `x-orvistra-touch` header with a visit, a cart add and an order. The dashboard shows the links on `/w/{workspaceId}/channels`, the source on an order's page, and on a scheduled post that the link goes with it. The admin counts the last 7 days' orders from tracked links.
+The sites app sends the touch in the `x-orvistra-touch` header with a visit, a cart add and an order.
+
+## Actions
+
+| Action | Where | Calls | While waiting | Result and errors |
+| --- | --- | --- | --- | --- |
+| See the links | the card on the channels page; anyone in the workspace | `sales_storeLinks` | a line saying the links are loading | one link per channel. A failure with Try again |
+| Pick a campaign | the card's select, shown when the workspace has campaigns | `sales_storeLinks` with `campaignId` | the same | that campaign's links, the same each time. `not_found` for a campaign deleted since: the failure with Try again. A list of campaigns that could not be read is said, and the links for no campaign stay |
+| Copy a link | "Copy" beside a channel's link | none: the browser's clipboard | none | a line under the links says it is copied, or to copy it by hand when the browser has no clipboard |
+| Come by a link | a visitor opens a store's address with `via=` | none of the visitor's: the sites app sets the cookie and sends the source with its next calls | none | the page as usual; an order within 7 days says the source |
 
 ## Data
 
 `tracked_links`, `store_source_days`, `orders.source_kind`, `orders.link_id`, `carts.touch` (`apps/api/prisma/schema/orders.prisma`); the hours in Redis under `visits:{storeId}:{hour}`, fields `src:{source}:{count}`.
 
 Social publishing asks for a post's link through `PostLinks`, which `TrackedLinks` adds itself to at start: commerce builds on the team, which builds on social, so social cannot import it.
+
+## Tests
+
+- API unit: `tracked-link-rules.spec.ts` (a link's code), `post-link-rules.spec.ts` (the store's address in a post's text).
+- API integration: `tracked-links.int-spec.ts` (one link per channel and the same each time; members, another workspace's campaign, a store that is not public; an order credited to its link, a deleted campaign's name kept; the cart's source for 7 days; a search engine; counts per source; posts on Facebook and LinkedIn with their own link and its length counted).
+- Templates: `touch.test.ts`. Sites: `touch-rules.test.ts`; e2e `tracked-links.spec.ts`.
+- Dashboard: `store-links.card.test.tsx`, `order-source.card.test.tsx`.
 
 ## Code map
 

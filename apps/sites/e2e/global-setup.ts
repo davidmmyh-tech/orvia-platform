@@ -65,6 +65,11 @@ INSERT INTO workspace_briefs (workspace_id, business, channels, created_at, upda
   ('00000000-0000-4000-8000-0000000000b1',
    '{"name":"Test Brand 1","offer":"Handmade test bags for people who test.","category":"handmade","sellsVia":["social_pages"],"customersIn":"Cairo"}',
    '{"items":[{"channel":"instagram","handle":"https://www.instagram.com/test-brand-1"},{"channel":"whatsapp","handle":"+20 100 000 0000"}]}', now(), now());
+-- How the first two businesses are reached (docs/features/business-details.md): the first shows its address, the second keeps it private.
+INSERT INTO business_details (workspace_id, phone, whatsapp, email, governorate, area, street, landmark, maps_link, hours, show_address, created_at, updated_at) VALUES
+  ('00000000-0000-4000-8000-0000000000b1', '+201001234567', '+201112223334', 'hello@test-brand-1.example', 'CAI', '3', '12 Test Street', 'Beside the test pharmacy', 'https://maps.app.goo.gl/test1',
+   '{"days":{"0":[{"from":"10:00","to":"18:00"}],"1":[{"from":"10:00","to":"18:00"}],"2":[{"from":"10:00","to":"18:00"}],"3":[{"from":"10:00","to":"18:00"}],"4":[{"from":"10:00","to":"18:00"}],"5":[],"6":[]}}', true, now(), now()),
+  ('00000000-0000-4000-8000-0000000000b2', '+201001234568', NULL, NULL, 'GIZ', '103', '34 Private Test Street', NULL, 'https://maps.app.goo.gl/test2', NULL, false, now(), now());
 INSERT INTO brand_colors (id, workspace_id, hex, role, created_at) VALUES
   ('00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-0000000000b1', '#0A7F5B', 'main', now()),
   ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-0000000000b1', '#C9A227', 'accent', now());

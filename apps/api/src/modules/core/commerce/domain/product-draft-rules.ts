@@ -61,6 +61,11 @@ export const DRAFT_ERRORS = ["credits_exhausted", "plan_required", "ai_unavailab
 export type DraftError = (typeof DRAFT_ERRORS)[number];
 export const draftErrorOf = (code: string | null | undefined): DraftError => ((DRAFT_ERRORS as readonly string[]).includes(code ?? "") ? (code as DraftError) : "failed");
 
+/** What approving a draft does to the catalog: adds a product as a draft, changes one shoppers do not see, or changes one that is on the store. It never publishes. */
+export const DRAFT_EFFECTS = ["new_product", "changes_product", "changes_public_product"] as const;
+export type DraftEffect = (typeof DRAFT_EFFECTS)[number];
+export const draftEffect = (product: { state: string } | null): DraftEffect => (product === null ? "new_product" : product.state === "published" ? "changes_public_product" : "changes_product");
+
 /** What became of a draft: it waits (`open`) until the person approves or discards it. */
 export const DRAFT_DECISIONS = ["open", "applied", "discarded"] as const;
 export type DraftDecision = (typeof DRAFT_DECISIONS)[number];

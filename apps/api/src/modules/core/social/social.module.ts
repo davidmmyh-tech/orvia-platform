@@ -14,7 +14,7 @@ import { SocialAccounts } from "./domain/social-accounts";
 /** Public surface for other modules (they import only this file). */
 export { SocialAccounts } from "./domain/social-accounts";
 export { PostPublisher, type StandingPost } from "./domain/post-publisher";
-export { blockerFor, CHANNEL_RULES, LATE_MINUTES, postText, PUBLISH_REASONS, PUBLISH_STATES, PUBLISHING_STUCK_MINUTES, type PublishReason, type PublishState } from "./domain/channel-rules";
+export { blockerFor, CHANNEL_RULES, LATE_MINUTES, postText, PUBLISH_REASONS, PUBLISH_STATES, PUBLISHING_STUCK_MINUTES, type PublishReason, type PublishState, takesVideo } from "./domain/channel-rules";
 export {
   ChannelAccountsDto,
   ChooseSocialOptionDto,

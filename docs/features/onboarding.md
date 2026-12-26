@@ -5,7 +5,7 @@
 
 ## Purpose
 
-A new account is set up before it is used: the owner meets the team, tells it about the business, gives the brand and chooses the store's address, in that order and with no way around it. Then they land on the Team lead's chat, which is the workspace's home from now on; the summary that was the home is the **Dashboard** page.
+A new account is set up before it is used: the owner meets the team, tells it about the business, gives the brand and chooses the store's address, in that order and with no way around it. Then they land on the Team chat, which is the workspace's home from now on; the summary that was the home is the **Dashboard** page.
 
 Only a new account's first workspace onboards (owner, 2026-12-23). Accounts made before this, and workspaces added later, never do.
 
@@ -18,7 +18,7 @@ flowchart LR
     brief --> brand[3 Brand kit]
     brand --> store[4 Store address]
     store --> finish[Finish]
-    finish --> chat[Team lead chat: the home]
+    finish --> chat[Team chat: the home]
     locked[Any other workspace page] -. while not finished .-> next[The next step]
 ```
 
@@ -32,7 +32,7 @@ stateDiagram-v2
 ```
 
 - **Steps and when each is done.** The API works each out from the data, never from what the page says:
-  - *Meet the team*: the roles (Team lead, Designer, Web designer, Store manager…) and how "you approve" works. Done when the owner presses Continue (stored).
+  - *Meet the team*: the six roles (`lib/roles/role-ids.ts`) and how "you approve" works. Done when the owner presses Continue (stored).
   - *Business brief*: the brief's four required sections (`isReady` in `brief-rules.ts`). It starts as on the brief page: one box, from which the team fills the brief, then the person reads and edits (workspace-brief.md).
   - *Brand kit*: a main logo and a main colour. Fonts already have defaults. It starts as on the brand page: the logo alone, and the colours are set from it (brand-assets.md). A new rule (`brandReady` in the brand module), as the kit had no "set up" state. The colours can be taken from the logo in one click (`brand_colorsFromLogo`, the owner's ask): the API reads the logo small on its own server, with no model and no credits, and sets the main colour and an accent clearly apart from it (`logoPalette`, brand-assets.md).
   - *Store address*: the store's address and languages saved (`stores.set_up_at`). Building is free; publishing still needs a plan.
@@ -41,7 +41,7 @@ stateDiagram-v2
 - **Strict.** While the account onboards, every workspace page sends its owner to the next step. What stays reachable: the steps, account settings, billing, profile, language, Help, sign out. Steps already done can be opened again from the step list; a later step cannot until those before it are done.
 - **Each step is the feature's own screen**, inside one onboarding page with the step list: the brief, brand and store pages are the same components as on their own addresses, so a rule lives once. The page reads `me` again whenever the workspace's own data changes, so a step shows done as soon as the API says so; Next waits for it.
 - **Finish** is offered once every step is done; it records the account as onboarded and opens the chat. Nothing is undone by finishing: everything entered stays in its feature.
-- **The home is the chat.** `/w/{id}` shows the Team lead's chat; `/w/{id}/chat` keeps working and leads there, with its chat (`?c=`). The summary moves to `/w/{id}/dashboard`. The side menu has the Team lead and the Dashboard above its groups. While onboarding, the page has no side menu and no search; the top bar keeps usage, help and the person's menu.
+- **The home is the chat.** `/w/{id}` shows the Team chat; `/w/{id}/chat` keeps working and leads there, with its chat (`?c=`). The summary moves to `/w/{id}/dashboard`. The side menu has the Team chat and the Dashboard above its groups. While onboarding, the page has no side menu and no search, and the team's notices are not told there (plan-and-tasks.md, Notices); the top bar keeps usage, help and the person's menu, without "Customize the menu".
 
 ## Data
 
@@ -57,7 +57,7 @@ stateDiagram-v2
 | --- | --- | --- |
 | `/w/{workspaceId}/onboarding` (`?step=`; a step past the first not done opens that one) | the owner, while the account onboards | onboarded: `/w/{workspaceId}` |
 | `/w/{workspaceId}/chat` | members | `/w/{workspaceId}`, keeping `?c=` |
-| `/w/{workspaceId}` | members (the Team lead chat) | owner while onboarding: the next step |
+| `/w/{workspaceId}` | members (the Team chat) | owner while onboarding: the next step |
 | `/w/{workspaceId}/dashboard` | members (the summary that was the home) | owner while onboarding: the next step |
 | every other `/w/…` page | as today | owner while onboarding: the next step |
 | `/accounts/…`, `/settings/…`, and other accounts' workspaces | as today | never sent to onboarding |
@@ -72,7 +72,7 @@ stateDiagram-v2
 | `POST /v1/accounts/{accountId}/onboarding/finish` | `onboarding_finish` | owner; `onboarding_incomplete` until every step is done |
 | `POST /v1/workspaces/{workspaceId}/brand/colors/from-logo` | `brand_colorsFromLogo` | owner and admins |
 | `GET /v1/admin/customer-accounts/{accountId}/onboarding` | `staffAccounts_onboarding` | staff admin |
-| `POST /v1/admin/customer-accounts/{accountId}/onboarding/skip` | `staffAccounts_skipOnboarding` | staff admin |
+| `POST /v1/admin/customer-accounts/{accountId}/onboarding/skip` | `staffAccounts_skipOnboarding` | staff admin; `conflict` when the account is not onboarding |
 | `GET /v1/admin/onboarding/summary` | `staffOnboarding_summary` | staff admin |
 
 ## Actions
@@ -84,7 +84,7 @@ stateDiagram-v2
 | Add the logo (its colours follow), a main colour | step 3, owner | the brand kit's own | as on the brand page | Next once both are there |
 | Save the address | step 4, owner | `store_save` | as on the website page | Finish is offered |
 | Take colours from logo | step 3 and the brand page, owner and admins, once there is a main logo | `brand_colorsFromLogo` | the button is busy | the main colour (and an accent) set or changed; `brand_logo_missing`, `brand_logo_unreadable` |
-| Finish | the last screen, owner | `onboarding_finish` | the button is busy | the Team lead chat; `onboarding_incomplete` names what is left |
+| Finish | the last screen, owner | `onboarding_finish` | the button is busy | the Team chat; `onboarding_incomplete` names what is left |
 | Skip onboarding | admin, an account's page, Onboarding section, staff admin (a recovery) | `staffAccounts_skipOnboarding` | waits | the account is onboarded; audited |
 
 ## Rules and edge cases
@@ -94,7 +94,7 @@ stateDiagram-v2
 - **A plan bought during onboarding** changes nothing: going live stays the paid switch, after.
 - **Flag `onboarding`** (off by default like every flag): off, nobody is held, and `onboarding` reads null; an account that had not finished opens as usual, and is held again if the flag comes back on. A step whose own feature is off (`workspace_brief`, `brand_assets`, `sites`) is left out.
 - **Admin monitoring** (under the accounts list): accounts onboarding now, how many wait at each step, finished in the last 7 days, and the median time to finish over 30 days. **Recovery:** staff admins skip it for an account (`account.onboarding_skipped`, audited).
-- **Audit:** `account.onboarded`, `account.onboarding_skipped`. **Logs:** `onboarding.step_done` (account id, step), `onboarding.finished`.
+- **Audit:** `account.onboarded`, `account.onboarding_skipped` (with the step it was at). **Logs:** `onboarding.intro_seen`, `onboarding.finished`, `onboarding.skipped` (ids only). The brief, brand and store steps log nothing of their own: each is worked out from its feature's data.
 - **English and Arabic:** every step in both; the page follows the dashboard's direction.
 
 ## Code map

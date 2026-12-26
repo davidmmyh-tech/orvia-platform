@@ -109,7 +109,7 @@ export const TEXT_SECTIONS: TextSection[] = [
       {
         path: "storage.limited",
         label: "Storage line",
-        hint: "The first line of every card, written from the package's storage limit. {mb} is filled in, for example “{mb} MB of storage”.",
+        hint: "Written on every card from the package's storage limit. {size} is filled in with its unit, for example “{size} of storage” reads “5 GB of storage”.",
       },
       { path: "storage.unlimited", label: "Storage line, unlimited", hint: "For a package with unlimited storage." },
     ],

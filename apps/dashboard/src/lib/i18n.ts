@@ -21,10 +21,12 @@ import { calendarMessages } from "@/modules/calendar/messages";
 import { channelsMessages } from "@/modules/channels/messages";
 import { teamMessages } from "@/modules/team/messages";
 import { feedbackMessages } from "./feedback/feedback-messages";
+import { flowMessages } from "./flow/flow-messages";
 import { homeMessages } from "./home/home-messages";
 import { roleMessages } from "./roles/role-messages";
 import { libraryMessages } from "./files/library-messages";
 import { modelMessages } from "./model/model-messages";
+import { reviewMessages } from "./review/review-messages";
 
 /** App shell strings. Arabic copy needs native review before launch. */
 const appMessages = defineMessages("app", {
@@ -63,9 +65,10 @@ const navMessages = defineMessages("nav", {
     "group.social": "Social",
     "group.store": "Store",
     "group.selling": "Selling",
+    "group.soon": "Coming soon",
     "group.setup": "Setup",
     dashboard: "Dashboard",
-    chat: "Chat",
+    chat: "Team chat",
     campaigns: "Campaigns",
     team: "Your team",
     tasks: "Tasks",
@@ -84,6 +87,8 @@ const navMessages = defineMessages("nav", {
     discounts: "Discounts",
     marketplaces: "Marketplaces",
     couriers: "Couriers",
+    onlinePayment: "Online payment",
+    socialMessages: "Social messages",
     soon: "Soon",
     files: "Files",
     storage: "Storage: {used} of {limit} used",
@@ -111,7 +116,6 @@ const navMessages = defineMessages("nav", {
     "usage.ended": "Plan ended",
     "usage.credits": "AI credits",
     "usage.storage": "Storage",
-    "usage.buy": "Buy credits",
     "usage.files": "Open files",
     yourAccount: "Your account",
     sharedAccount: "Shared with you",
@@ -150,9 +154,10 @@ const navMessages = defineMessages("nav", {
     "group.social": "السوشيال ميديا",
     "group.store": "المتجر",
     "group.selling": "البيع",
+    "group.soon": "جاي قريب",
     "group.setup": "التجهيز",
     dashboard: "الداشبورد",
-    chat: "الشات",
+    chat: "شات الفريق",
     campaigns: "الحملات",
     team: "فريقك",
     tasks: "المهام",
@@ -171,6 +176,8 @@ const navMessages = defineMessages("nav", {
     discounts: "الخصومات",
     marketplaces: "الماركت بليس",
     couriers: "شركات الشحن",
+    onlinePayment: "الدفع أونلاين",
+    socialMessages: "رسايل السوشيال ميديا",
     soon: "قريب",
     files: "الملفات",
     storage: "التخزين: مستخدم {used} من {limit}",
@@ -198,7 +205,6 @@ const navMessages = defineMessages("nav", {
     "usage.ended": "الباقة خلصت",
     "usage.credits": "رصيد الذكاء الاصطناعي",
     "usage.storage": "التخزين",
-    "usage.buy": "اشتري رصيد",
     "usage.files": "افتح الملفات",
     yourAccount: "حسابك",
     sharedAccount: "متشارك معاك",
@@ -308,6 +314,8 @@ export const { I18nProvider, useT, messages } = createI18n(
   settingsMessages,
   workspaceMessages,
   homeMessages,
+  flowMessages,
+  reviewMessages,
 );
 
 export type MessageKey = KeysOf<typeof messages>;

@@ -11,10 +11,12 @@ import { ProductController } from "./features/product/product.controller";
 import { RolesController } from "./features/roles/roles.controller";
 import { TasksController } from "./features/tasks/tasks.controller";
 import { TeamController } from "./features/team/team.controller";
+import { VideoController } from "./features/video/video.controller";
+import { PutOnController } from "./features/put-on/put-on.controller";
 
-/** Dashboard routes for a workspace's team: its roles, hiring and letting go, a campaign's plan, working with one role alone, and asking the Product designer for work. */
+/** Dashboard routes for a workspace's team: its roles, hiring and letting go, a campaign's plan, working with one role alone, and asking the Product designer and the Videographer for work. */
 @Module({
   imports: [TeamModule, SocialModule, AccountsModule, CustomerAuthModule, EntitlementsModule],
-  controllers: [TeamController, PlanController, RolesController, ProductController, TaskListController, TasksController, PostsController],
+  controllers: [TeamController, PlanController, RolesController, ProductController, VideoController, PutOnController, TaskListController, TasksController, PostsController],
 })
 export class CustomerTeamModule {}

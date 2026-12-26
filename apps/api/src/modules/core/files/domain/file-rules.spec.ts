@@ -1,4 +1,4 @@
-import { ACCEPTED_TYPES, cleanFileName, downloadName, sniffImageType, storageKeyOf, THUMBNAIL_SIDE, thumbnailSize, workspacePrefix } from "./file-rules";
+import { ACCEPTED_TYPES, cleanFileName, downloadName, sniffImageType, storageKeyOf, THUMBNAIL_SIDE, thumbnailSize, workspacePrefix, isMp4, parseRange } from "./file-rules";
 import { assertStorageKey } from "@/infra/providers/storage/file-storage.port";
 
 const bytes = (...values: number[]) => Uint8Array.from(values);
@@ -83,5 +83,46 @@ describe("file rules", () => {
     expect(thumbnailSize(1600, 2400)).toEqual({ width: 320, height: THUMBNAIL_SIDE });
     expect(thumbnailSize(200, 100)).toEqual({ width: 200, height: 100 });
     expect(thumbnailSize(10_000, 1)).toEqual({ width: THUMBNAIL_SIDE, height: 1 });
+  });
+
+  it("names a video's download with mp4, and knows an MP4 by its first box", () => {
+    expect(downloadName(null, "id-1", "video/mp4")).toBe("id-1.mp4");
+    expect(isMp4(Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), Buffer.alloc(12)]))).toBe(true);
+    expect(isMp4(Buffer.from("ftyp, but not where a box's type is"))).toBe(false);
+    expect(isMp4(Buffer.from([0, 0, 0, 24]))).toBe(false);
+  });
+
+  describe("parseRange", () => {
+    it("reads one part: from a byte to a byte, to the end, or the last bytes", () => {
+      expect(parseRange("bytes=0-99", 1000)).toEqual({ start: 0, end: 99 });
+      expect(parseRange("bytes=500-", 1000)).toEqual({ start: 500, end: 999 });
+      expect(parseRange("bytes=-200", 1000)).toEqual({ start: 800, end: 999 });
+      expect(parseRange(" bytes=0-0 ", 1000)).toEqual({ start: 0, end: 0 });
+      expect(parseRange("bytes=999-999", 1000)).toEqual({ start: 999, end: 999 });
+    });
+
+    it("cuts a part to the file's end", () => {
+      expect(parseRange("bytes=900-5000", 1000)).toEqual({ start: 900, end: 999 });
+      expect(parseRange("bytes=-5000", 1000)).toEqual({ start: 0, end: 999 });
+    });
+
+    it("says a part past the end, or of no byte, cannot be given", () => {
+      expect(parseRange("bytes=1000-", 1000)).toBe("unsatisfiable");
+      expect(parseRange("bytes=1000-1001", 1000)).toBe("unsatisfiable");
+      expect(parseRange("bytes=-0", 1000)).toBe("unsatisfiable");
+      expect(parseRange("bytes=0-", 0)).toBe("unsatisfiable");
+      expect(parseRange("bytes=-5", 0)).toBe("unsatisfiable");
+    });
+
+    it("ignores no header, one it does not understand, and one that asks for several parts", () => {
+      expect(parseRange(undefined, 1000)).toBeNull();
+      expect(parseRange("", 1000)).toBeNull();
+      expect(parseRange("bytes=0-99,200-299", 1000)).toBeNull();
+      expect(parseRange("items=0-99", 1000)).toBeNull();
+      expect(parseRange("bytes=-", 1000)).toBeNull();
+      expect(parseRange("bytes=abc-def", 1000)).toBeNull();
+      expect(parseRange("bytes=99-0", 1000)).toBeNull();
+      expect(parseRange("bytes=99999999999999999999-", 1000)).toBeNull();
+    });
   });
 });

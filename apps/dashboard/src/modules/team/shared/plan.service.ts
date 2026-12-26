@@ -7,6 +7,7 @@ export type Plan = components["schemas"]["PlanDto"];
 export type PlanTask = components["schemas"]["PlanTaskDto"];
 export type TaskStatus = components["schemas"]["TaskStatus"];
 export type TaskError = components["schemas"]["TaskError"];
+type TaskBrief = components["schemas"]["TaskBriefDto"];
 
 const at = (workspaceId: string, campaignId: string) => ({ params: { path: { workspaceId, campaignId } } });
 const task = (workspaceId: string, campaignId: string, taskId: string) => ({
@@ -22,7 +23,7 @@ export async function getPlan(workspaceId: string, campaignId: string, signal?: 
   );
 }
 
-/** Asks the Team lead for a plan: one AI action, which can take a minute. */
+/** Asks the Team chat for a plan: one AI action, which can take a minute. */
 /** A new plan, or with `note` the draft as it is changed by it. */
 export async function draftPlan(workspaceId: string, campaignId: string, note = ""): Promise<Plan> {
   return unwrap(
@@ -30,13 +31,19 @@ export async function draftPlan(workspaceId: string, campaignId: string, note = 
   );
 }
 
-export async function editPlanTask(workspaceId: string, campaignId: string, taskId: string, what: string): Promise<Plan> {
+/** Changes one line of a draft plan: its text, and with `brief` what was decided for it (an empty one clears it); left out, the brief stays as it is. */
+export async function editPlanTask(workspaceId: string, campaignId: string, taskId: string, what: string, brief?: TaskBrief): Promise<Plan> {
   return unwrap(
     await api.PUT("/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/tasks/{taskId}", {
       ...task(workspaceId, campaignId, taskId),
-      body: { what },
+      body: { what, ...(brief ? { brief } : {}) },
     }),
   );
+}
+
+/** Writes a draft plan's direction; empty clears it, and the next plan asked for writes one anew. */
+export async function editPlanDirection(workspaceId: string, campaignId: string, direction: string): Promise<Plan> {
+  return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/direction", { ...at(workspaceId, campaignId), body: { direction } }));
 }
 
 export async function removePlanTask(workspaceId: string, campaignId: string, taskId: string): Promise<Plan> {

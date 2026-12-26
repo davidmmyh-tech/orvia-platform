@@ -4,6 +4,7 @@ import { Button } from "@orvistra/ui/ui/button";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import type { BriefSection, SavedSection } from "../../shared/brief.service";
+import { BusinessDetailsSection } from "./business-details.section";
 import { BriefStart } from "./brief-start";
 import { requiredDone } from "./brief.schema";
 import { ProductsSection } from "./products-section";
@@ -263,6 +264,8 @@ export function PreparePage({ workspaceId }: { workspaceId: string }) {
       )}
         </>
       )}
+
+      <BusinessDetailsSection workspaceId={workspaceId} open={open} setOpen={setOpen} />
     </div>
   );
 }

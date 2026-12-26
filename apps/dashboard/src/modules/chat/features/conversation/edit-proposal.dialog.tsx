@@ -5,10 +5,11 @@ import { Button } from "@orvistra/ui/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
 import { Input } from "@orvistra/ui/ui/input";
 import { Textarea } from "@orvistra/ui/ui/textarea";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useT } from "@/lib/i18n";
-import type { ChatProposal } from "../../shared/chat.service";
+import type { ChatProposalItem } from "../../shared/chat.service";
+import { BriefEditor, briefOf, briefOrNone, briefPartOf, BriefView, DIRECTION_MAX, type Storyboard, StoryboardEditor, storyboardOf, storyboardProblem, type TaskBrief, useVideoOptions } from "@/modules/team";
 import { useProposal } from "./use-proposal";
 
 type Payload = Record<string, unknown>;
@@ -16,17 +17,31 @@ interface Task {
   role: string;
   what: string;
   waitsFor?: number | null;
+  brief?: TaskBrief | null;
 }
 
 /**
- * Changing a proposal before it is confirmed (ai-and-chat.md, Proposals): the words of each part
- * the Team lead wrote, one form. The API checks it by its kind, as the Team lead's own; what it
- * refuses shows here. A task can be removed; what waited for it then waits for nothing.
+ * Changing one item of a proposal before it starts (ai-and-chat.md, Proposals): the words the Team
+ * chat wrote for that role, one form. The API checks it by its kind, as the Team chat's own; what
+ * it refuses shows here. A campaign's task can be removed; what waited for it then waits for nothing.
+ * A campaign's direction and what was decided for each task (its brief) are changed here too, one
+ * task's brief open at a time. A video's storyboard is edited whole: its scenes moved, removed and
+ * reworded, its shape, whether it loops and its sound (music, a voiceover); its pictures are the ones sent in the chat, so none is
+ * added here.
  */
-export function EditProposalDialog({ workspaceId, conversationId, proposal, onClose }: { workspaceId: string; conversationId: string; proposal: ChatProposal; onClose: () => void }) {
+export function EditProposalDialog({ workspaceId, conversationId, proposalId, index, item, onClose }: { workspaceId: string; conversationId: string; proposalId: string; index: number; item: ChatProposalItem; onClose: () => void }) {
   const { t } = useT();
-  const act = useProposal(workspaceId, conversationId, proposal.id);
-  const [draft, setDraft] = useState<Payload>(() => structuredClone(proposal.payload));
+  /** The task of a campaign whose brief is open for editing: one at a time. */
+  const [briefOpen, setBriefOpen] = useState<number | null>(null);
+  /** Why a storyboard cannot be saved as it is, once the person tried. */
+  const [problem, setProblem] = useState<ReturnType<typeof storyboardProblem>>(null);
+  const act = useProposal(workspaceId, conversationId, proposalId);
+  /** What a video's sound can be asked with now: the voices, and how long a script may be. */
+  const videoOptions = useVideoOptions(workspaceId);
+  const edit = act.editItem;
+  // Ids of the form's fields: one item of one proposal.
+  const proposal = { id: `${proposalId}-${index}`, kind: item.kind };
+  const [draft, setDraft] = useState<Payload>(() => structuredClone(item.payload));
   const set = (key: string, value: unknown) => setDraft((old) => ({ ...old, [key]: value }));
   const text = (key: string) => (typeof draft[key] === "string" ? (draft[key] as string) : "");
   const tasks = (draft.tasks as Task[] | undefined) ?? [];
@@ -36,9 +51,28 @@ export function EditProposalDialog({ workspaceId, conversationId, proposal, onCl
       "tasks",
       tasks.filter((_, index) => index !== at).map((task) => ({ ...task, waitsFor: task.waitsFor == null || task.waitsFor === at + 1 ? null : task.waitsFor > at + 1 ? task.waitsFor - 1 : task.waitsFor })),
     );
+  const board = storyboardOf(draft);
+  const setBoard = (next: Storyboard) => {
+    setProblem(null);
+    setDraft((old) => ({ ...old, ...next }));
+  };
+  /** A campaign as it is sent: each task's brief with its empty lines left out, and none where nothing is decided. */
+  const cleaned = (): Payload =>
+    proposal.kind !== "campaign"
+      ? draft
+      : {
+          ...draft,
+          tasks: tasks.map(({ brief, ...task }) => {
+            const kept = briefOrNone(briefOf(brief));
+            return kept ? { ...task, brief: kept } : task;
+          }),
+        };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    act.edit.mutate(draft, { onSuccess: onClose });
+    event.stopPropagation();
+    const found = proposal.kind === "video_work" ? storyboardProblem(board) : (tasks.map((task) => (task.brief?.video && task.brief.video.scenes.length > 0 ? storyboardProblem(task.brief.video, true) : null)).find(Boolean) ?? null);
+    setProblem(found);
+    if (!found) edit.mutate({ index, payload: cleaned() }, { onSuccess: onClose });
   };
   const field = (key: string, label: string, long = false) => (
     <Field id={`p-${proposal.id}-${key}`} label={label}>
@@ -51,7 +85,7 @@ export function EditProposalDialog({ workspaceId, conversationId, proposal, onCl
   );
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !act.edit.isPending && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !edit.isPending && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <form onSubmit={submit} noValidate className="space-y-4">
           <DialogHeader>
@@ -60,6 +94,9 @@ export function EditProposalDialog({ workspaceId, conversationId, proposal, onCl
           {proposal.kind === "campaign" && (
             <>
               {field("goal", t("chat.proposal.edit.goal"))}
+              <Field id={`p-${proposal.id}-direction`} label={t("chat.proposal.edit.direction")} hint={t("chat.proposal.edit.direction.hint", { max: String(DIRECTION_MAX) })}>
+                <Textarea id={`p-${proposal.id}-direction`} dir="auto" rows={3} maxLength={DIRECTION_MAX} value={text("direction")} onChange={(event) => set("direction", event.target.value)} />
+              </Field>
               <ol className="space-y-3">
                 {tasks.map((task, at) => (
                   <li key={at} className="space-y-1">
@@ -74,6 +111,35 @@ export function EditProposalDialog({ workspaceId, conversationId, proposal, onCl
                       )}
                     </div>
                     <Textarea id={`p-${proposal.id}-task-${at}`} dir="auto" rows={2} value={task.what} onChange={(event) => set("tasks", tasks.map((each, index) => (index === at ? { ...each, what: event.target.value } : each)))} />
+                    {/* What was decided for the task: a locked summary, opened one task at a time. */}
+                    {briefPartOf(task.role) && (
+                      <div className="space-y-2 rounded-lg bg-subtle px-3 py-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[13px] font-semibold">{t("team.brief.title")}</p>
+                          <Button type="button" variant="ghost" size="sm" aria-expanded={briefOpen === at} aria-label={t("chat.proposal.edit.brief", { n: String(at + 1) })} onClick={() => setBriefOpen(briefOpen === at ? null : at)}>
+                            <Pencil aria-hidden />
+                            {t(briefOpen === at ? "team.plan.task.done" : "team.plan.task.edit")}
+                          </Button>
+                        </div>
+                        {briefOpen === at ? (
+                          <BriefEditor
+                            workspaceId={workspaceId}
+                            role={task.role}
+                            // As it is being written: an empty line just added stays until it is sent (`cleaned`).
+                            value={task.brief ?? null}
+                            designer={tasks.some((each) => each.role === "designer")}
+                            onChange={(brief) => {
+                              setProblem(null);
+                              set("tasks", tasks.map((each, index) => (index === at ? { ...each, brief } : each)));
+                            }}
+                          />
+                        ) : briefOrNone(briefOf(task.brief)) ? (
+                          <BriefView workspaceId={workspaceId} brief={briefOrNone(briefOf(task.brief))!} />
+                        ) : (
+                          <p className="text-[13px] text-muted-foreground">{t("team.brief.none")}</p>
+                        )}
+                      </div>
+                    )}
                   </li>
                 ))}
               </ol>
@@ -86,22 +152,27 @@ export function EditProposalDialog({ workspaceId, conversationId, proposal, onCl
               </Field>
             ))}
           {(proposal.kind === "product_work" || proposal.kind === "site_fill") && field("note", t("chat.proposal.edit.note"), true)}
+          {proposal.kind === "video_work" && <StoryboardEditor workspaceId={workspaceId} value={board} onChange={setBoard} options={videoOptions} />}
           {proposal.kind === "page" && (
             <>
               {field("title", t("chat.proposal.edit.pageTitle"))}
               {field("note", t("chat.proposal.edit.note"), true)}
             </>
           )}
-          {act.edit.error != null && (
+          {/* Always there, so saying why it cannot be saved moves nothing. */}
+          <p role="alert" className="min-h-5 text-[13px] font-semibold text-error">
+            {problem ? t(`team.brief.problem.${problem}`) : ""}
+          </p>
+          {edit.error != null && (
             <Alert variant="destructive">
-              <AlertDescription>{t(errorKeyOf(act.edit.error))}</AlertDescription>
+              <AlertDescription>{t(errorKeyOf(edit.error))}</AlertDescription>
             </Alert>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={act.edit.isPending} onClick={onClose}>
+            <Button type="button" variant="outline" disabled={edit.isPending} onClick={onClose}>
               {t("chat.cancel")}
             </Button>
-            <Button type="submit" loading={act.edit.isPending}>
+            <Button type="submit" loading={edit.isPending}>
               {t("chat.proposal.edit.save")}
             </Button>
           </DialogFooter>

@@ -36,6 +36,12 @@ describe("the fill action's rules", () => {
     expect(content).toContain('[What they say now]\n"home.highlights.title": {"en":"Why us","ar":""}');
   });
 
+  it("told that a proposal is its own last draft, is asked only for what the change needs", () => {
+    const { content } = fillRequest({ targets: hero, languages: ["en"], note: "Shorter", now: { "home.hero.title": { en: "Bags that last" } }, redo: true });
+    expect(content).toContain("[This is your last draft again]");
+    expect(content).toContain('[What they say now]\n"home.hero.title": {"en":"Bags that last"}');
+  });
+
   it("asks for the Web designer's choices by what each may be, and says where a picture is or will be", () => {
     const { content } = fillRequest({
       targets: fillTargets(essential),

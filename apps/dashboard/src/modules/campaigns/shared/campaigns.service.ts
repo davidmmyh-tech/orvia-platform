@@ -33,13 +33,6 @@ export async function getCampaign(
   );
 }
 
-/** A new campaign from a goal; its chat starts empty. */
-export async function startCampaign(workspaceId: string, goal: string): Promise<Campaign> {
-  return unwrap(
-    await api.POST("/v1/workspaces/{workspaceId}/campaigns", { ...at(workspaceId), body: { goal } }),
-  );
-}
-
 /** The working summary as the person wants the team to read it. */
 export async function correctSummary(
   workspaceId: string,

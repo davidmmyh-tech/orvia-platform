@@ -1,8 +1,53 @@
 import sharp from "sharp";
 import { sniffImageType } from "./file-rules";
-import { LOGO_MARK, processImage, UnreadableImage, withLogo } from "./image-processing";
+import { fitToShape, LOGO_MARK, processImage, UnreadableImage, withLogo } from "./image-processing";
 
 const picture = (width: number, height: number) => sharp({ create: { width, height, channels: 4, background: { r: 200, g: 30, b: 30, alpha: 0.5 } } });
+
+describe("fitToShape", () => {
+  const ground = (width: number, height: number, r: number, g: number, b: number) => sharp({ create: { width, height, channels: 3, background: { r, g, b } } });
+  const at = async (bytes: Buffer, left: number, top: number) => [...(await sharp(bytes).extract({ left, top, width: 1, height: 1 }).removeAlpha().raw().toBuffer())];
+  const near = (seen: number[], wanted: number[]) => seen.forEach((value, index) => expect(Math.abs(value - wanted[index]!)).toBeLessThan(12));
+
+  it("places the whole picture in the shape, never cut or stretched, and carries an even ground on", async () => {
+    // A product (blue) as wide as nine tenths of a square photo on a cream ground: a cut to a tall shape lost its sides.
+    const product = await ground(540, 200, 20, 40, 200).png().toBuffer();
+    const photo = await ground(600, 600, 240, 230, 210).composite([{ input: product, left: 30, top: 200 }]).png().toBuffer();
+    const tall = await fitToShape(photo, 720, 1280);
+    expect(await sharp(tall).metadata()).toMatchObject({ format: "jpeg", width: 720, height: 1280 });
+    // The photo is 720 wide in the middle, so the product runs from 36 to 684 at the centre, both ends in the frame.
+    near(await at(tall, 45, 640), [20, 40, 200]);
+    near(await at(tall, 675, 640), [20, 40, 200]);
+    for (const [left, top] of [[360, 10], [360, 1270], [10, 290]]) near(await at(tall, left!, top!), [240, 230, 210]);
+    const wide = await fitToShape(photo, 1280, 720);
+    for (const [left, top] of [[10, 360], [1270, 360]]) near(await at(wide, left!, top!), [240, 230, 210]);
+  });
+
+  it("puts a blur of the picture itself behind one whose edges are not even", async () => {
+    const half = await ground(300, 600, 220, 20, 20).png().toBuffer();
+    const photo = await ground(600, 600, 20, 160, 40).composite([{ input: half, left: 0, top: 0 }]).png().toBuffer();
+    const tall = await fitToShape(photo, 720, 1280);
+    // Red on the left and green on the right, above the picture too; between them it is a blend, so nothing sharp is repeated.
+    const [left, middle, right] = [await at(tall, 5, 20), await at(tall, 360, 20), await at(tall, 715, 20)];
+    expect(left![0]).toBeGreaterThan(150);
+    expect(right![1]).toBeGreaterThan(110);
+    expect(middle![0]).toBeGreaterThan(70);
+    expect(middle![0]).toBeLessThan(170);
+    near(await at(tall, 100, 640), [220, 20, 20]);
+  });
+
+  it("fills the shape with a picture that nearly has it, and lays a see-through one on white", async () => {
+    // A still drawn in the video's own shape (576 by 1024) is only enlarged.
+    const same = await fitToShape(await ground(576, 1024, 10, 120, 90).png().toBuffer(), 720, 1280);
+    near(await at(same, 360, 1), [10, 120, 90]);
+    const small = await fitToShape(await picture(64, 48).png().toBuffer(), 960, 960);
+    expect(await sharp(small).metadata()).toMatchObject({ format: "jpeg", width: 960, height: 960, hasAlpha: false });
+  });
+
+  it("refuses bytes that are no picture", async () => {
+    await expect(fitToShape(Buffer.from("not a picture"), 720, 1280)).rejects.toBeInstanceOf(UnreadableImage);
+  });
+});
 
 describe("withLogo", () => {
   const plain = (r: number, g: number, b: number, width = 400, height = 500) => sharp({ create: { width, height, channels: 3, background: { r, g, b } } }).png().toBuffer();

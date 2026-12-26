@@ -4,8 +4,9 @@ import { FeedbackTargets } from "@/modules/core/ai/ai.module";
 import { PLAN_ACTION } from "./plan-rules";
 import { PRODUCT_MODEL_ACTION, PRODUCT_PREVIEW_ACTION, PRODUCT_SHOT_ACTION } from "./product-rules";
 import { TALK_ACTION } from "./role-work-rules";
-import { CHAT_LEAD } from "./roles";
+import { TEAM_CHAT } from "./roles";
 import { DESIGN_ACTION, TASK_ACTION } from "./task-rules";
+import { VIDEO_ACTION, VIDEO_MAKE } from "./video-rules";
 
 const json = (value: unknown): string => JSON.stringify(value, null, 2);
 
@@ -41,7 +42,7 @@ export class TeamFeedback implements OnModuleInit {
     this.targets.register("campaign_plan", {
       find: async (workspaceId, id) => {
         const row = await this.prisma.campaignPlan.findFirst({ where: { id, workspaceId }, select: { credits: true, model: true, provider: true } });
-        return row ? { action: PLAN_ACTION, role: CHAT_LEAD, ...row } : null;
+        return row ? { action: PLAN_ACTION, role: TEAM_CHAT, ...row } : null;
       },
       // Approved, a plan's lines are its tasks.
       show: async (id) => {
@@ -55,13 +56,14 @@ export class TeamFeedback implements OnModuleInit {
       find: async (workspaceId, id) => {
         const row = await this.prisma.taskDraft.findFirst({ where: { id, workspaceId }, select: { credits: true, model: true, provider: true, preview: true, fileId: true, text: true, task: { select: { role: true, make: true } } } });
         if (!row) return null;
-        const action = row.task.make === "model3d" ? (row.preview ? PRODUCT_PREVIEW_ACTION : PRODUCT_MODEL_ACTION) : TASK_ACTION;
+        const action = row.task.make === "model3d" ? (row.preview ? PRODUCT_PREVIEW_ACTION : PRODUCT_MODEL_ACTION) : row.task.make === VIDEO_MAKE ? VIDEO_ACTION : TASK_ACTION;
         return { action, role: row.task.role, credits: row.credits, model: row.model, provider: row.provider };
       },
       show: async (id) => {
-        const row = await this.prisma.taskDraft.findUnique({ where: { id }, select: { text: true, fileId: true, preview: true, version: true, createdAt: true } });
+        const row = await this.prisma.taskDraft.findUnique({ where: { id }, select: { text: true, fileId: true, preview: true, version: true, createdAt: true, task: { select: { make: true } } } });
         if (!row) return null;
-        const content = row.text || (row.fileId ? `A 3D model${row.preview ? " (preview)" : ""}: file ${row.fileId}` : "");
+        // A video: the lines it was made from, and its file.
+        const content = row.task.make === VIDEO_MAKE ? `${row.text}\n\n(a video${row.fileId ? `, file ${row.fileId}` : ", file deleted"})` : row.text || (row.fileId ? `A 3D model${row.preview ? " (preview)" : ""}: file ${row.fileId}` : "");
         return { content, status: `version ${row.version}`, createdAt: row.createdAt };
       },
       asked: (id) => this.askedOfDraft(id),

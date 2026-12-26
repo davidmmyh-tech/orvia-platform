@@ -46,7 +46,7 @@ export class Team {
     const counts = await this.prisma.campaignTask.groupBy({ by: ["role", "status"], where: { workspaceId, status: { in: ["in_review", "working", "queued", "changes_requested", "waiting", "failed"] } }, _count: { _all: true } });
     const auto = await this.autoApprovals.roles(workspaceId);
     const count = (role: string, ...statuses: string[]) => counts.filter((row) => row.role === role && statuses.includes(row.status)).reduce((sum, row) => sum + row._count._all, 0);
-    return ROLE_IDS.filter((id) => !can(id, "lead_chat")).map((id) => ({
+    return ROLE_IDS.filter((id) => !can(id, "team_chat")).map((id) => ({
       id,
       team: ROLES[id].team,
       abilities: [...ROLES[id].abilities],

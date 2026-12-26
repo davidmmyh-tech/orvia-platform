@@ -60,7 +60,8 @@ sequenceDiagram
 **The footer no store can remove.**
 
 - "Report this store" and "Powered by Orvistra" are on every page of every store, drawn by the store's layout outside what a template draws. A template or a merchant setting never reaches them.
-- In the store's default language, with its direction. The store's language reaches the sites app in the answer that says which store a request is for.
+- In the language of the page they are on, with its direction (the store's default language at the root of its address, the other under its code). The store's languages reach the sites app in the answer that says which store a request is for.
+- The same footer carries the way to the shopper's account in the store ([shopper-accounts.md](../commerce/shopper-accounts.md)), the platform's too. In a preview and in a template's sample store the footer is there with no links: nothing is sent from either.
 
 **The list staff read.**
 

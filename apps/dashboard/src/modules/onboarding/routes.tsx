@@ -10,7 +10,7 @@ import { readStep, stepToShow } from "./features/onboarding/onboarding.schema";
 
 /**
  * Open only while the API answers the workspace's account onboarding; then it leads to the
- * workspace (the Team lead's chat). Every other page of the account's workspaces leads here
+ * workspace (the Team chat). Every other page of the account's workspaces leads here
  * (`onboardingHold`, in the signed-in route).
  */
 const onboardingRoute = createRoute({

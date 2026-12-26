@@ -1,4 +1,4 @@
-import { CHOICE_MAX_LENGTH, CHOICES_NOTE, splitChoices } from "./reply-choices";
+import { CHOICE_MAX_LENGTH, choiceStart, CHOICES_NOTE, splitChoices } from "./reply-choices";
 
 describe("reply choices", () => {
   it("takes the closing options off a reply", () => {
@@ -8,24 +8,42 @@ describe("reply choices", () => {
     expect(splitChoices("أيهما أولًا؟\n>> الجودة\n>> السعر")).toEqual({ text: "أيهما أولًا؟", choices: ["الجودة", "السعر"] });
   });
 
-  it("leaves a reply whole when it does not end with a real choice", () => {
-    const whole = (content: string) => expect(splitChoices(content)).toEqual({ text: content, choices: [] });
-    whole("Here is the plan.");
-    whole("One option only?\n>> Yes");
-    whole(`Too many.\n${[1, 2, 3, 4, 5, 6].map((n) => `>> ${String(n)}`).join("\n")}`);
-    whole(`Too long.\n>> A\n>> ${"x".repeat(CHOICE_MAX_LENGTH + 1)}`);
-    whole("The same twice.\n>> A\n>> A");
-    whole("An empty one.\n>> A\n>>");
+  it("shows lines that make no set of buttons as an ordinary list, and never the mark itself", () => {
+    const listed = (content: string, text: string) => expect(splitChoices(content)).toEqual({ text, choices: [] });
+    listed("Here is the plan.", "Here is the plan.");
+    listed("One option only?\n>> Yes", "One option only?\n- Yes");
+    listed(`Too many.\n${[1, 2, 3, 4, 5, 6].map((n) => `>> ${String(n)}`).join("\n")}`, `Too many.\n${[1, 2, 3, 4, 5, 6].map((n) => `- ${String(n)}`).join("\n")}`);
+    listed(`Too long.\n>> A\n>> ${"x".repeat(CHOICE_MAX_LENGTH + 1)}`, `Too long.\n- A\n- ${"x".repeat(CHOICE_MAX_LENGTH + 1)}`);
+    listed("The same twice.\n>> A\n>> A", "The same twice.\n- A\n- A");
+    listed("An empty one.\n>> A\n>>", "An empty one.\n- A");
     // Options with nothing asked before them.
-    whole(">> A\n>> B");
-    // Options in the middle are part of the text.
-    whole("Pick.\n>> A\n>> B\nThen tell me why.");
-    whole("");
+    listed(">> A\n>> B", "- A\n- B");
+    listed("", "");
+  });
+
+  it("takes the options also when words follow them, which stay in the text", () => {
+    expect(splitChoices("Pick.\n>> A\n>> B\nThen tell me why.")).toEqual({ text: "Pick.\nThen tell me why.", choices: ["A", "B"] });
+    // Two sets: the last is the question, the first is part of the text.
+    expect(splitChoices("One.\n>> A\n>> B\nTwo?\n>> C\n>> D")).toEqual({ text: "One.\n- A\n- B\nTwo?", choices: ["C", "D"] });
+  });
+
+  it("holds the options back while a reply streams", () => {
+    expect(choiceStart("Pick.\n>> A")).toBe(6);
+    expect(choiceStart("Pick.\n>")).toBe(6);
+    expect(choiceStart("Pick.\n> a quote")).toBe(15);
+    expect(choiceStart("Pick.")).toBe(5);
+  });
+
+  it("takes an option whose mark was escaped, as the stronger model wrote it", () => {
+    const reply = "عايز إيه بالظبط؟\n\n\\>> فيديو صامت للشنطة\n\\>> سكريبت وكلام";
+    expect(splitChoices(reply)).toEqual({ text: "عايز إيه بالظبط؟", choices: ["فيديو صامت للشنطة", "سكريبت وكلام"] });
+    expect(choiceStart(reply)).toBe(reply.indexOf("\\"));
+    expect(choiceStart("One.\n\\")).toBe(5);
   });
 
   it("tells the model how to ask, and not to ask what the brief says", () => {
     expect(CHOICES_NOTE).toContain('starting with ">> "');
-    expect(CHOICES_NOTE).toContain("one question only");
+    expect(CHOICES_NOTE).toContain("ask one question, and end your reply with the options");
     expect(CHOICES_NOTE).toContain("the brief already says");
   });
 });

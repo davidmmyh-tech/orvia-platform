@@ -1,6 +1,6 @@
 # The first showing
 
-**Status:** not run yet. Plan 10, stage 7, ends when a few real merchants have seen their own site in the preview and what they said is written here. The owner runs it (decided 2026-12-19); part E (the catalog) starts after.
+**Status:** not run yet. Plan 10, stage 7, ends when a few real merchants have seen their own site in the preview and what they said is written here. The owner runs it (decided 2026-12-19). The plan was for part E (the catalog) to start after it; parts E and F (the catalog, the cart, orders) were built without waiting, so what is heard here now changes what exists instead of what comes next.
 
 Nothing is published for it: the preview link shows a draft, so the legal gate (`docs/legal-questions.md`) is not touched. No merchant's name goes in this file; use "Merchant 1", "Merchant 2".
 
@@ -49,8 +49,8 @@ Proposed by Claude, not yet agreed by the owner; change them before the first sh
 
 - **Stop and rethink the editor** if most of them cannot make their first change without help.
 - **Stop and rethink the draft** if most of them find something untrue in it, or say it does not sound like them: the fill action then needs the checking call it does not have, or better notes, before more is built on it.
-- **Reorder the stages** if what is missing is the same thing for most of them and it is not the catalog (a booking form, a menu, a price list): that thing moves ahead of part E.
-- **Go on as planned** if what is missing is products, a cart and a way to pay: that is parts E and F.
+- **Reorder what comes next** if what is missing is the same thing for most of them and it is not the catalog (a booking form, a menu, a price list): that thing moves ahead of what is planned.
+- **Show them the catalog too** if what is missing is products, a cart and a way to pay: parts E and F are built, so add one or two products before the showing.
 
 ## What we do next
 

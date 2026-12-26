@@ -39,6 +39,10 @@ export function ChatsPage({
   open,
   onOpen,
   replyActions,
+  aboveComposer,
+  work,
+  onWorkShown,
+  starter,
 }: {
   workspaceId: string;
   account: Account;
@@ -46,6 +50,13 @@ export function ChatsPage({
   /** Show this chat (null: a new one). `started`: it is the new one just started here, so nothing reloads. */
   onOpen: (id: string | null, started?: boolean) => void;
   replyActions?: (message: ChatMessage, conversationId: string) => ReactNode;
+  /** A line above the composer, handed on to the open chat. */
+  aboveComposer?: ReactNode;
+  /** The piece of work whose card a link leads to, in the open chat; `onWorkShown` once it was. */
+  work?: string | null;
+  onWorkShown?: () => void;
+  /** What a new chat's composer opens with (a new campaign's goal, from the campaigns page). */
+  starter?: string;
 }) {
   const { t } = useT();
   const chats = useChats(workspaceId);
@@ -176,13 +187,17 @@ export function ChatsPage({
             workspaceId={workspaceId}
             conversationId={open}
             account={account}
-            access={{ replies: chats.access.replies, lead: chats.access.lead, briefReady: chats.access.briefReady, pictures: chats.access.pictures, maxPictures: chats.access.maxPictures }}
+            access={{ replies: chats.access.replies, role: chats.access.role, briefReady: chats.access.briefReady, pictures: chats.access.pictures, maxPictures: chats.access.maxPictures }}
             onStarted={(id) => {
               setStarted(id);
               setListOnPhone(false);
               onOpen(id, true);
             }}
             replyActions={replyActions}
+            aboveComposer={aboveComposer}
+            work={work}
+            onWorkShown={onWorkShown}
+            starter={open === null ? starter : undefined}
           />
         ) : chats.list.isError ? null : (
           <Loader className="m-auto" />

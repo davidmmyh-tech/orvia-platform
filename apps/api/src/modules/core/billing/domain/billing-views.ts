@@ -3,6 +3,7 @@ import type { PaymentPurpose } from "@/generated/prisma/enums";
 import type { BoughtAddOnFeature } from "@/modules/core/entitlements/entitlements.module";
 import type { AdminPaymentDto, LocalizedTextDto, PackageRefDto, PaymentDto, SubscriptionDto, SubscriptionPeriodDto } from "./billing.dto";
 import { paidAheadDates } from "./billing-rules";
+import { LINE_FEATURES } from "./lines/line-rules";
 
 /** Charges that buy a period, whose period may not have started yet: the next one, or the first. */
 const NOT_STARTED_PURPOSES: PaymentPurpose[] = ["renewal", "subscription_start"];
@@ -72,9 +73,9 @@ export function toSubscriptionDto(row: SubscriptionRow, checkoutUrl: string | nu
   };
 }
 
-/** A payment's lines as a receipt lists them: the plan, then workspaces, then websites; used slots by name before free ones. */
-const rank = (line: PaymentLine) => (line.feature === null ? 0 : line.feature === "workspaces" ? 1 : 2);
-const byLine = (a: PaymentLine, b: PaymentLine) =>
+/** A payment's lines as a receipt lists them: the plan, then each kind of line in the bill's order; used slots by name before free ones. */
+const rank = (line: PaymentLine) => (line.feature === null ? -1 : LINE_FEATURES.indexOf(line.feature));
+export const byLine = (a: PaymentLine, b: PaymentLine) =>
   rank(a) - rank(b) || Number(a.workspaceName === null) - Number(b.workspaceName === null) || (a.workspaceName ?? "").localeCompare(b.workspaceName ?? "") || a.id.localeCompare(b.id);
 
 /** How a payment is read for its views. */
@@ -122,7 +123,7 @@ export function toPaymentDto(row: PaymentRow): PaymentDto {
     packageName: (row.packageVersion?.name as LocalizedTextDto | undefined) ?? null,
     addOn: row.addOnFeature && row.addOnQuantity ? { feature: row.addOnFeature as BoughtAddOnFeature, quantity: row.addOnQuantity, credits: row.addOnCredits } : null,
     customDesign: row.kind === "charge" && row.purpose === "custom_design",
-    lines: [...row.lines].sort(byLine).map((line) => ({ feature: line.feature, amount: line.amount, monthlyPrice: line.monthlyPrice, days: line.days, workspaceName: line.workspaceName })),
+    lines: [...row.lines].sort(byLine).map((line) => ({ feature: line.feature, amount: line.amount, monthlyPrice: line.monthlyPrice, credits: line.credits, days: line.days, workspaceName: line.workspaceName })),
     period: row.billingPeriod,
     periodStartsAt: iso(dates?.startsAt ?? null),
     periodEndsAt: iso(dates?.endsAt ?? null),

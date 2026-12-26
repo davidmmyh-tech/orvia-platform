@@ -1,13 +1,17 @@
 /**
- * The rules of a campaign's plan (docs/features/plan-and-tasks.md): what the Team lead is asked,
+ * The rules of a campaign's plan (docs/features/plan-and-tasks.md): what the Team chat is asked,
  * how its answer is checked, how a person edits the lines, and what state a line's task starts in.
  * Pure, so each rule is tested alone.
  */
 import { z } from "zod";
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
 import { firstJsonObject } from "@/modules/core/brief/brief.module";
+import { type Drop, dropAt, type Dropped, droppedLines, type DroppedPart, droppedParts, readDroppedParts, type SoundMade, soundMakesNote, todayNote } from "@/modules/core/ai/ai.module";
 import { PICTURES_PLAN_NOTE } from "./design-rules";
-import { CHAT_LEAD, type RoleId, ROLES, rolesWith } from "./roles";
+import { TEAM_CHAT, makerOf, type RoleId, ROLES, rolesWith } from "./roles";
+import { briefShape, briefWritten, DIRECTION_MAX, DIRECTION_SHAPE, readBrief, type TaskBrief, usesDesignerPictures, withoutDesignerPictures } from "./task-brief-rules";
+import { VIDEO_MAKE } from "./video-rules";
+import { SOUND_BOTH } from "./video-sound-rules";
 
 /** The most tasks a plan holds. */
 export const PLAN_MAX_TASKS = 10;
@@ -23,37 +27,93 @@ export interface PlanLine {
   productIds: string[];
   /** The line whose approved draft this one starts from. */
   waitsForId: string | null;
-  /** For the Designer: photos of the product the person sent, which its pictures are drawn from. */
+  /** For the Designer: photos of the product the person sent, which its pictures are drawn from. For a Videographer's line with no Designer's line to wait for: the same photos, which its video is made of. */
   sourceFileIds?: string[];
+  /** What was decided for it (task-brief-rules.ts): the Designer's pictures, the Videographer's storyboard, the Web designer's page. None: the role works from "what" alone, as every line did before 2026-12-25. */
+  brief?: TaskBrief;
+  /** What was decided for it and could not be read, also after the Team chat was asked again: said on the plan page until the person changes the line. Left out: nothing. */
+  dropped?: DroppedPart[];
 }
 
-/** The roles a plan gives work to: every role but the Team lead, who only plans, and a role that works only when asked directly. */
+/** A plan as it is read: the campaign's direction ("" when none was written) and its lines. */
+export interface ReadPlan {
+  direction: string;
+  lines: PlanLine[];
+}
+
 /** The action's name in the ledger, the AI call records and the admin's numbers. */
 export const PLAN_ACTION = "team.plan";
 
+/** The roles a plan gives work to: every role but the Team chat, which only plans, and a role that works only when asked directly. */
 export const PLAN_MAKERS: readonly RoleId[] = rolesWith("plan_tasks");
+/** The role whose task in a plan is a video. */
+export const VIDEO_MAKER: RoleId = makerOf(VIDEO_MAKE);
+/** The role whose pictures a plan's video is made of. */
+const PICTURE_MAKER: RoleId = makerOf("shots");
 
-const PLAN_SHAPE = [
-  "Answer with one JSON object and nothing else, in this shape:",
-  `{"tasks": [{"role": a role from the list you are given, "what": what to make, in one or two sentences, "products": names of the products it is about, from the list you are given (may be empty), "waitsFor": the number of an earlier task whose approved result this one needs, or null}]}`,
-  `At most ${PLAN_MAX_TASKS} tasks; fewer is better. Tasks are numbered from 1 in the order you give them. Give work only to the roles in the list. One task makes one thing.`,
-  "Plan for the people the conversation says the campaign is for and the idea it chose; when it names neither, for the brief's audience. Each task's \"what\" says the angle and who it speaks to, so whoever makes it needs nothing else.",
-  PICTURES_PLAN_NOTE,
-  "Posts have one writer: the social role writes every post whole, its caption included, in one task. Do not give one role a task to write captions for another to post.",
-  "When web is in the list, it makes one thing: a landing page on the business's own store, where the campaign's posts send people. At most one such task in a plan. When the list has no web, plan no page of the store.",
-  `Write "what" in the language of the campaign's goal, in at most ${TASK_WHAT_MAX} characters.`,
-].join("\n");
+/**
+ * What the Team chat is told about a plan's tasks, wherever it writes one: a plan's JSON here, and
+ * the campaign it proposes in a chat (team-proposals.ts). One text, so the two are told the same.
+ * `brief`: how a task's brief is said: whole (`briefShape`) unless what it names is said beside
+ * it, as in a chat (`BRIEF_LINES`, team-proposals.ts).
+ * `makers`: the roles this workspace's plan may give work to now (`makersNow`); a kind of work
+ * whose role is not among them is said to be unavailable, never left for the model to try.
+ */
+export function planTasksNote(makers: readonly RoleId[], brief: string = briefShape()): string {
+  const video = makers.includes(VIDEO_MAKER);
+  const web = makers.some((role) => ROLES[role].output === "site");
+  return [
+    `Give work only to these roles: ${makers.join(", ")}. One task makes one thing.`,
+    PICTURES_PLAN_NOTE,
+    "Posts have one writer: the social role writes every post whole, its caption included, in one task. Do not give one role a task to write captions for another to post.",
+    video
+      ? `The video role makes one short video, which is whatever its storyboard says. Give it one task, and write the storyboard in its "brief". A video whose scenes are the designer's pictures has "waitsFor" the designer's task. A video costs far more than pictures: plan one only when a video serves the goal (a reel, a story, a video ad) or the person asked for one, and at most one in a plan.`
+      : "No video can be made here now: plan no video, and when the person asked for one say that videos are not available yet.",
+    web
+      ? "The web role makes one thing: a landing page on the business's own store, where the campaign's posts send people. At most one such task in a plan."
+      : "No landing page can be made here now, since the business's store has no address a page could open at: plan no page of the store, and when the person asked for one say that their store needs its address first.",
+    brief,
+  ].join("\n");
+}
 
-/** The system turn of a plan request: the Team lead's instructions, the shape, then the brief. Fixed per workspace, so the provider's cache can hit. */
-export const planSystemTurn = (brief: string): TextTurn => ({ role: "system", content: `${ROLES[CHAT_LEAD].instructions}\n\n${PLAN_SHAPE}\n\n${brief}` });
+const PLAN_SHAPE = (makers: readonly RoleId[], sound: SoundMade) =>
+  [
+    "Answer with one JSON object and nothing else, in this shape:",
+    `{"direction": the campaign's direction, "tasks": [{"role": a role from the list you are given, "what": what to make, in one or two sentences, "products": names of the products it is about, from the list you are given (may be empty), "waitsFor": the number of an earlier task whose approved result this one needs, or null, "brief": what you decided for it, for a role that has one}]}`,
+    `At most ${PLAN_MAX_TASKS} tasks; fewer is better. Tasks are numbered from 1 in the order you give them.`,
+    "Plan for the people the conversation says the campaign is for and the idea it chose; when it names neither, for the brief's audience. Each task's \"what\" says the angle and who it speaks to, so whoever makes it needs nothing else.",
+    DIRECTION_SHAPE,
+    planTasksNote(makers, briefShape(sound)),
+    soundMakesNote(sound),
+    `Write "what" in the language of the campaign's goal, in at most ${TASK_WHAT_MAX} characters. Keep the JSON compact: no key that is empty.`,
+  ].join("\n");
 
-/** What the Team lead plans from: the campaign, what was said lately, the roles it may use and the products. */
-export function planRequest(input: { goal: string; summary: string; messages: readonly { role: "user" | "assistant"; content: string }[]; makers: readonly RoleId[]; products: readonly string[]; note?: string | null; before?: string | null }): TextTurn {
-  const parts = [`[Campaign goal]\n${input.goal}`];
+/** The roles a plan of a workspace may give work to now: a landing page only where the store can have one (`pages`), a video only while videos are on (`videos`, the flag `ai_video`). The one answer, for a written plan and for what the Team chat is told in a chat. */
+export const makersNow = (can: { pages: boolean; videos: boolean }): RoleId[] => PLAN_MAKERS.filter((role) => (ROLES[role].output !== "site" || can.pages) && (role !== VIDEO_MAKER || can.videos));
+
+/**
+ * Why tasks a chat proposed cannot be this workspace's plan although they read as one: the role
+ * that does a part of it cannot work here now. `page`: a landing page, with no store address to
+ * open at. `video`: a video, while videos are off. Null: no such reason.
+ */
+export function unavailableIn(tasks: unknown, makers: readonly RoleId[]): "page" | "video" | null {
+  const roles = (Array.isArray(tasks) ? tasks : []).map((task) => (typeof task === "object" && task !== null ? (task as { role?: unknown }).role : null));
+  const missing = PLAN_MAKERS.filter((role) => !makers.includes(role) && roles.includes(role));
+  return missing.some((role) => ROLES[role].output === "site") ? "page" : missing.includes(VIDEO_MAKER) ? "video" : null;
+}
+
+/** The system turn of a plan request: the Team chat's instructions, the shape (for the roles it may use and the sound a video can have now), then the brief. Fixed per workspace while its roles are, so the provider's cache can hit. */
+export const planSystemTurn = (brief: string, makers: readonly RoleId[] = PLAN_MAKERS, sound: SoundMade = SOUND_BOTH): TextTurn => ({ role: "system", content: `${ROLES[TEAM_CHAT].instructions}\n\n${PLAN_SHAPE(makers, sound)}\n\n${brief}` });
+
+/** What the Team chat plans from: today, the campaign, what was said lately, the roles it may use and the products. */
+export function planRequest(input: { now: Date; goal: string; summary: string; messages: readonly { role: "user" | "assistant"; content: string }[]; makers: readonly RoleId[]; products: readonly string[]; note?: string | null; before?: string | null; direction?: string | null }): TextTurn {
+  const parts = [todayNote(input.now), `[Campaign goal]\n${input.goal}`];
   if (input.summary) parts.push(`[Summary of the conversation so far]\n${input.summary}`);
   if (input.messages.length > 0) parts.push(`[Latest messages]\n${input.messages.map((message) => `${message.role === "user" ? "Business" : "Team"}: ${message.content}`).join("\n\n")}`);
   parts.push(`[Roles you may give work to]\n${input.makers.join(", ")}`);
   if (input.products.length > 0) parts.push(`[Products]\n${input.products.join("\n")}`);
+  // The person wrote or changed the direction themselves: it is theirs, and the plan is written to it.
+  if (input.direction) parts.push(`[The campaign's direction, as the person set it: keep it word for word as "direction", and plan to it]\n${input.direction}`);
   // Asked again with a note (plan 15): the plan as it is, and what to change in it.
   if (input.note) parts.push(`${input.before ? `[The plan as it is now]\n${input.before}\n\n` : ""}[What to change, from the person]\n${input.note}`);
   return { role: "user", content: parts.join("\n\n") };
@@ -62,40 +122,77 @@ export function planRequest(input: { goal: string; summary: string; messages: re
 /** Added to the request when the first answer was not a valid plan: asked once more, then given up. */
 export const PLAN_RETRY_NOTE = "Your last answer was not a valid plan. Answer again with the JSON object only, in the shape asked, using only the roles and products listed.";
 
+/** The same, when what was wrong is known: said exactly, so it is put right and not only written again. `help`: facts needed for it (the store's products with their ids). */
+export const planRetryNote = (dropped: readonly Dropped[], help = ""): string => (dropped.length === 0 ? PLAN_RETRY_NOTE : [PLAN_RETRY_NOTE, "What was wrong with it:", droppedLines(dropped), ...(help ? [help] : []), "Keep everything else of the plan as it was. An id you do not have is left out with what needs it, never made up."].join("\n"));
+
+/** The number of the task a task starts from, as a model writes it: 0 names none (seen 2026-12-26). */
+export const waitsForTask = z.preprocess((value) => (value === 0 ? null : value), z.number().int().min(1).nullish());
+
 /**
  * The plan in a model's answer, or null when it is not one: no JSON, no task, more than
  * PLAN_MAX_TASKS, a role not offered, or a task waiting for one that is not before it.
- * A product name not in the brief is dropped: the task still stands.
+ * A product name not in the brief is dropped: the task still stands. A task's brief is read by the
+ * one reader (`readBrief`): what it cannot make is dropped, and the task stands with what is left
+ * or with none. `files`: the pictures a brief may name (the photos a chat's campaign carries);
+ * none for a plan written from the plan page, which is given no picture. `drop`: told of all of
+ * it, for an answer that can be asked again; each line then keeps what it lost (`dropped`).
  */
-export function parsePlan(answer: string, makers: readonly RoleId[], products: readonly { id: string; name: string }[], newId: () => string): PlanLine[] | null {
+export function parsePlan(answer: string, makers: readonly RoleId[], products: readonly { id: string; name: string }[], newId: () => string, files: ReadonlySet<string> = new Set(), drop?: Drop): ReadPlan | null {
   if (makers.length === 0) return null;
   const shape = z.object({
+    direction: z.string().nullish(),
     tasks: z
       .array(
-        z.object({
+        z.looseObject({
           role: z.enum(makers as [RoleId, ...RoleId[]]),
           what: z.string().trim().min(1).max(TASK_WHAT_MAX),
           products: z.array(z.string()).nullish(),
-          waitsFor: z.number().int().min(1).nullish(),
+          waitsFor: waitsForTask,
+          brief: z.unknown().optional(),
         }),
       )
       .min(1)
       .max(PLAN_MAX_TASKS),
   });
   const parsed = shape.safeParse(firstJsonObject(answer));
-  if (!parsed.success) return null;
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues.slice(0, 10)) drop?.({ part: "part", path: issue.path.join("."), code: issue.code, fix: issue.message });
+    return null;
+  }
   const { tasks } = parsed.data;
-  if (tasks.some((task, index) => task.waitsFor != null && task.waitsFor > index)) return null;
+  const early = tasks.findIndex((task, index) => task.waitsFor != null && task.waitsFor > index);
+  if (early >= 0) {
+    drop?.({ part: "part", path: `tasks.${String(early)}.waitsFor`, code: "not_before", fix: "a task waits only for one that is before it in the list, by its number from 1" });
+    return null;
+  }
   const byName = new Map(products.map((product) => [product.name.trim().toLowerCase(), product.id]));
+  const names = products.map((product) => product.name);
   const ids = tasks.map(() => newId());
-  return picturesAfterPosts(tasks.map((task, index) => ({
-    id: ids[index]!,
-    role: task.role,
-    what: task.what.replace(/\s+/g, " "),
-    productIds: [...new Set((task.products ?? []).map((name) => byName.get(name.trim().toLowerCase())).filter((id): id is string => id !== undefined))],
-    waitsForId: task.waitsFor != null ? ids[task.waitsFor - 1]! : null,
-  })));
+  const lines = tasks.map((task, index): PlanLine => {
+    const lost: Dropped[] = [];
+    const own: Drop | undefined = drop && ((dropped) => { lost.push(dropped); drop(dropped); });
+    const brief = readBrief(task.role, briefWritten(task.role, task), { files, products: names, plan: true, drop: dropAt(own, `tasks.${String(index)}.brief`) });
+    return {
+      id: ids[index]!,
+      role: task.role,
+      what: task.what.replace(/\s+/g, " "),
+      productIds: [...new Set((task.products ?? []).map((name) => byName.get(name.trim().toLowerCase())).filter((id): id is string => id !== undefined))],
+      waitsForId: task.waitsFor != null ? ids[task.waitsFor - 1]! : null,
+      ...(brief ? { brief } : {}),
+      ...(lost.length > 0 ? { dropped: droppedParts(lost) } : {}),
+    };
+  });
+  return { direction: directionOf(parsed.data.direction), lines: videoAfterPictures(picturesAfterPosts(lines)) };
 }
+
+/** A direction as it is kept: one paragraph's worth of plain lines, cut to DIRECTION_MAX. */
+export const directionOf = (written: string | null | undefined): string =>
+  (written ?? "")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\s*\n\s*/g, "\n")
+    .trim()
+    .slice(0, DIRECTION_MAX)
+    .trim();
 
 /**
  * A plan's pictures belong to its posts (seen 2026-12-24: twelve posts stored with no picture,
@@ -116,12 +213,72 @@ export function picturesAfterPosts(lines: PlanLine[]): PlanLine[] {
   return [...rest.slice(0, after + 1), moved, ...rest.slice(after + 1)];
 }
 
+/**
+ * A plan's video and the Designer's pictures (docs/features/videos.md, In a campaign's plan). A
+ * video whose storyboard names its own pictures and photos alone waits for nothing. One that takes
+ * the Designer's pictures (a scene that is "the n-th picture", or a line with no storyboard, whose
+ * video is made of that task's pictures) and waits for nothing, in a plan with a Designer's line,
+ * waits for that line (the last one that does not itself start from the video) and is moved after
+ * it. One that already waits for something is left as planned. In a plan with no Designer's line,
+ * the scenes that are its pictures are dropped from the storyboard, and with none left the line
+ * has no brief: its video is made of the photos the person sent, or its task fails for want of a
+ * picture (`photo_missing`).
+ */
+export function videoAfterPictures(lines: PlanLine[]): PlanLine[] {
+  let next = lines;
+  for (const video of lines.filter((line) => line.role === VIDEO_MAKER)) {
+    const board = video.brief?.video;
+    const needsPictures = !board || usesDesignerPictures(board);
+    if (!needsPictures) continue;
+    /** Whether `line` starts, directly or through others, from the video's line. */
+    const startsFromVideo = (line: PlanLine | undefined, seen = new Set<string>()): boolean => {
+      if (!line?.waitsForId || seen.has(line.id)) return false;
+      seen.add(line.id);
+      return line.waitsForId === video.id || startsFromVideo(next.find((each) => each.id === line.waitsForId), seen);
+    };
+    const waited = next.find((line) => line.id === video.waitsForId);
+    const pictures = waited?.role === PICTURE_MAKER ? waited : video.waitsForId === null ? next.findLast((line) => line.role === PICTURE_MAKER && !startsFromVideo(line)) : undefined;
+    if (!pictures) {
+      // No Designer's pictures to take: what is left of the storyboard stands by itself.
+      if (board) {
+        const left = withoutDesignerPictures(board);
+        const bare: PlanLine = { id: video.id, role: video.role, what: video.what, productIds: video.productIds, waitsForId: video.waitsForId, ...(video.sourceFileIds ? { sourceFileIds: video.sourceFileIds } : {}) };
+        next = next.map((line) => (line.id === video.id ? (left ? { ...video, brief: { video: left } } : bare) : line));
+      }
+      continue;
+    }
+    if (video.waitsForId !== null) continue;
+    // A line starts from one before it: the video's goes after the pictures it waits for.
+    const rest = next.filter((line) => line.id !== video.id);
+    const after = rest.findIndex((line) => line.id === pictures.id);
+    next = [...rest.slice(0, after + 1), { ...video, waitsForId: pictures.id }, ...rest.slice(after + 1)];
+  }
+  return next;
+}
+
 /** The lines without one of them. A line that waited for it waits for nothing. */
 export const withoutLine = (lines: readonly PlanLine[], id: string): PlanLine[] =>
   lines.filter((line) => line.id !== id).map((line) => (line.waitsForId === id ? { ...line, waitsForId: null } : line));
 
-/** The lines with one line's "what to make" changed. */
-export const withWhat = (lines: readonly PlanLine[], id: string, what: string): PlanLine[] => lines.map((line) => (line.id === id ? { ...line, what } : line));
+/** The lines with one line's "what to make" changed, and its brief when one is given (`undefined` leaves it as it is). */
+export const withWhat = (lines: readonly PlanLine[], id: string, what: string, brief?: TaskBrief | null): PlanLine[] =>
+  lines.map((line) => {
+    if (line.id !== id) return line;
+    if (brief === undefined) return { ...line, what };
+    // The person decided it now: what the Team chat could not write of it no longer matters.
+    const { brief: _before, dropped: _lost, ...bare } = line;
+    void _before;
+    void _lost;
+    return brief ? { ...bare, what, brief } : { ...bare, what };
+  });
+
+/** A stored draft plan's lines, read back: each line's brief through the one reader, so a line stored before there were briefs has none. */
+export const storedLines = (lines: unknown): PlanLine[] =>
+  (Array.isArray(lines) ? (lines as PlanLine[]) : []).map(({ brief: stored, dropped, ...line }) => {
+    const brief = readBrief(line.role, stored, { files: null, plan: true });
+    const lost = readDroppedParts(dropped);
+    return { ...line, ...(brief ? { brief } : {}), ...(lost.length > 0 ? { dropped: lost } : {}) };
+  });
 
 /** The state a task starts in when its plan is approved: one that waits for another starts when that one's draft is approved. */
 export const startingStatus = (line: Pick<PlanLine, "waitsForId">): "queued" | "waiting" => (line.waitsForId ? "waiting" : "queued");

@@ -1,7 +1,7 @@
-import type { Limit, PackageCard, Price, PricingText, PublicPackage, PublicFreeAccount, PublicPackages } from "./schemas.ts";
+import type { Limit, PackageCard, Price, PricingText, PublicExtras, PublicPackage, PublicFreeAccount, PublicPackages } from "./schemas.ts";
 import type { Locale } from "./types.ts";
 
-export type { Limit, PackageCard, Price, PricingText, PublicPackage, PublicFreeAccount, PublicPackages };
+export type { Limit, PackageCard, Price, PricingText, PublicExtras, PublicPackage, PublicFreeAccount, PublicPackages };
 
 /**
  * Billing constants and rules shared by the API, the admin, the dashboard and the landing
@@ -21,6 +21,15 @@ export type BillingCurrency = typeof CURRENCY;
 
 /** Largest price, in the smallest unit (1,000,000.00). */
 export const MAX_PRICE_MINOR = 100_000_000;
+
+/**
+ * The most extra workspaces, and blocks of extra monthly credits, one plan's payment may include
+ * (docs/features/billing/renewing-lines.md). Not a limit on selling: they only stop a mistyped
+ * number from making a huge bill. The API enforces them; the apps read them to ignore a tampered
+ * address before anything is sent.
+ */
+export const MAX_EXTRA_WORKSPACES = 50;
+export const MAX_CREDIT_BLOCKS = 50;
 
 export type PriceCell = { period: BillingPeriod; amount: number };
 
@@ -74,6 +83,18 @@ export function formatNumber(value: number, locale: Locale | "en" | "ar"): strin
 }
 
 
+/**
+ * A bill's lines as a person reads them: every block of extra credits as one line, with how many
+ * there are and what they add and cost together; the rest as they are. The API keeps a line per
+ * block.
+ */
+export function groupCreditBlocks<L extends { feature: string | null; amount: number; credits: number | null }>(lines: readonly L[]): (L & { blocks: number | null })[] {
+  const isBlock = (line: L) => line.feature === "aiCredits";
+  const blocks = lines.filter(isBlock);
+  const together = (line: L) => ({ ...line, blocks: blocks.length, credits: blocks.reduce((sum, each) => sum + (each.credits ?? 0), 0), amount: blocks.reduce((sum, each) => sum + each.amount, 0) });
+  return lines.flatMap((line): (L & { blocks: number | null })[] => (!isBlock(line) ? [{ ...line, blocks: null }] : line === blocks[0] ? [together(line)] : []));
+}
+
 /** What `packageFacts` reads of a package: its options, as the public list answers them. */
 export type PackageOptions = {
   includesMarketing: boolean;
@@ -113,4 +134,15 @@ export function packageFacts(pkg: PackageOptions): PackageFact[] {
     ...(pkg.rollover.enabled && pkg.rollover.cap !== null ? [{ kind: "rollover", cap: pkg.rollover.cap } as const] : []),
     limit("storageMb"),
   ];
+}
+
+/**
+ * Which wording a counted thing takes: English has two (1 workspace, 2 workspaces), Arabic four
+ * (one, two, 3 to 10, and the rest, which is singular again: 11 مساحة عمل). A text that names what
+ * it counts has a message per form (`….one`, `….two`, `….few`, `….other`); English writes the
+ * last three alike. A text that puts the number after a colon needs none of this.
+ */
+export function countForm(locale: Locale, count: number): "one" | "two" | "few" | "other" {
+  const form = new Intl.PluralRules(locale).select(count);
+  return form === "one" || form === "two" || form === "few" ? form : "other";
 }

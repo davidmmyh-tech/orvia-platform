@@ -8,6 +8,8 @@ export const SocialEvent = {
   postPublished: "social.post_published",
   postPublishing: "social.post_publishing",
   postFailed: "social.post_failed",
+  /** A post's video could not be sent because its file is gone: the post went on with its picture. */
+  postVideoGone: "social.post_video_gone",
   postRetryLater: "social.post_retry_later",
   postsMissed: "social.posts_missed",
   postSentAgain: "social.post_sent_again",

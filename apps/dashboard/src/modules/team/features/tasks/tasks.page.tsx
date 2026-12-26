@@ -12,16 +12,17 @@ import { useT } from "@/lib/i18n";
 import { ROLE_IDS } from "@/lib/roles/role-ids";
 import { taskListQuery } from "../../shared/task-queries";
 import { TaskReviewDialog } from "../../shared/task-review.dialog";
+import { isPaused } from "../../shared/task-rules";
+import { TaskStatusBadge } from "../../shared/task-status";
 import type { TaskGroup, TaskWork } from "../../shared/task.service";
 import type { RoleId } from "../../shared/team.service";
 
 const GROUPS = ["needs_you", "working", "done"] as const;
-const TONE: Record<TaskWork["status"], "warn" | "bad" | "info" | "ok" | "off"> = { in_review: "warn", failed: "bad", queued: "info", working: "info", waiting: "off", changes_requested: "info", approved: "ok", cancelled: "off" };
 
 /**
- * Every task of the team in one place (plan-and-tasks.md, Tasks; plan 15, stage 7): what needs you
- * first, then what is being made, then done, by role. Each opens its review. The filters are in the
- * address. UI only.
+ * Every task of the team in one place (plan-and-tasks.md, Tasks; plan 15, stage 7): what waits for you
+ * first, then what is being made, then done, by role. Each opens its review. A paused task says so
+ * and why on its row. The filters are in the address. UI only.
  */
 export function TasksPage({ workspaceId, group, role, onFilter }: { workspaceId: string; group: TaskGroup | undefined; role: RoleId | undefined; onFilter: (next: { group?: TaskGroup; role?: RoleId }) => void }) {
   const { t, locale } = useT();
@@ -53,7 +54,7 @@ export function TasksPage({ workspaceId, group, role, onFilter }: { workspaceId:
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t("team.tasks.everyone")}</SelectItem>
-            {ROLE_IDS.filter((id) => id !== "lead").map((id) => (
+            {ROLE_IDS.filter((id) => id !== "chat").map((id) => (
               <SelectItem key={id} value={id}>
                 {t(`roles.${id}.name`)}
               </SelectItem>
@@ -97,9 +98,11 @@ export function TasksPage({ workspaceId, group, role, onFilter }: { workspaceId:
                   <span className="block truncate text-[13px] text-muted-foreground">
                     {[t(`roles.${task.role}.name`), task.campaignTitle, when.format(new Date(task.updatedAt))].filter(Boolean).join(" · ")}
                   </span>
+                  {/* Why it is paused, in full: the badge alone does not say what to do. */}
+                  {isPaused(task) && task.error && <span className="block text-[13px] font-medium">{t(`team.task.error.${task.error}`)}</span>}
                 </span>
                 {task.approvedAutomatically && <Badge variant="off">{t("team.tasks.automatic")}</Badge>}
-                <Badge variant={TONE[task.status]}>{t(`team.task.status.${task.status}`)}</Badge>
+                <TaskStatusBadge task={task} />
               </button>
             </li>
           ))}

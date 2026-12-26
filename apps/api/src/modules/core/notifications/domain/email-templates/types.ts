@@ -1,5 +1,8 @@
 import type { AccountSuspensionReason, BillingPeriod, Currency, LimitFeature, LineFeature, Locale, SubscriptionEndReason } from "@/generated/prisma/enums";
 
+/** A renewing line that is a place: a workspace, or a workspace's website. */
+type SlotFeature = Exclude<LineFeature, "aiCredits">;
+
 /**
  * Customer emails, in English and Arabic. The one place the backend writes display text
  * (customer-accounts/README.md, Emails). Arabic copy needs native review before launch.
@@ -64,6 +67,8 @@ export type EmailParams = {
   design_declined: { name: string; reason: string; link: string };
   design_ready: { name: string; link: string };
   gift_received: { name: string; feature: LimitFeature; quantity: number; message: string | null; link: string };
+  /** To the owner: a plan chosen a day ago and not paid for (customize-a-plan.md). Once. `extras`: something was added to it. */
+  plan_unfinished: { name: string; packageName: string; period: BillingPeriod; extras: boolean; total: number; currency: Currency; link: string };
   // Someone asked the owner to choose a plan (free-account.md). `requester`: their name.
   plan_requested: { name: string; requester: string; link: string };
   subscription_canceled: { name: string; packageName: string; reason: SubscriptionEndReason; link: string };
@@ -74,9 +79,10 @@ export type EmailParams = {
   add_on_bought: { name: string; feature: LimitFeature; quantity: number; credits: number | null; amount: number; currency: Currency; receiptNumber: string; test: boolean; link: string };
   // A renewal that charges slots (docs/features/billing/renewing-lines.md): the list, 7 days ahead. `locking`: workspaces it would lock.
   /** A reminder to pay the next period; `last`: the one the day before the end. */
-  renewal_due: { name: string; packageName: string; period: BillingPeriod; endsOn: string; last: boolean; planAmount: number; lines: { feature: LineFeature; workspaceName: string | null; amount: number }[]; locking: number; total: number; currency: Currency; link: string };
+  renewal_due: { name: string; packageName: string; period: BillingPeriod; endsOn: string; last: boolean; planAmount: number; lines: ({ feature: SlotFeature; workspaceName: string | null; amount: number } | { feature: "aiCredits"; credits: number; amount: number })[]; locking: number; total: number; currency: Currency; link: string };
   // A renewing line bought inside a period (docs/features/billing/renewing-lines.md). `days`: the days charged, to `endsOn`.
-  line_bought: { name: string; feature: LineFeature; days: number; endsOn: string; amount: number; currency: Currency; receiptNumber: string; test: boolean; link: string };
+  /** How many of each kind were added, in one payment. */
+  line_bought: { name: string; workspaces: number; websites: number; days: number; endsOn: string; amount: number; currency: Currency; receiptNumber: string; test: boolean; link: string };
   // Sent for a store about an order (docs/features/commerce/orders.md). Amounts written in the reader's language; `link`: the order's page for the shopper, the dashboard's for the owner.
   store_order_received: StoreOrderMail;
   store_order_approved: StoreOrderMail;

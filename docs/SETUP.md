@@ -36,7 +36,7 @@ modules/core/<module>/   # business rules more than one group uses, or the worke
   <module>.jobs.module.ts # its processors; only the worker imports it
   domain/                # entities, rules, data access
   jobs/
-modules/<group>/<module>/ # groups: admin (staff, served under /v1/admin/*), public (no session), customer
+modules/<group>/<module>/ # groups: admin (staff, served under /v1/admin/*), public (no session), customer, storefront (the sites app, /v1/storefront/*)
   <module>.module.ts     # wires the module's features
   domain/                # only what this group alone uses; shared rules are in core
   features/<feature>/
@@ -63,7 +63,7 @@ modules/<module>/
 Components used by two or more apps live in `packages/ui` (`@orvistra/ui/app`), not in an app (`frontend` skill).
 
 
-- API: `core/` for the business rules, and three groups by who calls: `admin/` (staff, served under `/v1/admin/*`), `public/` (no session) and `customer/`. The modules in each are the folders under `apps/api/src/modules/<group>/`; what each does is in `docs/features/`. Why and the import direction: [architecture.md](architecture.md).
+- API: `core/` for the business rules, and four groups by who calls: `admin/` (staff, served under `/v1/admin/*`), `public/` (no session), `customer/` and `storefront/` (a store's visitors through `apps/sites`, under `/v1/storefront/*` with the internal key). The modules in each are the folders under `apps/api/src/modules/<group>/`; what each does is in `docs/features/`. Why and the import direction: [architecture.md](architecture.md).
 - API groups are isolated: each has its own session cookie, guard and allowed origins (`ADMIN_ORIGINS` for `admin/`), and its own Swagger UI (`/docs/admin`, `/docs`).
 - Dashboard and admin: the modules are the folders under `apps/<app>/src/modules/`.
 
@@ -106,22 +106,24 @@ Covers the API in production. The logger is set up in step 8.
 5. **Admin view.** The admin `monitoring` module shows API health, recent errors, deploy status of the landing (last publish and hook result) and usage per workspace.
 6. **Alerts.** Start with alerts on: `/health/ready` failing, 5xx rate above a threshold, and a failed landing refresh hook. The thresholds and the alert channel are not decided (see section 9).
 
+As built (2026-12-24): items 1, 3 and 4 are in [features/health-checks.md](features/health-checks.md) and [features/server-monitoring.md](features/server-monitoring.md) (the metrics are kept in the API process's memory, not read from the database). Of item 5 the admin has the API's health, its logs and the outbox under `/monitoring`, and the landing's refreshes on `/cms`; usage per workspace is not there. Items 2 and 6 are not set up: a firing rule is logged and shown, and nobody is told.
+
 ### 0.7 Queue and cache
 
-Two Redis instances (decided 2026-12-14): one for queues and sessions, which never drops a key, and one for the cache and rate-limit windows, which may drop any key. What goes where: [architecture.md](architecture.md). Locally both run in Docker (step 0.9).
+Two Redis instances (decided 2026-12-14): one for queues and sessions, which never drops a key, and one for the cache and rate-limit windows, which may drop any key. What goes where: [architecture.md](architecture.md). Locally one Redis in Docker serves both (`CACHE_REDIS_URL` empty, step 0.9); staging and production run two.
 
 1. **Queue.** BullMQ through `@nestjs/bullmq`. Anything slow or retryable runs as a job, not in the request: the team's work, emails, the landing refresh hook, payment webhooks.
 2. **Worker process.** Same codebase as the API, separate entry point (`apps/api/src/worker.ts`) and separate process, so jobs never slow down requests and each scales on its own. The API only adds jobs; the worker only runs them.
 3. **Job rules.** Every job has a retry limit with backoff, is safe to run twice (idempotent), and carries the `requestId` that created it, for logs. Jobs that fail after the last retry are kept, not dropped.
 4. **Where queues live.** Each module declares its own queues and processors in its core folder (`modules/core/<module>/jobs/`). Queue names are `<module>.<job>`, for example `content.refresh-landing`.
 5. **Cache.** `@nestjs/cache-manager` on the cache Redis. Cache reads only, always with a TTL, and keys prefixed by module (`<module>:<key>`). The database stays the source of truth: losing the cache must never lose data.
-6. **Monitoring.** Queue depth, failed jobs and worker liveness go into `/health/ready` and the admin `monitoring` module (step 0.6). The admin can re-run a failed job.
+6. **Monitoring.** Queue depth, failed jobs and worker liveness go into `/health/ready` and the admin `monitoring` module (step 0.6). The admin can re-run a failed job. Not built yet (2026-12-24): the worker writes a heartbeat to Redis (`worker:heartbeat`) that nothing reads, `/health/ready` checks Postgres and Redis only, and the admin retries only a failed landing refresh and a stopped outbox row.
 
 ### 0.8 Security basics
 
 Set these up with the scaffold, before the first feature.
 
-1. **Headers.** `helmet` in the API. A strict Content Security Policy for the dashboard and admin, set at the static host. HTTPS only, with HSTS.
+1. **Headers.** `helmet` in the API. A strict Content Security Policy for the dashboard and admin, set at the static host (not set yet: `deploy/static/nginx.conf` sends `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy` only). HTTPS only, with HSTS.
 2. **CORS.** Allow only the dashboard and admin origins of the current environment, from an env var. Never `*` with credentials.
 3. **Sessions.** Cookies are `HttpOnly`, `Secure`, `SameSite=Lax`, scoped to the API domain. Sessions are stored server side (Redis) so they can be revoked.
 4. **CSRF.** Required because auth uses cookies. Every state-changing request must carry a CSRF token (double-submit cookie, sent as a header by `@orvistra/api-client`). The API rejects requests without it.
@@ -138,8 +140,8 @@ What to set up now:
 
 1. **Config module.** `apps/api/src/config/` validates every env var at startup (with zod or `@nestjs/config` + a schema) and exits with a clear message if one is missing or wrong. Code reads config from this module only, never from `process.env` directly.
 2. **`APP_ENV`.** An explicit variable with `local`, `staging` or `production`. Behaviour depends on `APP_ENV` or on flags such as `SWAGGER_ENABLED`, never on `NODE_ENV` (see step 6c).
-3. **Env examples.** A committed `.env.example` in every app that has config (`api`, `dashboard`, `admin`, `landing`), with placeholder values only.
-4. **Local services.** A `docker-compose.yml` at the root with Postgres and Redis, and a root script `pnpm services:up`. `pnpm dev` starts them itself, applies migrations, then runs every app and the worker against them.
+3. **Env examples.** A committed `.env.example` in every app that has config (`api`, `dashboard`, `admin`, `landing`, `sites`), with placeholder values only. The API's lists every setting its schema reads (`apps/api/src/config/env.ts`), none commented out, and `deploy/env/api.env.example` lists the same for a server.
+4. **Local services.** A `compose.yml` at the root with Postgres and Redis (one Redis locally: with `CACHE_REDIS_URL` empty, `REDIS_URL` serves both), and a root script `pnpm services:up`. `pnpm dev` starts them itself, applies migrations, then runs every app and the worker against them.
 5. **Migrations.** Only through Prisma migration files, committed. Deploys run `prisma migrate deploy` before the new API starts. Nobody changes a staging or production database by hand.
 6. **Staging data.** Fake data from a seed script (`pnpm --filter @orvistra/api db:seed`), built from the `@orvistra/testing` factories. Never copy production data into staging.
 7. **Builds.** Every app builds once per commit. The same artifact goes to staging, then to production.
@@ -155,12 +157,13 @@ Domains (`<domain>` is the custom domain, not chosen here):
 | Host | Serves | Runs on |
 | --- | --- | --- |
 | `<domain>` | landing (`/` English, `/ar` Arabic) | VPS (Next server) |
-| `app.<domain>` | dashboard | Cloudflare Pages |
-| `admin.<domain>` | admin, behind Cloudflare Access (staff only) | Cloudflare Pages |
+| `app.<domain>` | dashboard | VPS (static files in an nginx container) |
+| `admin.<domain>` | admin, behind Cloudflare Access (staff only) | VPS (static files in an nginx container) |
 | `api.<domain>` | API | VPS |
-| `staging-*.<domain>` | the same, for staging | Cloudflare Pages previews and the VPS |
+| `<slug>.<stores domain>`, `preview.` and `demo.<stores domain>` | every store's pages, previews and the templates' sample stores | VPS (the sites Next server) |
+| `staging.<domain>`, `staging-api.<domain>` | the landing and the API, for staging | VPS |
 
-The dashboard and admin are static and go to Cloudflare Pages. The landing and the API run on the VPS (step 0.5).
+The dashboard and admin are static builds served from nginx containers on the VPS (decided 2026-12-19; it replaced Cloudflare Pages), built by CI like the other images. The landing, the stores and the API run on the VPS as well (step 0.5). Staging has no dashboard or admin of its own yet.
 
 On the VPS, everything runs with Docker Compose (`deploy/compose.prod.yml`):
 
@@ -168,6 +171,7 @@ On the VPS, everything runs with Docker Compose (`deploy/compose.prod.yml`):
 - `api` and `worker`: the same image, two commands (step 0.7).
 - `landing`: the Next server (`apps/landing/Dockerfile`).
 - `sites`: every store's pages, a second Next server (`apps/sites/Dockerfile`).
+- `dashboard` and `admin`: each app's static build in an nginx container (`deploy/static/nginx.conf`).
 - `postgres`, `redis` and `redis-cache`: private network only, never exposed to the internet.
 
 Server rules:
@@ -180,7 +184,7 @@ Server rules:
 6. **Backups.** Nightly `pg_dump` from a cron container, encrypted, uploaded to Cloudflare R2 (off the server), kept 30 days. Hostinger snapshots weekly on top. Restore one backup into staging every month to prove it works.
 7. **Staging.** A second Compose project on the same VPS (`deploy/compose.staging.yml`) with its own database, Redis and secrets, and lower memory limits. Move it to its own server if it competes with production.
 8. **Resource limits.** Every container has a memory limit, so one service cannot take down the others. Watch memory first: Postgres, Redis, API, worker and staging share one machine.
-9. **Deploy.** CI builds the API, landing and sites images once per commit and pushes them to a registry. A deploy is CI reaching the VPS by SSH through the tunnel and running one command there: pull the images, run migrations (`prisma migrate deploy`), restart `api`, `worker`, `landing` and `sites` (`deploy/README.md`). A rollback is the same with an older commit.
+9. **Deploy.** CI builds the five images (api, landing, sites, dashboard, admin) on `main`, each only when what its Dockerfile copies changed, and pushes them to a registry under the commit's SHA. A deploy is CI reaching the VPS by SSH through the tunnel and running one command there: pull the images, run migrations (`prisma migrate deploy`), and restart only the services whose image or settings changed (`deploy/README.md`). A rollback is the same with an older commit.
 
 Files to add with the scaffold: `deploy/compose.prod.yml`, `deploy/compose.staging.yml`, `deploy/tunnel/`, `deploy/backup/`, `deploy/README.md` (the server checklist above, as steps).
 
@@ -394,7 +398,7 @@ export class ApprovalsService {
 
   async submit(input: SubmitApprovalInput) {
     // ...
-    this.logger.info({ event: 'approval.submitted', approvalId, teamId, agent: 'copywriter' }, 'Approval submitted');
+    this.logger.info({ event: 'approval.submitted', approvalId, teamId, agent: 'designer' }, 'Approval submitted');
   }
 }
 ```
@@ -406,19 +410,17 @@ export class ApprovalsService {
 
 ## 9. Pending decisions
 
-Not decided. Ask before setting up any of these, because each one changes the setup above.
+Not decided. Ask before setting up any of these, because each one changes the setup above. Decided since and no longer here: feature flags are a database table switched from the admin ([features/feature-flags-and-audit.md](features/feature-flags-and-audit.md)), and lists are paged by cursor (`apps/api/src/common/responses/cursor-page.ts`).
 
 - **Custom domain** (step 0.10): the domain name itself.
 - **When to leave the single VPS** (step 0.10): for example, a separate server for staging or managed Postgres once there are paying customers.
 - **CMS preview** (step 0.5): a preview build of the landing that reads drafts, or a preview inside the admin.
 - **Uptime tool and alert channel** (step 0.6): which tool, which channel (email, Slack), and the 5xx threshold.
 - **Integration database** (step 6): Postgres in Docker or testcontainers, or a shared test server.
-- **CI:** whether a failed check blocks a merge, and its scanning (step 0.8). Shard Playwright (`--shard=1/4`) and use Turborepo remote caching once the suite is slow.
+- **CI:** whether a failed check blocks a merge, and its scanning (step 0.8: no dependency audit, secret scanning or lockfile check runs yet). Shard Playwright (`--shard=1/4`) and use Turborepo remote caching once the suite is slow.
 - **Postman contract tests in CI:** whether a collection built from `apps/api/openapi.json` runs on each PR (see the `postman:ci-integration` skill).
 - **Spec linting and breaking-change checks in CI:** a linter (Spectral, or Postman's lint) and an OpenAPI diff against `main`.
-- **Feature flags:** a database table managed from the admin, or a flag service. Needed before the first feature ships.
 - **Admin monitoring data:** read counts from the database, or add a metrics store. Database queries are enough to start.
-- **Pagination style:** cursor or page and size.
 - **API mocking tool for dashboard and admin tests:** MSW is the usual choice. Not chosen yet.
 - **Coverage thresholds:** none set. Review the must-have areas in the testing skill first.
 - **Log shipping and retention** (step 8): where logs go, and how long they are kept.

@@ -68,6 +68,10 @@ describe("messages between the editor and the preview", () => {
     // A page, a language, or both; what is neither is dropped, and a message with neither is no message.
     expect(readEditorMessage({ source: "orvistra-editor", type: "show", language: "ar", page: "nowhere" })).toEqual({ source: "orvistra-editor", type: "show", language: "ar" });
     expect(readEditorMessage({ source: "orvistra-editor", type: "show", language: "fr" })).toBeNull();
+    // A video's facts are read part by part: one that does not read is left out, and a copy is never named by a message.
+    const VIDEO = "00000000-0000-4000-8000-0000000000f2";
+    const video = { width: 720, height: 1280, durationMs: 10_000, poster: { width: 270, height: 480 } };
+    expect(readEditorMessage({ ...message, videos: { [VIDEO]: { ...video, copies: { version: "v1", names: ["video.mp4"] } }, "../x": video, "00000000-0000-4000-8000-0000000000f3": { ...video, width: "720" } } })).toEqual({ ...message, videos: { [VIDEO]: video } });
     for (const bad of [null, "settings", { ...message, source: "someone" }, { ...message, version: "1" }, { ...message, pictures: { "00000000-0000-4000-8000-0000000000f1": { width: "10", height: 1 } } }, { ...message, pictures: { "../x": { width: 10, height: 1 } } }, { source: "orvistra-editor", type: "show", page: "admin" }]) {
       expect(readEditorMessage(bad)).toBeNull();
     }

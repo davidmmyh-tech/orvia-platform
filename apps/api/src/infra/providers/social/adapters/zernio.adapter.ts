@@ -1,10 +1,12 @@
 import { lookup as dnsLookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
+import { Readable } from "node:stream";
 import { callProvider, type ProviderLog, type RetryPolicy } from "../../call-provider";
 import { ProviderErrorCode, ProviderRejected, ProviderUnavailable, type ProviderError } from "../../provider-error";
 import {
   SOCIAL_AUDIENCE_KINDS,
   SOCIAL_CHANNELS,
+  SOCIAL_COVER_CHANNELS,
   SOCIAL_METRICS,
   SOCIAL_PICTURE_MAX_BYTES,
   type SocialAccount,
@@ -27,6 +29,7 @@ import {
   type SocialPost,
   type SocialPostRequest,
   type SocialProvider,
+  type SocialVideo,
   type SocialWebhookEvent,
   type SocialWebhookRequest,
 } from "../social.port";
@@ -35,6 +38,10 @@ import { parseSocialWebhookBody, verifyStandardWebhook } from "./standard-webhoo
 export const ZERNIO_API_URL = "https://api.zernio.com/v2";
 /** Zernio answers 413 to a whole request over 4.48 MB: a picture over this goes by a signed upload instead. */
 const DIRECT_UPLOAD_MAX_BYTES = 4 * 1024 * 1024;
+/** How long one try of putting a video at its signed address may take. */
+const VIDEO_PUT_TIMEOUT_MS = 5 * 60_000;
+/** Zernio's refusals of a post's media as it is (docs/providers/zernio/README.md): the same file again would be refused again. */
+const MEDIA_REFUSED_CODES = new Set(["media_empty_or_corrupt", "payload_too_large"]);
 
 export interface ZernioOptions {
   apiKey: string;
@@ -162,7 +169,7 @@ const badResponse = () => new ProviderUnavailable(ProviderErrorCode.badResponse,
 /**
  * Zernio over its HTTP API, version 2 (docs/providers/zernio/README.md). The only file that talks
  * to Zernio. Posts are published at once, never scheduled there, each with an Idempotency-Key, so
- * a retry never posts twice. A picture is sent as bytes to Zernio's own storage: no address of our
+ * a retry never posts twice. A picture is sent as bytes, and a video as a stream, to Zernio's own storage: no address of our
  * files is ever given out. Analytics (docs/features/social-analytics.md) reads what Zernio stored
  * of a channel: its posts and days; its audience and a post's comments are read live through it.
  */
@@ -230,19 +237,45 @@ export class ZernioSocialProvider implements SocialProvider {
     return { audiences: levels.map((level: { value?: unknown }) => text(level?.value)).filter((value): value is string => value !== null) };
   }
 
+  /**
+   * One picture, or one video: Zernio decides what the post is from its media (a single video is
+   * a Reel on Instagram, a feed video on Facebook, a video post on TikTok and LinkedIn). With a
+   * video the picture is its cover where the channel shows one (SOCIAL_COVER_CHANNELS): on
+   * Instagram as `platformOptions.thumbnailUrl`, on Facebook and LinkedIn as the media item's
+   * `thumbnail`, which those two take as best effort. A picture or a video a model made is said to
+   * be one to the channels Zernio has a field for: Instagram and Facebook for both, TikTok for a
+   * video only (a photo post that says so is rejected on its Business app accounts). A cover's own
+   * says nothing: with a video, the video's counts.
+   */
   async publish(request: SocialPostRequest): Promise<SocialPost> {
-    const picture = request.picture;
-    const mediaItems = picture ? [{ type: "image", url: await this.upload(picture.bytes, picture.mimeType, `picture:${request.idempotencyKey}`) }] : [];
-    // TikTok asks that the person chose who sees the post and agreed to post it: they did, when they connected the account.
-    const platformOptions = request.channel === "tiktok" && request.tiktok ? { privacyLevel: request.tiktok.audience, allowComment: request.tiktok.allowComments, contentPreviewConfirmed: true, expressConsentGiven: true } : undefined;
+    const { picture, video, channel } = request;
+    if (video && channel === "tiktok") await this.assertTiktokTakes(request.accountRef, video, request.tiktok?.audience ?? null);
+    const pictureUrl = picture && (!video || SOCIAL_COVER_CHANNELS.includes(channel)) ? await this.upload(picture.bytes, picture.mimeType, `picture:${request.idempotencyKey}`) : null;
+    const mediaItems = video
+      ? [{ type: "video", url: await this.uploadVideo(video, `video:${request.idempotencyKey}`), ...(pictureUrl && channel !== "instagram" ? { thumbnail: pictureUrl } : {}) }]
+      : pictureUrl
+        ? [{ type: "image", url: pictureUrl }]
+        : [];
+    const platformOptions = {
+      // TikTok asks that the person chose who sees the post and agreed to post it: they did, when they connected the account.
+      ...(channel === "tiktok" && request.tiktok ? { privacyLevel: request.tiktok.audience, allowComment: request.tiktok.allowComments, contentPreviewConfirmed: true, expressConsentGiven: true } : {}),
+      // A toggle left out is sent as allowed, and nobody was asked about duets or stitches: off.
+      ...(channel === "tiktok" && video ? { allowDuet: false, allowStitch: false, ...(video.generated ? { videoMadeWithAi: true } : {}) } : {}),
+      ...(channel === "instagram" && video && pictureUrl ? { thumbnailUrl: pictureUrl } : {}),
+      ...((channel === "instagram" || channel === "facebook") && (video ?? picture)?.generated ? { isAiGenerated: true } : {}),
+    };
     const json = {
       content: request.text,
       ...(mediaItems.length > 0 ? { mediaItems } : {}),
-      platforms: [{ platform: request.channel, accountId: request.accountRef, ...(platformOptions ? { platformOptions } : {}) }],
+      platforms: [{ platform: channel, accountId: request.accountRef, ...(Object.keys(platformOptions).length > 0 ? { platformOptions } : {}) }],
       publishNow: true,
       metadata: { reference: request.reference },
     };
-    return postOf(await this.request<ZernioPost>(SocialOperation.publish, "POST", "/posts", { json, headers: { "idempotency-key": request.idempotencyKey } }));
+    try {
+      return postOf(await this.request<ZernioPost>(SocialOperation.publish, "POST", "/posts", { json, headers: { "idempotency-key": request.idempotencyKey } }));
+    } catch (error) {
+      throw video ? asVideoRefusal(error) : error;
+    }
   }
 
   async post(postRef: string): Promise<SocialPost> {
@@ -415,6 +448,56 @@ export class ZernioSocialProvider implements SocialProvider {
     return url;
   }
 
+  /**
+   * What TikTok allows this account for a video, read now (its limits differ per account and from
+   * a photo's): a video longer than its longest is refused here, and so is one whose audience the
+   * account does not offer for a video, so a post never goes out to more people than were chosen.
+   */
+  private async assertTiktokTakes(accountRef: string, video: SocialVideo, audience: string | null): Promise<void> {
+    const limits = await this.request<{ privacyLevels?: unknown; postingLimits?: { maxVideoDurationSec?: unknown } | null }>(SocialOperation.options, "GET", `/accounts/${encodeURIComponent(accountRef)}/publishing-limits?mediaType=video`);
+    const longest = count(limits.postingLimits?.maxVideoDurationSec);
+    const levels = (Array.isArray(limits.privacyLevels) ? limits.privacyLevels : []).map((level: { value?: unknown }) => text(level?.value));
+    if ((longest !== null && video.durationMs > longest * 1000) || (audience !== null && !levels.includes(audience))) throw new ProviderRejected(SocialErrorCode.videoRefused, { provider: this.name, operation: SocialOperation.options });
+  }
+
+  /**
+   * Stores a video at Zernio and answers the address Zernio gives the channel. Always by the
+   * signed address, whatever its size: its bytes go from our storage to Zernio's as a stream, with
+   * the length said first, and are never held in memory whole. A try that fails opens the video again.
+   */
+  private async uploadVideo(video: SocialVideo, key: string): Promise<string> {
+    let started: { id?: unknown; uploadUrl?: unknown };
+    try {
+      started = await this.request<{ id?: unknown; uploadUrl?: unknown }>(SocialOperation.upload, "POST", "/media/uploads", { json: { filename: "video.mp4", contentType: video.mimeType, size: video.sizeBytes }, headers: { "idempotency-key": key } });
+    } catch (error) {
+      throw asVideoRefusal(error);
+    }
+    const id = text(started.id);
+    const uploadUrl = text(started.uploadUrl);
+    if (!id || !uploadUrl) throw badResponse();
+    const { log, sleep, policy } = this.options;
+    // The address is signed for this one file: our key is not sent to it.
+    await callProvider({ provider: this.name, operation: SocialOperation.upload, log, sleep, policy: { timeoutMs: VIDEO_PUT_TIMEOUT_MS, ...policy } }, async (signal) => {
+      const stream = await video.open();
+      try {
+        // `duplex` is what lets fetch send a body it has not read yet; the length makes it one plain upload, not a chunked one.
+        const init = { method: "PUT", headers: { "content-type": video.mimeType, "content-length": String(video.sizeBytes) }, body: Readable.toWeb(stream), duplex: "half", signal };
+        const res = await this.fetch(uploadUrl, init as unknown as RequestInit);
+        if (!res.ok) throw errorFor(res.status, {});
+      } finally {
+        stream.destroy();
+      }
+    });
+    try {
+      const stored = await this.request<{ url?: unknown }>(SocialOperation.upload, "POST", `/media/uploads/${encodeURIComponent(id)}/complete`);
+      const url = text(stored.url);
+      if (!url) throw badResponse();
+      return url;
+    } catch (error) {
+      throw asVideoRefusal(error);
+    }
+  }
+
   private request<T = unknown>(operation: string, method: string, path: string, body: { json?: unknown; bytes?: Buffer; headers?: Record<string, string> } = {}): Promise<T> {
     const { log, sleep, policy } = this.options;
     return callProvider({ provider: this.name, operation, log, sleep, policy: { timeoutMs: 30_000, ...policy } }, async (signal) => {
@@ -508,6 +591,12 @@ function commentOf(found: ZernioComment, withReplies: boolean): SocialComment[] 
   if (!id) return [];
   const replies = withReplies && Array.isArray(found.replies) ? (found.replies as ZernioComment[]).flatMap((reply) => commentOf(reply, false)) : [];
   return [{ id, author: text(found.from?.name) ?? text(found.from?.username), fromOwner: found.from?.isOwner === true, text: text(found.message) ?? "", at: date(found.createdTime), likes: count(found.likeCount) ?? 0, replyCount: Math.max(count(found.replyCount) ?? 0, replies.length), replies }];
+}
+
+/** A refusal of a post's media, when the post is a video: the video is what was refused. Anything else is left as it is. */
+function asVideoRefusal(error: unknown): unknown {
+  if (!(error instanceof ProviderRejected) || error.errorCode !== ProviderErrorCode.invalidRequest || !MEDIA_REFUSED_CODES.has((error.vendorCode ?? "").toLowerCase())) return error;
+  return new ProviderRejected(SocialErrorCode.videoRefused, { vendorCode: error.vendorCode, provider: error.provider, operation: error.operation, cause: error });
 }
 
 function errorFor(status: number, body: ZernioErrorBody): ProviderError {

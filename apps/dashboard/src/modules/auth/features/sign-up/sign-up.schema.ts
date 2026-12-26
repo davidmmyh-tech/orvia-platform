@@ -9,6 +9,7 @@ import {
   passwordMismatch,
   passwordsMatch,
   personName,
+  personPhone,
   requiredText,
 } from "@/lib/form/fields";
 import type { ChosenPlan } from "@/lib/chosen-plan";
@@ -21,6 +22,7 @@ export const signUpSchema = z
     password: newPassword,
     confirm: z.string(),
     businessName: requiredText(80),
+    phone: personPhone,
   })
   .refine(passwordsMatch, passwordMismatch);
 
@@ -32,6 +34,7 @@ export const signUpDefaults: SignUpValues = {
   password: "",
   confirm: "",
   businessName: "",
+  phone: "",
 };
 
 /** The API body: the page's language goes with it, for the emails. */
@@ -45,6 +48,7 @@ export function toRegisterBody(
     email: values.email,
     password: values.password,
     businessName: values.businessName,
+    ...(values.phone ? { phone: values.phone } : {}),
     locale,
     ...(chosen ? { plan: chosen } : {}),
   };

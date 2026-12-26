@@ -24,7 +24,8 @@ import { onboardingHold } from "./lib/onboarding";
 import { MenuSettingsDialog } from "./lib/nav/menu-settings.dialog";
 import { useHiddenGroups } from "./lib/nav/use-hidden-groups";
 import { useNavGroups } from "./lib/nav/use-nav-groups";
-import { currentPageId, type NavContext, navGroupsFor, type WorkspacePage } from "./lib/nav/workspace-pages";
+import { useNavContext } from "./lib/nav/use-nav-context";
+import { currentPageId, navGroupsFor, type WorkspacePage } from "./lib/nav/workspace-pages";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
 import { GiftNotice } from "./lib/gift-notice";
 import { UsageMenu } from "./lib/usage-menu";
@@ -34,14 +35,14 @@ import { currentAccountId, currentWorkspaceId } from "./lib/current-account";
 import { useT } from "./lib/i18n";
 import { homeWorkspace, type Me, meQuery, signOut } from "./lib/session";
 import { LockedBanner } from "./lib/locked-banner";
-import { isGoLivePage, MarketingBanner } from "./lib/marketing-banner";
+import { isGoLivePage, MarketingBanner, shellSaysGoLive } from "./lib/marketing-banner";
 import { UserMenu } from "./lib/user-menu";
 import { WorkspaceMenu } from "./lib/workspace-menu";
 import { DraftToasts, OrdersBadge } from "./modules/catalog";
 import { InboxMenu, MessagesBadge } from "./modules/inbox";
 import { DesignToasts } from "./modules/site";
 import { HelpMenu } from "./modules/support";
-import { TaskToasts } from "./modules/team";
+import { TasksBadge, TaskToasts } from "./modules/team";
 import { useLiveConnection } from "./lib/realtime";
 
 /** The root renders pages only. Signed-in pages sit under signedInRoute; sign-in and sign-up under the root. */
@@ -49,7 +50,7 @@ export const rootRoute = createRootRoute({ component: Outlet });
 
 /**
  * The signed-in layout (design/UserDashboard.dc.html): a top bar with the workspace being worked
- * in, the account's AI credits left and the light/dark switch, a side bar with the workspace's pages in their groups (Home, then setup, work, social, store, selling), and the person's menu at its foot, which also
+ * in, the account's AI credits left and the light/dark switch, a side bar with the workspace's pages in their groups (Home, then setup, work, social, store, selling, coming soon), and the person's menu at its foot, which also
  * holds managing the account: Members and Workspaces for the owner and admins of the workspace's
  * account, its settings for its owner.
  */
@@ -70,19 +71,12 @@ function AppShell() {
   const suspension =
     current?.suspension && !openWhileSuspended(pathname) ? current.suspension : null;
   const ownedAccountId = me.accounts.find((a) => a.role === "owner")?.id ?? null;
-  // Preparing the workspace (workspace-brief.md): its link goes with its flag.
-  const briefOpen = useFlag("workspace_brief");
-  const teamOpen = useFlag("agents");
-  const publishingOpen = useFlag("social_publishing");
-  // The brand, the files and the storage bar (brand-assets.md) go with their flag too.
-  const brandOpen = useFlag("brand_assets");
-  const sitesOpen = useFlag("sites");
-  const messagesOpen = useFlag("store_messages");
+  // What decides the workspace's pages, for the side menu and the search alike; the shell's own parts go with the same flags.
+  const nav = useNavContext(role);
+  const { team: teamOpen, brand: brandOpen, sites: sitesOpen, messages: messagesOpen } = nav.flags;
   const supportOpen = useFlag("support_chat");
   // One live connection for the signed-in page (realtime.md): modules hear from it what to read again.
   useLiveConnection((messagesOpen && sitesOpen) || supportOpen);
-  // What decides the workspace's pages, for the side menu and the search alike.
-  const nav: NavContext = useMemo(() => ({ role, flags: { team: teamOpen, publishing: publishingOpen, brief: briefOpen, brand: brandOpen, sites: sitesOpen, messages: messagesOpen } }), [role, teamOpen, publishingOpen, briefOpen, brandOpen, sitesOpen, messagesOpen]);
   const menu = useMemo(() => navGroupsFor(nav), [nav]);
   // One page is marked at a time: the deepest the address is under (Tasks, not Your team above it).
   const currentId = workspaceId ? currentPageId([...menu.top, ...menu.groups.flatMap((group) => group.pages)], workspaceId, pathname) : null;
@@ -93,7 +87,7 @@ function AppShell() {
   const shownGroups = menu.groups.filter((group) => !hiding.isHidden(group.id) || group.id === currentGroup);
   const [customizing, setCustomizing] = useState(false);
   // A campaign's page is a workspace of its own: its chat fills the space beside the side bar, edge to edge.
-  // So is the team room, and the chat with the Team lead: its list beside the open chat.
+  // So is the team room, and the Team chat: its list beside the open chat.
   // And a site's editors: its settings beside the store's own page, and a custom page on its canvas.
   // Onboarding has its steps alone: no side menu or search to lead away from them (onboarding.md).
   const onboarding = /^\/w\/[^/]+\/onboarding\/?$/.test(pathname);
@@ -146,12 +140,13 @@ function AppShell() {
               <SideNavGroup
                 key={group.id}
                 label={t(`nav.group.${group.id}`)}
-                open={groups.isOpen(group.id)}
-                onOpenChange={(open) => groups.setOpen(group.id, open)}
-                // Orders waiting and new messages still show on a closed group.
+                // What is coming soon is always in view: its heading closes nothing (owner, 2026-12-26).
+                {...(group.id === "soon" ? {} : { open: groups.isOpen(group.id), onOpenChange: (open: boolean) => groups.setOpen(group.id, open) })}
+                // Tasks and orders waiting and new messages still show on a closed group.
                 hint={
-                  group.pages.some((page) => page.id === "orders" || page.id === "messages") ? (
+                  group.pages.some((page) => page.id === "tasks" || page.id === "orders" || page.id === "messages") ? (
                     <>
+                      {group.pages.some((page) => page.id === "tasks") && <TasksBadge workspaceId={workspaceId} />}
                       {group.pages.some((page) => page.id === "orders") && <OrdersBadge workspaceId={workspaceId} />}
                       {group.pages.some((page) => page.id === "messages") && <MessagesBadge workspaceId={workspaceId} />}
                     </>
@@ -185,12 +180,12 @@ function AppShell() {
           <GiftNotice key={accountId} accountId={accountId} />
         )}
         {/* Where the account goes live on social, the marketing notice says what a plan unlocks there instead. */}
-        {current && isGoLivePage(pathname) && <MarketingBanner account={current} />}
+        {current && shellSaysGoLive(pathname) && <MarketingBanner account={current} />}
         {lockedWorkspace && <LockedBanner workspace={lockedWorkspace} role={role ?? null} />}
       </div>
       {/* What happens while the person is elsewhere is told here, on every page: the team's work as it moves. */}
       <Toaster dir={locale === "ar" ? "rtl" : "ltr"} closeLabel={t("nav.notices.close")} regionLabel={t("nav.notices")} />
-      {workspaceId && teamOpen && !onboarding && !suspension && <TaskToasts key={workspaceId} workspaceId={workspaceId} />}
+      {workspaceId && teamOpen && !onboarding && !suspension && <TaskToasts key={workspaceId} workspaceId={workspaceId} account={current} />}
       {workspaceId && teamOpen && sitesOpen && !onboarding && !suspension && <DraftToasts key={`drafts:${workspaceId}`} workspaceId={workspaceId} />}
       {/* A custom design's requests are the owner's and admins' to read. */}
       {workspaceId && sitesOpen && !onboarding && !suspension && (role === "owner" || role === "admin") && <DesignToasts key={`designs:${workspaceId}`} workspaceId={workspaceId} />}
@@ -227,6 +222,7 @@ function PageLink({ page, workspaceId, current }: { page: WorkspacePage; workspa
           {t("nav.soon")}
         </Badge>
       )}
+      {page.id === "tasks" && <TasksBadge workspaceId={workspaceId} />}
       {page.id === "orders" && <OrdersBadge workspaceId={workspaceId} />}
       {page.id === "messages" && <MessagesBadge workspaceId={workspaceId} />}
     </Link>

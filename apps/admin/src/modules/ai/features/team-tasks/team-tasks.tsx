@@ -15,7 +15,7 @@ import { useTeamTasks } from "./use-team-tasks";
 const n = (value: number) => value.toLocaleString("en");
 const time = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 
-const ROLE_NAMES: Record<RoleId, string> = { lead: "Team lead", social: "Social manager", designer: "Designer", product: "Product designer", store: "Store manager", web: "Web designer" };
+const ROLE_NAMES: Record<RoleId, string> = { chat: "Team chat", social: "Social manager", designer: "Designer", video: "Videographer", product: "Product designer", store: "Store manager", web: "Web designer" };
 /** A role's name. One the API answers before this page has a name for it is shown by its id, never as an empty place. */
 const roleName = (role: string): string => (ROLE_NAMES as Record<string, string | undefined>)[role] ?? role;
 const STATUS: Record<TaskStatus, string> = {
@@ -34,9 +34,11 @@ const WHY: Record<TaskError, string> = {
   plan_required: "Paused: the account has no active plan",
   ai_unavailable: "Paused: AI is unavailable (provider, prices, daily cap or balance)",
   ai_media_closed: "Paused: the flag ai_media is off",
+  ai_video_closed: "Paused: the flag ai_video is off",
   brief_incomplete: "Paused: the workspace's brief is not complete",
-  photo_missing: "The product's photos were deleted before it ran",
+  photo_missing: "The pictures it starts from were deleted before it ran, or a plan's video was given none",
   photo_mismatch: "The photo did not show the product asked for: nothing was drawn",
+  picture_has_face: "A picture showed a person's face, as the Videographer read it: no video was made",
   failed: "The model gave nothing usable",
 };
 
@@ -95,7 +97,7 @@ export function TeamTasks({ accountLink }: { accountLink: (accountId: string) =>
             <div className="space-y-2">
               <h3 className="font-semibold">By role, {data.roleDays} days</h3>
               <p className="text-[13px] text-muted-foreground">
-                Every AI call is recorded with the role it was for, so work that is not a task is counted: the Team lead leads each campaign's chat and writes its plan. Credits are split by the
+                Every AI call is recorded with the role it was for, so work that is not a task is counted: the Team chat answers in every chat and writes each campaign's plan. Credits are split by the
                 kind of work.
               </p>
               <Table>

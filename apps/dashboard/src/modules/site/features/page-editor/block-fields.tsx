@@ -13,6 +13,8 @@ import {
 import { useId, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { localText } from "@/modules/catalog";
+import type { VideoPending } from "@/modules/team";
+import { VideoPicker } from "../../shared/video-picker";
 import type { FieldsProps } from "./element-fields";
 import { PRODUCT_COUNTS, readVideo, videoAddress } from "./element-rules";
 import { useCategories, useDiscounts, useProductSearch } from "./use-choices";
@@ -171,34 +173,81 @@ export function DiscountField({ workspaceId, canvas, element, language }: Fields
   );
 }
 
-/** A video by the address a person copies from its page. */
-export function VideoField({ canvas, element }: Pick<FieldsProps, "canvas" | "element">) {
+/** Asking the Videographer for a video block's video, as the panel hands it to the picker. */
+export interface VideoAskProps {
+  onAskVideo?: () => void;
+  videoPending?: VideoPending | null;
+  videoAskClosed?: boolean;
+}
+
+/**
+ * A video: one the team made for the workspace, chosen by its poster, or another host's by the
+ * address a person copies from its page. One or the other: choosing either takes the other off.
+ * `onAskVideo` opens asking the Videographer for this block's video (videos.md, "On the store"),
+ * `videoPending` is what that ask is at while its video is not there yet, and `videoAskClosed`
+ * says videos are switched off: all three go to the picker.
+ */
+export function VideoField({
+  workspaceId,
+  canvas,
+  element,
+  onAskVideo,
+  videoPending,
+  videoAskClosed,
+}: Pick<FieldsProps, "workspaceId" | "canvas" | "element"> & VideoAskProps) {
   const { t } = useT();
   const id = useId();
+  const file = element.attributes["data-file"] ?? null;
   const [address, setAddress] = useState(() =>
     videoAddress(element.attributes["data-host"], element.attributes["data-video"]),
   );
   const wrong = address.trim() !== "" && readVideo(address) === null;
   const hint = t("pages.video.hint");
+  const ownHint = t("pages.video.own.note");
   return (
-    <Field
-      id={id}
-      label={t("pages.video.address")}
-      hint={hint}
-      error={wrong ? { message: "pages.video.invalid" } : undefined}
-    >
-      <Input
-        {...fieldAria(id, { hint, error: wrong ? {} : undefined })}
-        dir="ltr"
-        inputMode="url"
-        placeholder="https://"
-        value={address}
-        onChange={(event) => {
-          setAddress(event.target.value);
-          const read = readVideo(event.target.value);
-          if (read) canvas.setAttributes({ "data-host": read.host, "data-video": read.video });
-        }}
-      />
-    </Field>
+    <>
+      <Field id={`${id}-own`} label={t("pages.video.own")} hint={ownHint}>
+        <VideoPicker
+          id={`${id}-own`}
+          workspaceId={workspaceId}
+          label={t("pages.block.video")}
+          value={file}
+          onAskVideo={onAskVideo}
+          pending={videoPending}
+          askClosed={videoAskClosed}
+          onChange={(fileId) => {
+            if (fileId) {
+              // The block shows the file now: the address it had is not kept beside it.
+              canvas.setAttribute("data-host", null);
+              canvas.setAttribute("data-video", null);
+              setAddress("");
+            }
+            canvas.setAttribute("data-file", fileId);
+          }}
+        />
+      </Field>
+      <Field
+        id={id}
+        label={t("pages.video.or")}
+        hint={hint}
+        error={wrong ? { message: "pages.video.invalid" } : undefined}
+      >
+        <Input
+          {...fieldAria(id, { hint, error: wrong ? {} : undefined })}
+          dir="ltr"
+          inputMode="url"
+          placeholder="https://"
+          aria-label={t("pages.video.address")}
+          value={address}
+          onChange={(event) => {
+            setAddress(event.target.value);
+            const read = readVideo(event.target.value);
+            if (!read) return;
+            canvas.setAttribute("data-file", null);
+            canvas.setAttributes({ "data-host": read.host, "data-video": read.video });
+          }}
+        />
+      </Field>
+    </>
   );
 }

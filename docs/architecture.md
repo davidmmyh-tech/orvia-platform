@@ -7,9 +7,13 @@ How the system is shaped so it can grow, and the rules that keep it that way. De
 ```mermaid
 flowchart LR
   visitor((Visitor)) --> cf[Cloudflare]
-  cf --> landing[landing]
-  cf --> api[api, any number of copies]
+  cf --> tunnel[tunnel, the server's one way in]
+  tunnel --> landing[landing]
+  tunnel --> sites[sites, every store's pages]
+  tunnel --> static[dashboard and admin, static files]
+  tunnel --> api[api, any number of copies]
   landing --> api
+  sites --> api
   api --> pg[(Postgres)]
   api --> rq[(Redis: queues and sessions)]
   api --> rc[(Redis: cache)]
@@ -22,10 +26,13 @@ flowchart LR
 
 The rule behind every choice below: **a process holds no state of its own.** Anything that must outlive a request or be seen by another copy lives in Postgres or Redis. That is what lets the API run as several copies and the worker be split, without a code change.
 
+Two things are kept in a process on purpose, and neither is business state: server monitoring's samples and recent log lines (each API copy reports only itself, [features/server-monitoring.md](features/server-monitoring.md)) and each process's 5-second copy of the feature flags ([features/feature-flags-and-audit.md](features/feature-flags-and-audit.md)). The landing and the sites app each keep their own page cache, so each runs as one copy for now ([later-decisions.md](later-decisions.md)).
+
 | State | Lives in | If it is lost |
 | --- | --- | --- |
 | Business data | Postgres | Restore from backup |
-| Jobs, sessions, sign-in limits, quotas, counters | Redis: queues and sessions | People are signed out, queued work is gone |
+| Customers' files, and the public copies of a public store's pictures | The server's own disk, behind the storage port (one volume the API and the worker share; the sites app reads its `public/` folder only) | Gone: files are not backed up yet ([later-decisions.md](later-decisions.md)); the public copies are made again from the private files |
+| Jobs, sessions, sign-in limits, quotas, counters, the live connection's tickets and its messages between copies | Redis: queues and sessions | People are signed out, queued work is gone |
 | Cached reads, request rate-limit windows | Redis: cache | Nothing: reads go to the database, windows start again |
 
 ## API layers
@@ -37,6 +44,8 @@ Three layers under `apps/api/src/`. A layer imports only from the layers above i
 | `config/`, `common/`, `infra/` | Env schema; error and response shapes, security helpers; database, Redis, queue, cache, logger, telemetry, outside services (ports and adapters) | Shapes and guards only |
 | `modules/core/` | Business rules and data access, jobs, retention rules | No controllers |
 | `modules/admin/`, `modules/customer/`, `modules/public/`, `modules/storefront/` | Controllers and feature services, one group per kind of caller | Yes |
+
+The live connection's socket gateway is the one way in that is not a controller: it lives in `modules/core/realtime` and lets a socket in only with a ticket a group's controller issued ([features/realtime.md](features/realtime.md)).
 
 ### Core and the caller groups
 
@@ -76,7 +85,7 @@ Two instances, because the two kinds of data need opposite rules.
 
 | | Queues and sessions (`REDIS_URL`) | Cache (`CACHE_REDIS_URL`) |
 | --- | --- | --- |
-| Holds | BullMQ jobs, sessions, sign-in limits, email quotas, daily counters, the worker heartbeat | `cache-manager` entries, request rate-limit windows |
+| Holds | BullMQ jobs, sessions, sign-in limits, email quotas, daily counters, stores' visit counts, the live connection's tickets and adapter ([realtime.md](features/realtime.md)), retention's locks, the worker heartbeat | `cache-manager` entries, request rate-limit windows |
 | When full | Refuses writes (`noeviction`): a job is never dropped silently | Drops the least recently used key (`allkeys-lru`) |
 | On disk | Yes (append-only file) | No |
 | When down | The API is not ready (503) | Reads go to the database; rate limiting lets requests through and logs it |
@@ -110,4 +119,4 @@ Not started. Each is recorded in [later-decisions.md](later-decisions.md) with w
 6. Postgres and staging off the app server.
 7. Keyset pagination and monthly partitions for the tables that only grow.
 8. A read replica for admin lists and reports.
-9. Object storage behind a port, with direct uploads, before brand assets.
+9. Object storage with direct uploads. Files are on the server's own disk behind the storage port (the owner's choice, 2026-12-19); it waits until one server's disk or traffic is no longer enough.

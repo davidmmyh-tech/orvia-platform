@@ -7,14 +7,14 @@ import { FILE_STORAGE, type FileStorage, StorageErrorCode } from "@/infra/provid
 import { manages } from "@/modules/core/accounts/accounts.module";
 import { DashboardLinks } from "@/modules/core/auth/auth.module";
 import { BrandKits } from "@/modules/core/brand/brand.module";
-import { Briefs } from "@/modules/core/brief/brief.module";
+import { Briefs, BusinessDetails } from "@/modules/core/brief/brief.module";
 import { Notifications } from "@/modules/core/notifications/notifications.module";
 import { EXPORT_KEEP_MS } from "./account-exports";
 import { type ArchiveEntry, zipStream } from "./export-archive";
 import { ExportsEvent } from "./exports.events";
 
 /** The export's layout: change only with a version bump, people may parse it. */
-export const EXPORT_VERSION = 5;
+export const EXPORT_VERSION = 6;
 
 /** Files read from the database at a time while the ZIP is written. */
 const FILES_PAGE = 200;
@@ -34,6 +34,7 @@ export class ExportBuilder {
     private readonly prisma: PrismaService,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
     private readonly briefs: Briefs,
+    private readonly details: BusinessDetails,
     private readonly brands: BrandKits,
     private readonly notifications: Notifications,
     private readonly links: DashboardLinks,
@@ -135,6 +136,8 @@ export class ExportBuilder {
       })),
       // Each workspace's brief as saved (workspace-brief.md): null sections were never filled in.
       briefs: await this.briefs.exportFor(workspaceIds),
+      // Each workspace's business details as typed, the address too while it is private (business-details.md); a workspace with none is left out.
+      businessDetails: await this.details.exportFor(workspaceIds),
       // Each workspace's colours and fonts (brand-assets.md).
       brands: await this.brands.exportFor(workspaceIds),
       // Every file of the account's workspaces; `path` is where it is in this ZIP.

@@ -49,6 +49,8 @@ export const SIMULATED_SOCIAL_MARKERS = {
   refuse: "{sim:refuse}",
   /** Still publishing when the call answers; published when read later. */
   slow: "{sim:slow}",
+  /** The channel does not take the post's video. A post with no video is not touched by it. */
+  noVideo: "{sim:no-video}",
 } as const;
 
 /** The places the simulated sign-in of each channel can connect. None: the account connects at once. */
@@ -67,6 +69,8 @@ const CHOICES: Record<SocialChannel, SocialOption[]> = {
 
 const TIKTOK_AUDIENCES = ["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "SELF_ONLY"];
 const NEEDS_PICTURE: readonly SocialChannel[] = ["instagram", "tiktok"];
+/** The longest video the simulated TikTok account may post, as the real one says for each account. */
+export const SIMULATED_TIKTOK_VIDEO_SECONDS = 600;
 
 /** The numbers each simulated channel does not give, as the real ones leave some out (social-analytics.md, What is counted). */
 const NOT_GIVEN: Record<SocialChannel, readonly SocialMetric[]> = { instagram: ["clicks"], facebook: ["saves"], tiktok: ["impressions", "reach", "clicks"], linkedin: ["saves"] };
@@ -96,7 +100,8 @@ type Outcome = "ok" | "slow" | "refused";
  */
 export class SimulatedSocialProvider implements SocialProvider {
   readonly name = "simulated";
-  readonly published: Array<SocialPostRequest & { ref: string }> = [];
+  /** `videoBytes`: how many bytes of the post's video were read from its stream; null for a post with none. */
+  readonly published: Array<SocialPostRequest & { ref: string; videoBytes: number | null }> = [];
 
   constructor(private readonly options: { log: ProviderLog; webhookSecret?: string; callDelayMs?: number; now?: () => number; nextId?: () => string }) {}
 
@@ -150,19 +155,34 @@ export class SimulatedSocialProvider implements SocialProvider {
     });
   }
 
+  /**
+   * A post with a video is a video post: its video is read to the end, as an upload would, and a
+   * channel that needs a picture takes the video in its place. A video is refused when the text
+   * says so, when what was read is not the size it was said to be, and on TikTok when it is longer
+   * than the account may post or its audience is not one the account offers.
+   */
   publish(request: SocialPostRequest): Promise<SocialPost> {
-    return this.call(SocialOperation.publish, () => {
+    return this.call(SocialOperation.publish, async () => {
       accountOf(request.accountRef);
       const has = (marker: string) => request.text.includes(marker);
       if (has(SIMULATED_SOCIAL_MARKERS.down)) throw new ProviderUnavailable(`${ProviderErrorCode.statusPrefix}503`);
       if (has(SIMULATED_SOCIAL_MARKERS.duplicate)) throw new ProviderRejected(SocialErrorCode.duplicate);
       if (has(SIMULATED_SOCIAL_MARKERS.reconnect)) throw new ProviderRejected(SocialErrorCode.reconnectNeeded);
-      if (!request.picture && NEEDS_PICTURE.includes(request.channel)) throw new ProviderRejected(ProviderErrorCode.invalidRequest);
+      const { video } = request;
+      if (!request.picture && !video && NEEDS_PICTURE.includes(request.channel)) throw new ProviderRejected(ProviderErrorCode.invalidRequest);
+      let videoBytes: number | null = null;
+      if (video) {
+        const tiktokRefuses = request.channel === "tiktok" && (video.durationMs > SIMULATED_TIKTOK_VIDEO_SECONDS * 1000 || (request.tiktok !== undefined && !TIKTOK_AUDIENCES.includes(request.tiktok.audience)));
+        if (has(SIMULATED_SOCIAL_MARKERS.noVideo) || tiktokRefuses) throw new ProviderRejected(SocialErrorCode.videoRefused);
+        videoBytes = 0;
+        for await (const chunk of await video.open()) videoBytes += (chunk as Buffer).length;
+        if (videoBytes !== video.sizeBytes) throw new ProviderRejected(SocialErrorCode.videoRefused);
+      }
 
       const outcome: Outcome = has(SIMULATED_SOCIAL_MARKERS.refuse) ? "refused" : has(SIMULATED_SOCIAL_MARKERS.slow) ? "slow" : "ok";
       const key = createHash("sha256").update(request.idempotencyKey).digest("hex").slice(0, 16);
       const ref = `sim_post_${outcome}_${request.channel}_${key}_${Buffer.from(request.reference).toString("hex")}`;
-      if (!this.published.some((sent) => sent.ref === ref)) this.published.push({ ...request, ref });
+      if (!this.published.some((sent) => sent.ref === ref)) this.published.push({ ...request, ref, videoBytes });
       const post = postOf(ref);
       return outcome === "slow" ? { ...post, state: "publishing" as const, url: null } : post;
     });
@@ -310,7 +330,7 @@ export class SimulatedSocialProvider implements SocialProvider {
     return (this.options.now ?? Date.now)();
   }
 
-  private call<T>(operation: string, run: () => T): Promise<T> {
+  private call<T>(operation: string, run: () => T | Promise<T>): Promise<T> {
     return callProvider({ provider: this.name, operation, log: this.options.log, policy: { attempts: 1 } }, async () => {
       await simulatedWait(this.options.callDelayMs);
       return run();

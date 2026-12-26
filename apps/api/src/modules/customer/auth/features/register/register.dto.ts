@@ -3,8 +3,8 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from "class-validator";
 import { Locale } from "@/generated/prisma/enums";
-import { NewPasswordField } from "@/modules/core/auth/auth.module";
-import { SignupPlanDto } from "../../domain/signup-plan.dto";
+import { NewPasswordField, PersonPhoneField } from "@/modules/core/auth/auth.module";
+import { PlanChoiceDto } from "@/modules/core/packages/packages.module";
 
 export class RegisterDto {
   @ApiProperty({ description: "Your name.", example: "Test Owner", minLength: 1, maxLength: 80 })
@@ -17,6 +17,9 @@ export class RegisterDto {
   @IsEmail()
   @MaxLength(254)
   email: string;
+
+  @PersonPhoneField()
+  phone?: string | null;
 
   @NewPasswordField()
   password: string;
@@ -31,11 +34,11 @@ export class RegisterDto {
   @IsIn(Object.values(Locale))
   locale: Locale;
 
-  @ApiPropertyOptional({ type: SignupPlanDto, description: "The package and period chosen on the landing: once the link is opened, the dashboard opens paying for them. Not checked against what is on sale; the plans page is." })
+  @ApiPropertyOptional({ type: PlanChoiceDto, description: "The package and period chosen on the landing: once the link is opened, the dashboard opens paying for them. Not checked against what is on sale; the plans page is." })
   @IsOptional()
   @ValidateNested()
-  @Type(() => SignupPlanDto)
-  plan?: SignupPlanDto;
+  @Type(() => PlanChoiceDto)
+  plan?: PlanChoiceDto;
 }
 
 export class EmailOnlyDto {

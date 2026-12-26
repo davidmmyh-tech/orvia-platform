@@ -5,7 +5,7 @@
 
 ## Purpose
 
-A business owner creates their Orvistra user, account and first workspace on one screen, proves the email is theirs, and signs in. They can reset a forgotten password and change their name, language, email and password. Nothing here says whether an email is registered.
+A business owner creates their Orvistra user, account and first workspace on one screen, proves the email is theirs, and signs in. They can reset a forgotten password and change their name, mobile, language, email and password. Nothing here says whether an email is registered.
 
 ## Main flow
 
@@ -38,14 +38,20 @@ sequenceDiagram
 - **Tokens travel in the URL fragment** (`#token=…`), never the query string, so they stay out of server logs and `Referer` headers. The page sends the token in the request body, then removes it from the address bar.
 - **Expired** pending sign-ups and tokens are removed by the daily retention run (data-retention.md).
 
+### Your mobile number
+
+Asked at sign-up and optional (the owner, 2026-12-26). It is the person's own Egyptian mobile (`phoneOf`, kept as `+20…`), so that Orvistra's team can reach them. It is not the business's phone ([business-details.md](../business-details.md)), which shoppers see: nothing is copied from one to the other. It is not proved, not used to sign in, and no message is sent to it. The person changes or empties it under `/settings/profile`; staff see it on the account's page and on a waiting sign-up. It is never logged, and goes with the pending sign-up or the user.
+
 ### A plan chosen first
 
-Decided 2026-12-20. A package card's button on the landing opens `/sign-up?plan=<package key>&period=<period>` at the period on show; the free start's card opens `/sign-up` alone.
+Decided 2026-12-20; the steps changed 2026-12-26 ([customize-a-plan.md](../billing/customize-a-plan.md)). A package card's button on the landing opens the landing's own `/plan`, where the visitor adds to the package and sees the total. From there "Create your account" opens `/sign-up` and "I have an account" `/sign-in`, both with `?plan=<package key>&period=<period>` and `&workspaces=<n>&websites=<n>&blocks=<n>` for what was added; the free start's card opens `/sign-up` alone.
 
-- **Kept with the sign-up.** The key and period are saved on the pending sign-up (`plan_package_key`, `plan_period`), so the choice survives the email and another device. Malformed (not a key, not a sold period, one without the other) is `validation_failed`. Nothing checks it against what is on sale here: it is only a wish.
-- **After the link, straight to payment.** The verification answers the new account and the choice; the dashboard opens `/accounts/{accountId}/billing/plans?plan=&period=` with that period shown and the package's pay dialog open. The plans page alone says whether it is on sale: a package withdrawn, a period not sold, or a plan already live opens nothing and the page shows what is. Closing the dialog leaves the owner on the free account.
-- **Already signed in:** `/sign-up` with a choice opens the owner's own plans page with it; without one, `/`.
-- **Safe to tamper with.** The address carries no price and no other address: only a key and a period, each checked against a fixed form, and the price and total are the API's when the dialog opens. Sign-in stays in the dashboard; the landing has none.
+- **Beside the form:** the step bar (Plan, Account, Pay) and the chosen plan with its total, asked of the API each time (`packages_quote`). A choice that is not sold as the address has it is said calmly, and the form still works. The links between sign-up, sign-in and "Forgot your password" keep the choice, and so does the reset email's link (`plan` in `auth_requestPasswordReset`), so it is there after the new password on any device.
+
+- **Kept with the sign-up.** The key and period are saved on the pending sign-up (`plan_package_key`, `plan_period`), and the extras with them (`plan_workspaces`, `plan_websites`, `plan_credit_blocks`), so the choice survives the email and another device. Malformed (not a key, not a sold period, one without the other) is `validation_failed`. Nothing checks it against what is on sale here: it is only a wish.
+- **After the link, straight to payment.** The verification answers the new account and the choice; the dashboard opens `/accounts/{accountId}/billing/customize?plan=&period=&…&pay=true`: what was chosen and one pay button. An extra the package does not offer is dropped. That page alone says whether the plan is on sale. The choice is also kept with the new account, so leaving without paying shows "Finish your plan" on the billing page.
+- **Already signed in, or signing in with a choice:** the same page of the person's own account (else the first account they are in). With a live plan it is a change of that plan, not a purchase; a member who is not the owner is told the owner pays. Without a choice, `/`.
+- **Safe to tamper with.** The address carries no price and no other address: only a key, a period and two whole numbers, each checked against a fixed form (the dashboard drops an extra that is not a number from 0 to 50; the API refuses it), and the price and total are the API's when the dialog opens. Sign-in stays in the dashboard; the landing has none.
 
 ## Routes
 
@@ -53,18 +59,19 @@ Decided 2026-12-20. A package card's button on the landing opens `/sign-up?plan=
 
 | Path | Who can open it | Otherwise |
 | --- | --- | --- |
-| `/sign-up?plan=&period=` | signed out | signed in: the owner's plans page with the choice, else `/` |
+| `/sign-up?plan=&period=` | signed out | signed in: the customise page with the choice, else `/` |
 | `/sign-in?redirect=<path>` | signed out | signed in: the `redirect` path (same site only), else `/` |
+| `/sign-in?plan=&period=` | signed out | signed in: the customise page with the choice |
 | `/verify-email#token=…` | anyone | token refused: a form to send a new link |
 | `/forgot-password` | signed out | signed in: `/settings/profile` |
-| `/reset-password#token=…` | anyone | token refused: link to `/forgot-password` |
+| `/reset-password#token=…`, with a plan's `?plan=&period=` when one was chosen | anyone | token refused: link to `/forgot-password` |
 | `/confirm-email#token=…` | anyone | token refused: message, link to `/settings/profile` |
 | `/settings/profile` | signed in | signed out: `/sign-in?redirect=/settings/profile` |
 | admin `/users/pending` | staff, `admin` | signed out: `/login?redirect=/users/pending`; `editor`: `/cms` |
 | `/` | signed in | the last workspace opened (`/w/{workspaceId}`), else the first; signed out: `/sign-in` |
 | every other dashboard page | signed in | signed out: `/sign-in?redirect=<path>` |
 
-Any dashboard page takes `?lang=en|ar`: it opens in that language and remembers it. The landing's header links to `/sign-in?lang=<locale>` (Sign in) and `/sign-up?lang=<locale>` (its main button), at the landing's `DASHBOARD_URL`; the pricing cards' buttons add the chosen package (A plan chosen first).
+Any dashboard page takes `?lang=en|ar`: it opens in that language and remembers it. The landing's header links to `/sign-in?lang=<locale>` (Sign in) and `/sign-up?lang=<locale>` (its main button), at the landing's `DASHBOARD_URL`; its `/plan` page adds the chosen package (A plan chosen first).
 
 **API**
 
@@ -74,7 +81,7 @@ Any dashboard page takes `?lang=en|ar`: it opens in that language and remembers 
 | `POST /v1/auth/email-verification` | `auth_verifyEmail` | anyone with a token |
 | `POST /v1/auth/email-verification/resend` | `auth_resendVerification` | anyone, rate limited |
 | `POST /v1/auth/login` | `auth_login` | anyone, rate limited |
-| `POST /v1/auth/logout` | `auth_logout` | signed-in user |
+| `POST /v1/auth/logout` | `auth_logout` | anyone (public, so a stale cookie can always be cleared); ends the session the cookie names |
 | `POST /v1/auth/logout-all` | `auth_logoutAll` | signed-in user |
 | `GET /v1/auth/me` | `auth_me` | signed-in user (401 when signed out) |
 | `POST /v1/auth/password-reset` | `auth_requestPasswordReset` | anyone, rate limited |
@@ -99,7 +106,8 @@ flowchart LR
     sent -- Send again --> sent
     landing -- a package's button --> signup
     mail[email link] --> verify["/verify-email"] --> home["/w/{workspaceId}"]
-    verify -- package chosen --> plans["/accounts/{accountId}/billing/plans: pay dialog open"]
+    verify -- package chosen --> pay["/accounts/{accountId}/billing/customize: pay"]
+    signin2["/sign-in with a package"] --> pay
     signin["/sign-in"] -- Sign in --> home
     signin -- not verified --> sent
     signin -- Forgot password --> forgot["/forgot-password"] --> mail2[email link] --> reset["/reset-password"] --> signin
@@ -114,7 +122,7 @@ flowchart LR
 | Sign in | `/sign-in` form, anyone | `auth_login` | waits | session, back to `redirect`; `invalid_credentials`, `email_not_verified` (offers Send again), `sign_in_delayed` (shows when to retry), `rate_limited` |
 | Forgot password | `/forgot-password` form | `auth_requestPasswordReset` | waits | "if an account exists, we sent an email"; `rate_limited` |
 | Set new password | `/reset-password` form | `auth_resetPassword` | waits | every session ends, "password changed" email, sent to `/sign-in` with a notice; `token_invalid`, `validation_failed` |
-| Save name and language | `/settings/profile`, signed in | `users_updateMe` | waits | saved; the language applies at once |
+| Save name, mobile and language | `/settings/profile`, signed in | `users_updateMe` | waits | saved; the language applies at once |
 | Change password | `/settings/profile` dialog: current and new password | `users_changePassword` | waits | other sessions end, "password changed" email; `invalid_credentials` under Current password |
 | Change email | `/settings/profile` dialog: new email and password | `users_requestEmailChange` | waits | "we sent a link to the new address"; `invalid_credentials` under Password |
 | Confirm new email | `/confirm-email`, anyone | `users_confirmEmailChange` | spinner | email changed, the old address is told; `token_invalid`, `email_taken` |
@@ -136,11 +144,11 @@ Every write first gets a CSRF cookie (`GET /v1/csrf`) and can fail with `csrf_in
 - **Growing delay, not lockout:** after 5 failed sign-ins for one email, each next attempt must wait longer (1 s, doubling, up to 15 minutes), answered with `sign_in_delayed` and `Retry-After`, from every IP. A correct password still has to wait. After 10 failures for one email from one IP, that IP is blocked for that email for 15 minutes and the user gets one "sign-in blocked" email per block. A stranger can slow sign-in for an email but never lock its owner out for long.
 - **Rate limits per IP:** register 5 per hour; resend and reset requests 10 per hour; sign-in 30 per 15 minutes. Per email: 3 resends and 3 reset requests per hour, answered the same as success so they reveal nothing.
 - **Verify by hand (staff):** for a customer whose verification email does not arrive. Staff find the pending sign-ups by exact email and verify one; the person then signs in with the password they chose. It does not sign anyone in, so `accounts.activated_at` (when the free AI credits are given) is set at their first sign-in instead. Staff must confirm the person owns the address another way (for example, they wrote from it to support), because verifying a stranger's attempt hands them that email. Each verification is an audit event with the staff member and the pending sign-up's id.
-- **Reset** ends every session, sends "password changed", and counts as verifying the email.
+- **Reset** ends every session, sends "password changed", does not sign in, and clears any sign-in delay on that email (opening the link proved the inbox).
 - **Password and email change** need the current password. A password change ends every other session. An email change sends a link to the new address (1 hour); when it is opened, the old address is told. If the new address already belongs to a user, that address gets a notice instead of a link and the request answers the same.
 - **Sessions:** the staff rules (12 hours idle, 7 days at most, Redis, only a hash stored), in their own keys and cookie.
 - **Links** use the dashboard origin from config (`DASHBOARD_URL`).
-- **From the landing:** the header's Sign in and main button open the dashboard at the landing's own `DASHBOARD_URL`, in the visitor's language (`?lang=`, which wins over the saved choice and is then saved). Without that setting in production, the header shows no Sign in and its button scrolls to the page's end (`#start`). The pricing cards' buttons open the dashboard's sign-up with the package and period on show, the free start's card without (A plan chosen first); without that setting they lead to `#start` too. The other "Get started" buttons on the page lead to its end (`#start`).
+- **From the landing:** the header's Sign in and main button open the dashboard at the landing's own `DASHBOARD_URL`, in the visitor's language (`?lang=`, which wins over the saved choice and is then saved). Without that setting in production, the header shows no Sign in and its button scrolls to the page's end (`#start`). The pricing cards' buttons open the landing's `/plan`, which leads to sign-up or sign-in with the choice; the free start's card opens sign-up without one (A plan chosen first). Without that setting they lead to `#start`. While no plan can be bought (`subscriptionsOpen` false in `packages_listPublic`: payments off or new subscriptions paused), the package cards' buttons are off and say so, with a link to the contact page and a number to call; the free start's card still opens sign-up (changed 2026-12-24, landing-cms.md). The other "Get started" buttons on the page lead to its end (`#start`).
 - **Layout:** from 1024px wide, sign-in and sign-up sit beside a brand panel (`AuthBrandPanel`: the promise, the six agents, a draft waiting for approval; decorative and inert, the brand blue in both themes). The page is exactly the window: the panel never scrolls and leaves out the draft, then its body text, on short windows; only the form side scrolls. Below 1024px the form stands alone. The other auth pages and the admin keep the centered card.
 - **The logo leads to the website** on every dashboard auth page (and the panel's logo too): the landing's home in the page's language (`/` or `/ar`), at `VITE_WEBSITE_URL`, set when the dashboard is built.
 - **Kill switch:** with `customer_signup` off, `auth_register` and `auth_verifyEmail` answer `signup_closed`; sign-in, reset and profile keep working.
@@ -153,7 +161,7 @@ Every write first gets a CSRF cookie (`GET /v1/csrf`) and can fail with `csrf_in
 - Swagger operations: the operationIds in the API table
 - Code: `apps/api/src/modules/core/auth/` (rules, jobs), `apps/api/src/modules/customer/auth/` (routes), `apps/api/src/modules/core/notifications/` (rules, jobs), `apps/api/src/modules/customer/notifications/` (routes), `apps/dashboard/src/modules/auth/`, `apps/dashboard/src/modules/settings/`
 - New error codes: `email_not_verified`, `token_invalid`, `sign_in_delayed`, `signup_closed`, `signup_country_not_allowed`, `reauth_required`, `email_taken`
-- Log events: `auth.signup_requested`, `auth.email_verified`, `auth.login_succeeded`, `auth.login_failed`, `auth.login_blocked`, `auth.logged_out`, `auth.password_reset_requested`, `auth.password_reset`, `users.password_changed`, `users.email_change_requested`, `users.email_changed`
+- Log events: `auth.signup_requested`, `auth.email_verified`, `users.pending_signup_verified` (by staff), `auth.account_started`, `auth.login_succeeded`, `auth.login_failed`, `auth.login_blocked`, `auth.logged_out`, `auth.password_reset_requested`, `auth.password_reset`, `auth.password_confirmed`, `users.profile_updated`, `users.password_changed`, `users.email_change_requested`, `users.email_changed`
 
 ## Code map
 
@@ -176,6 +184,7 @@ files:
   apps/dashboard/src/modules/auth/**
   !apps/dashboard/src/modules/auth/features/accept-invite/**
   !apps/dashboard/src/modules/auth/features/recover-account/**
+  !apps/dashboard/src/modules/auth/shared/chosen-plan-card*
   apps/dashboard/src/modules/settings/**
   !apps/dashboard/src/modules/settings/features/delete-user/**
   !apps/dashboard/src/modules/settings/features/start-account/**
@@ -191,6 +200,7 @@ uses:
   core/entitlements: a new account's free AI credits, and each account's plan and usage in `me`
   core/flags: `customer_signup` opens or closes sign-up
   core/packages: the form of a package key, for the plan chosen on the landing
+  core/billing: keeps the plan chosen on the landing with the new account, until it is paid for
 -->
 _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Change the comment, then run `pnpm docs:code-map`._
 
@@ -274,6 +284,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `me.dto.ts` | Everything the dashboard needs to start, in one call. |  |
 | `open-workspaces.ts` | Which workspaces a person can open (members-and-workspaces.md): the one rule `loadMe` (the dashboard's first answer) and anything else that acts for "every workspace of mine" (the top bar's counts, a live connection's rooms) read. |  |
 | `password-fields.ts` | Validation shared by every body that carries a password or a link's token: a new password (12 to 128 characters), the current one, a token. |  |
+| `person-phone.ts` | A person's own mobile (sign-up-and-sign-in.md, Your mobile number): optional, private, and read as a shopper's is. The dashboard's form reads it with the same function. |  |
 | `recent-password.ts` | Throws reauth_required when the password was not typed recently in this session. For parts B and C. |  |
 | `session-cookie.ts` | The customer session. The staff guard never reads it, nor this guard the staff cookie. |  |
 | `sign-in-limiter.ts` | Growing delay, not lockout (sign-up-and-sign-in.md, Rules). A stranger can slow sign-in for an email but never lock its owner out for long. |  |
@@ -312,7 +323,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `sites.ts` | A workspace's store: what staff did to it (sites/abuse-controls.md). Staff's reason is never in an email. |
 | `stores.ts` | Emails sent for a store about an order (docs/features/commerce/orders.md): to the shopper at each step they wait on, and to the store's owner when an order arrives. |
 | `support.ts` | Orvistra's support (support-chat.md): that an answer waits, never what it says. |
-| `types.ts` | Customer emails, in English and Arabic. The one place the backend writes display text (customer-accounts/README.md, Emails). |
+| `types.ts` | A renewing line that is a place: a workspace, or a workspace's website. |
 
 **`apps/api/src/modules/core/notifications/jobs/`**
 
@@ -330,8 +341,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 | File | What it is for | Writes |
 | --- | --- | --- |
-| `profile.service.ts` | The signed-in person's own profile: their name and language, their password, and confirming it. | `User` |
-| `signup-plan.dto.ts` | A package and period chosen on the landing before signing up: taken by sign-up, answered by the link (sign-up-and-sign-in.md, A plan chosen first). |  |
+| `profile.service.ts` | The signed-in person's own profile: their name, mobile and language, their password, and confirming it. | `User` |
 
 **`apps/api/src/modules/customer/auth/features/`**
 
@@ -344,7 +354,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `me/me.service.ts` | The signed-in person with their accounts, workspaces and each account's usage, in one answer. |  |
 | `password-reset/password-reset.controller.ts` | Forgot password: asking for the link, and setting the new password with it (sign-up-and-sign-in.md). Public, and rate limited. |  |
 | `password-reset/password-reset.service.ts` | Resetting a forgotten password (sign-up-and-sign-in.md). Asking answers the same whether the email has a user or not; setting the password ends every session and does not sign in. | `User`, `UserToken` |
-| `profile/profile.controller.ts` | The signed-in person changes their name, language or password (sign-up-and-sign-in.md). |  |
+| `profile/profile.controller.ts` | The signed-in person changes their name, mobile, language or password (sign-up-and-sign-in.md). |  |
 | `register/register.controller.ts` | Signing up, and sending the verification link again (sign-up-and-sign-in.md). Public, and rate limited. |  |
 | `register/register.dto.ts` | What sign-up takes, and the body of the routes that take only an email (sign-up-and-sign-in.md). |  |
 | `register/register.service.ts` | Sign-up and "send the link again". Both answer the same whatever the email, so they reveal nothing. | `PendingSignup` |
@@ -420,9 +430,9 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `change-password/change-password.dialog.tsx` | UI only; see useChangePassword. |
 | `change-password/change-password.schema.ts` | The change-password form's rules: the current password and a new one, typed twice. Mirrors the API's password rule. |
 | `change-password/use-change-password.ts` | Needs the current password; a wrong one shows under its field. No markup. |
-| `profile/profile.page.tsx` | Name and language, then sign-in details. The email and password changes and "sign out everywhere" are their own features, passed in by the route. |
-| `profile/profile.schema.ts` | The profile form's rules: a name and a language. Mirrors the API's profile body. |
-| `profile/use-profile.ts` | Name and language. Saving switches the language at once. |
+| `profile/profile.page.tsx` | Name, mobile and language, then sign-in details. The email and password changes and "sign out everywhere" are their own features, passed in by the route. |
+| `profile/profile.schema.ts` | The profile form's rules: a name, a mobile if they want, and a language. Mirrors the API's profile body. |
+| `profile/use-profile.ts` | Name, mobile and language. Saving switches the language at once. |
 | `sign-out-everywhere/sign-out-everywhere.card.tsx` | Ends every session, this one too, then goes to sign-in. Waits for the API. |
 
 **`apps/dashboard/src/modules/settings/shared/`**
@@ -435,10 +445,11 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 | Module | Why | What |
 | --- | --- | --- |
+| `core/billing` | keeps the plan chosen on the landing with the new account, until it is paid for | `ChosenPlans` |
 | `core/entitlements` | a new account's free AI credits, and each account's plan and usage in `me` | `Entitlements`, `FreeCredits`, `PLAN_SOURCES`, `PlanSource`, `UsageDto`, `planSource` |
 | `core/flags` | `customer_signup` opens or closes sign-up | `FeatureFlags` |
 | `core/onboarding` | a new account's onboarding, answered in `auth_me` | `Onboarding`, `OnboardingDto` |
-| `core/packages` | the form of a package key, for the plan chosen on the landing | `PACKAGE_KEY_PATTERN` |
+| `core/packages` | the form of a package key, for the plan chosen on the landing | `PlanChoiceDto` |
 
 **Tests**
 
@@ -456,6 +467,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 - `apps/dashboard/e2e/password.spec.ts`
 - `apps/dashboard/e2e/sign-up.spec.ts`
 - `apps/dashboard/src/lib/user-menu.test.tsx`
+- `apps/dashboard/src/modules/auth/features/forgot-password/forgot-password.page.test.tsx`
 - `apps/dashboard/src/modules/auth/features/sign-in/sign-in.page.test.tsx`
 - `apps/dashboard/src/modules/auth/features/sign-up/sign-up.page.test.tsx`
 - `apps/dashboard/src/modules/auth/features/sign-up/sign-up.schema.test.ts`

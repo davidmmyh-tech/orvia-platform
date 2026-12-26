@@ -7,17 +7,13 @@
  * no plan gives this work. A 3D model is made twice: a cheap preview, then the full model once
  * the person approved the preview. Pure, so each rule is tested alone.
  */
-import type { TaskMake as StoredMake } from "@/generated/prisma/client";
+import { WRITES_NO_WORDS } from "@/modules/core/ai/ai.module";
 import { DESIGN_FORMAT_IDS } from "./design-rules";
 
 /** What is made from the photos: pictures of the product in a setting, or a 3D model of it. */
 export const PRODUCT_MAKES = ["shots", "model3d"] as const;
 export type ProductMake = (typeof PRODUCT_MAKES)[number];
-// The database keeps the same list as an enum: these fail to compile when one has a value the other lacks.
-const everyStoredMake: readonly ProductMake[] = [] as StoredMake[];
-const everyMakeStored: readonly StoredMake[] = [] as ProductMake[];
-void everyStoredMake;
-void everyMakeStored;
+// The database's enum holds these and a video (TASK_MAKES in task-rules.ts, which is checked against it).
 
 /** The actions' names in the ledger and the AI call records: one product shot, the picture a described product is modelled from, and a 3D model's preview and full file. */
 export const PRODUCT_SHOT_ACTION = "team.product_shot";
@@ -68,7 +64,7 @@ export const cleanPrompt = (note = ""): string =>
   [
     "The product in the photo, exactly as it is: the same shape, proportions, colours, materials, labels and details, seen from the same side.",
     "Remove everything that is not the product: the background, the surface it stands on, hands, people, props, packaging around it, shadows and reflections of the room.",
-    "Show the whole product alone and in frame, centred on a plain white background, in even soft studio light, with clean, true colours and crisp surface detail. No hard shadows, no glare, no words added, no frame.",
+    "Show the whole product alone and in frame, centred on a plain white background, in even soft studio light, with clean, true colours and crisp surface detail. No hard shadows, no glare, no frame.",
     "Add nothing and invent no detail that the photo does not show.",
     ...(note.trim() ? [`The person asked for this change: ${note.trim()}`] : []),
   ].join("\n");
@@ -79,7 +75,7 @@ export const cleanPrompt = (note = ""): string =>
  * preview and the full model show the same product.
  */
 export const conceptPrompt = (described: string, note = ""): string =>
-  `${described.trim()}${note.trim() ? `\n${note.trim()}` : ""}\nOne product alone, whole and in frame, seen from a three-quarter angle, centred on a plain white background, in even soft light with no hard shadows. No words, no people, no hands, no other objects, no frame.`;
+  `${described.trim()}${note.trim() ? `\n${note.trim()}` : ""}\nOne product alone, whole and in frame, seen from a three-quarter angle, centred on a plain white background, in even soft light with no hard shadows. No people, no hands, no other objects, no frame.`;
 
 /**
  * Where product shots start from (decided 2026-12-23, the owner, after a set of shots showed three
@@ -117,7 +113,7 @@ export const productPicturePrompt = (sold: string, fromPhoto: boolean): string =
           "Remove everything that is not the product: the background, the surface, hands, people, props, shadows and reflections of the room.",
         ]
       : ["Seen from a three-quarter angle. No people, no hands, no other objects."]),
-    "Whole and in frame, centred on a plain white background, in even soft studio light, with clean, true colours and crisp detail. No hard shadows, no glare, no words added, no frame.",
+    "Whole and in frame, centred on a plain white background, in even soft studio light, with clean, true colours and crisp detail. No hard shadows, no glare, no frame.",
     "Add nothing and invent no detail that the photo does not show.",
   ].join("\n");
 
@@ -139,7 +135,8 @@ export const SHOTS_NOTE = [
   "<the description of the shot>",
   `<format> is one of: ${DESIGN_FORMAT_IDS.join(", ")} (square for a shop or feed picture, portrait for a feed post that fills more of the screen, tall for a story, wide for a banner). Use square when the task names no use.`,
   `Make ${String(PRODUCT_SHOTS_DEFAULT)} shots unless the task asks for another number, and never more than ${String(PRODUCT_SHOTS_MAX)}. The shots read as one set: the same style and light, and a different angle, distance or moment in each, so no two look alike.`,
-  'Write the description in English whatever the brief\'s language, in 40 to 90 words of plain sentences, in this order: "The product from the photo, unchanged: the same shape, colours, label and proportions." (with a Product block, the photo is the picture made from it); then the setting the task asks for (the surface it stands on, what is around it, the background); the composition (framing, angle, where the product sits, the empty space left for text when the task asks for it); the light and the mood.',
-  'Add nothing to the product itself and change nothing on it. Words on the picture: only words the task gives, exactly, in quotes; otherwise write "No words on the picture."',
+  'Write the description in English whatever the brief\'s language, in 40 to 90 words of plain sentences, in this order: "The product from the photo, unchanged: the same shape, label and proportions, and exactly the colours the photo shows, no warmer, cooler, lighter or darker." (with a Product block, the photo is the picture made from it); then the setting the task asks for (the surface it stands on, what is around it, the background); the composition (framing, angle, where the product sits, the empty space around it when the task asks for some); the light and the mood. The light is neutral on the product itself, so its colours stay true: a warm or coloured light belongs to the setting behind it.',
+  "Add nothing to the product itself and change nothing on it.",
+  WRITES_NO_WORDS,
   "Leave out: other brands, a logo you were not given, a real person's likeness, a price or claim that is not in the brief or the task, a watermark, a frame or a collage. Put notes for the person before the first shot, never inside one.",
 ].join("\n");

@@ -5,7 +5,7 @@
 
 ## Purpose
 
-A business tells its team about itself once: what it sells, to whom, how it sounds and what never to say. One brief per workspace. It will go first in every agent call, so every field has a cap: a longer brief costs credits on every call.
+A business tells its team about itself once: what it sells, to whom, how it sounds and what never to say. One brief per workspace. It goes first in every call a role makes (the chat, a plan, a task), so every field has a cap: a longer brief costs credits on every call.
 
 ## Main flow
 
@@ -49,7 +49,8 @@ The answer is read as a draft and cut down to the brief's own lists and caps; an
 - Labels are in Arabic when the content is Arabic only, otherwise in English.
 - At most 8 products are listed, key products first; the rest are counted. Key products carry what makes them different and their price range. Product links are never sent.
 - **Where to send people** (decided 2026-12-15): the business section has one optional line, `sendTo`, for where a campaign sends people to buy (a store link, a shop address, a marketplace page). It is asked once here so the team does not ask in every campaign, and it is the one link the team reads. Left empty, the team asks when a campaign needs it. Publishing the workspace's store sets it to the store's address, whatever was there, and it follows the store after that ([sites/seo.md](sites/seo.md)).
-- A usual brief is 300 to 600 tokens. A brief filled to every cap stays under 2,500; the caps are what keep it there, so raising one raises the cost of every call.
+- **How to reach the business** closes the block: a "Contact" part from the business details (`contactLines`), its phone, WhatsApp, email, address and map while the address is shown, and its hours. A private address is never in it ([business-details.md](business-details.md)). It is the only contact the Team chat may state.
+- A usual brief is 300 to 600 tokens. A brief filled to every cap stays under 2,500, and under 3,250 with the brand and the contact at theirs; the caps are what keep it there, so raising one raises the cost of every call.
 
 `Briefs.compiled(workspaceId)` gives the block, or refuses with `brief_incomplete`.
 
@@ -58,7 +59,9 @@ The answer is read as a draft and cut down to the brief's own lists and caps; an
 | Page | Path | Who may open it |
 | --- | --- | --- |
 | Prepare your workspace | dashboard `/w/{workspaceId}/brief` | whoever can open the workspace; a workspace they cannot open: `/` |
-| Workspace home (the prompt while not ready) | dashboard `/w/{workspaceId}` | whoever can open the workspace |
+| The Dashboard (the prompt while not ready; workspace-home.md) | dashboard `/w/{workspaceId}/dashboard` | whoever can open the workspace |
+| Business details, the last section of the page | the same page | as the page; what it holds and who sees it is in [business-details.md](business-details.md) |
+| Onboarding's second step (the same page; onboarding.md) | dashboard `/w/{workspaceId}/onboarding?step=brief` | the owner, while the account onboards |
 | AI (the preparation numbers) | admin `/ai` | staff, `admin` |
 
 | Endpoint | operationId | Who may call it |
@@ -97,7 +100,7 @@ The answer is read as a draft and cut down to the brief's own lists and caps; an
 - `WorkspaceBrief`: one per workspace. Each section as saved (null until first saved), when it became ready, who last changed it and when.
 - `BriefProduct`: name, short description, what makes it different, price range, link, key or not.
 - Both are deleted with their workspace (rules `brief.brief`, `brief.products`). A deleted person leaves the brief without them.
-- The account's export carries each workspace's brief and products (`briefs` in `data.json`, `exportVersion` 2).
+- The account's export carries each workspace's brief and products (`briefs` in `data.json`).
 
 ## Admin monitoring and controls
 
@@ -105,7 +108,7 @@ The answer is read as a draft and cut down to the brief's own lists and caps; an
 - **Kill switch for the shortcut:** the AI gate (ai-and-chat.md). With AI refused, the brief says so and the sections are filled by hand.
 - **Numbers** on the admin AI page: workspaces prepared, started and not started; shortcut drafts used and drafts that gave nothing usable, over 30 days (daily counters). The cost of drafts is in the AI numbers, action `brief.draft`.
 - **Limits:** drafts use the account's AI credits and count toward the daily AI cap.
-- **Log:** `brief.section_saved`, `brief.product_saved`, `brief.product_removed`, `brief.drafted`, `brief.draft_failed`, with ids, the section and counts only. Brief text and the shortcut's description are never logged.
+- **Log:** `brief.section_saved`, `brief.product_saved`, `brief.product_removed`, `brief.drafted`, `brief.filled`, `brief.draft_failed`, with ids, the section and counts only. Brief text and the shortcut's description are never logged.
 - No audit events: staff do nothing to a brief.
 
 ## Release
@@ -119,9 +122,12 @@ start: apps/api/src/modules/core/brief/domain/briefs.ts
 files:
   apps/api/prisma/schema/brief.prisma
   apps/api/src/modules/core/brief/**
+  !apps/api/src/modules/core/brief/domain/business-details*
   apps/api/src/modules/customer/brief/**
+  !apps/api/src/modules/customer/brief/features/business-details/**
   apps/api/src/modules/admin/brief/**
   apps/dashboard/src/modules/brief/**
+  !apps/dashboard/src/modules/brief/features/prepare/*business-details*
   apps/admin/src/modules/ai/features/brief-numbers/**
   apps/admin/src/modules/ai/shared/brief-numbers.service.ts
   apps/api/test/integration/workspace-brief.int-spec.ts

@@ -2,7 +2,7 @@ import { errorText } from "@/lib/error-text";
 import { StatCard } from "@orvistra/ui/app/stat-card";
 import { FormError, TextField } from "@orvistra/ui/app/form-field";
 import { CURRENCY, formatMoney } from "@orvistra/content";
-import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
 import {
   Table,
@@ -24,12 +24,14 @@ const FEATURE = {
   users: "One extra person",
   // No longer sold once: the label stays for sales made before extra workspaces became renewing lines.
   workspaces: "One extra workspace (sold before lines)",
-  aiCredits: "One AI credit pack",
+  aiCredits: "One AI credit pack, once",
 } as const;
 const LINE = {
   workspaces: "One extra workspace, a month",
   websites: "One workspace's website, a month",
+  aiCredits: "One block of extra credits, a month",
 } as const;
+const PERIOD = { month_1: "a month", month_3: "3 months", month_6: "6 months", month_12: "a year" } as const;
 const dateTime = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 
 /**
@@ -76,11 +78,13 @@ export function AddOnPricesPage({ back }: { back: ReactNode }) {
           Owners buy extra people and AI credit packs once; they stay on the account. An extra
           workspace and a workspace's website renew with the plan: priced per month, charged for
           the plan's own period, and for the days left when bought inside one. Prices apply to
-          purchases and renewals from now. Buying is open while the flag add_ons is on; websites
-          also need the flag sites.
+          purchases and renewals from now. Extra monthly credits are sold in blocks of one size,
+          the same for every package, and change from the owner's next period. Buying is open while
+          the flag add_ons is on; websites also need the flag sites.
         </AlertDescription>
       </Alert>
       <Numbers data={state.data} />
+      <Undercuts items={state.data.undercuts} />
       <Section
         title="Prices"
         open={page.editing}
@@ -104,6 +108,7 @@ export function AddOnPricesPage({ back }: { back: ReactNode }) {
                   LINE[f],
                   price(saved.linePrices[f]),
                 ]),
+                ["Credits a month in a block", saved.creditBlockSize === null ? "Not set" : saved.creditBlockSize.toLocaleString("en")],
               ]}
             />
           )
@@ -130,6 +135,7 @@ export function AddOnPricesPage({ back }: { back: ReactNode }) {
           {LINE_FEATURES.map((f) => (
             <TextField key={f} id={`line-${f}`} label={`${LINE[f]} (${CURRENCY})`} inputMode="decimal" dir="ltr" error={errors.lines?.[f]} {...page.form.register(`lines.${f}`)} />
           ))}
+          <TextField id="line-block-size" label="Credits a month in a block" inputMode="numeric" dir="ltr" error={errors.blockSize} {...page.form.register("blockSize")} />
           {saved ? (
             <SectionButtons pending={page.pending} onCancel={page.cancel} />
           ) : (
@@ -140,6 +146,26 @@ export function AddOnPricesPage({ back }: { back: ReactNode }) {
         </form>
       </Section>
     </section>
+  );
+}
+
+/** A smaller package that credit blocks make cheaper than the next one up. Said, never refused. */
+function Undercuts({ items }: { items: AddOnPricesState["undercuts"] }) {
+  if (items.length === 0) return null;
+  return (
+    <Alert variant="warning">
+      <AlertTitle>Extra credits undercut a bigger package</AlertTitle>
+      <AlertDescription>
+        <p>The saved prices still apply. Raise the block's price or change the packages, or nobody has a reason to buy the bigger one.</p>
+        <ul className="mt-2 list-disc space-y-1 ps-5">
+          {items.map((item) => (
+            <li key={`${item.package.en}-${item.period}`}>
+              {`${item.package.en} with ${item.blocks} ${item.blocks === 1 ? "block" : "blocks"} costs ${formatMoney(item.amount, CURRENCY, "en")} for ${PERIOD[item.period]}; ${item.next.en}, with no more credits, costs ${formatMoney(item.nextAmount, CURRENCY, "en")}.`}
+            </li>
+          ))}
+        </ul>
+      </AlertDescription>
+    </Alert>
   );
 }
 
@@ -158,13 +184,15 @@ function Numbers({ data }: { data: AddOnPricesState }) {
           <StatCard key={label} label={label} value={value.toLocaleString("en")} />
         ))}
       </div>
-      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {(
           [
             ["Extra workspaces paid for", data.lines.workspaces.paid],
             ["Of those, stopping at renewal", data.lines.workspaces.stopping],
             ["Websites paid for", data.lines.websites.paid],
             ["Of those, stopping at renewal", data.lines.websites.stopping],
+            ["Credit blocks paid for", data.lines.aiCredits.paid],
+            ["Of those, stopping at renewal", data.lines.aiCredits.stopping],
             ["Workspaces locked now", data.lines.lockedWorkspaces],
           ] as [string, number][]
         ).map(([label, value], index) => (

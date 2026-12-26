@@ -4,7 +4,7 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { ADD_ON_SETTING_ID } from "../add-ons/add-on-rules";
 import type { ChargedLine } from "../payments/payments";
-import { firstLineRefusal, freeSlots, LINE_FEATURES, lineTotal, parseLinePrices, renewalTotal, slotsToRenew, slotUsers, whoStays } from "./line-rules";
+import { firstLineRefusal, freeSlots, LINE_FEATURES, LINE_TERMS_SELECT, lineTerms, lineTotal, MAX_CREDIT_BLOCKS, MAX_FIRST_SLOTS, renewalTotal, SLOT_FEATURES, type SlotFeature, slotsToRenew, slotUsers, whoStays } from "./line-rules";
 
 /** What the next period would be bought at (the subscription service's offer). */
 export interface RenewalTerms {
@@ -34,9 +34,10 @@ export interface FirstQuote {
   currency: Currency;
   period: BillingPeriod;
   total: number;
-  /** The slots asked for, workspaces first, each with the workspace that would use it. */
+  /** The slots and credit blocks asked for, workspaces first, each slot with the workspace that would use it. */
   lines: (ChargedLine & { feature: LineFeature })[];
-  offers: { feature: LineFeature; monthlyPrice: number | null; amount: number | null; unavailable: "unlimited" | "not_sold" | null }[];
+  /** `credits`: a credit block's size. */
+  offers: { feature: LineFeature; monthlyPrice: number | null; amount: number | null; credits: number | null; max: number; unavailable: "unlimited" | "not_sold" | null }[];
   covered: { workspaces: number | null; websites: number };
   slotsToKeepAll: number;
   /** Workspaces in use, oldest first. */
@@ -50,11 +51,23 @@ export interface RenewalQuote {
   planAmount: number;
   currency: Currency;
   period: BillingPeriod;
-  /** The plan and every slot that renews. */
+  /** The plan, every slot that renews and every credit block. */
   total: number;
-  /** The slots charged, workspaces first, each with the workspace that would use it. */
+  /** The slots and credit blocks charged, workspaces first, each slot with the workspace that would use it. */
   lines: (ChargedLine & { feature: LineFeature })[];
-  slots: Record<LineFeature, SlotCount>;
+  slots: Record<SlotFeature, SlotCount>;
+  /** What the package it renews into covers with no slot. `workspaces` null: no bound. */
+  covered: { workspaces: number | null; websites: number };
+  creditBlocks: {
+    /** Blocks that count now. */
+    now: number;
+    /** Blocks the renewal charges. */
+    renewing: number;
+    /** What one is sold at now. Null: not sold. */
+    offer: { monthlyPrice: number; amount: number; credits: number } | null;
+    /** The plan it renews into has no bound on credits: blocks would add nothing. */
+    unlimited: boolean;
+  };
   /** Workspaces in use now that keep their place, and those the renewal locks. */
   stay: string[];
   leave: string[];
@@ -82,17 +95,19 @@ export class RenewalQuotes {
    * workspaces are in the list too: a plan that starts brings back what it has room for.
    * A kind of line that cannot be included is charged nothing and says why in its offer.
    */
-  async first(accountId: string, terms: RenewalTerms, ask: { workspaces: number; websites: number }, keep?: readonly string[]): Promise<FirstQuote> {
-    const [setting, covered, workspaces] = await Promise.all([
-      this.prisma.addOnSetting.findUnique({ where: { id: ADD_ON_SETTING_ID }, select: { linePrices: true } }),
-      this.entitlements.workspacesUnder(accountId, terms.limits),
+  async first(accountId: string, terms: RenewalTerms, ask: Record<LineFeature, number>, keep?: readonly string[]): Promise<FirstQuote> {
+    const [setting, under, workspaces] = await Promise.all([
+      this.prisma.addOnSetting.findUnique({ where: { id: ADD_ON_SETTING_ID }, select: LINE_TERMS_SELECT }),
+      this.entitlements.limitsUnder(accountId),
       this.prisma.workspace.findMany({ where: { accountId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { id: true, name: true, createdAt: true } }),
     ]);
-    const prices = parseLinePrices(setting?.linePrices);
+    const { workspaces: covered, aiCredits } = under(terms.limits);
+    const { prices, creditBlockSize } = lineTerms(setting);
+    const unlimited: Record<LineFeature, boolean> = { workspaces: covered.unlimited, websites: false, aiCredits: aiCredits.unlimited };
     const offers = LINE_FEATURES.map((feature) => {
       const monthlyPrice = prices[feature];
-      const unavailable = firstLineRefusal(monthlyPrice, feature === "workspaces" && covered.unlimited);
-      return { feature, monthlyPrice, amount: monthlyPrice === null ? null : lineTotal(monthlyPrice, terms.period), unavailable };
+      const unavailable = firstLineRefusal(monthlyPrice, unlimited[feature]);
+      return { feature, monthlyPrice, amount: monthlyPrice === null ? null : lineTotal(monthlyPrice, terms.period), credits: feature === "aiCredits" ? creditBlockSize : null, max: feature === "aiCredits" ? MAX_CREDIT_BLOCKS : MAX_FIRST_SLOTS, unavailable };
     });
     const count = (feature: LineFeature) => (offers.find((offer) => offer.feature === feature)!.unavailable ? 0 : ask[feature]);
     const kept = keep ? new Set(keep) : null;
@@ -108,8 +123,8 @@ export class RenewalQuotes {
       const offer = offers.find((each) => each.feature === feature)!;
       return Array.from({ length: count(feature) }, (_, i) => {
         const user = feature === "workspaces" ? users[i] : null;
-        // No website is on before a first purchase: a website slot starts free.
-        return { feature, amount: offer.amount ?? 0, monthlyPrice: offer.monthlyPrice ?? 0, days: null, workspaceName: user ? (nameOf.get(user) ?? null) : null };
+        // No website is on before a first purchase: a website slot starts free. A credit block is no one workspace's.
+        return { feature, amount: offer.amount ?? 0, monthlyPrice: offer.monthlyPrice ?? 0, credits: offer.credits, days: null, workspaceName: user ? (nameOf.get(user) ?? null) : null };
       });
     });
     return {
@@ -130,19 +145,23 @@ export class RenewalQuotes {
     };
   }
 
-  async quote(sub: { id: string; accountId: string }, terms: RenewalTerms): Promise<RenewalQuote> {
-    const [setting, plan, next, workspaces, lines] = await Promise.all([
-      this.prisma.addOnSetting.findUnique({ where: { id: ADD_ON_SETTING_ID }, select: { linePrices: true } }),
+  /** `adding`: slots the owner is about to buy, counted as if they already had: free until used, and renewing. */
+  async quote(sub: { id: string; accountId: string; nextCreditBlocks: number | null }, terms: RenewalTerms, adding: Record<SlotFeature, number> = { workspaces: 0, websites: 0 }): Promise<RenewalQuote> {
+    const [setting, plan, under, workspaces, held] = await Promise.all([
+      this.prisma.addOnSetting.findUnique({ where: { id: ADD_ON_SETTING_ID }, select: LINE_TERMS_SELECT }),
       this.entitlements.plan(sub.accountId),
-      this.entitlements.workspacesUnder(sub.accountId, terms.limits),
+      this.entitlements.limitsUnder(sub.accountId),
       this.prisma.workspace.findMany({ where: { accountId: sub.accountId, lockedAt: null }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { id: true, name: true, createdAt: true, keepAtRenewal: true, websiteOnAt: true, websiteKeepAtRenewal: true } }),
       this.prisma.subscriptionLine.findMany({ where: { subscriptionId: sub.id, endedAt: null }, select: { feature: true, renews: true } }),
     ]);
-    const prices = parseLinePrices(setting?.linePrices);
+    const { prices, creditBlockSize } = lineTerms(setting);
+    const { workspaces: next, aiCredits } = under(terms.limits);
+    const creditsUnlimited = aiCredits.unlimited;
+    const lines = [...held, ...SLOT_FEATURES.flatMap((feature) => Array.from({ length: adding[feature] }, () => ({ feature, renews: true })))];
     const nameOf = new Map(workspaces.map((w) => [w.id, w.name]));
     const have = (feature: LineFeature) => lines.filter((line) => line.feature === feature);
     // A line with no price now cannot be charged, so it does not renew.
-    const ticked = (feature: LineFeature) => (prices[feature] === null ? 0 : have(feature).filter((line) => line.renews).length);
+    const ticked = (feature: SlotFeature) => (prices[feature] === null ? 0 : have(feature).filter((line) => line.renews).length);
 
     // Workspaces: what the next package covers needs no slot.
     const now = plan.limits.workspaces;
@@ -167,16 +186,22 @@ export class RenewalQuotes {
       terms.websitesCovered + sitesRenewing,
     );
 
-    const charged = (feature: LineFeature, count: number, users: (string | null)[]) => {
+    // Credit blocks: as many as the owner chose for the next period, else as many as now, at today's
+    // price and size. None when staff stopped selling them or the plan has no bound on credits.
+    const block = prices.aiCredits === null || creditBlockSize === null ? null : { monthlyPrice: prices.aiCredits, amount: lineTotal(prices.aiCredits, terms.period), credits: creditBlockSize };
+    const blocks = !block || creditsUnlimited ? 0 : (sub.nextCreditBlocks ?? have("aiCredits").length);
+
+    const charged = (feature: LineFeature, count: number, users: (string | null)[] = []) => {
       const monthlyPrice = prices[feature] ?? 0;
-      return Array.from({ length: count }, (_, i) => ({ feature, amount: lineTotal(monthlyPrice, terms.period), monthlyPrice, days: null, workspaceName: users[i] ? (nameOf.get(users[i]) ?? null) : null }));
+      return Array.from({ length: count }, (_, i) => ({ feature, amount: lineTotal(monthlyPrice, terms.period), monthlyPrice, credits: feature === "aiCredits" ? creditBlockSize : null, days: null, workspaceName: users[i] ? (nameOf.get(users[i]) ?? null) : null }));
     };
     const quoted = [
       // The bill names slots by age: the oldest staying are the plan's, the next use the slots.
       ...charged("workspaces", renewing, slotUsers(workspaces.filter((w) => staying.has(w.id)).map((w) => w.id), next.unlimited ? 0 : next.max, renewing)),
       ...charged("websites", sitesRenewing, slotUsers(sitesAfter.filter((w) => websites.stay.includes(w.id)).sort((a, b) => a.websiteOnAt!.getTime() - b.websiteOnAt!.getTime()).map((w) => w.id), terms.websitesCovered, sitesRenewing)),
+      ...charged("aiCredits", blocks),
     ];
-    const usedBy = (feature: LineFeature) => quoted.filter((line) => line.feature === feature && line.workspaceName !== null).length;
+    const usedBy = (feature: SlotFeature) => quoted.filter((line) => line.feature === feature && line.workspaceName !== null).length;
     return {
       planAmount: terms.amount,
       currency: terms.currency,
@@ -191,6 +216,8 @@ export class RenewalQuotes {
         workspaces: { now: have("workspaces").length, free, renewing, freeRenewing: renewing - usedBy("workspaces") },
         websites: { now: have("websites").length, free: sitesFree, renewing: sitesRenewing, freeRenewing: sitesRenewing - usedBy("websites") },
       },
+      covered: { workspaces: next.unlimited ? null : next.max, websites: terms.websitesCovered },
+      creditBlocks: { now: have("aiCredits").length, renewing: blocks, offer: block, unlimited: creditsUnlimited },
       stay,
       leave,
       websitesStay: websites.stay,

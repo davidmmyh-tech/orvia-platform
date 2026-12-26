@@ -64,6 +64,11 @@ export function AccountDetail({ account, suspensionAction, embedded = false }: {
                   <bdi dir="ltr" className="block text-sm text-muted-foreground">
                     {member.email}
                   </bdi>
+                  {member.phone && (
+                    <bdi dir="ltr" className="block text-sm text-muted-foreground">
+                      {member.phone}
+                    </bdi>
+                  )}
                   {member.emailSuppressed && (
                     <Badge variant="warn" className="mt-1">
                       Emails stopped

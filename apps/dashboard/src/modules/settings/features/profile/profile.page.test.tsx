@@ -10,6 +10,7 @@ const me: Me = {
     id: "u1",
     email: "owner@example.test",
     name: "Test Owner",
+    phone: "+201012345678",
     locale: "en",
     emailSuppressed: false,
     recoveryRequestWaiting: false,
@@ -26,7 +27,7 @@ describe("ProfilePage", () => {
 
   it("saves the name and language, and switches the language at once", async () => {
     const requests = mockApi({
-      "PATCH /v1/me": () => ok({ ...me.user, name: "Test Owner 2", locale: "ar" }),
+      "PATCH /v1/me": () => ok({ ...me.user, name: "Test Owner 2", phone: null, locale: "ar" }),
     });
     renderWithApp(
       <ProfilePage me={me} changeEmail={null} changePassword={null} signOutEverywhere={null} />,
@@ -34,6 +35,9 @@ describe("ProfilePage", () => {
     expect(screen.getByText("owner@example.test")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Test Owner 2" } });
+    // Emptied: the number is taken away.
+    expect(screen.getByLabelText(/^Your mobile number/)).toHaveValue("+201012345678");
+    fireEvent.change(screen.getByLabelText(/^Your mobile number/), { target: { value: "" } });
     fireEvent.change(document.querySelector("select")!, { target: { value: "ar" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -41,6 +45,7 @@ describe("ProfilePage", () => {
     await waitFor(() => expect(document.documentElement).toHaveAttribute("dir", "rtl"));
     expect(await requests.find((r) => r.method === "PATCH")!.json()).toEqual({
       name: "Test Owner 2",
+      phone: "",
       locale: "ar",
     });
   });

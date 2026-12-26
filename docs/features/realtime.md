@@ -46,12 +46,36 @@ sequenceDiagram
 
 ## Routes
 
-| Endpoint | Who may call it |
-| --- | --- |
-| `POST /v1/storefront/chat/ticket` | the sites app, for a browser's chat on a public store |
-| `POST /v1/me/realtime-ticket` (`realtime_ticket`) | a signed-in user |
-| `POST /v1/admin/realtime/ticket` (`realtime_staffTicket`) | staff `support` and `admin` |
-| `wss://api…/v1/realtime` | a holder of a ticket |
+**Pages**
+
+The live connection has no page of its own. A socket is opened by whichever page is open:
+
+| App | Path | Who can open it | Otherwise |
+| --- | --- | --- | --- |
+| dashboard | every signed-in page (`useLiveConnection` in `root-route.tsx`) | a signed-in user, while `support_chat` is on, or `store_messages` and `sites` both are | those flags off: no ticket is asked, no socket |
+| admin | every signed-in page (`useLiveConnection` in `root-route.tsx`) | staff `support` and `admin` | `editor`: no ticket is asked, no socket |
+| sites | every page of a public store, once its browser has a chat (the bubble, [sites/messages.md](sites/messages.md)) | anyone | no chat yet, or `store_messages` off: no socket |
+
+**API**
+
+| Endpoint | operationId | Who may call it |
+| --- | --- | --- |
+| `POST /v1/storefront/chat/ticket` | `storefront_chatTicket` | the sites app (internal key), for a browser's chat on a public store; the browser asks its store's own host (`POST /api/chat/ticket`) |
+| `POST /v1/me/realtime-ticket` | `realtime_ticket` | a signed-in user |
+| `POST /v1/admin/realtime/ticket` | `realtime_staffTicket` | staff `support` and `admin` |
+| `wss://api…/v1/realtime` (socket.io, not in the OpenAPI spec) | none | a holder of a ticket, shown as `auth.ticket` |
+
+## Actions
+
+Nothing here is a button: a person never opens, closes or sees the connection. Each row is what a page does by itself.
+
+| Action | Where, who | Calls | While waiting | Result, errors |
+| --- | --- | --- | --- | --- |
+| Open the connection | any signed-in page of the dashboard; a user | `POST /v1/me/realtime-ticket`, then the socket | nothing is shown: the page works as without it | joined to the user's room and their open workspaces', then `ready`; a refused ticket or socket is tried again, waiting up to 30 s, and counts are still asked every 5 minutes; `unauthorized` |
+| Open the connection | any signed-in page of the admin; staff `support`, `admin` | `POST /v1/admin/realtime/ticket`, then the socket | nothing is shown | joined to `support:staff`, then `ready`; `unauthorized`, `forbidden` (another role) |
+| Open the chat's connection | a store's chat bubble, once the browser has a chat; a shopper | `POST /api/chat/ticket` on the store's host (`storefront_chatTicket`), then the socket | the chat is asked every 3 seconds until a socket connects | hears `chat.changed` for that one chat; `store_chat_not_found`, `store_messages_closed`, `rate_limited` (30 a minute) |
+| Hear an event | any page with a socket | none: the API sends `ready`, `inbox.changed`, `chat.changed`, `support.changed` | not a wait | the module that listens reads again what it shows |
+| Connect again | any page with a socket, when the API closes it (15 minutes, a refused ticket) or the network drops | a new ticket, then the socket | what is shown stays | on `ready` every screen reads again, so nothing said meanwhile is missing |
 
 ## Rules and edge cases
 

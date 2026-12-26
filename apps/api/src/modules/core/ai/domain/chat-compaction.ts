@@ -3,7 +3,7 @@ import { PinoLogger } from "nestjs-pino";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { ChatEvent } from "./ai.events";
-import { CHAT_COMPACT_DAYS } from "./campaign-rules";
+import { CHAT_COMPACT_DAYS } from "./chat-rules";
 import { ChatSummaries } from "./chat-summaries";
 
 /** The daily job's queue. */

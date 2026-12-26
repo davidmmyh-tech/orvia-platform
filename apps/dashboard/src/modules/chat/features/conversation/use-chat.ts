@@ -24,8 +24,10 @@ export function useChat(workspaceId: string, conversationId: string | null, onEx
   const conversation = useQuery({ ...conversationQuery(workspaceId, conversationId ?? ""), enabled: conversationId !== null });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [reply, setReply] = useState<string | null>(null);
-  /** What the Team lead is reading before it answers; null once it writes. */
+  /** What the Team chat is reading before it answers; null once it writes. */
   const [reading, setReading] = useState<string[] | null>(null);
+  /** What the reply is at, when it is not the words themselves: the pictures sent are being read, or the work it proposes is being written. */
+  const [step, setStep] = useState<"pictures" | "preparing" | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The saved reply's id: once the conversation shows it, the streamed copy steps aside.
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -47,18 +49,24 @@ export function useChat(workspaceId: string, conversationId: string | null, onEx
   };
 
   /** Streams the reply to the conversation's last message, then shows it saved. */
-  const answer = async (id: string) => {
+  const answer = async (id: string, withPictures = false) => {
     const controller = new AbortController();
     const mine = ++run.current;
     stop.current = controller;
     setReply("");
     setReading(null);
+    setStep(withPictures ? "pictures" : null);
     setSavedId(null);
     setStreaming(true);
     try {
       const saved = await streamReply(workspaceId, id, {
         signal: controller.signal,
+        onOpen: () => setStep(null),
         onReading: setReading,
+        onPreparing: () => {
+          setReading(null);
+          setStep("preparing");
+        },
         onText: (text) => {
           setReading(null);
           setReply((current) => (current ?? "") + text);
@@ -71,6 +79,7 @@ export function useChat(workspaceId: string, conversationId: string | null, onEx
     } finally {
       stop.current = null;
       setReading(null);
+      setStep(null);
       setStreaming(false);
     }
     // The draft and the streamed copy stay until the saved messages show (the page hides them then).
@@ -101,7 +110,7 @@ export function useChat(workspaceId: string, conversationId: string | null, onEx
       }
     },
     // Not awaited: the mutation ends when the message is saved; the reply runs on its own.
-    onSuccess: (id) => void answer(id),
+    onSuccess: (id, { pictures }) => void answer(id, pictures.length > 0),
     onError: (caught) => setError(caught instanceof ApiError ? caught.errorCode : "unknown"),
   });
 
@@ -112,6 +121,7 @@ export function useChat(workspaceId: string, conversationId: string | null, onEx
     /** The reply as it is written; null when none is streaming. */
     reply,
     reading,
+    step,
     savedId,
     /** An errorCode to show, from sending or from the reply. */
     error,

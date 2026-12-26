@@ -1,4 +1,4 @@
-import { afterLostRun, isPauseCode, isStuck, lookNote, TASK_RECOVERIES, TASK_STUCK_MINUTES, taskRequest, taskSystemTurn } from "./task-rules";
+import { afterLostRun, isPauseCode, isStuck, lookNote, needsPerson, PERSON_ENDS_CODES, TASK_RECOVERIES, TASK_STUCK_MINUTES, taskRequest, taskSystemTurn } from "./task-rules";
 import { ROLES } from "./roles";
 
 describe("task rules", () => {
@@ -28,14 +28,30 @@ describe("task rules", () => {
     expect(again).toBe("[Campaign goal]\nWinter launch\n\n[Your task]\nA banner\n\n[Your last draft]\nOld text\n\n[Changes asked for: write the whole draft again with them]\nShorter");
   });
 
-  it("tells every role that the team makes no video", () => {
-    for (const role of Object.values(ROLES)) expect(role.instructions).toContain("It makes no video, audio or animation");
+  it("tells every role what the team makes: text, pictures and short videos made from pictures, and promises no sound, which depends on the models set", () => {
+    for (const role of Object.values(ROLES)) {
+      expect(role.instructions).toContain("The team makes text, pictures and short videos made from pictures.");
+      expect(role.instructions).not.toContain("instrumental music");
+      expect(role.instructions).toContain("no filmed footage, no one seen speaking, no song");
+      expect(role.instructions).not.toContain("silent");
+    }
   });
 
   it("pauses on what can end by itself, and fails on the rest", () => {
-    expect(["credits_exhausted", "plan_required", "ai_unavailable", "ai_media_closed", "brief_incomplete"].every(isPauseCode)).toBe(true);
+    expect(["credits_exhausted", "plan_required", "ai_unavailable", "ai_media_closed", "ai_video_closed", "brief_incomplete"].every(isPauseCode)).toBe(true);
     expect(isPauseCode("validation_failed")).toBe(false);
     expect(isPauseCode("photo_missing")).toBe(false);
+  });
+
+  it("a task needs the person when its draft waits, when it failed, and when it is paused for what they can end", () => {
+    expect(needsPerson({ status: "in_review", error: null })).toBe(true);
+    expect(needsPerson({ status: "failed", error: "failed" })).toBe(true);
+    expect(PERSON_ENDS_CODES.every((error) => needsPerson({ status: "queued", error }))).toBe(true);
+    // A switch or a service that is off is nobody's to settle; nor is a task that is simply queued, being made or done.
+    for (const error of ["ai_unavailable", "ai_media_closed", "ai_video_closed", null]) expect(needsPerson({ status: "queued", error })).toBe(false);
+    for (const status of ["working", "waiting", "changes_requested", "approved", "cancelled"]) expect(needsPerson({ status, error: null })).toBe(false);
+    // Every reason a person ends is a pause.
+    expect(PERSON_ENDS_CODES.every(isPauseCode)).toBe(true);
   });
 
   it("the Designer of a campaign shows a product from its photo, or not at all", () => {

@@ -10,6 +10,7 @@ const empty = {
   simulated: true,
   covered: { workspaces: 1, websites: 0 },
   offers: [],
+  credits: null,
   slots: [],
   renewal: null,
   locked: [],
@@ -20,13 +21,18 @@ const filled = {
     { id: "s1", feature: "workspaces", monthlyPrice: 19_900, currency: "EGP", startedAt: "2026-01-05T09:00:00.000Z", paidUntil: "2026-02-05T09:00:00.000Z", renews: true, usedBy: "Second shop" },
     { id: "s2", feature: "websites", monthlyPrice: 29_900, currency: "EGP", startedAt: "2026-01-05T09:00:00.000Z", paidUntil: "2026-02-05T09:00:00.000Z", renews: false, usedBy: null },
   ],
+  credits: { now: { blocks: 1, credits: 500 }, next: 2, offer: { monthlyPrice: 9_900, amount: 9_900, credits: 500 }, max: 50, unavailable: null },
   renewal: {
     renewsAt: "2026-02-05T09:00:00.000Z",
     period: "month_1",
     planAmount: 34_900,
     currency: "EGP",
-    total: 54_800,
-    lines: [{ feature: "workspaces", amount: 19_900, monthlyPrice: 19_900, days: null, workspaceName: "Second shop" }],
+    total: 74_600,
+    lines: [
+      { feature: "workspaces", amount: 19_900, monthlyPrice: 19_900, credits: null, days: null, workspaceName: "Second shop" },
+      { feature: "aiCredits", amount: 9_900, monthlyPrice: 9_900, credits: 500, days: null, workspaceName: null },
+      { feature: "aiCredits", amount: 9_900, monthlyPrice: 9_900, credits: 500, days: null, workspaceName: null },
+    ],
     workspaces: [
       { id: "w1", name: "Test Business 1", keep: true, stays: true, websiteOn: false, keepWebsite: true, websiteStays: false },
       { id: "w3", name: "Third shop", keep: false, stays: false, websiteOn: false, keepWebsite: true, websiteStays: false },
@@ -49,7 +55,9 @@ describe("AccountLinesSection", () => {
     expect(screen.getByText("Renews")).toBeInTheDocument();
     expect(screen.getByText("Stops")).toBeInTheDocument();
     expect(screen.getByText(/Extra workspace \(Second shop\): EGP\s?199/)).toBeInTheDocument();
-    expect(screen.getByText(/Total: EGP\s?548/)).toBeInTheDocument();
+    expect(screen.getByText("Extra monthly credits: 500 now (blocks: 1); blocks from the next period: 2.")).toBeInTheDocument();
+    expect(screen.getByText(/Extra monthly credits \(1,000 in 2 blocks\): EGP\s?198/)).toBeInTheDocument();
+    expect(screen.getByText(/Total: EGP\s?746/)).toBeInTheDocument();
     expect(screen.getByText("Locked at this renewal: Third shop.")).toBeInTheDocument();
     expect(screen.getByText(/Fourth shop, since/)).toBeInTheDocument();
     expect(screen.getByText("The plan covers 1 workspaces and 0 websites with no slot.")).toBeInTheDocument();

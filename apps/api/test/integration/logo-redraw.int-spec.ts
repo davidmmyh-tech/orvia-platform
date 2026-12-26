@@ -3,6 +3,7 @@ import type { SimulatedTextModel } from "@/infra/providers/ai/adapters/simulated
 import { TEXT_MODEL } from "@/infra/providers/ai/text-model.port";
 import type { SimulatedMediaModel } from "@/infra/providers/media/adapters/simulated-media.adapter";
 import { MEDIA_MODEL } from "@/infra/providers/media/media.port";
+import { PICTURE_WORDS_RULE } from "@/modules/core/ai/ai.module";
 import { ProviderUnavailable } from "@/infra/providers/provider-error";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
@@ -61,6 +62,8 @@ describe("Brand: the Designer redraws the logo (integration)", () => {
     expect(await balance(a.accountId)).toBe(5_000 - drawn.credits);
     // The uploaded logo went to the model, once per version, and the role is the Designer's.
     expect(media().requests).toEqual([expect.objectContaining({ kind: "image", width: 1024, height: 1024, format: "png", inputs: 1 }), expect.objectContaining({ kind: "image", inputs: 1 })]);
+    // A logo is its letters: the rule against words is not sent with it.
+    expect(media().requests.some((request) => request.prompt!.includes(PICTURE_WORDS_RULE))).toBe(false);
     expect((await t.prisma.aiCall.findMany({ select: { action: true, role: true } })).every((call) => call.action === "brand.logo_redraw" && call.role === "designer")).toBe(true);
     // Each version has its ground taken out.
     const content = (await a.browser.get(`${a.files}/${drawn.main.id}/content`).buffer(true).parse((res, done) => {

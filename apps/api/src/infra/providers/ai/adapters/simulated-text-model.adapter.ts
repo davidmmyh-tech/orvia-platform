@@ -5,6 +5,9 @@ import { ProviderErrorCode, ProviderRejected, ProviderUnavailable } from "../../
 import { ProviderEvent } from "../../providers.events";
 import { TextModelErrorCode, type TextModelOption, TextModelOperation, type TextModelProvider, type TextModelRates, type TextPiece, type TextRequest } from "../text-model.port";
 
+/** What is said with every message (chat-rules.ts: to propose work asked for, and what language to reply in): instructions, so no part of what is repeated. */
+const LANGUAGE_NOTE = /(?:\n+\[(?:If this asks for work|Reply to this in) [^\]]*\])+$/;
+
 /** Tokens, roughly: four characters each. */
 const tokensOf = (text: string) => Math.ceil(text.length / 4);
 
@@ -22,13 +25,16 @@ export const SIMULATED_RATES: Omit<TextModelRates, "model"> = {
 /** What the simulator counts for each picture it is sent. */
 export const SIMULATED_IMAGE_TOKENS = 300;
 
+/** How many pieces of a reply `delayMs` spaces; the rest come at once. A site's fill repeats 2,000 words, a minute of waiting that shows nothing. */
+const SPACED_PIECES = 300;
+
 /**
  * Answers without a model, for tests (needs SIMULATIONS_ENABLED). The reply repeats the last
  * message, a word per piece and per token, up to `maxOutputTokens` words. Markers in the last message:
  * `+unavailable` fails before any text; `+nofunds` and `+refused` are refused by the provider (an
  * empty balance, a bad request); `+break` fails after the first word; `+costed` reports its own
  * cost (two micro-dollars a token); `+costly` reports a cost of 5 US dollars; `+cached` reports the
- * system turn as read from the cache. `delayMs` spaces the pieces. Each picture sent counts as
+ * system turn as read from the cache. `delayMs` spaces the first pieces (`SPACED_PIECES`). Each picture sent counts as
  * SIMULATED_IMAGE_TOKENS of input.
  * Any model named `simulated-…` exists, except `simulated-missing`. Tests set `ratesNow` to change
  * the published prices, and read `requests` to see what was asked (never logged).
@@ -61,12 +67,12 @@ export class SimulatedTextModel implements TextModelProvider {
     this.options.log.info({ ...base, event: ProviderEvent.callSucceeded, attempt: 1, durationMs: 0 }, "Provider call succeeded");
     yield { type: "start", taskId: randomUUID() };
     // `+read:<name>=<question>` answers with read lines (docs/features/ai-and-chat.md, Reading), as a model that wants to read first does.
-    const reads = last.startsWith("What you read") ? [] : [...last.matchAll(/\+read:([a-z_]+)(?:=(\S+))?/g)].map(([, name, query]) => `READ ${name}: ${(query ?? "").replace(/_/g, " ")}`);
-    const all = reads.length > 0 ? reads.join("\n").split(/(?<=\n)| /).filter(Boolean) : `Test reply: ${last}`.split(/\s+/);
+    const reads = last.startsWith("What you read") ? [] : [...last.matchAll(/\+read:([A-Za-z_]+)(?:=(\S+))?/g)].map(([, name, query]) => `READ ${name}: ${(query ?? "").replace(/_/g, " ")}`);
+    const all = reads.length > 0 ? reads.join("\n").split(/(?<=\n)| /).filter(Boolean) : `Test reply: ${last.replace(LANGUAGE_NOTE, "")}`.split(/\s+/);
     const words = all.slice(0, request.maxOutputTokens);
     for (const [index, word] of words.entries()) {
       signal?.throwIfAborted();
-      if (this.options.delayMs) await new Promise((resolve) => setTimeout(resolve, this.options.delayMs));
+      if (this.options.delayMs && index < SPACED_PIECES) await new Promise((resolve) => setTimeout(resolve, this.options.delayMs));
       signal?.throwIfAborted();
       yield { type: "text", text: index === 0 ? word : ` ${word}` };
       if (last.includes("+break")) throw new ProviderUnavailable(TextModelErrorCode.streamBroken, { ...base, retryable: false });

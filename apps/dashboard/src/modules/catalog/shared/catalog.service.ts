@@ -180,6 +180,11 @@ export async function listDrafts(workspaceId: string, signal?: AbortSignal): Pro
   return unwrap(await api.GET("/v1/workspaces/{workspaceId}/catalog/drafts", { ...at(workspaceId), signal })).items;
 }
 
+/** One draft, decided or not: the list holds only the ones that wait. */
+export async function getDraft(workspaceId: string, draftId: string, signal?: AbortSignal): Promise<ProductDraft> {
+  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/catalog/drafts/{draftId}", { ...draft(workspaceId, draftId), signal }));
+}
+
 export async function askDrafts(workspaceId: string, items: DraftAsk[]): Promise<ProductDraft[]> {
   return unwrap(await api.POST("/v1/workspaces/{workspaceId}/catalog/drafts", { ...at(workspaceId), body: { items } })).items;
 }

@@ -1,6 +1,6 @@
 /**
  * The working summary's form rules. Mirrors the API's CorrectSummaryDto and its word cap
- * (SUMMARY_MAX_WORDS and MAX_SUMMARY_LENGTH in campaign-rules.ts), which checks again.
+ * (SUMMARY_MAX_WORDS and MAX_SUMMARY_LENGTH in chat-rules.ts), which checks again.
  */
 import { z } from "zod";
 

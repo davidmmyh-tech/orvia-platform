@@ -4,8 +4,8 @@ import { readEvents } from "@/lib/sse";
 
 /** API calls of the chat module. Hooks and queries call these, never `api` directly. */
 
-/** The role of the team that leads every campaign's chat. */
-export type ChatLead = components["schemas"]["ChatLeadRole"];
+/** The role of the team that answers in every chat: the Team chat. */
+export type TeamChatRole = components["schemas"]["TeamChatRole"];
 export type ChatReplies = components["schemas"]["ChatReplies"];
 export type ChatDetail = components["schemas"]["ChatConversationDetailDto"];
 export type ChatMessage = components["schemas"]["ChatMessageDto"];
@@ -13,6 +13,13 @@ export type ChatPicture = components["schemas"]["ChatPictureDto"];
 export type ReplyFeedback = components["schemas"]["OutputFeedbackDto"];
 export type ReplyFeedbackBody = components["schemas"]["GiveOutputFeedbackDto"];
 export type FeedbackReason = components["schemas"]["FeedbackReason"];
+
+export type WaitingItem = components["schemas"]["WaitingItemDto"];
+
+/** What waits for the person in the whole workspace. */
+export async function getWaiting(workspaceId: string, signal?: AbortSignal): Promise<WaitingItem[]> {
+  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/chat/waiting", { params: { path: { workspaceId } }, signal })).items;
+}
 
 /** A message's body: its pictures go as the ids of workspace files, and only when it has some. */
 const bodyOf = (content: string, fileIds: string[]) =>
@@ -51,24 +58,27 @@ export async function sendMessage(
 
 /**
  * Asks for the reply to the last message and reads it as it is written: `onReading` is told what
- * the Team lead reads first (ai-and-chat.md, Reading), `onText` gets each piece,
- * and the saved reply comes back at the end. Aborting `signal` stops it (the API saves what was
+ * the Team chat reads first (ai-and-chat.md, Reading), `onText` gets each piece, `onPreparing`
+ * is told once the work it proposes is being written, and the saved reply comes back at the end.
+ * `onOpen`: the API began the reply, so the pictures sent are read. Aborting `signal` stops it (the API saves what was
  * written). A refusal before the stream throws an ApiError, like any call.
  */
 export async function streamReply(
   workspaceId: string,
   conversationId: string,
-  { signal, onText, onReading }: { signal: AbortSignal; onText: (text: string) => void; onReading?: (readers: string[]) => void },
+  { signal, onText, onReading, onPreparing, onOpen }: { signal: AbortSignal; onText: (text: string) => void; onReading?: (readers: string[]) => void; onPreparing?: () => void; onOpen?: () => void },
 ): Promise<ChatMessage | null> {
   const result = await api.POST(
     "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/reply",
     { ...inConversation(workspaceId, conversationId), parseAs: "stream", signal },
   );
   if (!result.response.ok || !result.response.body) unwrap(result);
+  onOpen?.();
   let done: ChatMessage | null = null;
   await readEvents(result.response, (event, data) => {
     if (event === "reading") onReading?.((data as { readers: string[] }).readers);
     if (event === "text") onText((data as { text: string }).text);
+    if (event === "preparing") onPreparing?.();
     if (event === "done") done = data as ChatMessage;
   });
   return done;
@@ -96,6 +106,8 @@ export async function deleteChat(workspaceId: string, conversationId: string): P
 }
 
 export type ChatProposal = components["schemas"]["ChatProposalDto"];
+/** One item of the work a proposal holds: a role's part. */
+export type ChatProposalItem = components["schemas"]["ProposalItemDto"];
 
 const inProposal = (workspaceId: string, proposalId: string) => ({ params: { path: { workspaceId, proposalId } } });
 
@@ -109,7 +121,7 @@ export async function dismissProposal(workspaceId: string, proposalId: string): 
   return unwrap(await api.POST("/v1/workspaces/{workspaceId}/chat/proposals/{proposalId}/dismiss", inProposal(workspaceId, proposalId)));
 }
 
-/** Changes what a proposal holds before it is confirmed. */
-export async function editProposal(workspaceId: string, proposalId: string, payload: Record<string, unknown>): Promise<ChatProposal> {
-  return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/chat/proposals/{proposalId}", { ...inProposal(workspaceId, proposalId), body: { payload } }));
+/** Changes what one item of a proposal holds before it starts. */
+export async function editProposalItem(workspaceId: string, proposalId: string, index: number, payload: Record<string, unknown>): Promise<ChatProposal> {
+  return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/chat/proposals/{proposalId}/items/{index}", { params: { path: { workspaceId, proposalId, index } }, body: { payload } }));
 }

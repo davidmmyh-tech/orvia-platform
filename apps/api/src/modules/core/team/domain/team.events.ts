@@ -2,6 +2,8 @@
 export const PlanEvent = {
   drafted: "plan.drafted",
   draftFailed: "plan.draft_failed",
+  /** Part of what the Team chat wrote could not be read: where and why, never what was written. */
+  partUnread: "plan.part_unread",
   edited: "plan.edited",
   approved: "plan.approved",
 } as const;
@@ -17,6 +19,8 @@ export const PostEvent = {
   saved: "post.saved",
   removed: "post.removed",
   pictureNotKept: "post.picture_not_kept",
+  /** A campaign's video was put on posts stored before it was approved. */
+  videoAttached: "posts.video_attached",
 } as const;
 
 export const TaskEvent = {
@@ -27,6 +31,8 @@ export const TaskEvent = {
   recovered: "task.recovered",
   gaveUp: "task.gave_up",
   logoNotPlaced: "task.logo_not_placed",
+  /** What was chosen to go on a picture or a video's end card could not be drawn: the piece is kept without it, and its draft says so. */
+  marksNotPlaced: "task.marks_not_placed",
   retried: "task.retried",
   cancelled: "task.cancelled",
   asked: "task.asked",

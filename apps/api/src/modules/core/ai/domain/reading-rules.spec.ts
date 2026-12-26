@@ -1,4 +1,4 @@
-import { foundTurn, mayBeRead, READ_TEXT_MAX, readingNote, readStart, readsIn, withoutReads } from "./reading-rules";
+import { foundTurn, readLine, READ_TEXT_MAX, readingNote, readStart, readsIn, withoutReads } from "./reading-rules";
 
 /** docs/features/ai-and-chat.md, Reading */
 describe("reading the workspace", () => {
@@ -29,6 +29,38 @@ describe("reading the workspace", () => {
   it("is no read when the answer does not start with one", () => {
     expect(readsIn("Your tote sells best. READ products")).toBeNull();
     expect(readsIn("")).toBeNull();
+  });
+
+  it("reads what is asked between words, by a reader's name, unless the answer already proposes work", () => {
+    const known = new Set(["posts", "store", "products"]);
+    // As the smaller model wrote it on 2026-12-26: the person was left waiting for an answer.
+    const waiting = "I'll check what posts are already lined up.\n\nREAD posts:\nREAD store:\n\nOnce I see what's scheduled, I can suggest the right posts.";
+    expect(readsIn(waiting, known)).toEqual([{ name: "posts", query: "" }, { name: "store", query: "" }]);
+    expect(readStart(waiting)).toBe(waiting.indexOf("READ posts"));
+    expect(readsIn("A caption:\nREAD our story\nand share it.", known)).toBeNull();
+    expect(readsIn(`Here.\nREAD posts:\nNow the work.\n\`\`\`proposal work\n{}\n\`\`\``, known, "```proposal")).toBeNull();
+  });
+
+  it("takes a tool call written as text for the read it means, and never shows it", () => {
+    const call = 'I will look first.\n<function_calls>\n<invoke name="read">\n<parameter name="name">products</parameter>\n<parameter name="question">tote</parameter>\n</invoke>\n</function_calls>\n<function_calls>\n<invoke name="posts">\n</invoke>\n</function_calls>\n\nThe tote is the core piece.';
+    expect(readsIn(call, new Set(["products", "posts"]))).toEqual([{ name: "products", query: "tote" }, { name: "posts", query: "" }]);
+    expect(withoutReads(call)).toBe("I will look first.\n\nThe tote is the core piece.");
+    expect(readStart(call)).toBe(call.indexOf("<function_calls>"));
+    for (const soFar of ["I will look.\n<func", "I will look.\n<"]) expect(readStart(soFar)).toBe(soFar.indexOf("<"));
+    // Each in brackets, as if it were a tag: the person was shown them and left with no answer (2026-12-26).
+    const bracketed = "خليني أتفرج على المتجر شوية:\n\n<READ products: شنطة توت>\n<READ store>";
+    expect(readsIn(bracketed)).toEqual([{ name: "products", query: "شنطة توت" }, { name: "store", query: "" }]);
+    expect(withoutReads(bracketed)).toBe("خليني أتفرج على المتجر شوية:");
+    expect(readStart(bracketed)).toBe(bracketed.indexOf("<READ"));
+    // Read lines inside a tag of its own making (2026-12-26).
+    const wrapped = 'First a look.\n<artifact kind="read">\nREAD discounts\nREAD products\n</artifact>';
+    expect(readStart(wrapped)).toBe(wrapped.indexOf("<artifact"));
+    expect(readsIn(wrapped)).toEqual([{ name: "discounts", query: "" }, { name: "products", query: "" }]);
+    expect(withoutReads(wrapped)).toBe("First a look.");
+    expect(readStart("Under 5 < 6 items")).toBe("Under 5 < 6 items".length);
+  });
+
+  it("an answer in words asks for nothing", () => {
     expect(readsIn("Reading your products now")).toBeNull();
   });
 
@@ -55,11 +87,31 @@ describe("reading the workspace", () => {
   });
 
   it("holds back only what could still be a read line while it streams", () => {
-    expect(mayBeRead("")).toBe(true);
-    expect(mayBeRead("  RE")).toBe(true);
-    expect(mayBeRead("READ prod")).toBe(true);
-    expect(mayBeRead("Hi")).toBe(false);
-    expect(mayBeRead("REASON")).toBe(false);
+    expect(readStart("  RE")).toBe(0);
+    expect(readStart("READ prod")).toBe(0);
+    expect(readStart("- **REA")).toBe(0);
+    expect(readStart("Hi")).toBe(2);
+    expect(readStart("REASON")).toBe(6);
+  });
+
+  it("reads a line however it is written after READ, and a name in any letters (READ putOn was shown to the person, 2026-12-26)", () => {
+    expect(readLine("READ putOn")).toEqual({ name: "putOn", query: "" });
+    expect(readsIn("READ putOn\nREAD products: tote")).toEqual([{ name: "putOn", query: "" }, { name: "products", query: "tote" }]);
+    for (const line of ["READ: products: tote", "- READ products: tote", "**READ products: tote**", "`READ products: tote`", "READ products tote", "READ <products>: tote", "READ   products :tote"]) expect(readLine(line)).toEqual({ name: "products", query: "tote" });
+    // Nothing to read by that name, and still not words for the person.
+    expect(readLine("READ المنتجات")).toEqual({ name: "", query: "المنتجات" });
+    expect(readLine("READ")).toEqual({ name: "", query: "" });
+    // Words for the person: another word, another case, a caption in capitals.
+    for (const line of ["Read products", "READY when you are", "READ_ME", "READ MORE", "READ MORE: our story", "I READ products"]) expect(readLine(line)).toBeNull();
+  });
+
+  it("never shows a line written wrongly, while it streams or after", () => {
+    const text = "Let me look.\n- READ: putOn\n**READ products tote bag**\nREAD";
+    expect(withoutReads(text)).toBe("Let me look.");
+    for (let at = 13; at <= text.length; at += 1) expect(text.slice(0, readStart(text.slice(0, at))).trimEnd()).toBe("Let me look.");
+    // A caption in capitals is held only until its word is whole.
+    expect(readStart("READ MO")).toBe(0);
+    expect(readStart("READ MORE at")).toBe(12);
   });
 
   it("hands back what was found as data, cut when long, and says when to answer", () => {

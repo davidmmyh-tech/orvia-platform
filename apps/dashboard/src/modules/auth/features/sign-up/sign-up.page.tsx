@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n";
 import { AuthPage } from "../../shared/auth-page";
 import { AuthBrandPanel } from "../../shared/auth-brand-panel";
 import { AuthFooterLink } from "../../shared/auth-links";
+import { ChosenPlanCard, PlanSteps } from "../../shared/chosen-plan-card";
 import { ResendVerification } from "../../shared/resend-verification";
 import { useSignUp } from "./use-sign-up";
 
@@ -19,7 +20,9 @@ export function SignUpPage({ chosen }: { chosen?: ChosenPlan } = {}) {
     return (
       <AuthPage title={t("auth.checkEmail.title")} aside={<AuthBrandPanel />}>
         <div className="space-y-4">
+          {chosen && <PlanSteps />}
           <p>{t("auth.checkEmail.body", { email: sentTo })}</p>
+          {chosen && <p className="text-muted-foreground">{t("auth.chosen.afterEmail")}</p>}
           <ResendVerification email={sentTo} />
         </div>
       </AuthPage>
@@ -32,6 +35,12 @@ export function SignUpPage({ chosen }: { chosen?: ChosenPlan } = {}) {
       description={t("auth.signUp.intro")}
       aside={<AuthBrandPanel />}
     >
+      {chosen && (
+        <div className="space-y-4">
+          <PlanSteps />
+          <ChosenPlanCard chosen={chosen} />
+        </div>
+      )}
       <FlagClosed flag="customer_signup">
         <form className="space-y-4" onSubmit={submit} noValidate>
           <FormError error={errors.root} />
@@ -80,10 +89,20 @@ export function SignUpPage({ chosen }: { chosen?: ChosenPlan } = {}) {
             autoComplete="organization"
             {...form.register("businessName")}
           />
+          <TextField
+            id="phone"
+            label={t("auth.field.phone")}
+            hint={t("auth.field.phoneHint")}
+            error={errors.phone}
+            type="tel"
+            autoComplete="tel"
+            dir="ltr"
+            {...form.register("phone")}
+          />
           <Button type="submit" className="w-full" loading={pending}>
             {pending ? t("auth.signUp.submitting") : t("auth.signUp.submit")}
           </Button>
-          <AuthFooterLink question={t("auth.signUp.haveAccount")} to="/sign-in">
+          <AuthFooterLink question={t("auth.signUp.haveAccount")} to="/sign-in" chosen={chosen}>
             {t("auth.signUp.signInLink")}
           </AuthFooterLink>
         </form>

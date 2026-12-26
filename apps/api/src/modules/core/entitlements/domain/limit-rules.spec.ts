@@ -1,4 +1,4 @@
-import { allows, BYTES_PER_MB, parseLimits, planSource, storageAllows, storageLimitBytes, usedMb, withAddOns, withOverrides, withoutPlan } from "./limit-rules";
+import { allows, BYTES_PER_MB, parseLimits, planSource, storageAllows, storageLimitBytes, usedMb, withAddOns, withExtraCredits, withOverrides, withoutPlan } from "./limit-rules";
 
 describe("limit rules", () => {
   describe("planSource", () => {
@@ -43,6 +43,13 @@ describe("limit rules", () => {
   it("add-ons add to a limited feature and leave unlimited ones as they are", () => {
     const base = parseLimits({ users: { unlimited: false, max: 3 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 500 } });
     expect(withAddOns(base, { users: 2, workspaces: 4 })).toEqual({ users: { unlimited: false, max: 5 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 0 } });
+  });
+
+  it("extra monthly credits join the allowance, and add nothing to an unlimited one", () => {
+    const base = parseLimits({ aiCredits: { unlimited: false, max: 500 } });
+    expect(withExtraCredits(base, 1_000).aiCredits).toEqual({ unlimited: false, max: 1_500 });
+    expect(withExtraCredits(base, 0)).toBe(base);
+    expect(withExtraCredits({ ...base, aiCredits: { unlimited: true } }, 1_000).aiCredits).toEqual({ unlimited: true });
   });
 
   it("gifts of storage add to a limited storage, and leave unlimited storage as it is", () => {

@@ -55,10 +55,13 @@ describe("Stores: a store's site (integration)", () => {
         country: "EG",
         languages: ["en", "ar"],
         defaultLanguage: "ar",
+        // Nothing typed in the business details yet (business-details.md).
+        contact: { phone: null, whatsapp: null, email: null, address: null, hours: null },
       },
       pictures: {},
-      // No 3D model is named before anything is saved.
+      // No 3D model and no video is named before anything is saved.
       models: [],
+      videos: {},
     });
     expect(await t.prisma.storeTemplateSettings.count()).toBe(0);
   });

@@ -16,6 +16,9 @@ export class MeUserDto {
   @ApiProperty({ example: "Test Owner" })
   name: string;
 
+  @ApiProperty({ type: String, nullable: true, description: "Their own mobile, if they gave one. Private.", example: "+201012345678" })
+  phone: string | null;
+
   @ApiProperty({ description: "The language of the dashboard and of emails.", enum: Locale, enumName: "Locale", example: "en" })
   locale: Locale;
 }
@@ -127,6 +130,7 @@ export async function loadMe(
       id: true,
       email: true,
       name: true,
+      phone: true,
       locale: true,
       memberships: {
         orderBy: { createdAt: "asc" },

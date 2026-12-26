@@ -1,5 +1,6 @@
-import type { PictureFacts } from "@orvistra/templates";
-import type { ShownPicture } from "@orvistra/templates/view";
+import type { PictureFacts, VideoFacts } from "@orvistra/templates";
+import type { ShownPicture, ShownVideo } from "@orvistra/templates/view";
+import { VIDEO_COPY } from "./public-file-rules";
 import { MEDIA_PREFIX } from "./store-routes";
 
 /**
@@ -23,6 +24,25 @@ export function shownPicture(base: string, fileId: string, facts: PictureFacts):
     .sort((a, b) => a.width - b.width);
   if (!version || widths.length === 0) return { src: plainAt(base, fileId), ...size };
   return { src: copyAt(base, fileId, version, widths[widths.length - 1]!.name), srcSet: widths.map((copy) => `${copyAt(base, fileId, version, copy.name)} ${String(copy.width)}w`).join(", "), ...size };
+}
+
+/** What follows a video's id in the address it is played from through the API: `/media/<id>/video`. Its poster is at the id alone, like a picture. */
+export const VIDEO_PART = "video";
+
+/**
+ * A video as a page plays it (docs/features/sites/pictures.md, "Videos"): its public copy when
+ * the store has one, else through the API by its id; and its poster the same way, as a picture
+ * asked for by the video's own id, in every width it exists in.
+ */
+export function shownVideo(base: string, fileId: string, facts: VideoFacts): ShownVideo {
+  const copied = facts.copies?.names.includes(VIDEO_COPY) ? facts.copies.version : null;
+  return {
+    src: copied ? copyAt(base, fileId, copied, VIDEO_COPY) : `${plainAt(base, fileId)}/${VIDEO_PART}`,
+    poster: facts.poster ? shownPicture(base, fileId, { ...facts.poster, copies: facts.copies }) : null,
+    width: facts.width,
+    height: facts.height,
+    ...(facts.sound ? { sound: true } : {}),
+  };
 }
 
 /** The store's main logo in the shapes a browser, a phone and a shared link ask for. */

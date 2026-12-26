@@ -126,6 +126,48 @@ importers:
 
   apps/api:
     dependencies:
+      '@fontsource/almarai':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/amiri':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/cairo':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/changa':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/el-messiri':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/ibm-plex-sans-arabic':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/markazi-text':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/noto-kufi-arabic':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/noto-naskh-arabic':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/noto-sans-arabic':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/readex-pro':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/reem-kufi':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/rubik':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/tajawal':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@keyv/redis':
         specifier: ^6.2.0
         version: 6.2.0(@opentelemetry/api@1.10.0)(keyv@6.2.0)

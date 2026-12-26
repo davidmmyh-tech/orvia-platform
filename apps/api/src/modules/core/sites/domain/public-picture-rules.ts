@@ -1,6 +1,7 @@
 /**
  * The public copies of a store's pictures (docs/features/sites/pictures.md): which pictures get
- * them, in which sizes, and where they are kept. Pure: no database, no storage, no clock.
+ * them, in which sizes, and where they are kept. A video the store shows gets copies the same way:
+ * the file itself, and its poster in the pictures' widths. Pure: no database, no storage, no clock.
  */
 
 /** The widths a page may ask for. A picture narrower than one gets its own width instead of a larger copy. */
@@ -26,6 +27,8 @@ export function widthsFor(originalWidth: number | null): number[] {
   return originalWidth <= largest ? [...below, originalWidth] : [...PUBLIC_WIDTHS];
 }
 
+/** A video's public copy: the file as it is, never encoded again. Its poster's copies are named like a picture's. */
+export const VIDEO_COPY = "video.mp4";
 export const widthName = (width: number): string => `${String(width)}.webp`;
 export const iconName = (size: number): string => `icon-${String(size)}.png`;
 

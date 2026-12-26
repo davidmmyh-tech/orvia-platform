@@ -5,20 +5,27 @@ import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
 import { Textarea } from "@orvistra/ui/ui/textarea";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, ListChecks, RefreshCw } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, ListChecks, RefreshCw } from "lucide-react";
 import { useState } from "react";
+import { CostNote } from "@/lib/flow/cost-note";
 import { useT } from "@/lib/i18n";
+import type { Me } from "@/lib/session";
 import { TaskReviewDialog } from "../../shared/task-review.dialog";
+import { PlanDirection } from "./plan-direction";
 import { PlanTaskRow } from "./plan-task-row";
 import { usePlan } from "./use-plan";
 
+/** The direction is open for editing: one thing is edited at a time, a task or the direction. */
+const DIRECTION = "direction";
+
 /**
- * A campaign's plan (plan-and-tasks.md): the Team lead's tasks, which the person edits and
- * approves before anything runs; then the tasks with their status. UI only; see usePlan.
+ * A campaign's plan (plan-and-tasks.md): its direction at the top, then the Team chat's tasks, each
+ * with what was decided for it, which the person edits and approves before anything runs; then
+ * the tasks with their status. UI only; see usePlan.
  */
-export function PlanPage({ workspaceId, campaignId }: { workspaceId: string; campaignId: string }) {
+export function PlanPage({ workspaceId, campaignId, account, leftBytes = null }: { workspaceId: string; campaignId: string; /** The workspace's account as `me` carries it: its credits left are said beside what starts paid work. */ account?: Me["accounts"][number]; /** The storage the account has left, for pictures added to a line's brief; null when it has no limit. */ leftBytes?: number | null }) {
   const { t, locale } = useT();
-  const { plan, notFound, drafting, ask, removing, remove, approving, approve, retrying, retry, error, show } = usePlan(workspaceId, campaignId);
+  const { plan, notFound, created, drafting, ask, removing, remove, approving, approve, retrying, retry, error, show } = usePlan(workspaceId, campaignId);
   const [open, setOpen] = useState<string | null>(null);
   /** The task whose draft is open for review. */
   const [reviewing, setReviewing] = useState<string | null>(null);
@@ -56,7 +63,7 @@ export function PlanPage({ workspaceId, campaignId }: { workspaceId: string; cam
     );
   }
 
-  const { status, tasks, credits, approvedAt, approvedByName } = plan.data;
+  const { status, tasks, credits, approvedAt, approvedByName, direction } = plan.data;
   const busy = drafting || approving || removing !== null || retrying !== null;
   const nameOf = (id: string | null) => {
     const at = tasks.findIndex((task) => task.id === id);
@@ -89,11 +96,29 @@ export function PlanPage({ workspaceId, campaignId }: { workspaceId: string; cam
           <p role="status" className="mt-3 min-h-5 text-[13px] text-muted-foreground">
             {drafting && t("team.plan.drafting")}
           </p>
+          {/* Asking is charged: said before, with what is left. */}
+          <CostNote kind="ask" account={account} className="mx-auto mt-1 max-w-md" />
         </div>
+      )}
+
+      {/* Every task approved: the campaign is created, and its posts are one click away. */}
+      {created && (
+        <Alert variant="success">
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            {t("team.plan.created")}
+            <Button asChild variant="outline" size="sm">
+              <Link to="/w/$workspaceId/calendar" params={{ workspaceId }}>
+                <CalendarDays aria-hidden />
+                {t("team.next.calendar")}
+              </Link>
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
 
       {status !== "none" && (
         <>
+          <PlanDirection key={direction} workspaceId={workspaceId} campaignId={campaignId} direction={direction} editable={status === "draft"} editing={open === DIRECTION} locked={busy || open !== null} onEdit={() => setOpen(DIRECTION)} onClose={() => setOpen(null)} onSaved={(saved) => { show(saved); setOpen(null); }} />
           <ol aria-label={t("team.plan.tasks")} className="divide-y rounded-2xl border bg-card">
             {tasks.map((task, index) => (
               <PlanTaskRow
@@ -117,6 +142,8 @@ export function PlanPage({ workspaceId, campaignId }: { workspaceId: string; cam
                   setOpen(null);
                 }}
                 onRemove={() => remove(task.id)}
+                leftBytes={leftBytes}
+                designer={tasks.some((each) => each.role === "designer")}
               />
             ))}
           </ol>
@@ -149,6 +176,8 @@ export function PlanPage({ workspaceId, campaignId }: { workspaceId: string; cam
                   {t("team.plan.askAgain")}
                 </Button>
               </div>
+              {/* What approving does and costs, always there beside the button. */}
+              <CostNote kind="plan" account={account} />
               {/* Regenerate with a note (plan 15): what to change in the plan as it is. */}
               <Textarea aria-label={t("team.plan.note")} placeholder={t("team.plan.note.hint")} rows={2} maxLength={1000} value={note} disabled={drafting} onChange={(event) => setNote(event.target.value)} />
               <p role="status" className="min-h-5 text-[13px] text-muted-foreground">

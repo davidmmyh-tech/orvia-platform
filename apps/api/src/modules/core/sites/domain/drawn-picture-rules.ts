@@ -52,7 +52,7 @@ export function picturesRequest(input: { places: ReadonlyArray<Pick<PicturePlace
   if (input.look) parts.push(lookNote(input.look));
   if (input.note) parts.push(`[What the person asked for]\n${input.note}`);
   parts.push(
-    "[Task]\nPictures for the pages of the business's online store. Each numbered place below needs one picture: write one picture for each, with the place's number where a post's number goes, and the format given. No words on any picture: the page writes its own text beside it.",
+    "[Task]\nPictures for the pages of the business's online store. Each numbered place below needs one picture: write one picture for each, with the place's number where a post's number goes, and the format given. The page writes its own text beside each.",
   );
   parts.push(`[Places]\n${input.places.map((place, index) => `### Picture: posts ${String(index + 1)} | wide\n${place.note}`).join("\n\n")}`);
   return { role: "user", content: parts.join("\n\n") };

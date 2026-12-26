@@ -141,9 +141,8 @@ export function WorkspaceMenu({ me, currentId }: { me: Me; currentId: string | n
                 </Link>
               ) : (
                 <Link
-                  to="/accounts/$accountId/billing"
+                  to="/accounts/$accountId/billing/customize"
                   params={{ accountId: addTo }}
-                  search={{ buy: "workspaces" }}
                 >
                   <span
                     aria-hidden

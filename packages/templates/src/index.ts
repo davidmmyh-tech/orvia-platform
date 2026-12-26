@@ -9,12 +9,12 @@ import type { TemplateDefinition } from "./kit/template.ts";
  * only the stores app loads. The API checks settings with this, the dashboard draws its editor
  * from it.
  */
-export { COLOR_ROLES, type ColorRole, type PictureFacts, type StoreFacts } from "./kit/facts.ts";
+export { COLOR_ROLES, type ColorRole, type PictureFacts, type StoreFacts, type VideoFacts } from "./kit/facts.ts";
 export { FIELD_KINDS, type Field, type FieldGroup, type FieldKind, type SettingNote } from "./kit/fields.ts";
 export { directionOf, EMPTY, type Language, languagePrefix, LANGUAGES, type Localized, localized, splitLanguage, textIn } from "./kit/localized.ts";
 export { clipText, type PageSeo, seoOf } from "./kit/seo.ts";
 export { isEmptyRichText, isRichLink, picturesInRichText, readRichText, RICH_TEXT_BOUNDS, RICH_TEXT_RULES, type RichBlock, type RichInline, type RichMark, type RichText, type RichTextRule, richTextOf } from "./kit/rich-text.ts";
-export { customPagePath, customSlugOf, isPageBlock, isPageTag, PAGE_BOUNDS, PAGE_NAME_PREFIX, PAGE_SCOPE, PAGE_TAGS, type PageBlock, pageBlockKey, pageBlockSchema, type PageBody, type PageElement, type PageNode, type PageTag, picturesInPage } from "./kit/page-tree.ts";
+export { customPagePath, customSlugOf, isFileVideo, isPageBlock, isPageTag, PAGE_BOUNDS, PAGE_NAME_PREFIX, PAGE_SCOPE, PAGE_TAGS, type PageBlock, pageBlockKey, pageBlockSchema, type PageBody, type PageElement, type PageNode, type PageTag, picturesInPage, type VideoBlock, videosInPage } from "./kit/page-tree.ts";
 export { missingPolicies, readSiteContent, SEO_PAGES, type SeoPage, SITE_BOUNDS, SITE_KEY, type SiteContent, siteSchema, type SocialLink, SOCIAL_NAMES, SOCIAL_NETWORKS, type SocialNetwork, socialOffers, type WithSite } from "./kit/site-content.ts";
 export { catalogPath, type CatalogPage, CATALOG_PAGES, type CatalogRoute, catalogRouteOf, formatMoney, isCatalogPage, isPlatformPage, LIST_PARAMS, LIST_SORTS, type ListSort, PLATFORM_PAGES, type PlatformPage, PRODUCTS_PATH, SEARCH_PATH, type ShownPage, VARIANT_PARAM } from "./kit/catalog.ts";
 export { type AddressInput, type AddressProblem, CHECKOUT_BOUNDS, OTHER_AREA, ORDER_PAGE_PATH, orderPageAddress, phoneOf, type PlacedAddress, placesOf, readAddress, type Shopper, type ShopperInput, shopperSchema } from "./kit/checkout.ts";
@@ -24,6 +24,7 @@ export { DEMO_PICTURE_FILES, DEMO_PICTURE_VERSION, type DemoPictureKind, demoPic
 export { VISIT_PAGES, type VisitPage } from "./kit/visits.ts";
 export { isLinkCode, LINK_CODE_LENGTH, LINK_PARAM, readTouch, type Touch, TOUCH_DAYS, TOUCH_SECONDS, trackedUrl, writeTouch } from "./kit/touch.ts";
 export { storeTimeZone } from "./kit/time-zone.ts";
+export { addressLine, areaLine, BUSINESS_BOUNDS, type BusinessAddress, type BusinessContact, type BusinessHours, businessPhoneOf, hasContact, hasHours, type HoursRow, hoursRows, MAP_HOSTS, mapsLinkOf, NO_CONTACT, placesOfAddress, readableNumber, telHref, whatsappHref } from "./kit/business.ts";
 export { type ChatHours, chatHoursSchema, DEFAULT_CHAT_HOURS, nextOpening, readChatHours, SPANS_PER_DAY, WEEKDAYS, withinHours } from "./kit/chat-hours.ts";
 export { EGYPT_GOVERNORATES, type Governorate, type Place } from "./kit/places-eg.ts";
 export { isPolicy, type Link, LINK_URL_MAX, linkSchema, PAGE_KEYS, type PageKey, pageOfPath, pagePath, POLICY_KEYS, type PolicyKey, toPage } from "./kit/pages.ts";
@@ -64,8 +65,10 @@ export const picturesIn = (template: Pick<TemplateDefinition, "fields">, setting
 /** Every 3D model a template's settings name: a file's id wherever a `model` field is. */
 export const modelsIn = (template: Pick<TemplateDefinition, "fields">, settings: unknown): string[] => filesIn(template, settings, "model");
 
+/** Every video a template's settings name: a file's id wherever a `video` field is. */
+export const videosIn = (template: Pick<TemplateDefinition, "fields">, settings: unknown): string[] => filesIn(template, settings, "video");
 
-function filesIn(template: Pick<TemplateDefinition, "fields">, settings: unknown, kind: "picture" | "model"): string[] {
+function filesIn(template: Pick<TemplateDefinition, "fields">, settings: unknown, kind: "picture" | "model" | "video"): string[] {
   const found = new Set<string>();
   for (const field of template.fields) {
     if (field.kind !== kind) continue;

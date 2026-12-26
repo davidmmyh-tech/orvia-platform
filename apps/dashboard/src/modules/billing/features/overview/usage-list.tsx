@@ -1,41 +1,44 @@
 import { formatNumber } from "@orvistra/content";
 import { StatCard } from "@orvistra/ui/app/stat-card";
 import { formatFileSize } from "@orvistra/ui/lib/file-rules";
+import { CreditsHelp } from "@/lib/credits-help";
 import { useT } from "@/lib/i18n";
+import { MB } from "@/lib/limits";
 import type { Credits, Usage } from "../../shared/billing.service";
 import { useBillingFormat } from "../../shared/use-billing-format";
 
-/** Each limit with what is in use: "2 of 3", "Unlimited", what add-ons added; then the AI credits left. UI only. */
-export function UsageList({ usage }: { usage: Usage }) {
+/** Each limit with what is in use: "2 of 3", "Unlimited", what add-ons added; then the AI credits left, with help when they are low. UI only. */
+export function UsageList({ usage, accountId, isOwner }: { usage: Usage; accountId: string; isOwner: boolean }) {
   const { t, locale } = useT();
   const n = (value: number) => formatNumber(value, locale);
   return (
     <div className="space-y-3">
-      <h2 className="font-semibold">{t("billing.usage.title")}</h2>
       {usage.plan === "none" && <p className="text-muted-foreground">{t("billing.usage.none")}</p>}
       {usage.plan !== "none" && (
         <p className="text-muted-foreground">
           {t(usage.includesMarketing ? "billing.usage.marketing.yes" : "billing.usage.marketing.no")}
         </p>
       )}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         {usage.features.map((row) => {
           const { limit, used } = row;
+          // Storage is counted in megabytes and read as a size.
+          const say = (value: number) => (row.feature === "storageMb" ? formatFileSize(value * MB, locale) : n(value));
           let value: string;
           if (limit.unlimited)
             value =
               used === null
                 ? t("billing.limits.unlimited")
-                : t("billing.usage.unlimited", { used: n(used) });
+                : t("billing.usage.unlimited", { used: say(used) });
           else
             value =
               used === null
-                ? n(limit.max ?? 0)
-                : t("billing.usage.of", { used: n(used), max: n(limit.max ?? 0) });
+                ? say(limit.max ?? 0)
+                : t("billing.usage.of", { used: say(used), max: say(limit.max ?? 0) });
           const notes = [
             row.overridden && t("billing.usage.override"),
-            row.addOns > 0 && t("billing.usage.addOns", { count: n(row.addOns) }),
-            row.gifts > 0 && t("billing.usage.gifts", { count: n(row.gifts) }),
+            row.addOns > 0 && t("billing.usage.addOns", { count: say(row.addOns) }),
+            row.gifts > 0 && t("billing.usage.gifts", { count: say(row.gifts) }),
             row.feature === "storageMb" &&
               !limit.unlimited &&
               usage.storage.baseBytes > 0 &&
@@ -54,6 +57,7 @@ export function UsageList({ usage }: { usage: Usage }) {
         })}
       </div>
       <CreditsBlock credits={usage.credits} monthly={usage.plan !== "none"} />
+      <CreditsHelp account={{ id: accountId, role: isOwner ? "owner" : "member", plan: usage.plan, usage }} />
       {usage.gifts.length > 0 && (
         <div className="space-y-2">
           <h3 className="font-semibold">{t("billing.gifts.title")}</h3>
@@ -62,7 +66,7 @@ export function UsageList({ usage }: { usage: Usage }) {
             {usage.gifts.map((gift) => (
               <li key={gift.id} className="rounded-lg border border-border px-4 py-3">
                 <p className="font-medium">
-                  {t(`billing.gift.${gift.feature}`, { count: n(gift.quantity) })}
+                  {t(`billing.gift.${gift.feature}`, { count: gift.feature === "storageMb" ? formatFileSize(gift.quantity * MB, locale) : n(gift.quantity) })}
                 </p>
                 {gift.message && (
                   <p className="text-muted-foreground" dir="auto">

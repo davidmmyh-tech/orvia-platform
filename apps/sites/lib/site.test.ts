@@ -58,6 +58,20 @@ describe("a page's props", () => {
     expect(preview.picture(PHOTO)?.src).toBe(`/a-token/media/${PHOTO}`);
   });
 
+  it("plays a video the settings name while it is still the workspace's, from its copy where the store has one", () => {
+    const VIDEO = "00000000-0000-4000-8000-0000000000f4";
+    const video = { width: 1280, height: 720, durationMs: 8000, poster: { width: 480, height: 270 }, copies: { version: "v1", names: ["320.webp", "480.webp", "video.mp4"] } };
+    // A preview, or a server with no public folder: no copy is named, so everything is asked of the API.
+    const plain = siteOf(data({ videos: { [VIDEO]: video } }));
+    expect(plain.videos[VIDEO]).toEqual({ width: 1280, height: 720, durationMs: 8000, poster: { width: 480, height: 270 } });
+    expect(viewProps(plain, "home", "/a-token").video(VIDEO)).toEqual({ src: `/a-token/media/${VIDEO}/video`, poster: { src: `/a-token/media/${VIDEO}`, width: 480, height: 270 }, width: 1280, height: 720 });
+    const copied = viewProps(siteOf(data({ videos: { [VIDEO]: video } }), true), "home", "").video(VIDEO);
+    expect(copied).toMatchObject({ src: `/media/${VIDEO}/v1/video.mp4`, poster: { src: `/media/${VIDEO}/v1/480.webp`, srcSet: `/media/${VIDEO}/v1/320.webp 320w, /media/${VIDEO}/v1/480.webp 480w` } });
+    // None chosen, one that is gone, a name every object has; and an API that does not say.
+    for (const id of [null, "", "00000000-0000-4000-8000-0000000000f9", "constructor"]) expect(viewProps(plain, "home", "").video(id)).toBeNull();
+    expect(siteOf(data()).videos).toEqual({});
+  });
+
   it("shows a model the settings name, and in a preview only, the template's sample model, marked, where none is chosen", () => {
     const MODEL = "00000000-0000-4000-8000-0000000000f3";
     const site = siteOf(data({ template: "showcase", version: showcase.version, settings: defaultSettings(showcase), models: [MODEL] }));

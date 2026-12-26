@@ -66,6 +66,12 @@ describe("a custom page's HTML", () => {
     const { tree } = clean(`<div data-block="product" data-product="${FILE}">Only 5 EGP!</div><div data-block="products" data-count="3"></div><div data-block="video" data-host="youtube" data-video="abcDEF12345"></div><div data-block="chat"></div>`);
     expect(tree).toEqual([{ block: "product", product: FILE }, { block: "products", category: null, count: 3 }, { block: "video", host: "youtube", video: "abcDEF12345" }, { block: "chat" }]);
     expect(clean(`<div data-block="products" data-category="${FILE}" data-count="8"></div>`).tree).toEqual([{ block: "products", category: FILE, count: 8 }]);
+    // One of the workspace's own videos, by its file's id; written back, it is the same block.
+    const own = clean(`<div data-block="video" data-file="${FILE.toUpperCase()}"></div>`).tree;
+    expect(own).toEqual([{ block: "video", file: FILE }]);
+    expect(pageHtml(own)).toBe(`<div data-block="video" data-file="${FILE}"></div>`);
+    // A block with a file is that file's or nothing: never an address, and never read as another host's video.
+    for (const wrong of ['data-block="video" data-file="https://example.test/v.mp4"', 'data-block="video" data-file="" data-host="youtube" data-video="abcDEF12345"', 'data-block="video" data-file="not-an-id"']) expect(clean(`<div ${wrong}></div>`).tree).toEqual([]);
     for (const wrong of ['data-block="product" data-product="1"', 'data-block="video" data-host="evil" data-video="abcDEF12345"', 'data-block="video" data-host="youtube" data-video="../x?y"', 'data-block="products" data-count="900"', 'data-block="script"']) expect(clean(`<div ${wrong}></div>`).tree).toEqual([]);
   });
 

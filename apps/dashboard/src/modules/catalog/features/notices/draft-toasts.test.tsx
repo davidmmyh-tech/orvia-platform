@@ -49,6 +49,14 @@ describe("DraftToasts", () => {
     expect(await screen.findByText("page: /w/w1/products")).toBeInTheDocument();
   });
 
+  it("a ready toast goes once its draft is answered, when it leaves the list", async () => {
+    const move = await watch([draft("w1", "working", "A wool scarf")]);
+    await move([draft("w1", "done", "A wool scarf")]);
+    expect(await screen.findByText("Store manager: A wool scarf")).toBeInTheDocument();
+    await move([]);
+    await vi.waitFor(() => expect(screen.queryByText("Store manager: A wool scarf")).not.toBeInTheDocument());
+  });
+
   it("tells several at once as one, and a failure with where to see why", async () => {
     const move = await watch([draft("a", "working"), draft("b", "working"), draft("c", "working")]);
     await move([draft("a", "done"), draft("b", "done"), draft("c", "failed")]);

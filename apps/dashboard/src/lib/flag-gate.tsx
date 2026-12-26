@@ -17,6 +17,7 @@ const CLOSED = {
   workspace_brief: "error.brief_closed",
   brand_assets: "error.files_closed",
   ai_media: "error.ai_media_closed",
+  ai_video: "error.ai_video_closed",
   agents: "error.team_closed",
   social_publishing: "error.social_closed",
   store_payments: "error.store_payments_closed",

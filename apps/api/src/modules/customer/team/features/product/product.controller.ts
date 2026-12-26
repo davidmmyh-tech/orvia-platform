@@ -12,7 +12,7 @@ const refusals = "`team_closed` (flag `agents` off), or the workspace refusals: 
  * Asking for work from a product's photos (docs/features/team-roles.md, Product shots and 3D
  * models): product shots, made by the Designer, or a 3D model, made by the Product designer;
  * never from a description alone. No plan gives this work: a person asks here (the product
- * studio asks for 3D models) or confirms the Team lead's proposal. Anyone who can open the workspace.
+ * studio asks for 3D models) or confirms the Team chat's proposal. Anyone who can open the workspace.
  */
 @ApiTags("team")
 @ApiCookieAuth("orvistra_customer_session")

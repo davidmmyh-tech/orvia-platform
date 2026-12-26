@@ -43,12 +43,12 @@ sequenceDiagram
 
 The return address alone marks nothing. A message's id is kept, so a repeat changes nothing. A message whose store, order, amount or currency differs from what was asked marks nothing and is logged. The message address is one per store and gateway, and rate limited. Each night the API asks the gateway about the last 3 days' payments.
 
-**The hold** (`ONLINE_HOLD_MINUTES`, 30). An online order is placed as `awaiting_payment` and takes its stock at once.
+**The hold** (`ONLINE_HOLD_MINUTES`, 30). An online order is placed as `awaiting_payment` and takes its stock at once; with not enough left, nothing is placed (`not_enough_stock`). The worker looks each minute for holds that ran out.
 - Paid in time: the order becomes `received` and paid, and the hold is its stock. Approving takes nothing more. The cart is emptied, and the shopper and the owner get the usual emails.
 - Not paid in time, the payment failed, or the gateway could not start: the order ends (cancelled), its stock and its discount use come back, and no email is sent. The cart stays for ordering again.
 - If the gateway cannot start a payment, the order ends at once, its placing key is freed and checkout offers cash.
 
-The merchant's list, the sales page and the shoppers list leave out orders waiting for payment.
+The merchant's list and its counts of what waits leave out orders waiting for payment, and they are never a sale: no money on the sales page or the revenue report, and not in a shopper's orders or total. Leaving them out of the sales page's and the revenue report's count of orders placed, and of the shoppers list itself, is not built yet: they are counted there, and a shopper whose only order waits is listed with no orders.
 
 **Paid, then ended** (owner, 2026-12-20). A paid online order can still be declined or cancelled. The merchant is told to refund it in their gateway's account. The shopper's email says the store will refund them. The order shows refunded only when the gateway says so. Money that arrives after an order ended is marked paid on the ended order, so the merchant sees it and refunds it.
 
@@ -66,18 +66,58 @@ The merchant's list, the sales page and the shoppers list leave out orders waiti
 
 ## Routes
 
+### Pages
+
+| App | Path | Who | Otherwise |
+| --- | --- | --- | --- |
+| dashboard | `/w/$workspaceId/products/payments` | the account's owner and admins | signed out: `/sign-in`, and back after. Another workspace: `/`. `sites` off: the page says the store area is closed. No store address yet: a line saying so, with the way to the website page. A member is told who connects it. `store_payments` off: a line saying so and no form; an account already connected is shown and can only be disconnected |
+| dashboard | `/w/$workspaceId/online-payment` (`ComingPage`, in the side menu's Coming soon group) | anyone in the workspace, while `store_payments` is off: what is coming, and nothing to connect | on: leads to the settings above |
+| sites | `/checkout` (and under the other language's code, as `/ar/checkout`) | a shopper with a cart, on a public store | paying online is offered only while a gateway works and the flag is on; otherwise cash alone ([checkout.md](checkout.md)) |
+| sites | `/order?ref=&token=` (the page the gateway sends the shopper back to) | whoever holds the link | a wrong reference or token: the page says the order was not found |
+| admin | `/stores` (the payment numbers) | staff admins | signed out: `/login`. An editor: `/cms` |
+
+### API
+
 | Method and path | Operation | Who | What |
 | --- | --- | --- | --- |
 | `GET /v1/workspaces/{workspaceId}/catalog/payments` | `catalog_getPayments` | owner, admin | the gateway connected and the ones offered, never a secret |
-| `PUT /v1/workspaces/{workspaceId}/catalog/payments` | `catalog_connectGateway` | owner, admin | test the keys, then keep them sealed |
+| `PUT /v1/workspaces/{workspaceId}/catalog/payments` | `catalog_connectGateway` | owner, admin | test the keys, then keep them sealed; refused with `store_payments_closed`, `store_gateway_keys_refused` or `store_gateway_unavailable` |
 | `DELETE /v1/workspaces/{workspaceId}/catalog/payments` | `catalog_disconnectGateway` | owner, admin | remove the account and its keys |
 | `POST /v1/store-payments/{storeId}/{gateway}/messages` | `storePayments_receiveMessage` | the gateway | a signed message about a payment |
 | `POST /v1/storefront/orders/{reference}/payment-check` | `storefront_checkOrderPayment` | the sites app | ask the gateway, back from its page |
 | `GET /v1/admin/catalog/payments/numbers` | `catalog_paymentNumbers` | staff | counts across every store |
 
+## Actions
+
+Nothing is optimistic: each waits for the API.
+
+| Action | Where | Calls | While waiting | Result and errors |
+| --- | --- | --- | --- | --- |
+| Connect a gateway | the payments page, the form of the gateway's keys (a select first where more than one is offered); owner and admins | `catalog_connectGateway` | "Connect" loads | the account as connected, from the answer; the keys leave the form. An empty key under its field; `validation_failed` under its field or above the button; `store_gateway_keys_refused`, `store_gateway_unavailable`, `store_payments_closed` above the button |
+| Change the keys | "Change keys" on the connected account, shown while its gateway is still offered and connecting is open; the same form, with Cancel | `catalog_connectGateway` | the same | the same; a stopped account works again |
+| Disconnect | "Disconnect" on the connected account, a confirmation | `catalog_disconnectGateway` | the dialog's button loads, and it cannot be closed | the page offers connecting again. A failure in the dialog |
+| Pay online | the checkout's "Pay now by card", then placing the order; a shopper, on the website only | `storefront_placeOrder` with `payment: online` | the checkout's button says it is sending | the browser goes to the gateway's page. `store_payment_unavailable`, or `payment` refused: the form goes back to cash, prices again and says paying online is not available now |
+| Pay an order that waits | "Pay now" on the order's page, while the order is `awaiting_payment`; it says until when | none: a link to the gateway's page | none | the gateway's page |
+| Come back from the gateway | the order's page, opened by the gateway's return | `storefront_checkOrderPayment`, by the sites app as it draws the page | the page's own loading | the order as paid, still waiting with "Pay now", or ended (not paid in time, or the payment failed). If the check fails, the page shows what the API last knew |
+
+Declining or cancelling a paid order is the merchant's move on the order's page ([orders.md](orders.md), Actions): its confirmation says to refund the shopper in the gateway's account.
+
+```mermaid
+flowchart TD
+    P["/w/id/products/payments"] -- Connect --> T{The test call}
+    T -- passes --> K[Connected, keys sealed]
+    T -- refused --> P
+    K -- "Change keys" --> T
+    K -- "Disconnect, confirmed" --> P
+    C["/checkout"] -- "Pay now by card" --> G[The gateway's page]
+    C -- "the gateway cannot start" --> C
+    G -- back --> O["/order"]
+    O -- "still waiting: Pay now" --> G
+```
+
 ## Data
 
-`store_gateways`, `order_payments` and `store_gateway_messages` (`apps/api/prisma/schema/orders.prisma`); the order's `held_at_placing`. Gateways are a provider port, `infra/providers/store-payments/`, apart from Orvistra's own payments port; the simulator is the only adapter.
+`store_gateways`, `order_payments` and `store_gateway_messages` (`apps/api/prisma/schema/orders.prisma`); the order's `held_at_placing`. A message's id is kept 90 days. Gateways are a provider port, `infra/providers/store-payments/`, apart from Orvistra's own payments port; the simulator is the only adapter.
 
 ## Tests
 

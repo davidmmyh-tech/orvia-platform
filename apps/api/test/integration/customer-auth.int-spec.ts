@@ -70,6 +70,18 @@ describe("Customer sign-up and sign-in (integration)", () => {
       expect(await t.prisma.user.count()).toBe(0);
     });
 
+    it("keeps the person's own mobile when they give one, private to them and to staff, and refuses what is not one", async () => {
+      const { browser } = await verifiedUser({ phone: "010 1234 5678" });
+      expect((await browser.get("/v1/auth/me").expect(200)).body.data.user.phone).toBe("+201012345678");
+      expect(await t.prisma.businessDetails.count()).toBe(0);
+      const { browser: without } = await verifiedUser({ email: "owner-2@example.test" });
+      expect((await without.get("/v1/auth/me").expect(200)).body.data.user.phone).toBeNull();
+      for (const email of ["owner-1@example.test", "owner-3@example.test"]) {
+        const refused = await (await newBrowser(t)).post("/v1/auth/register", signup({ email, phone: "12345" })).expect(400);
+        expect(refused.body).toMatchObject({ errorCode: "validation_failed", details: [{ field: "phone", rule: "invalid" }] });
+      }
+    });
+
     it("opening the link creates the user, account, workspace and admin membership, and signs in", async () => {
       const { browser, workspaceId } = await verifiedUser();
       const me = (await browser.get("/v1/auth/me").expect(200)).body.data;
@@ -89,7 +101,7 @@ describe("Customer sign-up and sign-in (integration)", () => {
       const verify = (await t.emails()).find((email) => email.template === "verify_email")!;
       const res = await browser.post("/v1/auth/email-verification", { token: tokenOf((verify.params as { link: string }).link) }).expect(200);
       const account = await t.prisma.account.findFirstOrThrow();
-      expect(res.body.data).toEqual({ workspaceId: expect.any(String), accountId: account.id, plan: { packageKey: "starter", period: "month_3" } });
+      expect(res.body.data).toEqual({ workspaceId: expect.any(String), accountId: account.id, plan: { packageKey: "starter", period: "month_3", workspaces: 0, websites: 0, creditBlocks: 0 } });
 
       // Without one, the answer says so; a plan that is not a key and a period is refused.
       const other = await newBrowser(t);
@@ -99,6 +111,17 @@ describe("Customer sign-up and sign-in (integration)", () => {
       for (const plan of [{ packageKey: "Not A Key", period: "month_1" }, { packageKey: "starter", period: "month_2" }, { packageKey: "starter" }]) {
         expect((await other.post("/v1/auth/register", { ...signup({ email: "owner-3@example.test" }), plan }).expect(400)).body.errorCode).toBe("validation_failed");
       }
+    });
+
+    it("keeps the extras chosen with the plan the same way, and refuses a number past the bound, a word or a price", async () => {
+      const browser = await newBrowser(t);
+      const plan = { packageKey: "starter", period: "month_1", workspaces: 2, websites: 1, creditBlocks: 3 };
+      for (const tampered of [{ ...plan, workspaces: 51 }, { ...plan, websites: -1 }, { ...plan, creditBlocks: "3; drop" }, { ...plan, total: 1 }]) {
+        expect((await browser.post("/v1/auth/register", { ...signup(), plan: tampered }).expect(400)).body.errorCode).toBe("validation_failed");
+      }
+      await browser.post("/v1/auth/register", { ...signup(), plan }).expect(204);
+      const verify = (await t.emails()).find((email) => email.template === "verify_email")!;
+      expect((await browser.post("/v1/auth/email-verification", { token: tokenOf((verify.params as { link: string }).link) }).expect(200)).body.data.plan).toEqual(plan);
     });
 
     it("refuses a used, expired or unknown link the same way", async () => {
@@ -301,6 +324,15 @@ describe("Customer sign-up and sign-in (integration)", () => {
       expect((await anon.post("/v1/auth/password-reset/confirm", { token, password: "new-password-456" }).expect(400)).body.errorCode).toBe("token_invalid");
     });
 
+    it("carries a plan chosen on the landing in the link, and refuses what is not a choice", async () => {
+      await verifiedUser();
+      const anon = await newBrowser(t);
+      await anon.post("/v1/auth/password-reset", { email: "owner-1@example.test", plan: { packageKey: "starter", period: "month_1", workspaces: 2, websites: 0, creditBlocks: 1 } }).expect(204);
+      const { link } = (await t.emails()).find((email) => email.template === "password_reset")!.params as { link: string };
+      expect(link).toContain("/reset-password?plan=starter&period=month_1&workspaces=2&blocks=1#token=");
+      for (const plan of [{ packageKey: "Not A Key", period: "month_1" }, { packageKey: "starter", period: "month_1", total: 1 }]) await anon.post("/v1/auth/password-reset", { email: "owner-1@example.test", plan }).expect(400);
+    });
+
     it("ends a sign-in delay for that email", async () => {
       await verifiedUser();
       for (let i = 0; i < 6; i += 1) await (await newBrowser(t)).signInCustomer("owner-1@example.test", "wrong-password-1");
@@ -326,6 +358,11 @@ describe("Customer sign-up and sign-in (integration)", () => {
       const { browser } = await verifiedUser();
       const res = await browser.patch("/v1/me", { name: "Test Owner 2", locale: "ar" }).expect(200);
       expect(res.body.data).toMatchObject({ name: "Test Owner 2", locale: "ar" });
+      expect((await browser.patch("/v1/me", { phone: "+20 101 234 5678" }).expect(200)).body.data).toMatchObject({ name: "Test Owner 2", phone: "+201012345678" });
+      // Another change leaves it; an empty one takes it away.
+      expect((await browser.patch("/v1/me", { locale: "en" }).expect(200)).body.data.phone).toBe("+201012345678");
+      await browser.patch("/v1/me", { phone: "02 2345 6789" }).expect(400);
+      expect((await browser.patch("/v1/me", { phone: "" }).expect(200)).body.data.phone).toBeNull();
     });
 
     it("changes the password with the current one, ending only the other sessions", async () => {
@@ -398,7 +435,7 @@ describe("Customer sign-up and sign-in (integration)", () => {
   });
 
   it("never logs an email address, a name, a password or a token", async () => {
-    const token = await register();
+    const token = await register({ phone: "01012345678" });
     const browser = await newBrowser(t);
     await browser.post("/v1/auth/email-verification", { token }).expect(200);
     await (await newBrowser(t)).signInCustomer("owner-1@example.test", "wrong-password-1");
@@ -407,7 +444,7 @@ describe("Customer sign-up and sign-in (integration)", () => {
     const output = logs.join("");
     expect(output).toContain("auth.email_verified");
     expect(output).toContain("auth.login_failed");
-    for (const secret of ["owner-1@example.test", "Owner-1@Example.test", "Test Owner", PASSWORD, "wrong-password-1", token!]) {
+    for (const secret of ["owner-1@example.test", "Owner-1@Example.test", "Test Owner", "1012345678", PASSWORD, "wrong-password-1", token!]) {
       expect(output).not.toContain(secret);
     }
   });

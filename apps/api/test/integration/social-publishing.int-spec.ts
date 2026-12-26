@@ -217,6 +217,13 @@ describe("Social publishing (integration)", () => {
       expect(sent.publish).toMatchObject({ state: "published", reason: null });
       expect(simulator().published[0]).toMatchObject({ channel: "instagram", idempotencyKey: `${id}:1` });
       expect(simulator().published[0]!.picture?.bytes.length).toBeGreaterThan(0);
+      // A picture the team made is handed over as a model's; one the person uploaded is not. The post's words say nothing of it.
+      expect(simulator().published[0]!.picture?.generated).toBe(true);
+      const own = await picture(a, 1024, 1024);
+      await t.prisma.workspaceFile.update({ where: { id: own }, data: { kind: "photo" } });
+      await post(a, { channel: "instagram", fileId: own, caption: "Our own photo" });
+      await publisher().sweep();
+      expect(simulator().published.at(-1)).toMatchObject({ text: "Our own photo\n\nShop now\n\n#gifts #winter", picture: { generated: false } });
       const [event] = await audits("post.sent_again");
       expect(event).toMatchObject({ actorType: "user", actorId: a.owner.id, targetType: "post", targetId: id, before: { state: "failed", reason: "no_account" } });
       expect(JSON.stringify(event)).not.toContain("Gift sets");

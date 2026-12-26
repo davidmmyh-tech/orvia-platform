@@ -10,13 +10,15 @@ import { ModelDownloadMenu, ModelViewDialog } from "@/lib/model/model-download";
 import { fileUrl } from "../../shared/brand.service";
 import { FilePicture, KeepFileButton, Pager, RemoveFileDialog } from "../../shared/file-parts";
 import { FileDetailsDialog } from "./file-details.dialog";
+import { FileVideoDialog } from "./file-video.dialog";
 import { FileViewDialog } from "./file-view.dialog";
 import { useFilesPage } from "./use-files-page";
 
 /**
  * Every file the workspace keeps, a card each with its picture, name, description and size
  * (files-and-storage.md). A picture opens large when pressed. Who manages files changes a file's name and description, one file at a
- * time, and removes it. A 3D model is viewed here and downloaded in the format the person needs.
+ * time, and removes it. A 3D model is viewed here and downloaded in the format the person needs;
+ * a video shows its poster and its length, and plays in a dialog when pressed.
  * Adding files is on Your brand. UI only; see use-files-page.
  */
 export function FilesPage({ workspaceId }: { workspaceId: string }) {
@@ -70,6 +72,13 @@ export function FilesPage({ workspaceId }: { workspaceId: string }) {
                       <Box aria-hidden className="size-10 text-muted-foreground" />
                       <span className="sr-only">{t("brand.files.model")}</span>
                     </>
+                  ) : file.kind === "generated_video" ? (
+                    <FileVideoDialog
+                      workspaceId={workspaceId}
+                      file={file}
+                      name={name}
+                      className="relative size-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                    />
                   ) : (
                     <FileViewDialog
                       workspaceId={workspaceId}

@@ -35,6 +35,16 @@ describe("a custom page's view", () => {
     expect(views([{ block: "discount", discount: B }], { discounts: [{ ...discount, code: null, name: { en: "Winter sale", ar: "" }, valueKind: "fixed", value: 2500, minimumSubtotal: null, state: "over" }] })).toMatchObject([{ title: "Winter sale", state: "over", lines: [expect.stringMatching(/^EGP\s25 off$/), "Taken off in your cart, with no code"] }]);
   });
 
+  it("plays one of the store's own videos from the store, and draws nothing for one the workspace no longer has", () => {
+    const facts = { width: 720, height: 1280, durationMs: 10_000, poster: { width: 270, height: 480 } };
+    expect(views([{ block: "video", file: A }, { block: "video", file: B }], { videoFacts: { [A]: facts } })).toEqual([
+      { block: "video", video: { src: `/media/${A}/video`, poster: { src: `/media/${A}`, width: 270, height: 480 }, width: 720, height: 1280 } },
+    ]);
+    expect(views([{ block: "video", file: A }], { videoFacts: { [A]: { ...facts, copies: { version: "v1", names: ["270.webp", "video.mp4"] } } } })).toMatchObject([{ video: { src: `/media/${A}/v1/video.mp4` } }]);
+    // An API that does not say what its videos are.
+    expect(views([{ block: "video", file: A }])).toEqual([]);
+  });
+
   it("loads a video from its host's own player only, and writes to the store's number", () => {
     expect(views([{ block: "video", host: "youtube", video: "abcDEF12345" }, { block: "video", host: "vimeo", video: "123456" }, { block: "chat" }], { chatPhone: "+201000000001" })).toEqual([
       { block: "video", src: "https://www.youtube-nocookie.com/embed/abcDEF12345" },

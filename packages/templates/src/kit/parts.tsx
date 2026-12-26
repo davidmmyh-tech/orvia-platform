@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { channelsBeside, hasContact } from "./business.ts";
 import type { StoreFacts } from "./facts.ts";
 import type { Link, PageKey } from "./pages.ts";
 import type { ShownPicture, StoreTextKey } from "./view-types.ts";
@@ -70,8 +71,13 @@ export function Paragraphs({ text, className = "" }: { text: string; className?:
   );
 }
 
-/** The ways to reach the business the brief lists. A handle that is a safe address is a link; anything else is shown as written. */
-export function Channels({ channels, text }: { channels: StoreFacts["channels"]; text: (key: StoreTextKey) => string }) {
+/**
+ * The ways to reach the business the brief lists, beside its own contact details (`channelsBeside`: WhatsApp is said once).
+ * A handle that is a safe address is a link; anything else is shown as written. With none it says so, unless the business gave contact details.
+ */
+export function Channels({ facts, text }: { facts: Pick<StoreFacts, "channels" | "contact">; text: (key: StoreTextKey) => string }) {
+  const channels = channelsBeside(facts);
+  if (channels.length === 0 && hasContact(facts.contact)) return null;
   if (channels.length === 0) return <p className="rounded-store border border-s-line bg-s-soft p-5 text-s-muted">{text("contact.empty")}</p>;
   return (
     <dl className="divide-y divide-s-line rounded-store border border-s-line">

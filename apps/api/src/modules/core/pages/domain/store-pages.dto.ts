@@ -157,6 +157,9 @@ export class StorePagesDto {
   @ApiProperty({ description: "Whether the store may have one more." })
   canAdd!: boolean;
 
+  @ApiProperty({ description: "How many pages the team wrote wait to be published: never public, and written by the Web designer (asked from the editor and not put back, or by a campaign's task whose draft was approved).", example: 1 })
+  teamDrafts!: number;
+
   @ApiProperty({ description: "Whether the caller may change pages (the owner and admins)." })
   canEdit!: boolean;
 }

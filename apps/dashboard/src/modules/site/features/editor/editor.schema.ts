@@ -35,7 +35,8 @@ const PROBLEM_KEYS = {
   too_many: "site.editor.problem.too_many",
   invalid: "site.editor.problem.invalid",
   not_a_picture: "site.editor.problem.not_a_picture",
-} as const satisfies Record<ChangeRule | "not_a_picture", string>;
+  not_a_video: "site.editor.problem.not_a_video",
+} as const satisfies Record<ChangeRule | "not_a_picture" | "not_a_video", string>;
 export type ProblemKey = (typeof PROBLEM_KEYS)[keyof typeof PROBLEM_KEYS];
 export const problemKey = (rule: string): ProblemKey =>
   Object.hasOwn(PROBLEM_KEYS, rule)

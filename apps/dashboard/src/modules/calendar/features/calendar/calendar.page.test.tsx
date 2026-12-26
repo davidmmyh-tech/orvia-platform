@@ -1,6 +1,8 @@
 import { LOCALE_STORAGE_KEY } from "@orvistra/i18n";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { queryClient } from "@/lib/api";
+import { meAccount, meUsage } from "@/test/me-fixtures";
 import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
 import { CalendarPage } from "./calendar.page";
 
@@ -128,6 +130,24 @@ describe("CalendarPage", () => {
     expect(within(dialog).getByRole("button", { name: "Save" })).toBeInTheDocument();
   });
 
+  it("says once that posting needs a plan: the posts that wait for it when there are some, else what going live needs", async () => {
+    const NOTICE = "Connecting accounts and posting need a plan that includes marketing.";
+    const none = () => meAccount({ plan: "none", usage: meUsage({ plan: "none", includesMarketing: false }) });
+    const waiting = { publish: { state: "scheduled", reason: "plan_required", publishedAt: null, url: null, storeLink: false } };
+    mockApi({ [`GET ${base}`]: () => ok({ posts: [post("p1", "Needs a plan", 16, waiting)] }) });
+    const counted = await renderWithRouter(<CalendarPage workspaceId="w1" account={none()} />, "/w/w1/calendar");
+    expect(await screen.findByText("Waiting for a plan that includes marketing: 1")).toBeInTheDocument();
+    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Choose a plan" })).toHaveLength(1);
+    counted.unmount();
+    queryClient.clear();
+
+    mockApi({ [`GET ${base}`]: () => ok({ posts: [] }) });
+    await renderWithRouter(<CalendarPage workspaceId="w1" account={none()} />, "/w/w1/calendar");
+    expect(await screen.findByText(NOTICE)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Choose a plan" })).toHaveLength(1);
+  });
+
   it("a scheduled post whose account may not post says it needs a plan that includes marketing", async () => {
     mockApi({
       [`GET ${base}`]: () =>
@@ -137,6 +157,20 @@ describe("CalendarPage", () => {
     const blocked = within(await screen.findByRole("grid")).getByRole("button", { name: "Open the post: Needs a plan" });
     fireEvent.focus(blocked);
     expect(await screen.findByRole("tooltip")).toHaveTextContent("This post will not go out as it is. Posting needs a plan that includes marketing.");
+  });
+
+  it("counts the posts that will not go out above the month, says why under each on the narrow page, and gives the owner the way to a plan in the post's window", async () => {
+    const blocked = (reason: string) => ({ publish: { state: "scheduled", reason, publishedAt: null, url: null, storeLink: false } });
+    mockApi({ [`GET ${base}`]: () => ok({ posts: [post("p1", "Needs a plan", 16, blocked("plan_required")), post("p2", "Needs a channel", 17, blocked("no_account")), post("p3", "Fine", 18)] }), "GET /v1/flags": () => ok({ social_publishing: true }) });
+    await renderWithRouter(<CalendarPage workspaceId="w1" account={meAccount({ plan: "none" })} />, "/w/w1/calendar");
+    expect(await screen.findByText("2 posts in this month will not go out as they are")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for a plan that includes marketing: 1")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open channels" })).toHaveAttribute("href", "/w/w1/channels");
+    // With no hover, the reason is text under the post (the list a phone shows).
+    expect(screen.getByText("This post will not go out as it is. Posting needs a plan that includes marketing.")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("grid")).getByRole("button", { name: "Open the post: Needs a plan" }));
+    const dialog = await screen.findByRole("dialog", { name: "Post" });
+    expect(await within(dialog).findByRole("link", { name: "Choose a plan" })).toHaveAttribute("href", "/accounts/a1/billing/plans");
   });
 
   it("a post that was not sent says why; sending it again shows what became of it, or why it was refused", async () => {
@@ -199,7 +233,136 @@ describe("CalendarPage", () => {
     fail = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { level: 2, name: "No posts yet" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open campaigns" })).toHaveAttribute("href", "/w/w1/campaigns");
+    expect(screen.getByRole("link", { name: "Ask in the Team chat" })).toHaveAttribute("href", "/w/w1");
+  });
+
+  describe("a post's video", () => {
+    const VIDEO = { fileId: "v1", width: 720, height: 1280, durationMs: 10_000 };
+    type Sent = { caption: string; scheduledAt: string; video?: boolean };
+    /** A post whose campaign has a video; the API takes it off and puts it back, unless told to refuse. */
+    const withVideo = (extra: object = {}) => {
+      const state = { on: true, refuse: false, sent: [] as Sent[] };
+      const current = () => post("p1", "Gift sets are here.", 15, { fileId: "f1", video: state.on ? VIDEO : null, videoAvailable: true, ...extra });
+      mockApi({
+        [`GET ${base}`]: () => ok({ posts: [current()] }),
+        [`PUT ${base}/p1`]: async (request) => {
+          const body = (await request.json()) as Sent;
+          state.sent.push(body);
+          if (state.refuse) return apiError(409, "post_published");
+          if (body.video !== undefined) state.on = body.video;
+          return ok(current());
+        },
+      });
+      return state;
+    };
+    const opened = async (name = "Open the post: Gift sets are here.", title = "Post") => {
+      await page();
+      fireEvent.click(within(await screen.findByRole("grid")).getByRole("button", { name }));
+      return screen.findByRole("dialog", { name: title });
+    };
+
+    it("is marked on its day, and shown in the post's window with its length, beside the picture that is its cover", async () => {
+      withVideo();
+      await page();
+      const chip = within(await screen.findByRole("grid")).getByRole("button", { name: "Open the post: Gift sets are here." });
+      expect(chip).toHaveTextContent(/^InstagramVideo9:30/);
+      fireEvent.click(chip);
+      const dialog = await screen.findByRole("dialog", { name: "Post" });
+      const player = within(dialog).getByLabelText("The post's video");
+      expect(player).toHaveAttribute("src", expect.stringMatching(/\/files\/v1\/content$/));
+      expect(player).toHaveAttribute("poster", expect.stringContaining("/files/v1/content?variant=thumbnail"));
+      expect(player).toHaveAttribute("controls");
+      expect(player).not.toHaveAttribute("autoplay");
+      expect(within(dialog).getByText(/This post goes out as a video, 10 seconds long\. Its picture is the video's cover/)).toBeInTheDocument();
+      expect(within(dialog).getByRole("link", { name: /The post's picture/ })).toBeInTheDocument();
+      // A video the browser cannot play says so in the player's place.
+      fireEvent.error(player);
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent("The video can't be played here.");
+    });
+
+    it("is taken off so the picture goes out, and put back; the post is sent as it is stored, whatever is typed", async () => {
+      const state = withVideo();
+      const dialog = await opened();
+      fireEvent.change(within(dialog).getByLabelText("Caption"), { target: { value: "Typed and not saved" } });
+      fireEvent.click(within(dialog).getByRole("button", { name: "Post the picture instead" }));
+      expect(await within(dialog).findByText(/Your campaign has a video for this post\./)).toBeInTheDocument();
+      expect(within(dialog).queryByLabelText("The post's video")).not.toBeInTheDocument();
+      expect(state.sent).toEqual([{ channel: "instagram", caption: "Gift sets are here.", callToAction: null, hashtags: [], scheduledAt: on(15), video: false }]);
+      // The window stays open, with what was typed.
+      expect(within(dialog).getByLabelText("Caption")).toHaveValue("Typed and not saved");
+
+      fireEvent.click(within(dialog).getByRole("button", { name: "Put the video back" }));
+      expect(await within(dialog).findByLabelText("The post's video")).toBeInTheDocument();
+      expect(state.sent[1]).toMatchObject({ video: true });
+      // Saving the form says nothing of the video: it stays as it is.
+      fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(state.sent).toHaveLength(3));
+      expect(state.sent[2]).toEqual({ channel: "instagram", caption: "Typed and not saved", callToAction: null, hashtags: [], scheduledAt: on(15) });
+    });
+
+    it("says when the change was refused, and offers only to take the video off a post with no picture", async () => {
+      const state = withVideo({ fileId: null });
+      state.refuse = true;
+      const dialog = await opened();
+      expect(within(dialog).queryByRole("button", { name: "Post the picture instead" })).not.toBeInTheDocument();
+      expect(within(dialog).getByText("This post goes out as a video, 10 seconds long.")).toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Take the video off" }));
+      expect(await within(dialog).findByText(/The video was not changed\./)).toBeInTheDocument();
+      expect(within(dialog).getByLabelText("The post's video")).toBeInTheDocument();
+    });
+
+    it("says what stands in a video's way; a post that went out shows its video and offers no change; one with no video for it shows nothing", async () => {
+      const blocked = { state: "scheduled", reason: "video_too_long", publishedAt: null, url: null, storeLink: false };
+      mockApi({
+        [`GET ${base}`]: () =>
+          ok({
+            posts: [
+              post("p1", "Too long", 15, { video: VIDEO, videoAvailable: true, publish: blocked }),
+              post("p2", "Out already", 16, { video: VIDEO, videoAvailable: true, publish: { state: "published", reason: null, publishedAt: on(16), url: null, storeLink: false } }),
+              post("p3", "Sent with its picture", 17, { video: null, videoAvailable: true, publish: { state: "published", reason: null, publishedAt: on(17), url: null, storeLink: false } }),
+              post("p4", "No video", 18, { video: null, videoAvailable: false }),
+              post("p5", "Refused", 19, { video: VIDEO, videoAvailable: true, publish: { ...blocked, state: "failed", reason: "video_not_taken" } }),
+            ],
+          }),
+      });
+      await page();
+      const grid = await screen.findByRole("grid");
+      const open = async (name: string) => {
+        fireEvent.click(within(grid).getByRole("button", { name: `Open the post: ${name}` }));
+        return screen.findByRole("dialog", { name: "Post" });
+      };
+      const close = async (dialog: HTMLElement) => {
+        fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      };
+      let dialog = await open("Too long");
+      expect(within(dialog).getByText(/This post will not go out as it is\. Its video is longer or shorter than this channel takes\. You can take the video off below\./)).toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: "Take the video off" })).toBeInTheDocument();
+      await close(dialog);
+      dialog = await open("Out already");
+      expect(within(dialog).getByLabelText("The post's video")).toBeInTheDocument();
+      expect(within(dialog).queryByRole("button", { name: "Take the video off" })).not.toBeInTheDocument();
+      await close(dialog);
+      for (const name of ["Sent with its picture", "No video"]) {
+        dialog = await open(name);
+        expect(within(dialog).queryByLabelText("The post's video")).not.toBeInTheDocument();
+        expect(within(dialog).queryByRole("button", { name: "Put the video back" })).not.toBeInTheDocument();
+        await close(dialog);
+      }
+      dialog = await open("Refused");
+      expect(within(dialog).getByText(/This post was not sent\. This channel did not take its video\./)).toBeInTheDocument();
+    });
+
+    it("works in Arabic", async () => {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+      const state = withVideo();
+      const dialog = await opened("افتح المنشور: Gift sets are here.", "منشور");
+      expect(within(dialog).getByLabelText("فيديو المنشور")).toBeInTheDocument();
+      expect(within(dialog).getByText(/المنشور ده هينزل فيديو، مدته 10 ثانية\./)).toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole("button", { name: "انشر الصورة بداله" }));
+      expect(await within(dialog).findByRole("button", { name: "رجّع الفيديو" })).toBeInTheDocument();
+      expect(state.sent[0]).toMatchObject({ video: false });
+    });
   });
 
   it("works in Arabic", async () => {

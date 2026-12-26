@@ -93,7 +93,7 @@ export class StorePagesController {
   @ApiDataResponse(SavedPageDraftDto)
   @ApiBadRequestResponse({
     type: ErrorResponse,
-    description: "`validation_failed`: `html` (`too_long`, `too_many_nodes`, `too_deep`, `too_many_pictures`, `too_many_blocks`, `unreadable`), `language` (`not_a_store_language`)",
+    description: "`validation_failed`: `html` (`too_long`, `too_many_nodes`, `too_deep`, `too_many_pictures`, `too_many_blocks`, `unreadable`, or `not_a_video`: a video block names a file that is no ready video of this workspace), `language` (`not_a_store_language`)",
   })
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   @ApiNotFoundResponse({ type: ErrorResponse, description: notFound })

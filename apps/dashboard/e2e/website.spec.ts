@@ -286,6 +286,81 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
     await expect(settings.getByLabel("Title")).toHaveValue("Bags stitched by hand");
   });
 
+  test("an owner asks the Videographer from a video setting: the work goes on with the window closed, and approving puts the video in the setting (docs/features/videos.md)", async ({ page }, testInfo) => {
+    // A worker run with a video: longer than a test's usual minute.
+    test.setTimeout(180_000);
+    await page.route("https://preview.stores.test/**", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>preview</title>" }));
+    await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 79");
+    await page.getByRole("link", { name: "Your website", exact: true }).click();
+    await page.getByLabel("Address", { exact: true }).fill("test-store-79");
+    await expect(page.getByText("This address is free.")).toBeVisible();
+    await page.getByRole("button", { name: "Save" }).click();
+    // The team works from the brief: without it the task would wait.
+    await prepareWorkspace(page);
+
+    await page.getByRole("link", { name: "Edit your site" }).click();
+    const settings = page.getByRole("form", { name: "Your site's settings" });
+    await settings.getByRole("button", { name: "Home: opening" }).click();
+    await expect(settings.getByText("Your team hasn't made a video yet.", { exact: false })).toBeVisible();
+    await settings.getByRole("button", { name: "Ask the Videographer" }).click();
+
+    // The studio's own ask, in a window.
+    const asking = page.getByRole("dialog", { name: "Ask your Videographer" });
+    await asking.getByRole("button", { name: "Add pictures", exact: true }).click();
+    const library = page.getByRole("dialog", { name: "Add pictures" });
+    const data = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 640;
+      canvas.height = 480;
+      const context = canvas.getContext("2d")!;
+      context.fillStyle = "#2563eb";
+      context.fillRect(0, 0, 640, 480);
+      context.fillStyle = "#ffffff";
+      context.fillRect(220, 140, 200, 200);
+      return canvas.toDataURL("image/png").split(",")[1]!;
+    });
+    await library.locator('input[type="file"]').setInputFiles([{ name: "tote.png", mimeType: "image/png", buffer: Buffer.from(data, "base64") }]);
+    await expect(library.getByRole("checkbox", { name: "tote.png" })).toHaveAttribute("aria-checked", "true");
+    await library.getByRole("button", { name: "Add 1 picture" }).click();
+    // Opened from a place on the store that plays it over and over: the loop is on.
+    await expect(asking.getByRole("switch", { name: "A loop" })).toBeChecked();
+    await asking.getByRole("button", { name: "Ask the Videographer" }).click();
+    await expect(asking.getByRole("article", { name: "Video" })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("editor-video-asked.png") });
+
+    // Closed: the work goes on, and the setting says so until the video is ready.
+    await page.keyboard.press("Escape");
+    await expect(asking).toHaveCount(0);
+    await expect(settings.getByText(/^(Your team is making a video for this place\.|A video for this place is ready for you to review\.)$/)).toBeVisible();
+    await expect(settings.getByText("A video for this place is ready for you to review.")).toBeVisible({ timeout: 60_000 });
+    // Still known after the page is read again.
+    await page.reload();
+    await settings.getByRole("button", { name: "Home: opening" }).click();
+    await settings.getByRole("button", { name: "Review the video" }).click();
+
+    // The draft, with what approving does here said first; nothing of the store has changed yet.
+    const review = page.getByRole("dialog", { name: "Ask your Videographer" });
+    await expect(review.getByText("Approving puts this video here. Your store is a draft: nobody sees it until you publish.")).toBeVisible();
+    await expect(review.getByLabel("The video").or(review.getByText("The video can't be played here. It may no longer be in your files."))).toBeVisible();
+    await expect(review.getByText(/^Credits this draft used: /)).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("editor-video-review.png") });
+    const saved = page.waitForResponse((response) => response.request().method() === "PATCH" && response.url().endsWith("/store/site"));
+    await review.getByRole("button", { name: "Approve: Video" }).click();
+    const save = await saved;
+    expect(save.status()).toBe(200);
+    expect(Object.keys((save.request().postDataJSON() as { changes: object }).changes)).toEqual(["home.hero.video"]);
+    await expect(review).toHaveCount(0);
+
+    // The setting holds it: chosen in the list, also after a reload, and it waits on nothing.
+    const videos = settings.getByRole("list", { name: /^Choose a video: / });
+    await expect(videos.getByRole("button", { pressed: true })).toHaveCount(1);
+    await expect(settings.getByRole("button", { name: "Ask the Videographer" })).toBeVisible();
+    await page.reload();
+    await settings.getByRole("button", { name: "Home: opening" }).click();
+    await expect(videos.getByRole("button", { pressed: true })).toHaveCount(1);
+    await page.screenshot({ path: testInfo.outputPath("editor-video-set.png"), fullPage: true });
+  });
+
   test("an address another store has is refused", async ({ page }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 71");
     await page.getByRole("link", { name: "Your website", exact: true }).click();

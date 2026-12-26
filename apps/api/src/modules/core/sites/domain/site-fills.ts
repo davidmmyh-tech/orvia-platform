@@ -1,6 +1,6 @@
 import { InjectQueue } from "@nestjs/bullmq";
 import { Injectable } from "@nestjs/common";
-import { describeUses, type FillTarget, fillTargets, type PictureSlot, pictureSlots, readFill, valueAt } from "@orvistra/templates";
+import { describeUses, type FillTarget, fillTargets, type PictureSlot, pictureSlots, readFill, valueAt, withValue } from "@orvistra/templates";
 import type { Queue } from "bullmq";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";
@@ -9,7 +9,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
-import { AiRunner, type MadeBy, madeBy } from "@/modules/core/ai/ai.module";
+import { AiRunner, type MadeBy, madeBy, Proposals } from "@/modules/core/ai/ai.module";
 import { ROLES } from "@/modules/core/team/team.module";
 import { FONT_CHOICES } from "@/modules/core/brand/brand.module";
 import { briefIncomplete, Briefs, firstJsonObject } from "@/modules/core/brief/brief.module";
@@ -18,7 +18,7 @@ import { type PictureError, pictureErrorOf } from "./drawn-picture-rules";
 import { DrawnPictures } from "./drawn-pictures";
 import { fillRunning, noSuchProposal, nothingToAdapt, nothingToFill, proposalOpen, siteOutOfDate, storeNotSetUp } from "./errors";
 import type { StoreSiteEditorDto } from "./site-editor.dto";
-import type { SiteFillDto, StartSiteFillDto } from "./site-fill.dto";
+import type { SiteFillAgainDto, SiteFillDto, StartSiteFillDto } from "./site-fill.dto";
 import {
   FILL_RUNNING,
   FILL_SITE_QUEUE,
@@ -54,7 +54,7 @@ const toDto = (row: FillRow): SiteFillDto => ({
   pictureError: row.pictureError === null ? null : pictureErrorOf(row.pictureError),
   credits: row.credits,
   proposal: proposalStateOf(row.proposal),
-  proposed: row.proposal === "open" && row.changes !== null && typeof row.changes === "object" && !Array.isArray(row.changes) ? (row.changes as Record<string, unknown>) : null,
+  proposed: row.proposal === "open" ? changesOf(row.changes) : null,
   createdAt: row.createdAt.toISOString(),
   finishedAt: row.finishedAt?.toISOString() ?? null,
 });
@@ -74,8 +74,12 @@ interface FillWork {
   proposes: boolean;
   /** After a change of template: what the store's texts said in the one it used before. */
   before: { template: string; texts: Record<string, unknown> } | null;
+  /** Changes were asked for on a proposal: `site.settings` is the site with that proposal in it. */
+  redo: boolean;
 }
 type Changes = Record<string, unknown>;
+/** A run's stored changes: an open proposal's, or on a run that makes one again, those it starts from. */
+const changesOf = (stored: unknown): Changes | null => (stored !== null && typeof stored === "object" && !Array.isArray(stored) ? (stored as Changes) : null);
 /** What the Web designer wrote, and the model that wrote it (null when no call came back). */
 interface Wrote {
   changes: Changes;
@@ -107,6 +111,7 @@ export class SiteFills {
     private readonly runner: AiRunner,
     private readonly pictures: DrawnPictures,
     private readonly counters: DailyCounters,
+    private readonly proposals: Proposals,
     @InjectQueue(FILL_SITE_QUEUE) private readonly queue: Queue<FillSiteJob>,
     private readonly logger: PinoLogger,
   ) {
@@ -122,17 +127,42 @@ export class SiteFills {
     return row ? toDto(row) : null;
   }
 
+  /** One run by its id, however long ago it was: the card of the chat that asked for it. */
+  async byId(workspaceId: string, fillId: string): Promise<SiteFillDto> {
+    const row = await this.prisma.storeSiteFill.findFirst({ where: { id: fillId, store: { workspaceId } }, select: { ...fillSelect, storeId: true } });
+    if (!row) throw noSuchProposal();
+    if (!FILL_RUNNING.includes(row.status as FillStatus)) return toDto(row);
+    await this.endLost(row.storeId);
+    return toDto(await this.prisma.storeSiteFill.findUniqueOrThrow({ where: { id: fillId }, select: fillSelect }));
+  }
+
+  /**
+   * Changes asked for on an open proposal: a new run takes its place, with what to change, and
+   * starts from what it proposed, so what the person did not mention stays. Its own charge. The
+   * pictures it had are kept unless new ones are asked for. The new run always ends as a proposal;
+   * one that fails gives the last proposal back, to approve as it was.
+   */
+  async again(workspaceId: string, userId: string, fillId: string, input: SiteFillAgainDto): Promise<SiteFillDto> {
+    const open = await this.prisma.storeSiteFill.findFirst({ where: { id: fillId, proposal: "open", store: { workspaceId } }, select: { templateKey: true, version: true, groupKey: true, changes: true } });
+    if (!open) throw noSuchProposal();
+    const next = await this.start(workspaceId, userId, { template: open.templateKey, version: open.version, note: input.note, pictures: input.pictures ?? false, ...(open.groupKey ? { group: open.groupKey } : {}) }, { fillId, changes: changesOf(open.changes) ?? {} });
+    // The chat's card that started the last one goes on with this one.
+    await this.proposals.follow(workspaceId, "site_fill", fillId, next.id);
+    return next;
+  }
+
   /**
    * Asks for a run. Refused before anything is queued when it could not write anything: no
    * address, a proposal still waiting for its answer, another template than the editor shows, a
    * group with nothing to write, a brief that is not complete, or a run already going. What only the model's side can refuse (credits, the plan, the AI
-   * switch) ends the run as failed with its reason.
+   * switch) ends the run as failed with its reason. `last`: the open proposal this run takes the
+   * place of (`again`), which it starts from.
    */
-  async start(workspaceId: string, userId: string, input: StartSiteFillDto): Promise<SiteFillDto> {
+  async start(workspaceId: string, userId: string, input: StartSiteFillDto, last?: { fillId: string; changes: Changes }): Promise<SiteFillDto> {
     const store = await this.prisma.store.findUnique({ where: { workspaceId }, select: { id: true, slug: true, templateKey: true } });
     if (!store?.slug) throw storeNotSetUp();
     // One proposal at a time: the person answers it before asking for another.
-    if ((await this.prisma.storeSiteFill.count({ where: { storeId: store.id, proposal: "open" } })) > 0) throw proposalOpen();
+    if (!last && (await this.prisma.storeSiteFill.count({ where: { storeId: store.id, proposal: "open" } })) > 0) throw proposalOpen();
     const template = templateOf(store.templateKey);
     if (input.template !== template.key || input.version !== template.version) throw siteOutOfDate();
     const withPictures = input.pictures === true;
@@ -146,9 +176,14 @@ export class SiteFills {
     const note = input.note?.trim() || null;
     let row: FillRow;
     try {
-      row = await this.prisma.storeSiteFill.create({
-        data: { storeId: store.id, templateKey: template.key, version: template.version, groupKey: input.group ?? null, note, adaptFrom, withPictures, status: "queued", requestedById: userId, createdAt: this.clock.now() },
-        select: fillSelect,
+      row = await this.prisma.$transaction(async (tx) => {
+        const now = this.clock.now();
+        // Taken with the new run's row: answered by someone else meanwhile, there is nothing to change.
+        if (last && (await tx.storeSiteFill.updateMany({ where: { id: last.fillId, proposal: "open" }, data: { proposal: "discarded", decidedAt: now, changes: Prisma.DbNull } })).count === 0) throw noSuchProposal();
+        return tx.storeSiteFill.create({
+          data: { storeId: store.id, templateKey: template.key, version: template.version, groupKey: input.group ?? null, note, adaptFrom, withPictures, status: "queued", requestedById: userId, createdAt: now, ...(last ? { changes: last.changes as Prisma.InputJsonObject } : {}) },
+          select: fillSelect,
+        });
       });
     } catch (error) {
       // The index that allows one running run per store.
@@ -158,7 +193,7 @@ export class SiteFills {
     try {
       await this.queue.add("fill", { fillId: row.id, requestId: currentRequestId() }, { attempts: 1, removeOnComplete: true, removeOnFail: 50 });
     } catch (error) {
-      await this.end(row.id, "failed", { error: "failed" });
+      await this.end(row.id, "failed", { error: "failed", ...(last ? { proposal: "open" } : {}) });
       throw error;
     }
     this.logger.info({ event: SitesEvent.fillAsked, workspaceId, storeId: store.id, fillId: row.id, actorId: userId, group: input.group ?? null, hasNote: note !== null, adaptFrom, withPictures }, "Site fill asked for");
@@ -177,12 +212,15 @@ export class SiteFills {
     if (claimed.count === 0) return;
     const fill = await this.prisma.storeSiteFill.findUniqueOrThrow({
       where: { id: fillId },
-      select: { templateKey: true, version: true, groupKey: true, note: true, adaptFrom: true, withPictures: true, requestedById: true, store: { select: { id: true, workspaceId: true, templateKey: true, publishedAt: true, workspace: { select: { accountId: true } } } } },
+      select: { templateKey: true, version: true, groupKey: true, note: true, adaptFrom: true, withPictures: true, changes: true, requestedById: true, store: { select: { id: true, workspaceId: true, templateKey: true, publishedAt: true, workspace: { select: { accountId: true } } } } },
     });
     const { store } = fill;
     const base = { workspaceId: store.workspaceId, storeId: store.id, fillId, group: fill.groupKey };
+    // Changes asked for on a proposal: this run starts from it, and gives it back if it fails.
+    const last = changesOf(fill.changes);
+    const givenBack = last ? ({ proposal: "open" } as const) : {};
     const failed = async (code: FillError, err?: unknown) => {
-      await this.end(fillId, "failed", { error: code });
+      await this.end(fillId, "failed", { error: code, ...givenBack });
       await this.counters.add("site_fills_failed");
       this.logger.warn({ event: SitesEvent.fillFailed, ...base, errorCode: code, credits: 0, ...(err === undefined ? {} : { err }) }, "Site fill failed");
     };
@@ -190,14 +228,15 @@ export class SiteFills {
       const template = templateOf(store.templateKey);
       if (template.key !== fill.templateKey || template.version !== fill.version) return await failed("site_out_of_date");
       const group = fill.groupKey ?? undefined;
-      const [site, brief] = await Promise.all([this.sites.forEditor(store.workspaceId), this.briefs.compiled(store.workspaceId)]);
+      const [saved, brief] = await Promise.all([this.sites.forEditor(store.workspaceId), this.briefs.compiled(store.workspaceId)]);
+      const site = last ? { ...saved, settings: Object.entries(last).reduce((settings, [path, value]) => withValue(settings, path, value), saved.settings as Record<string, unknown>) as typeof saved.settings } : saved;
       const targets = fillTargets(template, group, { fonts: FONT_CHOICES });
       const has = (path: string): boolean => Boolean(valueAt(site.settings, path));
-      // The whole site: a picture only where there is none, so a merchant's own photo is never replaced. One group: its pictures again.
-      const slots = fill.withPictures ? pictureSlots(template, group).filter((slot) => group !== undefined || !has(slot.path)) : [];
+      // The whole site: a picture only where there is none, so a merchant's own photo is never replaced. One group, and a proposal's own pictures when new ones are asked for: made again.
+      const slots = fill.withPictures ? pictureSlots(template, group).filter((slot) => group !== undefined || !has(slot.path) || (last !== null && slot.path in last)) : [];
       const pictures = pictureSlots(template, group).map((slot) => ({ path: slot.path, state: slots.includes(slot) ? ("coming" as const) : has(slot.path) ? ("there" as const) : ("none" as const) }));
       const before = fill.adaptFrom ? await this.textsIn(store.id, fill.adaptFrom) : null;
-      const job: FillWork = { fillId, template, site, brief, note: fill.note, before, group: fill.groupKey, accountId: store.workspace.accountId, workspaceId: store.workspaceId, userId: fill.requestedById, proposes: store.publishedAt !== null };
+      const job: FillWork = { fillId, template, site, brief, note: fill.note, before, group: fill.groupKey, accountId: store.workspace.accountId, workspaceId: store.workspaceId, userId: fill.requestedById, proposes: store.publishedAt !== null || last !== null, redo: last !== null };
 
       const [wrote, drew]: [Wrote, Awaited<ReturnType<SiteFills["draw"]>>] = await Promise.all([targets.length > 0 ? this.write(job, targets, pictures) : NO_TEXTS, slots.length > 0 ? this.draw(job, slots) : NO_PICTURES]);
       const credits = wrote.credits + drew.credits;
@@ -207,13 +246,13 @@ export class SiteFills {
       const made = { filled, pictures: drawn, picturesAsked: slots.length, pictureError, credits };
       if (filled + drawn === 0) {
         const code = wrote.error ?? (drew.error ? fillErrorOf(drew.error) : "nothing_usable");
-        await this.end(fillId, "failed", { ...made, error: code });
+        await this.end(fillId, "failed", { ...made, error: code, ...givenBack });
         await this.counters.add("site_fills_failed");
         this.logger.warn({ event: SitesEvent.fillFailed, ...base, errorCode: code, pictureError, credits }, "Site fill failed");
         return;
       }
       // Done with pictures alone still says why the Web designer wrote nothing.
-      await this.end(fillId, "done", { ...made, ...wrote.by, error: wrote.error, ...(job.proposes ? { proposal: "open", changes: { ...wrote.changes, ...drew.changes } as Prisma.InputJsonObject } : {}) });
+      await this.end(fillId, "done", { ...made, ...wrote.by, error: wrote.error, ...(job.proposes ? { proposal: "open", changes: { ...last, ...wrote.changes, ...drew.changes } as Prisma.InputJsonObject } : {}) });
       await this.counters.add("site_fills_used");
       this.logger.info({ event: SitesEvent.fillDone, ...base, filled, pictures: drawn, picturesAsked: slots.length, errorCode: wrote.error, pictureError, credits, proposal: job.proposes }, "Site fill done");
     } catch (error) {
@@ -242,15 +281,15 @@ export class SiteFills {
     let credits = 0;
     try {
       const { languages } = job.site.facts;
-      // One group again: what it says now goes with the asking.
-      const written = job.group === null ? null : Object.fromEntries(targets.map((target) => [target.path, valueAt(job.site.settings, target.path)]));
+      // One group again, or a proposal to change: what it says now goes with the asking.
+      const written = job.group === null && !job.redo ? null : Object.fromEntries(targets.map((target) => [target.path, valueAt(job.site.settings, target.path)]));
       // Refused before anything is sent: `ai_unavailable`, `plan_required`, `credits_exhausted`, `workspace_locked`.
       const started = await this.runner.start({
         accountId: job.accountId,
         workspaceId: job.workspaceId,
         action: SITE_FILL_ACTION,
         role: SITE_WRITER,
-        turns: [fillSystemTurn(job.brief), fillRequest({ targets, languages, note: job.note, now: written, pictures, template: job.template.forDesigner, look: job.template.look, has: describeUses(job.template.uses), before: job.before })],
+        turns: [fillSystemTurn(job.brief), fillRequest({ targets, languages, note: job.note, now: written, pictures, template: job.template.forDesigner, look: job.template.look, has: describeUses(job.template.uses), before: job.before, redo: job.redo })],
         maxOutputTokens: Math.min(ROLES[SITE_WRITER].maxOutputTokens, fillMaxTokens(targets, languages)),
         cache: "5m",
       });
@@ -336,7 +375,13 @@ export class SiteFills {
     const now = this.clock.now();
     const running = await this.prisma.storeSiteFill.findFirst({ where: { storeId, status: { in: [...FILL_RUNNING] } }, select: { id: true, status: true, createdAt: true } });
     if (!running || !isLost(running.status, running.createdAt, now)) return;
-    await this.prisma.storeSiteFill.updateMany({ where: { id: running.id, status: { in: [...FILL_RUNNING] } }, data: { status: "failed", error: "failed", finishedAt: now } });
+    const lost = { id: running.id, status: { in: [...FILL_RUNNING] } };
+    const data = { status: "failed", error: "failed", finishedAt: now };
+    // One that was changing a proposal gives it back.
+    await this.prisma.$transaction([
+      this.prisma.storeSiteFill.updateMany({ where: { ...lost, changes: { not: Prisma.DbNull } }, data: { ...data, proposal: "open" } }),
+      this.prisma.storeSiteFill.updateMany({ where: { ...lost, changes: { equals: Prisma.DbNull } }, data }),
+    ]);
     this.logger.warn({ event: SitesEvent.fillLost, storeId, fillId: running.id, minutes: FILL_STUCK_MINUTES }, "Site fill lost by its worker");
   }
 }

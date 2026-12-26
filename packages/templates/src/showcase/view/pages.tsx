@@ -1,3 +1,4 @@
+import { ContactDetails } from "../../kit/business-parts.tsx";
 import { textIn } from "../../kit/localized.ts";
 import type { PolicyKey } from "../../kit/pages.ts";
 import { ButtonLink, Channels, Paragraphs, Picture } from "../../kit/parts.tsx";
@@ -191,7 +192,8 @@ export function Contact(props: Props) {
       <div className="mx-auto max-w-2xl space-y-6">
         <h1 className={titleClass}>{say(settings.contact.title) || text("nav.contact")}</h1>
         {say(settings.contact.text) && <Paragraphs text={say(settings.contact.text)} className="text-s-muted" />}
-        <Channels channels={facts.channels} text={text} />
+        <ContactDetails contact={facts.contact} language={props.language} text={text} look={{ className: "divide-y divide-s-line border-y border-s-line text-sm", row: "grid gap-1 py-4 sm:grid-cols-[9rem_1fr] sm:gap-6", label: "font-medium text-s-ink" }} />
+        <Channels facts={facts} text={text} />
         {props.contact}
       </div>
     </Container>

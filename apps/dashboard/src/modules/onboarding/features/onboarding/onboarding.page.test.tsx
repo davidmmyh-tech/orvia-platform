@@ -69,11 +69,11 @@ describe("OnboardingPage", () => {
     const onFinished = vi.fn();
     renderWithApp(<Page state={onboarding([true, true, true, true])} onFinished={onFinished} />);
     expect(screen.getByRole("heading", { level: 1, name: "Your workspace is ready" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Open the chat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open the Team chat" }));
     expect(await screen.findByText("A step of setting up isn't done yet. Finish it, then try again.")).toBeInTheDocument();
     expect(onFinished).not.toHaveBeenCalled();
     fail = false;
-    fireEvent.click(screen.getByRole("button", { name: "Open the chat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open the Team chat" }));
     await waitFor(() => expect(onFinished).toHaveBeenCalled());
   });
 

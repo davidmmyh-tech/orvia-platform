@@ -4,6 +4,7 @@ import sharp from "sharp";
 import { TEXT_MODEL } from "@/infra/providers/ai/text-model.port";
 import type { SimulatedTextModel } from "@/infra/providers/ai/adapters/simulated-text-model.adapter";
 import { MEDIA_MODEL } from "@/infra/providers/media/media.port";
+import { PICTURE_WORDS_RULE } from "@/modules/core/ai/ai.module";
 import { SIMULATED_MEDIA_MODELS, type SimulatedMediaModel } from "@/infra/providers/media/adapters/simulated-media.adapter";
 import { RUN_TASKS_QUEUE, TaskRunner } from "@/modules/core/team/team.module";
 import { accountsFixtures } from "./accounts-fixtures";
@@ -177,6 +178,7 @@ describe("The Product designer (integration)", () => {
     // The product alone was drawn from each photo first, each from its one photo, and the model is made from those.
     expect(media().requests.map((request) => [request.kind, request.inputs])).toEqual([["image", 1], ["image", 1], ["image", 1], ["model3d", 3]]);
     expect(media().requests[0]!.prompt).toContain("Remove everything that is not the product");
+    expect(media().requests[0]!.prompt).toContain(PICTURE_WORDS_RULE);
     expect(preview.cleanFileIds).toHaveLength(3);
     expect(preview.sourceFileIds).toEqual(a.fileIds);
     expect(before - (await balance(a.accountId))).toBe(PREVIEW_CREDITS + 3 * PICTURE_CREDITS);

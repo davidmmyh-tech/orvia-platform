@@ -1,3 +1,5 @@
+import { BUSINESS_BOUNDS } from "@orvistra/templates";
+import { BRAND_CAPS } from "@/modules/core/brand/brand.module";
 import { COMPILED_PRODUCTS, compileBrief, estimateBriefTokens } from "./brief-compiler";
 import { BRIEF_CAPS, type BriefProductFacts, type BriefSections } from "./brief-rules";
 
@@ -93,7 +95,7 @@ describe("compileBrief", () => {
     expect(text).toBe("BRAND BRIEF\nVoice: calm, direct\nEmoji: none");
   });
 
-  it("a usual brief is 300 to 600 tokens at most; a brief filled to every cap stays under 2,500", () => {
+  it("a usual brief is 300 to 600 tokens at most; a brief filled to every cap stays under 2,500, and under 3,250 with its brand and its contact at theirs", () => {
     expect(estimateBriefTokens(compileBrief(full, [product({ isKey: true }), product({ name: "Card holder" }), product({ name: "Weekend bag" })]))).toBeLessThanOrEqual(600);
 
     const fill = (length: number) => "x".repeat(length);
@@ -109,6 +111,15 @@ describe("compileBrief", () => {
       product({ name: fill(BRIEF_CAPS.productName), description: fill(BRIEF_CAPS.productText), difference: fill(BRIEF_CAPS.productText), priceRange: fill(BRIEF_CAPS.priceRange), isKey: true }),
     );
     expect(estimateBriefTokens(compileBrief(max, products))).toBeLessThan(2_500);
+
+    // With what other sections add to it: the name, the brand's colours and fonts, how the business is reached.
+    const brand = { colors: Array.from({ length: BRAND_CAPS.compiledColors }, () => ({ hex: "#AABBCC", name: fill(BRAND_CAPS.colorName), role: "background" as const })), headingFont: fill(BRAND_CAPS.fontName), bodyFont: fill(BRAND_CAPS.fontName) };
+    const place = { en: fill(BUSINESS_BOUNDS.area), ar: fill(BUSINESS_BOUNDS.area) };
+    const day = [{ from: "10:00", to: "14:00" }, { from: "16:00", to: "22:00" }];
+    const contact = { phone: "+201001234567", whatsapp: "+201001234567", email: fill(BUSINESS_BOUNDS.email), address: { governorate: { key: "CAI", name: { en: "Cairo", ar: "القاهرة" } }, area: { key: "other", name: place }, street: fill(BUSINESS_BOUNDS.street), landmark: fill(BUSINESS_BOUNDS.landmark), mapsLink: fill(BUSINESS_BOUNDS.mapsLink) }, hours: { days: { "0": [day[0]!], "1": [day[0]!], "2": day, "3": [], "4": [], "5": [], "6": day } } };
+    const whole = compileBrief({ ...max, business: { ...max.business!, sendTo: fill(BRIEF_CAPS.sendTo) } }, products, brand, fill(BRIEF_CAPS.brandName), contact);
+    // What a chat's reply counts on for the brief, as it estimates one (chats.ts, MAX_CONTEXT_TOKENS): 1.4 times this in English, three times in Arabic.
+    expect(estimateBriefTokens(whole)).toBeLessThan(3_250);
   });
 
   it("starts with the brand's name when it is given, in the brief's language", () => {

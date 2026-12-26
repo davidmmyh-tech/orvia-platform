@@ -130,6 +130,9 @@ export class WorkspaceFileDto {
 
   @ApiProperty({ type: Number, nullable: true, example: 1600 }) height: number | null;
 
+  @ApiProperty({ type: Number, nullable: true, description: "A video: how long it is, in milliseconds. Null for anything else.", example: 15_000 })
+  durationMs: number | null;
+
   @ApiProperty({ description: "A thumbnail can be asked for (`variant=thumbnail`)." }) hasThumbnail: boolean;
 
   @ApiProperty({ type: String, nullable: true, description: "Who uploaded it. Null once that person is deleted, and for files the team made.", example: "Test Owner" })

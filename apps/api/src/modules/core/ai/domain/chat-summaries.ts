@@ -6,7 +6,7 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { REDIS } from "@/infra/redis/redis.module";
 import { AiRunner } from "./ai-runner";
 import { ChatEvent } from "./ai.events";
-import { CHAT_ROLE, chatWindow, cutToWords, SUMMARY_ACTION, SUMMARY_MAX_TOKENS, SUMMARY_MAX_WORDS, summaryTurns, unsummarised } from "./campaign-rules";
+import { CHAT_ROLE, chatWindow, cutToWords, SUMMARY_ACTION, SUMMARY_MAX_TOKENS, SUMMARY_MAX_WORDS, summaryTurns, unsummarised } from "./chat-rules";
 
 /** One summary at a time per chat; the lock outlives the longest one. */
 const LOCK_MS = 5 * 60 * 1000;

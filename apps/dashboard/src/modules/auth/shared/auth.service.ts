@@ -1,5 +1,6 @@
 import type { components } from "@orvistra/api-client";
 import { api, unwrap } from "@/lib/api";
+import type { ChosenPlan } from "@/lib/chosen-plan";
 
 /** API calls for signing up and in. Hooks call these, never `api` directly. */
 
@@ -22,12 +23,17 @@ export async function verifyEmail(token: string): Promise<Verified> {
   return unwrap(await api.POST("/v1/auth/email-verification", { body: { token } }));
 }
 
+/** What a plan chosen on the landing comes to now. No sign-in; the API refuses what is not on sale. */
+export async function quoteChosenPlan({ packageKey, period, workspaces, websites, creditBlocks }: ChosenPlan, signal?: AbortSignal): Promise<components["schemas"]["PackageQuoteDto"]> {
+  return unwrap(await api.GET("/v1/packages/{key}/quote", { params: { path: { key: packageKey }, query: { period, workspaces, websites, creditBlocks } }, signal }));
+}
+
 export async function signIn(body: { email: string; password: string }): Promise<void> {
   unwrap(await api.POST("/v1/auth/login", { body }));
 }
 
-export async function requestPasswordReset(email: string): Promise<void> {
-  unwrap(await api.POST("/v1/auth/password-reset", { body: { email } }));
+export async function requestPasswordReset(email: string, plan?: ChosenPlan): Promise<void> {
+  unwrap(await api.POST("/v1/auth/password-reset", { body: { email, plan } }));
 }
 
 export async function resetPassword(body: { token: string; password: string }): Promise<void> {

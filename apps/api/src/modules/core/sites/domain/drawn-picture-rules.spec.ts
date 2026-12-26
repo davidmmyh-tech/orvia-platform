@@ -8,7 +8,7 @@ describe("the Designer's pictures for a store", () => {
     expect(picturesSystemTurn("[Brief]\nHandmade leather bags").content).toBe(`${ROLES.designer.instructions}\n\n[Brief]\nHandmade leather bags`);
     const { content } = picturesRequest({ places, note: "Warm light" });
     expect(content.startsWith("[What the person asked for]\nWarm light")).toBe(true);
-    expect(content).toContain("No words on any picture");
+    expect(content).toContain("The page writes its own text beside each");
     // The places are listed as the answer is written: a picture for each, found by its place's number.
     const read = splitPictures(content);
     expect(read).toHaveLength(2);

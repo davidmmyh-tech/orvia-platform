@@ -1,9 +1,10 @@
+import { Readable } from "node:stream";
 import type { ProviderLog } from "../../call-provider";
 import { recordingLog } from "../../contract/recording-log";
 import { ProviderRejected, ProviderUnavailable } from "../../provider-error";
 import { ProviderEvent } from "../../providers.events";
 import { SIMULATED_SOCIAL_MARKERS } from "../adapters/simulated-social.adapter";
-import { SOCIAL_AUDIENCE_KINDS, SOCIAL_METRICS, SOCIAL_POST_KINDS, type SocialChannel, type SocialChannelPost, SocialErrorCode, SocialOperation, type SocialPostRequest, type SocialProvider } from "../social.port";
+import { SOCIAL_AUDIENCE_KINDS, SOCIAL_METRICS, SOCIAL_POST_KINDS, type SocialChannel, type SocialChannelPost, SocialErrorCode, SocialOperation, type SocialPostRequest, type SocialProvider, type SocialVideo } from "../social.port";
 
 /**
  * Builds the adapter under test. Its backend (the simulator itself, or a fake of the vendor's API)
@@ -12,11 +13,33 @@ import { SOCIAL_AUDIENCE_KINDS, SOCIAL_METRICS, SOCIAL_POST_KINDS, type SocialCh
  * carry the simulator's markers (SIMULATED_SOCIAL_MARKERS). For analytics: a connected account has
  * posts made elsewhere in its last 30 days, at least one with a picture and one with comments, a
  * row for each of those days and an audience; a LinkedIn `member` gives no past posts and no audience.
+ * For a video: a TikTok account may post one of up to 600 seconds, to `PUBLIC_TO_EVERYONE` or `SELF_ONLY`.
  */
 export type SocialContractSetup = (log: ProviderLog) => SocialProvider;
 
 const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
 const RETURN_URL = "https://app.example.test/w/test-workspace-1/channels";
+/** Stands for a video's bytes: an adapter sends them on and never reads what they are. */
+const VIDEO_BYTES = Buffer.alloc(3 * 64 * 1024, 7);
+
+/** A video as the publisher hands it over, in three parts, counting how often it was opened. */
+export function contractVideo(overrides: Partial<SocialVideo> = {}): SocialVideo & { opened: () => number } {
+  let opened = 0;
+  return {
+    open: async () => {
+      opened += 1;
+      return Readable.from([VIDEO_BYTES.subarray(0, 64 * 1024), VIDEO_BYTES.subarray(64 * 1024, 128 * 1024), VIDEO_BYTES.subarray(128 * 1024)]);
+    },
+    sizeBytes: VIDEO_BYTES.length,
+    mimeType: "video/mp4",
+    durationMs: 10_000,
+    width: 720,
+    height: 1280,
+    generated: true,
+    opened: () => opened,
+    ...overrides,
+  };
+}
 
 /** One suite every social adapter passes (docs/providers/README.md, the rule). */
 export function describeSocialProviderContract(name: string, setup: SocialContractSetup): void {
@@ -33,7 +56,8 @@ export function describeSocialProviderContract(name: string, setup: SocialContra
       accountRef,
       channel: "instagram",
       text: "Test caption for the contract #testtag",
-      picture: { bytes: PNG, mimeType: "image/png" },
+      picture: { bytes: PNG, mimeType: "image/png", generated: true },
+      video: null,
       idempotencyKey: "test-post-1:1",
       reference: "test-post-1",
       ...overrides,
@@ -107,6 +131,17 @@ export function describeSocialProviderContract(name: string, setup: SocialContra
       expect(await provider.post(sent.ref)).toEqual(sent);
     });
 
+    it("publishes a picture the team made and one a person uploaded on every channel alike", async () => {
+      const provider = setup(recordingLog());
+      for (const channel of ["instagram", "facebook", "linkedin", "tiktok"] as const) {
+        const accountRef = await connected(provider, channel);
+        for (const generated of [true, false]) {
+          const sent = await provider.publish(post(accountRef, { channel, picture: { bytes: PNG, mimeType: "image/png", generated }, idempotencyKey: `test-${channel}-${String(generated)}:1`, ...(channel === "tiktok" ? { tiktok: { audience: "PUBLIC_TO_EVERYONE", allowComments: true } } : {}) }));
+          expect(sent).toMatchObject({ state: "published", failure: null });
+        }
+      }
+    });
+
     it("publishes text alone to Facebook and LinkedIn, and TikTok with its choices", async () => {
       const provider = setup(recordingLog());
       for (const channel of ["facebook", "linkedin"] as const) {
@@ -119,6 +154,40 @@ export function describeSocialProviderContract(name: string, setup: SocialContra
     it("refuses Instagram and TikTok without a picture", async () => {
       const provider = setup(recordingLog());
       expect(await provider.publish(post(await connected(provider, "instagram"), { picture: null })).catch((caught: unknown) => caught)).toBeInstanceOf(ProviderRejected);
+    });
+
+    it("publishes a post with a video on every channel, with or without a picture for its cover, reading the video from its start", async () => {
+      const provider = setup(recordingLog());
+      for (const channel of ["instagram", "facebook", "linkedin", "tiktok"] as const) {
+        const accountRef = await connected(provider, channel);
+        const tiktok = channel === "tiktok" ? { tiktok: { audience: "PUBLIC_TO_EVERYONE", allowComments: true } } : {};
+        const video = contractVideo();
+        const sent = await provider.publish(post(accountRef, { channel, video, idempotencyKey: `test-video-${channel}:1`, ...tiktok }));
+        expect(sent).toMatchObject({ state: "published", failure: null });
+        expect(video.opened()).toBe(1);
+        expect(await provider.post(sent.ref)).toEqual(sent);
+        // A video stands in a picture's place where a channel takes no post without one.
+        expect((await provider.publish(post(accountRef, { channel, video: contractVideo(), picture: null, idempotencyKey: `test-video-alone-${channel}:1`, ...tiktok }))).state).toBe("published");
+      }
+    });
+
+    it("refuses a video the channel does not take, with its code: one it cannot read, one too long for a TikTok account, one for an audience TikTok does not offer", async () => {
+      const provider = setup(recordingLog());
+      const instagram = await connected(provider, "instagram");
+      const tiktok = await connected(provider, "tiktok");
+      const choices = { audience: "PUBLIC_TO_EVERYONE", allowComments: true };
+      const refused = [
+        post(instagram, { video: contractVideo(), text: `Test ${SIMULATED_SOCIAL_MARKERS.noVideo}`, idempotencyKey: "test-video-refused:1" }),
+        post(tiktok, { channel: "tiktok", video: contractVideo({ durationMs: 601_000 }), tiktok: choices, idempotencyKey: "test-video-long:1" }),
+        post(tiktok, { channel: "tiktok", video: contractVideo(), tiktok: { ...choices, audience: "NOT_OFFERED" }, idempotencyKey: "test-video-audience:1" }),
+      ];
+      for (const request of refused) {
+        const error = await provider.publish(request).catch((caught: unknown) => caught);
+        expect(error).toBeInstanceOf(ProviderRejected);
+        expect(error).toMatchObject({ errorCode: SocialErrorCode.videoRefused, provider: provider.name });
+      }
+      // The same words with no video are an ordinary post.
+      expect((await provider.publish(post(instagram, { text: `Test ${SIMULATED_SOCIAL_MARKERS.noVideo}`, idempotencyKey: "test-video-none:1" }))).state).toBe("published");
     });
 
     it("posts once per idempotency key", async () => {

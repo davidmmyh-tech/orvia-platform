@@ -11,7 +11,7 @@ const notFound = "`not_found`: no such role, or a workspace the caller cannot op
 
 /**
  * One role of the team (docs/features/team-roles.md): its work, and its auto-approve. The role is
- * talked to through the Team lead in the chat (plan 15); anyone in the workspace reads its work.
+ * talked to through the Team chat (plan 15); anyone in the workspace reads its work.
  */
 @ApiTags("team")
 @ApiCookieAuth("orvistra_customer_session")
@@ -32,7 +32,7 @@ export class RolesController {
     operationId: "team_setAutoApprove",
     summary: "Approve a role's drafts as soon as they are ready",
     description:
-      "The owner and admins. On: each draft the role makes is approved by the same approval a person makes, in the name of who switched it on, and marked as automatic. For the Social manager its posts go on the calendar and out at their time. For the Store manager a product is made as a draft, never published. Audited. The Product designer and the Team lead cannot have it (`not_found`).",
+      "The owner and admins. On: each draft the role makes is approved by the same approval a person makes, in the name of who switched it on, and marked as automatic. For the Social manager its posts go on the calendar and out at their time. For the Store manager a product is made as a draft, never published. Audited. The Product designer and the Team chat cannot have it (`not_found`).",
   })
   @ApiDataResponse(TeamRoleDto)
   async setAutoApprove(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("roleId") roleId: string, @Body() body: SetAutoApproveDto): Promise<TeamRoleDto> {

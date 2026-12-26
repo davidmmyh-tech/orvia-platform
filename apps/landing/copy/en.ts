@@ -22,9 +22,10 @@ export const en: LandingCopy = {
   themeSwitch: { toDark: "Switch to dark mode", toLight: "Switch to light mode" },
 
   roles: {
-    lead: { name: "Team lead", summary: "Takes what you ask for, hands it to the right role, and plans your campaigns." },
+    chat: { name: "Team chat", summary: "Where you talk to your team. It works out what you need, hands each part to the right role, and plans your campaigns." },
     social: { name: "Social manager", summary: "Writes your posts and puts each one on its day." },
     designer: { name: "Designer", summary: "Pictures for your posts, ads and store, on brand." },
+    video: { name: "Videographer", summary: "Turns your pictures into a short video with light music for your posts and your store." },
     web: { name: "Web designer", summary: "Writes your store's pages and chooses their sections and layout." },
     store: { name: "Store manager", summary: "Turns your words and photos into products ready for your store." },
     product: { name: "Product designer", summary: "3D models of your products, made from your photos, that you can download." },
@@ -69,7 +70,7 @@ export const en: LandingCopy = {
       },
       make: {
         title: "Plan a campaign in a conversation",
-        body: "Give the Team lead a goal. It writes a plan of tasks; you change it and approve. Then the team makes the work.",
+        body: "Give a goal in the Team chat. It writes a plan of tasks; you change it and approve. Then the team makes the work.",
       },
       post: {
         title: "Approve, and it goes on the calendar",
@@ -107,8 +108,8 @@ export const en: LandingCopy = {
         body: "Your team writes in both, and your store has every page in each.",
       },
       ask: {
-        title: "Ask, in the chat",
-        body: "Ask the Team lead about a campaign. It answers from your brief.",
+        title: "Ask, in the Team chat",
+        body: "Ask about a campaign. Your team answers from your brief.",
       },
     },
   },
@@ -119,7 +120,7 @@ export const en: LandingCopy = {
     subtitle: "The slow parts of starting are one action each. Your team does the work; you review what comes back.",
     actions: {
       brief: { action: "Draft my brief", body: "Paste how you describe your business. Your team turns it into a brief you edit one section at a time." },
-      campaign: { action: "Plan my campaign", body: "Give a goal. The Team lead returns a plan, with a task for each role it needs." },
+      campaign: { action: "Plan my campaign", body: "Give a goal. The Team chat returns a plan, with a task for each role it needs." },
       site: {
         action: "Draft my site",
         body: "The Web designer writes your store's texts and lays out its sections while the Designer makes its pictures.",
@@ -224,6 +225,46 @@ export const en: LandingCopy = {
     less: "Show less",
   },
 
+  planPage: {
+    title: "Customize your plan",
+    intro: "Add what you need, and see the total as you go. Your account comes next, then paying.",
+    steps: { label: "Getting your plan", plan: "Plan", account: "Account", pay: "Pay", done: "done" },
+    another: "Choose another plan",
+    whatsIncluded: "What this plan includes",
+    items: { workspaces: "Extra workspaces", websites: "Websites", credits: "Extra monthly credits" },
+    each: "{price} a month each",
+    eachCredits: "{price} a month for each {credits} credits",
+    included: "The plan includes: {count}",
+    added: {
+      workspaces: { one: "+1 workspace", two: "+{count} workspaces", few: "+{count} workspaces", other: "+{count} workspaces" },
+      websites: { one: "+1 website", two: "+{count} websites", few: "+{count} websites", other: "+{count} websites" },
+      credits: "+{credits} credits a month",
+    },
+    oneLess: "One less",
+    oneMore: "One more",
+    summary: "Summary",
+    firstPayment: "Your first payment",
+    planLine: "{package}, {period}",
+    toPay: "Total to pay",
+    payLater: "You pay after your account is ready.",
+    noRenewal: "Nothing renews by itself: we remind you before the period ends, and you pay for the next one when you choose.",
+    signUp: "Create your account",
+    signIn: "I have an account",
+    failed: "We couldn't work out the total.",
+    retry: "Try again",
+    chooseFirst: "Choose a plan first, then add to it here.",
+    refused: "That plan isn't on sale as this address has it. Choose one from the plans.",
+    seePlans: "See the plans",
+    deal: {
+      title: "{package} gives you at least the same, for {saving} less",
+      price: "{price}, {period}",
+      gain: "{name}: {gives} instead of {has}",
+      take: "Choose {package}",
+      unlimited: "Unlimited",
+      features: { websites: "Store websites", customDesigns: "Free custom designs", users: "People", workspaces: "Workspaces", aiCredits: "AI credits a month", rollover: "Unused credits carried over, up to", storageMb: "Storage" },
+    },
+  },
+
   freeCard: {
     name: "Start free",
     description: "No card, and no time limit. Choose a plan when you are ready to go live.",
@@ -231,7 +272,7 @@ export const en: LandingCopy = {
     features: {
       team: "The whole dashboard, and your team",
       credits: "{count} AI credits to start, given once and never expiring",
-      storage: "{mb} MB of storage",
+      storage: "{size} of storage",
       solo: "You, in one workspace",
       people: "{users} people, {workspaces} workspaces",
       store: "Build and preview your store",

@@ -3029,7 +3029,7 @@ export interface paths {
         delete: operations["me_delete"];
         options?: never;
         head?: never;
-        /** Change your name or language */
+        /** Change your name, mobile or language */
         patch: operations["users_updateMe"];
         trace?: never;
     };
@@ -3530,6 +3530,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/accounts/{accountId}/subscription/change-quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What changing a live plan would come to
+         * @description Every member; nothing is charged or changed. Extra workspaces and websites are paid today for the days left; the package, the period and the extra credits count from the next period, whose payment is quoted with everything in it. The owner makes the changes with `lines_buy`, `subscriptions_scheduleChange` and `lines_setNextCredits`.
+         */
+        post: operations["subscriptions_quoteChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/accounts/{accountId}/subscription/cancel-payment": {
         parameters: {
             query?: never;
@@ -3812,8 +3832,8 @@ export interface paths {
         get: operations["lines_list"];
         put?: never;
         /**
-         * Buy one slot
-         * @description The owner only. One slot, charged for the days left of the paid period at the monthly price now (rounded up); it then renews with the plan. Price and currency come from the price list, never the request. With the simulator the payment is confirmed in this request and the slot counts at once. The same `purchaseKey` again answers the same purchase.
+         * Buy slots
+         * @description The owner only. Extra workspaces and websites, in one payment, each charged for the days left of the paid period at the monthly price now (rounded up); they then renew with the plan. Price and currency come from the price list, never the request. With the simulator the payment is confirmed in this request and the slots count at once. The same `purchaseKey` again answers the same purchase.
          */
         post: operations["lines_buy"];
         delete?: never;
@@ -3835,6 +3855,26 @@ export interface paths {
          * @description The owner only. Which workspaces stay at the next renewal, which keep their website, and how many free slots renew. Nothing changes until the renewal: then a workspace let go is locked and its slot is not charged. Workspaces left out keep their tick. Answers the list with the renewal as it now stands.
          */
         put: operations["lines_setRenewalList"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/next-credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose the next period's extra credits
+         * @description The owner only. How many blocks of extra monthly credits the plan has from its next period, and every period after, until changed. Nothing is charged or granted now: the next period's payment includes them. Answers the list with the renewal, and its total, as it now stands.
+         */
+        put: operations["lines_setNextCredits"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3897,6 +3937,34 @@ export interface paths {
          */
         post: operations["planRequest_send"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/chosen-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The plan chosen and not paid for
+         * @description The owner only. Checked and priced again each time: null once the account has a plan, or when the choice cannot be bought any more.
+         */
+        get: operations["chosenPlan_get"];
+        /**
+         * Keep a choice to finish later
+         * @description The owner only, while the account has no plan. Replaces the earlier choice; one per account, kept 30 days. Nothing is bought or reserved, and no price is taken from the request.
+         */
+        put: operations["chosenPlan_set"];
+        post?: never;
+        /**
+         * Forget the choice
+         * @description The owner only. Does nothing when there is none.
+         */
+        delete: operations["chosenPlan_clear"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4053,7 +4121,7 @@ export interface paths {
         put?: never;
         /**
          * Stream the reply to the last message
-         * @description Server-sent events: `reading` events (`{ readers }`, while the Team lead reads the workspace before it answers: up to two rounds, each charged), `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).
+         * @description Server-sent events: `reading` events (`{ readers }`, while the Team chat reads the workspace before it answers: up to two rounds, each charged), `text` events (`{ text }`, the reply as it is written), at most one `preparing` event (`{ what }`, once the work it proposes is being written, or written again because part of it could not be read: one more charged call at most), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).
          */
         post: operations["chat_reply"];
         delete?: never;
@@ -4112,8 +4180,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Confirm a proposal: the team does the work
-         * @description Done by the module whose work it is, with all its own rules: a campaign is started from this chat with its tasks, products are drafted, a product shot or 3D model is asked for, the site is drafted, a page is written. A refusal from that work (no credits, a flag off, no store yet…) comes back as its own error, and the proposal shows as `failed` with that code: it can be confirmed again. Nothing is estimated beforehand.
+         * Confirm a proposal: each role starts its part of the work
+         * @description Every item that has not started is done in the work's order, each by the module whose work it is, with all its own rules: a campaign is started from this chat with its tasks, products are drafted, product shots or a 3D model are asked for, a video is asked for, the site is drafted, a page is written. An item's refusal (no credits, a flag off, no store yet…) is never this request's error and stops no other item: the answer is 200 with each item's `state`, `started` (with `target` and `targetId`) or `refused` (with its module's `errorCode`). The proposal is then `confirmed` (every item started), `partial` (some did) or `failed` (none did). Confirming a `partial` or `failed` one again tries only the items that did not start: nothing starts twice. Nothing is estimated beforehand.
          */
         post: operations["chat_confirmProposal"];
         delete?: never;
@@ -4122,7 +4190,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/workspaces/{workspaceId}/chat/proposals/{proposalId}": {
+    "/v1/workspaces/{workspaceId}/chat/proposals/{proposalId}/items/{index}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4131,10 +4199,10 @@ export interface paths {
         };
         get?: never;
         /**
-         * Change a proposal before confirming it
-         * @description What it holds, in its kind's shape, checked as the Team lead's own was. Only an open or failed proposal, by whoever may confirm it.
+         * Change one item of a proposal before it starts
+         * @description What the item holds, in its kind's shape, checked as the Team chat's own was. Only while the proposal is `open`, `failed` or `partial` and the item has not started, by whoever may confirm the work. An item that was refused waits again. An item is not added or removed here: the person asks in the Team chat, which proposes the work again.
          */
-        put: operations["chat_editProposal"];
+        put: operations["chat_editProposalItem"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4152,10 +4220,30 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Not now: nothing is made
-         * @description Anyone in the workspace.
+         * Not now: nothing more is made
+         * @description Anyone in the workspace. An `open` or `failed` proposal becomes `dismissed`. A `partial` one becomes `confirmed`: what started stays, and the items that were refused are left.
          */
         post: operations["chat_dismissProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/chat/waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What waits for the person's answer
+         * @description Everything in the workspace the caller can answer now, whichever chat or page it was asked from: the team's tasks that need a person, campaigns' plans not approved yet, drafted products, changes proposed for a public store, and pages the team wrote (the last two only for the owner and admins). Each is a reference: read the thing itself, and answer it, through its own module's routes. Work of an area that is switched off is left out. The Team chat is told how many of each kind with every reply, from this same list.
+         */
+        get: operations["chat_waiting"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4366,6 +4454,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/business-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's business details
+         * @description The phone, WhatsApp number, email, address and hours as typed, whether the address is shown to shoppers, and whether the caller may change them. Everything is null until first saved.
+         */
+        get: operations["businessDetails_get"];
+        /**
+         * Save the workspace's business details
+         * @description Replaces them whole: a value left out or empty is cleared. The phone, the WhatsApp number and the email are public once saved (the store's pages, what the team puts on a piece, the brief the team reads). The address is private until `showAddress` is on; off, nothing of it is shown anywhere. Writes the audit event `workspace.business_details_changed` with the names of what changed, never a value.
+         */
+        put: operations["businessDetails_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/team": {
         parameters: {
             query?: never;
@@ -4395,13 +4507,13 @@ export interface paths {
         };
         /**
          * A campaign's plan
-         * @description Its tasks in order, whether it is a draft or approved, and whether the Team lead can be asked.
+         * @description Its tasks in order, whether it is a draft or approved, and whether the Team chat can be asked.
          */
         get: operations["plan_get"];
         put?: never;
         /**
-         * Ask the Team lead for a plan
-         * @description One AI action writes a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles that take a plan's work; an answer that is not a valid plan is asked for once more. It replaces a draft plan; with a `note`, the draft as it is is changed by it. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.
+         * Ask the Team chat for a plan
+         * @description One AI action writes the campaign's direction and a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles that take a plan's work now, with a brief for each task that makes pictures, a video or a page (`PlanTaskDto.brief`); an answer that is not a valid plan is asked for once more. It replaces a draft plan; with a `note`, the draft as it is is changed by it. A direction the person wrote themselves (`plan_editDirection`) is kept. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.
          */
         post: operations["plan_draft"];
         delete?: never;
@@ -4418,7 +4530,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Change what a task of a draft plan asks for */
+        /**
+         * Change what a task of a draft plan asks for, and what was decided for it
+         * @description `what` is always sent. With `brief`, what was decided for the task is replaced: the part of the task's own role (the Designer's `pictures`, the Videographer's `video`, the Web designer's `page`), read by the same rules as the Team chat's own. Once the plan is approved the brief is read-only.
+         */
         put: operations["plan_editTask"];
         post?: never;
         /**
@@ -4426,6 +4541,26 @@ export interface paths {
          * @description A task that waited for it waits for nothing. Removing the last task removes the plan.
          */
         delete: operations["plan_removeTask"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/direction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the direction of a draft plan's campaign
+         * @description The direction is given to every role that makes something for the campaign. One the person wrote is kept when the plan is asked for again; an empty one clears it, and the next plan writes one anew.
+         */
+        put: operations["plan_editDirection"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4481,7 +4616,7 @@ export interface paths {
         get?: never;
         /**
          * Approve a role's drafts as soon as they are ready
-         * @description The owner and admins. On: each draft the role makes is approved by the same approval a person makes, in the name of who switched it on, and marked as automatic. For the Social manager its posts go on the calendar and out at their time. For the Store manager a product is made as a draft, never published. Audited. The Product designer and the Team lead cannot have it (`not_found`).
+         * @description The owner and admins. On: each draft the role makes is approved by the same approval a person makes, in the name of who switched it on, and marked as automatic. For the Social manager its posts go on the calendar and out at their time. For the Store manager a product is made as a draft, never published. Audited. The Product designer and the Team chat cannot have it (`not_found`).
          */
         put: operations["team_setAutoApprove"];
         post?: never;
@@ -4551,6 +4686,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/team/video-work/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a video can be asked with now
+         * @description Whether a video can be made now (staff switch it with the flag `ai_video` and choose the model), the most picture scenes one takes, how long each clip is with the model in use, and the shapes; under `product`, what a product scene can be asked with: how many photos of the product the image model takes, how many product scenes, how long each; and under `sound`, what its sound can be asked with: whether music can be made (staff choose the music model; with none a video is made without music), and the voices a voiceover can be spoken in with the speech model staff chose (none: no voiceover is offered), the language one starts in for this workspace and how long a script may be. The page offers no more than this.
+         */
+        get: operations["videoWork_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/team/video-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the Videographer for a video: a storyboard of scenes
+         * @description Queues a task of no campaign for the Videographer (`role` `video`, `make` `video`); the worker makes it, and it is read and reviewed like any task (`task_get`, `roleOutputs_list`, `task_approve`, `task_askChanges`, `task_discard`). The body is the storyboard: its `scenes` in order, each one clip, joined into one video, with its sound (`sound`: light instrumental music, on unless said otherwise, and a voiceover when asked for, its script the person's own or written by the Videographer) put on after. A scene of kind `picture` is one picture of the workspace's files (`fileId`) brought to life; a scene of kind `product` is a realistic still of one product, drawn from the photos of it (`photos`, the product exactly as they show it) in the setting its `line` says (and `example` as a scene to follow), which is then the first frame of its clip. The two kinds may be mixed in one video. A person asking directly makes the choices here; a scene's `line` left empty is the Videographer's to fill. The draft's `fileId` is the video, a workspace file of kind `generated_video`, and its `text` what was written for each scene (`### Clip n` lines for a video of pictures alone; otherwise `### Scene n` with a `Movement:` and, for a product scene, its `Still:`). Approving keeps the file. Credits are held when it is made, not here: with none left the task waits (`error`), and a still or a clip that fails ends the task as failed, with what was already made still charged. A picture that shows a person's face is never animated: the task then fails as `picture_has_face`, naming the pictures in `faceFileIds`, before any clip is made. Photos that do not show the product well end the task as `photo_mismatch`, with only the text charged. `loop` is kept with the task and told to the Videographer (the video ends where it began); no model is asked for a seamless loop.
+         */
+        post: operations["videoWork_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/team/video-work/{taskId}/sound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change the sound of a video in review, without making the video again
+         * @description For a video whose draft is in review and whose work says `soundChangeable`: its music, its voice and their mix are made again on the video as it is. The clips are not made again, and only the sound is charged (the draft's `credits`). The body is the sound the video is to have, which replaces the storyboard's: music on or off and its mood, a voiceover on or off with the person's script or none (the Videographer then writes it, or the script of the draft before is spoken again), its language and voice. The task goes to `changes_requested` with `changeSound` true, the worker makes the next draft, and it comes back to review. With music and voice both off the next draft is the video with no sound, and nothing is charged. With no model chosen for a part, the draft is made without it (`unavailable`). When sound was to be made and none could be, the task fails and can be run again.
+         */
+        post: operations["videoWork_changeSound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/team/put-on/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What can be put on a picture or a video now
+         * @description A brief's `on` (a picture's in the Designer's brief, a video's in its storyboard) chooses, from a closed list, what is written on the piece after it is made, by plain image and video work and never by a model. Each item has one source, read again each time a piece is made: `logo` the brand kit's logo; `productName` and `price` the store's product named by `productId` (the price its page shows now, with the old one crossed out where the store shows one); `offer` the store's discount named by `discountId`, worded by the API; `storeAddress` the store's address while it is public, else the brief's link when it is a web address; `whatsapp` the number the store takes orders on; `text` the one free line. This answers what this workspace has for each now, so a form offers only that; what is not there when the piece is made is left off and said on its draft (`leftOff`), never made up. No phone number other than the store's order number is kept anywhere, so there is no other phone item.
+         */
+        get: operations["putOn_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/team/tasks": {
         parameters: {
             query?: never;
@@ -4583,6 +4798,26 @@ export interface paths {
          * @description What a person reads before approving. A picture is read from the workspace's files by `draft.fileId`.
          */
         get: operations["task_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/team/tasks/{taskId}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What approving a draft would do
+         * @description Read before approving, by the rules `task_approve` follows: whether the caller may, what it starts or keeps, and when it is the campaign's last work, the posts it puts on the calendar with their days and times. Changes nothing.
+         */
+        get: operations["task_approval"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4700,7 +4935,7 @@ export interface paths {
         };
         /**
          * The workspace's posts for a stretch of days
-         * @description The posts planned from `from` to `to` (at most 62 days), earliest first, each with its way out to its channel (`publish`). A picture is read from the workspace's files by `fileId`.
+         * @description The posts planned from `from` to `to` (at most 62 days), earliest first, each with its way out to its channel (`publish`). A picture is read from the workspace's files by `fileId`, and a post's video by `video.fileId`.
          */
         get: operations["posts_list"];
         put?: never;
@@ -4721,7 +4956,7 @@ export interface paths {
         get?: never;
         /**
          * Change a post's text and when it is planned
-         * @description A post starts on the day the Social manager planned; this moves it. It goes out at that time when publishing is on. A failed or missed post moved to a time still to come is scheduled again.
+         * @description A post starts on the day the Social manager planned; this moves it. It goes out at that time when publishing is on. A failed or missed post moved to a time still to come is scheduled again. `video` takes the campaign's video off the post, or puts it back on.
          */
         put: operations["posts_save"];
         post?: never;
@@ -5168,7 +5403,7 @@ export interface paths {
         };
         /**
          * A file's bytes
-         * @description The image itself, or its thumbnail with `variant=thumbnail`. Sent through the API after the access check; there is no public link. With `download=1` it is sent as a download.
+         * @description The file itself (an image, a 3D model or a video), or its thumbnail with `variant=thumbnail`. Sent through the API after the access check; there is no public link. With `download=1` it is sent as a download. A part can be asked for with `Range: bytes=a-b` (also `a-` and `-n`), which is how a player seeks in a video: the answer is then 206 with `Content-Range`. A header that asks for several parts, or is not understood, is ignored and the whole file is sent.
          */
         get: operations["files_content"];
         put?: never;
@@ -5518,6 +5753,46 @@ export interface paths {
          * @description Starts one run: the Web designer writes every text the template takes from the brief, in the store's languages, and chooses the sections and layout; with `pictures` the Designer makes pictures at the same time. Or one group again, with a note. On a store that is a draft the run writes the site; on a public store it writes nothing and ends as a proposal (`proposal: open`). It uses AI credits; what it took is on the run once it has ended. The run is the worker's: read it with `store_siteFill`. What only the run can meet (`credits_exhausted`, `plan_required`, `ai_unavailable`) ends it as `failed` with that key.
          */
         post: operations["store_fillSite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/store/site/fill/{fillId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One run of the fill action
+         * @description By its id, for the chat that asked for it: the store may have had others since.
+         */
+        get: operations["store_getSiteFill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/store/site/fill/{fillId}/again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for changes to a proposal
+         * @description A new run takes the open proposal's place, with what to change: it starts from what was proposed, so what the note does not touch stays, and it ends as a proposal again. Its own charge. If it fails, the last proposal is open again as it was.
+         */
+        post: operations["store_fillAgain"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7269,6 +7544,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/packages/{key}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a package and its extras cost
+         * @description Public: a package on sale for one period, with the extra workspaces and blocks of extra monthly credits a visitor chose on its card, each part apart and the total. Nothing is reserved: the purchase is quoted again for its account (`subscriptions_quote`).
+         */
+        get: operations["packages_quote"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/store-payments/{storeId}/{gateway}/messages": {
         parameters: {
             query?: never;
@@ -7418,9 +7713,29 @@ export interface paths {
         };
         /**
          * One picture of the request's store
-         * @description The sites app only. The bytes of a picture the store's pages show (one of the ids in the site's `pictures`), or of a 3D model they show (one of its `models`, a GLB file). Any other file of the workspace answers `not_found`. Until object storage serves public pictures (plan 10, stage 10), the sites app keeps what it reads here.
+         * @description The sites app only. The bytes of a picture the store's pages show (one of the ids in the site's `pictures`), or of a 3D model they show (one of its `models`, a GLB file). For a video they show (one of its `videos`, or one a custom page names) it is the video's poster, the picture shown before it plays. Any other file of the workspace answers `not_found`. Until object storage serves public pictures (plan 10, stage 10), the sites app keeps what it reads here.
          */
         get: operations["storefront_storePicture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/store/videos/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One video of the request's store
+         * @description The sites app only. A video the store's pages show (docs/features/videos.md, "On the store"): one of the ids in the site's `videos`, or one a custom page's video block names. Sent as a stream, never held whole. A part can be asked for with `Range: bytes=a-b` (also `a-` and `-n`), which is how a player seeks: the answer is then 206 with `Content-Range`. A header that asks for several parts, or is not understood, is ignored and the whole file is sent. Its poster is asked for as a picture, by the same id (`storefront_storePicture`). A public store's video has a public copy the sites app serves itself (docs/features/sites/pictures.md): this is for a draft, a preview and the time before the copy is made.
+         */
+        get: operations["storefront_storeVideo"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8715,7 +9030,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "sites" | "storefront" | "store_payments" | "site_pages" | "own_domains" | "store_messages" | "support_chat" | "custom_designs" | "onboarding" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "social_publishing" | "retention_paused";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "sites" | "storefront" | "store_payments" | "site_pages" | "own_domains" | "store_messages" | "support_chat" | "custom_designs" | "onboarding" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "ai_video" | "agents" | "social_publishing" | "retention_paused";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -8754,6 +9069,11 @@ export interface components {
              * @example Test Owner
              */
             name: string;
+            /**
+             * @description Their own mobile, if they gave one.
+             * @example +201012345678
+             */
+            phone: string | null;
             /**
              * @description The first workspace's name.
              * @example Test Business 1
@@ -8884,6 +9204,11 @@ export interface components {
             name: string;
             /** @example member-1@example.test */
             email: string;
+            /**
+             * @description Their own mobile, if they gave one.
+             * @example +201012345678
+             */
+            phone: string | null;
             /** @example member */
             role: components["schemas"]["AccountRole"];
             /** Format: date-time */
@@ -9365,7 +9690,7 @@ export interface components {
             updatedBy: string | null;
         };
         SetPricingTextDto: {
-            /** @description PricingText: title, subtitle, badge, switchLabels (period), periods, saving, storage (limited, unlimited); each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`; `storage.limited` may use `{mb}`. */
+            /** @description PricingText: title, subtitle, badge, switchLabels (period), periods, saving, storage (limited, unlimited); each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`; `storage.limited` may use `{size}` (unit included). */
             text: {
                 [key: string]: unknown;
             };
@@ -9440,6 +9765,11 @@ export interface components {
              * @example 14900
              */
             websites: number | null;
+            /**
+             * @description One block of extra AI credits every month (its size: `creditBlockSize`), for one month. EGP piastres; null: not sold.
+             * @example 9900
+             */
+            aiCredits: number | null;
         };
         AddOnPriceSettingDto: {
             prices: components["schemas"]["AddOnPriceListDto"];
@@ -9447,6 +9777,11 @@ export interface components {
             linePrices: components["schemas"]["LinePriceListDto"];
             /** @example 500 */
             creditPackSize: number | null;
+            /**
+             * @description Extra AI credits a month in one block.
+             * @example 500
+             */
+            creditBlockSize: number | null;
             /** @example 2 */
             revision: number;
             /** Format: date-time */
@@ -9492,11 +9827,35 @@ export interface components {
         LineNumbersDto: {
             workspaces: components["schemas"]["LineSlotNumbersDto"];
             websites: components["schemas"]["LineSlotNumbersDto"];
+            /** @description Blocks of extra monthly credits. */
+            aiCredits: components["schemas"]["LineSlotNumbersDto"];
             /**
              * @description Workspaces locked now: beyond what their account's plan and paid slots cover.
              * @example 3
              */
             lockedWorkspaces: number;
+        };
+        UndercutDto: {
+            /** @description The smaller package. */
+            package: components["schemas"]["PackageNameDto"];
+            /** @description The next one up by monthly credits. */
+            next: components["schemas"]["PackageNameDto"];
+            period: components["schemas"]["BillingPeriod"];
+            /**
+             * @description The fewest blocks that reach the next package's credits.
+             * @example 2
+             */
+            blocks: number;
+            /**
+             * @description The smaller package and those blocks, for the period.
+             * @example 54700
+             */
+            amount: number;
+            /**
+             * @description The next package, for the period.
+             * @example 69900
+             */
+            nextAmount: number;
         };
         AddOnPricesStateDto: {
             /** @description Null: never saved, so nothing can be bought. */
@@ -9517,6 +9876,8 @@ export interface components {
              */
             accountsAtZero: number;
             lines: components["schemas"]["LineNumbersDto"];
+            /** @description Warnings on the saved prices, never a refusal: packages on sale that are cheaper with credit blocks than the next package up. Empty: none. */
+            undercuts: components["schemas"]["UndercutDto"][];
         };
         SetAddOnPricesDto: {
             /**
@@ -9532,6 +9893,11 @@ export interface components {
             creditPackSize: number | null;
             /** @description The renewing lines' monthly prices. Left out: they stay as they are. */
             linePrices?: components["schemas"]["LinePriceListDto"];
+            /**
+             * @description Extra AI credits a month in one block, the same for every package. Saved with `linePrices`, and required when a block has a price.
+             * @example 500
+             */
+            creditBlockSize?: number | null;
         };
         /** @enum {string} */
         PaymentKind: "charge" | "refund";
@@ -9554,14 +9920,16 @@ export interface components {
          * @description Null: the plan itself.
          * @enum {string}
          */
-        LineFeature: "workspaces" | "websites";
+        LineFeature: "workspaces" | "websites" | "aiCredits";
         PaymentLineDto: {
             /** @description Null: the plan itself. */
             feature: components["schemas"]["LineFeature"] | null;
             /** @example 9950 */
             amount: number;
-            /** @description Slots: the monthly price used. */
+            /** @description Slots and credit blocks: the monthly price used. */
             monthlyPrice: number | null;
+            /** @description A credit block: the credits it adds every month. One line per block. */
+            credits: number | null;
             /** @description Slots bought inside a period: the days charged. Null: a whole period. */
             days: number | null;
             /** @description The workspace that used the slot when it was charged, as named then. Null: a free slot, or the plan. */
@@ -9775,6 +10143,8 @@ export interface components {
              */
             websites: number;
         };
+        /** @enum {string} */
+        SlotFeature: "workspaces" | "websites";
         LineChargeDto: {
             /**
              * @description Smallest unit, rounded up.
@@ -9798,7 +10168,7 @@ export interface components {
          */
         LineUnavailableReason: "no_subscription" | "past_due" | "ending" | "next_period_paid" | "unlimited" | "not_sold";
         LineOfferDto: {
-            feature: components["schemas"]["LineFeature"];
+            feature: components["schemas"]["SlotFeature"];
             /**
              * @description One month, in piastres. A period costs it times its months. Null: not sold.
              * @example 19900
@@ -9815,10 +10185,59 @@ export interface components {
             /** @description Why it cannot be bought now: no paying subscription, a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price. Null: it can. */
             unavailable: components["schemas"]["LineUnavailableReason"] | null;
         };
+        CreditBlocksNowDto: {
+            /** @example 2 */
+            blocks: number;
+            /**
+             * @description The credits they add every month.
+             * @example 1000
+             */
+            credits: number;
+        };
+        CreditBlockOfferDto: {
+            /**
+             * @description One block, for one month.
+             * @example 9900
+             */
+            monthlyPrice: number;
+            /**
+             * @description One block for the next period.
+             * @example 9900
+             */
+            amount: number;
+            /**
+             * @description The credits one block adds every month.
+             * @example 500
+             */
+            credits: number;
+        };
+        /**
+         * @description Why the next period's number cannot be changed. `next_period_paid`: that period is paid, so its terms are fixed until it starts. `next_period_pending`: its payment waits for its provider. The rest as for a slot. Null: it can.
+         * @enum {string}
+         */
+        CreditBlocksUnavailableReason: "no_subscription" | "past_due" | "ending" | "next_period_paid" | "unlimited" | "not_sold" | "next_period_pending";
+        CreditBlocksDto: {
+            /** @description Paid for in the current period. */
+            now: components["schemas"]["CreditBlocksNowDto"];
+            /**
+             * @description Blocks in the next period: the owner's choice, else as many as now. Once that period's payment is opened, the number it charges.
+             * @example 3
+             */
+            next: number;
+            /** @description What one block is sold at from the next period. Null: not sold, the plan has no bound on credits, or no renewal is coming. */
+            offer: components["schemas"]["CreditBlockOfferDto"] | null;
+            /**
+             * @description The most blocks a plan may have.
+             * @example 50
+             */
+            max: number;
+            /** @description Why the next period's number cannot be changed. `next_period_paid`: that period is paid, so its terms are fixed until it starts. `next_period_pending`: its payment waits for its provider. The rest as for a slot. Null: it can. */
+            unavailable: components["schemas"]["CreditBlocksUnavailableReason"] | null;
+        };
         LineSlotDto: {
             /** Format: uuid */
             id: string;
-            feature: components["schemas"]["LineFeature"];
+            feature: components["schemas"]["SlotFeature"];
             /**
              * @description The monthly price it was last charged at.
              * @example 19900
@@ -9888,11 +10307,11 @@ export interface components {
             planAmount: number;
             currency: components["schemas"]["Currency"];
             /**
-             * @description The plan and every slot that renews.
+             * @description The plan, every slot that renews and every credit block.
              * @example 54800
              */
             total: number;
-            /** @description The slots charged, each with the workspace it is for, at the monthly prices in force now. */
+            /** @description The slots charged, each with the workspace it is for, then the credit blocks, at the monthly prices in force now. */
             lines: components["schemas"]["PaymentLineDto"][];
             /** @description Workspaces in use, oldest first. */
             workspaces: components["schemas"]["RenewalWorkspaceDto"][];
@@ -9915,6 +10334,8 @@ export interface components {
             simulated: boolean;
             covered: components["schemas"]["LinesCoveredDto"];
             offers: components["schemas"]["LineOfferDto"][];
+            /** @description Extra monthly credits. Null: no paying plan, so none are offered. */
+            credits: components["schemas"]["CreditBlocksDto"] | null;
             /** @description Slots that count now: workspaces first, each kind oldest first. */
             slots: components["schemas"]["LineSlotDto"][];
             /** @description The next renewal as it stands. Null when none is coming: no active subscription, one set to end, or a package that ended. */
@@ -10052,6 +10473,11 @@ export interface components {
              * @example 1000
              */
             packs: number;
+            /**
+             * @description Little is left, this month's and the lasting ones together: a fifth of the monthly allowance or less; with no allowance, none. Show how to get more.
+             * @example false
+             */
+            low: boolean;
             /**
              * Format: date-time
              * @description When the monthly balance resets; null while there is no plan.
@@ -10250,6 +10676,21 @@ export interface components {
              */
             model3dModel: string | null;
             /**
+             * @description The model that makes a video's clips. Null: the provider's default.
+             * @example minimax:h3@max-turbo
+             */
+            videoModel: string | null;
+            /**
+             * @description The model that makes a video's music. Null: none is chosen, and videos are made without music. There is no default.
+             * @example simulated-music
+             */
+            musicModel: string | null;
+            /**
+             * @description The model that speaks a video's voiceover. Null: none is chosen, and no voiceover is offered. There is no default.
+             * @example simulated-speech
+             */
+            speechModel: string | null;
+            /**
              * @description The cost one credit covers, in millionths of a US dollar.
              * @example 1000
              */
@@ -10388,19 +10829,19 @@ export interface components {
             estimated: number;
         };
         /** @enum {string} */
-        AiMediaKind: "image" | "model3d";
+        AiMediaKind: "image" | "model3d" | "video" | "music" | "speech";
         /**
-         * @description `output`: for the file made. `input`: for each picture sent. `megapixel`: for each million pixels of the file.
+         * @description `output`: for the file made. `input`: for each picture sent. `megapixel`: for each million pixels of the file. `second`: for each second of a video's clip, or of music. `character`, `byte`: for each character, or each UTF-8 byte, of a text a voice speaks.
          * @enum {string}
          */
-        AiMediaPriceUnit: "output" | "input" | "megapixel";
+        AiMediaPriceUnit: "output" | "input" | "megapixel" | "second" | "character" | "byte";
         AiMediaPriceDto: {
             /**
              * @description In millionths of a US dollar.
              * @example 30000
              */
             microUsd: number;
-            /** @description `output`: for the file made. `input`: for each picture sent. `megapixel`: for each million pixels of the file. */
+            /** @description `output`: for the file made. `input`: for each picture sent. `megapixel`: for each million pixels of the file. `second`: for each second of a video's clip, or of music. `character`, `byte`: for each character, or each UTF-8 byte, of a text a voice speaks. */
             unit: components["schemas"]["AiMediaPriceUnit"];
             /** @description Added on top of the price of the file. */
             extra: boolean;
@@ -10416,7 +10857,7 @@ export interface components {
             /** @description The model's published prices. The hold is the dearest one a request can reach, plus every extra. */
             prices: components["schemas"]["AiMediaPriceDto"][];
             /**
-             * @description The qualities it can be asked for. Empty: it has none.
+             * @description The qualities it can be asked for; for a video model its resolutions, cheapest first. Empty: it has none.
              * @example [
              *       "low",
              *       "medium",
@@ -10425,10 +10866,30 @@ export interface components {
              */
             qualities: string[];
             /**
-             * @description How many pictures a request may send.
+             * @description How many pictures a request may send. A video model takes one: the clip's first frame.
              * @example 5
              */
             maxInputs: number;
+            /**
+             * @description A video model: the shortest clip it makes, in seconds. A music model: its shortest piece, or null when it makes one fixed length. Null for the other kinds.
+             * @example 5
+             */
+            secondsMin: number | null;
+            /**
+             * @description A video model: the longest clip it makes, in seconds. A music model: its longest piece. Null for the other kinds.
+             * @example 15
+             */
+            secondsMax: number | null;
+            /**
+             * @description A speech model: how many voices it has for Arabic. 0 for the other kinds.
+             * @example 12
+             */
+            voicesAr: number;
+            /**
+             * @description A speech model: how many voices it has for English. 0 for the other kinds.
+             * @example 20
+             */
+            voicesEn: number;
             /**
              * Format: date-time
              * @description When they were last read from the provider.
@@ -10448,21 +10909,21 @@ export interface components {
              */
             provider: string | null;
             /**
-             * @description The model that makes this kind now: the one staff chose, else the default.
+             * @description The model that makes this kind now: the one staff chose, else the default. Null for `music` and `speech` until staff choose one: a video is then made without music, and no voiceover is offered.
              * @example ideogram:4.6@0
              */
             model: string | null;
-            /** @description The provider's default model, used while none is chosen. */
+            /** @description The provider's default model, used while none is chosen. Null for `music` and `speech`, which have none. */
             defaultModel: string | null;
             /** @description The model's prices and what it accepts, as last read. Null until read: it is read at the first use, on a refresh, and every day. */
             facts: components["schemas"]["AiMediaFactsDto"] | null;
             /**
-             * @description Files made and kept in the last 30 days.
+             * @description Files made and kept in the last 30 days. A video counts once, however many clips it took.
              * @example 42
              */
             made: number;
             /**
-             * @description Calls that made nothing in the last 30 days: refused, failed or timed out. Charged nothing.
+             * @description Files that were not made in the last 30 days: the call was refused, failed or timed out. Charged nothing, except a video one call of which failed: the clips already made are charged.
              * @example 3
              */
             failed: number;
@@ -10563,6 +11024,21 @@ export interface components {
              */
             model3dModel?: string | null;
             /**
+             * @description The model that makes a video's clips: one that starts from a picture, makes an MP4 and is priced by the second. As `imageModel`.
+             * @example minimax:h3@max-turbo
+             */
+            videoModel?: string | null;
+            /**
+             * @description The model that makes a video's music: one asked in words that answers an MP3 and can be told to leave voices out. Null: none, and videos are made without music. Left out: unchanged.
+             * @example simulated-music
+             */
+            musicModel?: string | null;
+            /**
+             * @description The model that speaks a video's voiceover: one that lists its voices, speaks Arabic or English and answers an MP3. Null: none, and no voiceover is offered. Left out: unchanged.
+             * @example simulated-speech
+             */
+            speechModel?: string | null;
+            /**
              * @description The cost one credit covers; at least 1. In millionths of a US dollar; null leaves it unset.
              * @example 1000
              */
@@ -10599,6 +11075,12 @@ export interface components {
             image: components["schemas"]["AiModelOptionDto"][];
             /** @description The live 3D models, by name. */
             model3d: components["schemas"]["AiModelOptionDto"][];
+            /** @description The live models that make a video from a picture, by name. */
+            video: components["schemas"]["AiModelOptionDto"][];
+            /** @description The live models that make sound from words, by name: the ones to choose a music model among. Whether one makes music, and can leave voices out, is checked when it is saved. */
+            music: components["schemas"]["AiModelOptionDto"][];
+            /** @description The live models that make sound from words, by name: the ones to choose a speech model among. Whether one speaks a text in a listed voice is checked when it is saved. */
+            speech: components["schemas"]["AiModelOptionDto"][];
         };
         /**
          * @description `skipped`: no AI provider is configured.
@@ -10836,7 +11318,7 @@ export interface components {
             tasks: number;
         };
         /** @enum {string} */
-        RoleId: "lead" | "social" | "designer" | "product" | "store" | "web";
+        RoleId: "chat" | "social" | "designer" | "video" | "product" | "store" | "web";
         /**
          * @description The team the role belongs to.
          * @enum {string}
@@ -10896,7 +11378,7 @@ export interface components {
          * @description Why it failed, or why it is paused in the queue.
          * @enum {string}
          */
-        TaskError: "credits_exhausted" | "plan_required" | "ai_unavailable" | "ai_media_closed" | "brief_incomplete" | "photo_missing" | "photo_mismatch" | "failed";
+        TaskError: "credits_exhausted" | "plan_required" | "ai_unavailable" | "ai_media_closed" | "ai_video_closed" | "brief_incomplete" | "photo_missing" | "photo_mismatch" | "picture_has_face" | "failed";
         TeamTaskDto: {
             /** Format: uuid */
             id: string;
@@ -10958,7 +11440,7 @@ export interface components {
             posts: number;
         };
         /** @enum {string} */
-        PostPublishReason: "no_channel" | "no_account" | "choices_needed" | "reconnect_needed" | "text_too_long" | "fill_in_needed" | "picture_needed" | "picture_shape" | "duplicate" | "channel_refused" | "channel_limit" | "service_down" | "missed" | "plan_required";
+        PostPublishReason: "no_channel" | "no_account" | "choices_needed" | "reconnect_needed" | "text_too_long" | "fill_in_needed" | "picture_needed" | "picture_shape" | "video_too_long" | "video_too_large" | "video_shape" | "video_not_taken" | "duplicate" | "channel_refused" | "channel_limit" | "service_down" | "missed" | "plan_required";
         PostReasonCountDto: {
             reason: components["schemas"]["PostPublishReason"];
             /** @example 3 */
@@ -12208,7 +12690,7 @@ export interface components {
             /** @description Every private template released, for granting. */
             privateTemplates: string[];
         };
-        SignupPlanDto: {
+        PlanChoiceDto: {
             /**
              * @description The package's key, as the landing's pricing cards give it.
              * @example starter
@@ -12216,6 +12698,21 @@ export interface components {
             packageKey: string;
             /** @example month_1 */
             period: components["schemas"]["BillingPeriod"];
+            /**
+             * @description Extra workspaces chosen with it. Left out: none.
+             * @example 1
+             */
+            workspaces?: number;
+            /**
+             * @description Extra websites chosen with it. Left out: none.
+             * @example 0
+             */
+            websites?: number;
+            /**
+             * @description Blocks of extra monthly credits chosen with it. Left out: none.
+             * @example 2
+             */
+            creditBlocks?: number;
         };
         RegisterDto: {
             /**
@@ -12228,6 +12725,11 @@ export interface components {
              * @example owner@example.test
              */
             email: string;
+            /**
+             * @description Your own Egyptian mobile, written any usual way. Empty or null: none. Never public.
+             * @example 010 1234 5678
+             */
+            phone?: string | null;
             /**
              * @description 12 to 128 characters.
              * @example not-a-real-password
@@ -12244,7 +12746,7 @@ export interface components {
              */
             locale: components["schemas"]["Locale"];
             /** @description The package and period chosen on the landing: once the link is opened, the dashboard opens paying for them. Not checked against what is on sale; the plans page is. */
-            plan?: components["schemas"]["SignupPlanDto"];
+            plan?: components["schemas"]["PlanChoiceDto"];
         };
         EmailOnlyDto: {
             /**
@@ -12267,7 +12769,7 @@ export interface components {
              */
             accountId: string;
             /** @description The package and period chosen on the landing: open paying for them. Null: none chosen. */
-            plan: components["schemas"]["SignupPlanDto"] | null;
+            plan: components["schemas"]["PlanChoiceDto"] | null;
         };
         TokenDto: {
             /**
@@ -12301,6 +12803,11 @@ export interface components {
             email: string;
             /** @example Test Owner */
             name: string;
+            /**
+             * @description Their own mobile, if they gave one. Private.
+             * @example +201012345678
+             */
+            phone: string | null;
             /**
              * @description The language of the dashboard and of emails.
              * @example en
@@ -12417,6 +12924,8 @@ export interface components {
              * @example owner@example.test
              */
             email: string;
+            /** @description The plan the person was signing in to pay for: the link carries it, so they go on with it after. Not checked against what is on sale. */
+            plan?: components["schemas"]["PlanChoiceDto"];
         };
         ResetPasswordDto: {
             /**
@@ -12490,6 +12999,11 @@ export interface components {
             /** @example Test Owner */
             name: string;
             /**
+             * @description Their own mobile, if they gave one. Private.
+             * @example +201012345678
+             */
+            phone: string | null;
+            /**
              * @description The language of the dashboard and of emails.
              * @example en
              */
@@ -12498,6 +13012,11 @@ export interface components {
         UpdateMeDto: {
             /** @example Test Owner */
             name?: string;
+            /**
+             * @description Your own Egyptian mobile, written any usual way. Empty or null: none. Never public.
+             * @example 010 1234 5678
+             */
+            phone?: string | null;
             /**
              * @description The dashboard's and emails' language.
              * @example ar
@@ -12886,13 +13405,22 @@ export interface components {
             paymentsOpen: boolean;
             /** @description Payments run on the simulator: a payment now is a test, and no money moves. */
             simulated: boolean;
+            /** @description The paid period ends within the days the first reminder goes out on, and the next one is not paid: say so. False before that, and with no plan. */
+            endsSoon: boolean;
         };
         QuoteLineOfferDto: {
             feature: components["schemas"]["LineFeature"];
             /** @description The monthly price. Null: not sold. */
             monthlyPrice: number | null;
-            /** @description What one slot costs for the chosen period. Null: not sold. */
+            /** @description What one costs for the chosen period. Null: not sold. */
             amount: number | null;
+            /** @description `aiCredits`: the credits one block adds every month. */
+            credits: number | null;
+            /**
+             * @description The most of it one first purchase may include.
+             * @example 50
+             */
+            max: number;
             /**
              * @description Why it cannot be included. Null: it can.
              * @enum {string|null}
@@ -12916,7 +13444,43 @@ export interface components {
             /** @description It keeps its place with this purchase. False: it is locked when the payment is confirmed. */
             stays: boolean;
         };
+        /** @enum {string} */
+        DealFeature: "marketing" | "websites" | "ownDomain" | "customDesigns" | "users" | "workspaces" | "aiCredits" | "rollover" | "storageMb";
+        DealGainDto: {
+            feature: components["schemas"]["DealFeature"];
+            /**
+             * @description With what was chosen. Null: unlimited. `marketing` and `ownDomain` are 0 or 1.
+             * @example 2
+             */
+            has: number | null;
+            /**
+             * @description With the other package. Null: unlimited.
+             * @example 5
+             */
+            gives: number | null;
+        };
+        BetterDealDto: {
+            /** Format: uuid */
+            packageId: string;
+            /** @example growth */
+            packageKey: string;
+            name: components["schemas"]["LocalizedTextDto"];
+            /**
+             * @description What it costs for the period, with nothing added.
+             * @example 89900
+             */
+            amount: number;
+            /**
+             * @description How much less that is than what was chosen.
+             * @example 7700
+             */
+            saving: number;
+            /** @description What it has more of. Empty: the same, for less. */
+            more: components["schemas"]["DealGainDto"][];
+        };
         SubscriptionQuoteDto: {
+            /** @description The package's name. */
+            name: components["schemas"]["LocalizedTextDto"];
             period: components["schemas"]["BillingPeriod"];
             /**
              * @description The plan's own price.
@@ -12925,11 +13489,11 @@ export interface components {
             planAmount: number;
             currency: components["schemas"]["Currency"];
             /**
-             * @description The plan and every slot asked for.
+             * @description The plan, every slot and every credit block asked for.
              * @example 54800
              */
             total: number;
-            /** @description The slots charged, workspaces first, each with the workspace it is for. */
+            /** @description The slots charged, workspaces first, each with the workspace it is for, then the credit blocks. */
             lines: components["schemas"]["PaymentLineDto"][];
             /** @description False: lines are closed (flag `add_ons`), so the purchase is the plan alone. */
             linesOpen: boolean;
@@ -12942,6 +13506,8 @@ export interface components {
             slotsToKeepAll: number;
             /** @description Workspaces in use, oldest first. */
             workspaces: components["schemas"]["QuoteWorkspaceDto"][];
+            /** @description Null: no other package gives at least the same for less. */
+            betterDeal: components["schemas"]["BetterDealDto"] | null;
         };
         FirstSlotsDto: {
             /**
@@ -12954,6 +13520,11 @@ export interface components {
              * @example 0
              */
             websites: number;
+            /**
+             * @description Blocks of extra AI credits every month, on top of the package's own. Left out: none.
+             * @example 0
+             */
+            aiCredits?: number;
         };
         SubscriptionChoiceDto: {
             /**
@@ -12963,10 +13534,84 @@ export interface components {
             packageId: string;
             /** @description A period the package sells. */
             period: components["schemas"]["BillingPeriod"];
-            /** @description Slots paid for with the plan, in the same payment, for the same period. Left out: none. */
+            /** @description Slots and credit blocks paid for with the plan, in the same payment, for the same period. Left out: none. */
             lines?: components["schemas"]["FirstSlotsDto"];
             /** @description When the account has more workspaces in use than the plan and the slots make room for: the ones to keep first. The rest are locked when the payment is confirmed; nothing is deleted. Left out: the oldest stay. */
             keepWorkspaceIds?: string[];
+        };
+        AddedTodayDto: {
+            feature: components["schemas"]["SlotFeature"];
+            /** @example 1 */
+            count: number;
+            /**
+             * @description All of them, for the days left.
+             * @example 9950
+             */
+            amount: number;
+        };
+        DueTodayDto: {
+            /**
+             * @description 0: nothing is paid now.
+             * @example 9950
+             */
+            total: number;
+            lines: components["schemas"]["AddedTodayDto"][];
+            /**
+             * @description The days charged; today counts whole. Null: nothing is charged.
+             * @example 15
+             */
+            days: number | null;
+        };
+        ChangeCreditsDto: {
+            /**
+             * @description Blocks in the next period.
+             * @example 2
+             */
+            blocks: number;
+            /** @description Null: not sold, or the package has no bound on credits. */
+            offer: components["schemas"]["CreditBlockOfferDto"] | null;
+            /** @description Why the number cannot be changed. Null: it can. */
+            unavailable: components["schemas"]["CreditBlocksUnavailableReason"] | null;
+        };
+        ChangeQuoteDto: {
+            /**
+             * Format: uuid
+             * @description The package of the next period.
+             */
+            packageId: string;
+            name: components["schemas"]["LocalizedTextDto"];
+            currency: components["schemas"]["Currency"];
+            today: components["schemas"]["DueTodayDto"];
+            /** @description The next payment with the changes in it: what `subscriptions_payNext` would charge once they are made. */
+            next: components["schemas"]["RenewalDto"];
+            /** @description What the next period's package covers with no slot. */
+            covered: components["schemas"]["QuoteCoveredDto"];
+            credits: components["schemas"]["ChangeCreditsDto"];
+            /** @description Against the next payment. Null: no other package gives at least the same for less. */
+            betterDeal: components["schemas"]["BetterDealDto"] | null;
+        };
+        ChangeChoiceDto: {
+            /**
+             * @description Room for that many more workspaces.
+             * @example 1
+             */
+            workspaces?: number;
+            /**
+             * @description That many more workspaces' websites.
+             * @example 0
+             */
+            websites?: number;
+            /**
+             * Format: uuid
+             * @description The package from the next period. With `period`; both left out: the one it renews into.
+             */
+            packageId?: string;
+            period?: components["schemas"]["BillingPeriod"];
+            /**
+             * @description Blocks of extra monthly credits from the next period: the whole number.
+             * @example 2
+             */
+            aiCredits?: number;
         };
         StartSubscriptionDto: {
             /**
@@ -12976,7 +13621,7 @@ export interface components {
             packageId: string;
             /** @description A period the package sells. */
             period: components["schemas"]["BillingPeriod"];
-            /** @description Slots paid for with the plan, in the same payment, for the same period. Left out: none. */
+            /** @description Slots and credit blocks paid for with the plan, in the same payment, for the same period. Left out: none. */
             lines?: components["schemas"]["FirstSlotsDto"];
             /** @description When the account has more workspaces in use than the plan and the slots make room for: the ones to keep first. The rest are locked when the payment is confirmed; nothing is deleted. Left out: the oldest stay. */
             keepWorkspaceIds?: string[];
@@ -13174,14 +13819,22 @@ export interface components {
             status: components["schemas"]["PaymentStatus"];
             /** Format: uuid */
             paymentId: string;
-            /** @description Once paid. */
-            slot: components["schemas"]["LineSlotDto"] | null;
+            /** @description The slots bought, once paid. Empty until then. */
+            slots: components["schemas"]["LineSlotDto"][];
             /** @description A real provider's page to pay on; null with the simulator. */
             checkoutUrl: string | null;
         };
-        BuyLineDto: {
-            /** @description workspaces: room for one more workspace. websites: one more workspace's website. */
-            feature: components["schemas"]["LineFeature"];
+        BuyLinesDto: {
+            /**
+             * @description Room for that many more workspaces.
+             * @example 1
+             */
+            workspaces?: number;
+            /**
+             * @description That many more workspaces' websites.
+             * @example 0
+             */
+            websites?: number;
             /**
              * Format: uuid
              * @description Made by the client once per attempt: the same key again answers the same purchase instead of charging twice.
@@ -13216,9 +13869,49 @@ export interface components {
             /** @description How many slots nobody uses still renew. Left out: all of them. */
             freeSlots?: components["schemas"]["FreeSlotsDto"];
         };
+        SetNextCreditsDto: {
+            /**
+             * @description Blocks of extra monthly credits the plan has from its next period: the whole number, not a change to it. 0: none.
+             * @example 2
+             */
+            blocks: number;
+        };
         SetWebsiteDto: {
             /** @description True: switch the workspace's website on, into a free website place. False: off, which frees the place at once. */
             on: boolean;
+        };
+        ChosenPlanDto: {
+            /** Format: uuid */
+            packageId: string;
+            /** @example starter */
+            packageKey: string;
+            name: components["schemas"]["LocalizedTextDto"];
+            period: components["schemas"]["BillingPeriod"];
+            /**
+             * @description Extra workspaces.
+             * @example 1
+             */
+            workspaces: number;
+            /**
+             * @description Extra websites.
+             * @example 0
+             */
+            websites: number;
+            /**
+             * @description Blocks of extra monthly credits.
+             * @example 2
+             */
+            creditBlocks: number;
+            /**
+             * @description What it costs now, worked out for this answer.
+             * @example 84600
+             */
+            total: number;
+            currency: components["schemas"]["Currency"];
+        };
+        ChosenPlanStateDto: {
+            /** @description Null: none was chosen, the account has a plan, or it cannot be bought any more. */
+            chosen: components["schemas"]["ChosenPlanDto"] | null;
         };
         /**
          * @description Whether the team can reply now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Campaigns stay readable either way.
@@ -13226,10 +13919,10 @@ export interface components {
          */
         ChatReplies: "open" | "closed" | "unavailable";
         /**
-         * @description The role of the team that leads every chat, the Team lead: the apps show its name and colour on the replies (team-roles.md, The registry).
+         * @description The role of the team that answers in every chat, the Team chat: the apps show its name and colour on the replies (team-roles.md, The registry).
          * @enum {string}
          */
-        ChatLeadRole: "lead";
+        TeamChatRole: "chat";
         /**
          * @description `draft`: only a chat so far, kept for later. `preparing`: its plan is approved and its tasks are with the team. `created`: everything made for it is approved. It follows what was done; nobody sets it.
          * @enum {string}
@@ -13283,8 +13976,8 @@ export interface components {
         CampaignListDto: {
             /** @description Whether the team can reply now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Campaigns stay readable either way. */
             replies: components["schemas"]["ChatReplies"];
-            /** @description The role of the team that leads every chat, the Team lead: the apps show its name and colour on the replies (team-roles.md, The registry). */
-            lead: components["schemas"]["ChatLeadRole"];
+            /** @description The role of the team that answers in every chat, the Team chat: the apps show its name and colour on the replies (team-roles.md, The registry). */
+            role: components["schemas"]["TeamChatRole"];
             /** @description The workspace's brief is complete. Until it is, no campaign starts and no reply is written (`brief_incomplete`). */
             briefReady: boolean;
             /** @description Pictures can be sent with a message now: the model in use reads them. False also while replies are not `open`. */
@@ -13317,6 +14010,13 @@ export interface components {
              */
             readers: string[];
         };
+        ChatPreparingEventDto: {
+            /**
+             * @description What is being prepared: the work the reply proposes, shown as its card with the `done` event.
+             * @enum {string}
+             */
+            what: "work";
+        };
         ChatTextEventDto: {
             /** @example Three ideas */
             text: string;
@@ -13348,49 +14048,74 @@ export interface components {
             notes: string | null;
         };
         /**
-         * @description `open`: waiting for the person. `failed`: confirming was refused (`errorCode`); it can be confirmed again.
+         * @description `waiting`: not confirmed yet. `started`: its work started (`target`, `targetId`). `refused`: its own module refused it (`errorCode`); confirming again tries it again.
          * @enum {string}
          */
-        ProposalStatus: "open" | "confirmed" | "dismissed" | "failed";
+        ProposalItemState: "waiting" | "started" | "refused";
         /**
-         * @description What confirming made: the apps link there.
+         * @description Started: what it made, so the apps link there. Null otherwise.
          * @enum {string}
          */
-        ProposalTarget: "campaign" | "product_drafts" | "product_work" | "site_fill" | "page";
-        ProposalResultDto: {
-            /** @description What confirming made: the apps link there. */
-            target: components["schemas"]["ProposalTarget"];
+        ProposalTarget: "campaign" | "product_drafts" | "product_work" | "video_work" | "site_fill" | "page";
+        ProposalItemDto: {
+            /**
+             * @description The kind of work, which says the payload's shape: `campaign`, `product_drafts`, `product_work`, `video_work`, `site_fill`, `page`.
+             * @example campaign
+             */
+            kind: string;
+            /**
+             * @description The role of the team it is handed to (`RoleId`, team-roles.md): the apps show its name and avatar. A campaign's is the Team chat, whose plan names each task's role. Null when the item no longer reads as its kind.
+             * @example designer
+             */
+            role: string | null;
+            /** @description What it proposes, as its kind's schema read it. */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** @description `waiting`: not confirmed yet. `started`: its work started (`target`, `targetId`). `refused`: its own module refused it (`errorCode`); confirming again tries it again. */
+            state: components["schemas"]["ProposalItemState"];
+            /** @description Started: what it made, so the apps link there. Null otherwise. */
+            target: components["schemas"]["ProposalTarget"] | null;
             /**
              * Format: uuid
-             * @description Its id, when it has one (a campaign, a task, a page).
+             * @description Started: the id of what it made, when it has one (a campaign, a task, a page).
              */
-            id: string | null;
+            targetId: string | null;
+            /** @description Started: every id it made, `targetId` the first (one draft per product asked for together). The chat shows each as a card read from its own module's route: nothing of the work is kept on the proposal. Empty otherwise. */
+            targetIds: string[];
+            /**
+             * @description Refused: the error code its module answered. Null otherwise.
+             * @example credits_exhausted
+             */
+            errorCode: string | null;
         };
         /**
-         * @description What to know before confirming, while it is open: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it).
+         * @description `open`: waiting for the person. `confirmed`: handed over (every item started, or the rest was left). `partial`: some items started and the others were refused; confirming again tries only those, dismissing leaves them. `failed`: no item started; it can be confirmed again. `dismissed`: not now, or another proposal took its place.
+         * @enum {string}
+         */
+        ProposalStatus: "open" | "confirmed" | "partial" | "dismissed" | "failed";
+        /**
+         * @description What of the work the team wrote could not be prepared, also after it was written again once, so the person can ask for it again. `part`: a role's part of the work. `brief`: what was decided for a task, which stands without it. `scene`, `picture`, `photo`: one of a video, a set, or a photo to work from. `put_on`: something that was to be written on a piece. Empty: nothing was lost. With no items, nothing can be confirmed.
+         * @enum {string}
+         */
+        DroppedPart: "part" | "brief" | "scene" | "picture" | "photo" | "put_on";
+        /**
+         * @description What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it). From an item that started, only `no_social_account`, for as long as no channel is connected.
          * @enum {string}
          */
         ProposalNote: "no_social_account" | "pictures_without_product";
         ChatProposalDto: {
             /** Format: uuid */
             id: string;
-            /**
-             * @description The kind of work, which says the payload's shape: `campaign`, `product_drafts`, `product_work`, `site_fill`, `page`.
-             * @example campaign
-             */
-            kind: string;
-            /** @description What it proposes, as its kind's schema read it. */
-            payload: {
-                [key: string]: unknown;
-            };
-            /** @description `open`: waiting for the person. `failed`: confirming was refused (`errorCode`); it can be confirmed again. */
+            /** @description The work, 1 to 6 items in the order they start; none when nothing of the work could be prepared (`dropped` says so). A proposal kept before 2026-12-25 held one kind of work: it is answered as its one item. */
+            items: components["schemas"]["ProposalItemDto"][];
+            /** @description `open`: waiting for the person. `confirmed`: handed over (every item started, or the rest was left). `partial`: some items started and the others were refused; confirming again tries only those, dismissing leaves them. `failed`: no item started; it can be confirmed again. `dismissed`: not now, or another proposal took its place. */
             status: components["schemas"]["ProposalStatus"];
-            /** @description Why confirming was refused, when it was. */
-            errorCode: string | null;
-            result: components["schemas"]["ProposalResultDto"] | null;
-            /** @description What to know before confirming, while it is open: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it). */
+            /** @description What of the work the team wrote could not be prepared, also after it was written again once, so the person can ask for it again. `part`: a role's part of the work. `brief`: what was decided for a task, which stands without it. `scene`, `picture`, `photo`: one of a video, a set, or a photo to work from. `put_on`: something that was to be written on a piece. Empty: nothing was lost. With no items, nothing can be confirmed. */
+            dropped: components["schemas"]["DroppedPart"][];
+            /** @description What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it). From an item that started, only `no_social_account`, for as long as no channel is connected. */
             notes: components["schemas"]["ProposalNote"][];
-            /** @description Whether the caller may confirm it: some work is the owner's and admins' (the site, a page). */
+            /** @description Whether the caller may confirm it: a work that holds the site's or a page's item is the owner's and admins'. */
             canConfirm: boolean;
         };
         ChatMessageDto: {
@@ -13426,7 +14151,7 @@ export interface components {
             credits: number | null;
             /** @description Replies: the caller's own rating of it, if they gave one (`feedback_rate`, kind `chat_reply`). Null on the reply stream's `done` event. */
             feedback: components["schemas"]["OutputFeedbackDto"] | null;
-            /** @description Replies: the work proposed in it, as cards. Empty for everything else. */
+            /** @description Replies: the work proposed in it, as one card (older replies may hold several). Empty for everything else. */
             proposals: components["schemas"]["ChatProposalDto"][];
             /** Format: date-time */
             createdAt: string;
@@ -13464,8 +14189,8 @@ export interface components {
         ChatListDto: {
             /** @description Whether the team can reply now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Campaigns stay readable either way. */
             replies: components["schemas"]["ChatReplies"];
-            /** @description The role of the team that leads every chat, the Team lead: the apps show its name and colour on the replies (team-roles.md, The registry). */
-            lead: components["schemas"]["ChatLeadRole"];
+            /** @description The role of the team that answers in every chat, the Team chat: the apps show its name and colour on the replies (team-roles.md, The registry). */
+            role: components["schemas"]["TeamChatRole"];
             /** @description The workspace's brief is complete. Until it is, no campaign starts and no reply is written (`brief_incomplete`). */
             briefReady: boolean;
             /** @description Pictures can be sent with a message now: the model in use reads them. False also while replies are not `open`. */
@@ -13519,10 +14244,62 @@ export interface components {
             items: components["schemas"]["MyOutputFeedbackDto"][];
         };
         EditProposalDto: {
-            /** @description What the proposal holds now, in its kind's shape (the same as `payload` answers). */
+            /** @description What the item holds now, in its kind's shape (the same as the item's `payload` answers). */
             payload: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * @description `task`: work of the team (`task_get`). `plan`: a campaign's plan (`plan_get`). `product_draft`: a product the Store manager drafted (`catalog_getDraft`). `site_fill`: changes proposed for a public store (`store_getSiteFill`). `page`: a page the team wrote, published on its own page (`pages_get`).
+         * @enum {string}
+         */
+        WaitingKind: "task" | "plan" | "product_draft" | "site_fill" | "page";
+        /**
+         * @description `review`: waits for an answer. `failed`: was not made, and can be asked for again. `paused`: goes on once the person ends what stopped it (credits, a plan, the brief).
+         * @enum {string}
+         */
+        WaitingState: "review" | "failed" | "paused";
+        WaitingItemDto: {
+            /** @description `task`: work of the team (`task_get`). `plan`: a campaign's plan (`plan_get`). `product_draft`: a product the Store manager drafted (`catalog_getDraft`). `site_fill`: changes proposed for a public store (`store_getSiteFill`). `page`: a page the team wrote, published on its own page (`pages_get`). */
+            kind: components["schemas"]["WaitingKind"];
+            /**
+             * Format: uuid
+             * @description The id its kind's route takes; for a plan, its campaign's.
+             */
+            id: string;
+            /** @description `review`: waits for an answer. `failed`: was not made, and can be asked for again. `paused`: goes on once the person ends what stopped it (credits, a plan, the brief). */
+            state: components["schemas"]["WaitingState"];
+            /**
+             * @description The role of the team that made it (`RoleId`).
+             * @example designer
+             */
+            role: string;
+            /**
+             * @description What it is of, in the business's own words: what a task asked for, a product's name, a page's title. Empty when it has none.
+             * @example Three pictures of the gift set
+             */
+            title: string;
+            /**
+             * Format: uuid
+             * @description The campaign it is part of.
+             */
+            campaignId: string | null;
+            /** @example Sell the winter gift sets */
+            campaignTitle: string | null;
+            /**
+             * Format: uuid
+             * @description The chat it was asked in, while that chat has it.
+             */
+            chatId: string | null;
+            /**
+             * Format: date-time
+             * @description Since when it waits.
+             */
+            at: string;
+        };
+        WaitingListDto: {
+            /** @description What can be answered first, then what stopped; the latest of each first. At most 50 of a kind. */
+            items: components["schemas"]["WaitingItemDto"][];
         };
         /** @enum {string} */
         BriefCategory: "fashion" | "beauty" | "food_drink" | "home_decor" | "electronics" | "health_fitness" | "education" | "services" | "real_estate" | "travel" | "kids" | "handmade" | "other";
@@ -13887,11 +14664,117 @@ export interface components {
             /** @description A key product goes first in what the team reads. */
             isKey: boolean;
         };
+        BusinessAddressDto: {
+            /**
+             * @description A governorate's key in the platform's list of places (the checkout's).
+             * @example CAI
+             */
+            governorate: string;
+            /**
+             * @description An area's key in that governorate, or `other` with `areaText`.
+             * @example 3
+             */
+            area: string;
+            /**
+             * @description The area as typed, when `area` is `other`.
+             * @example null
+             */
+            areaText?: string | null;
+            /**
+             * @description The street, building and floor, in one line.
+             * @example 12 Test Street, floor 2
+             */
+            street: string;
+            /** @example Beside the test pharmacy */
+            landmark?: string | null;
+            /**
+             * @description A pasted https link to a map, on one of: maps.app.goo.gl, goo.gl/maps, maps.google.com, google.com/maps, google.com.eg/maps, maps.apple.com, maps.apple, openstreetmap.org, osm.org. Never opened by the server.
+             * @example https://maps.app.goo.gl/test1
+             */
+            mapsLink?: string | null;
+        };
+        BusinessSpanDto: {
+            /**
+             * @description 24-hour, `HH:mm`.
+             * @example 10:00
+             */
+            from: string;
+            /**
+             * @description 24-hour, `HH:mm`, after `from`.
+             * @example 18:00
+             */
+            to: string;
+        };
+        BusinessHoursDto: {
+            /**
+             * @description Every weekday from `0` (Sunday) to `6`; an empty list is a day it is closed.
+             * @example {
+             *       "0": [
+             *         {
+             *           "from": "10:00",
+             *           "to": "18:00"
+             *         }
+             *       ],
+             *       "5": []
+             *     }
+             */
+            days: {
+                [key: string]: components["schemas"]["BusinessSpanDto"][];
+            };
+        };
+        BusinessDetailsDto: {
+            /**
+             * @description `+` and digits.
+             * @example +201001234567
+             */
+            phone: string | null;
+            /**
+             * @description `+` and digits.
+             * @example +201001234567
+             */
+            whatsapp: string | null;
+            /** @example hello@test-shop-1.example */
+            email: string | null;
+            address: components["schemas"]["BusinessAddressDto"] | null;
+            hours: components["schemas"]["BusinessHoursDto"] | null;
+            /** @description False until the business chooses to show its address: nothing of the address is then shown or put on anything. */
+            showAddress: boolean;
+            /** @description Whether this person may change them: the owner and admins. */
+            canEdit: boolean;
+            /**
+             * Format: date-time
+             * @description Null: never saved.
+             */
+            updatedAt: string | null;
+        };
+        SaveBusinessDetailsDto: {
+            /**
+             * @description The number to call: an Egyptian mobile, or a landline with its area code (0 or +20 first), written any usual way; kept as `+` and digits. Empty or null: none. Public once set.
+             * @example 01001234567
+             */
+            phone?: string | null;
+            /**
+             * @description The WhatsApp number: an Egyptian mobile, kept as `+` and digits. Public once set; a store with no order number of its own takes orders on it.
+             * @example 01001234567
+             */
+            whatsapp?: string | null;
+            /**
+             * @description The email shoppers write to. Public once set. Never filled from the owner's sign-in email.
+             * @example hello@test-shop-1.example
+             */
+            email?: string | null;
+            /** @description The business's one address, whole or null. Private until `showAddress` is on. */
+            address?: components["schemas"]["BusinessAddressDto"] | null;
+            /** @description Opening hours. Null, or no day open: not said. */
+            hours?: components["schemas"]["BusinessHoursDto"] | null;
+            /** @description Show the address to shoppers (the store's pages, what the team puts on a piece, the brief the team reads). Refused without an address. */
+            showAddress: boolean;
+        };
         /**
-         * @description What the role can do; the apps offer only that. `lead_chat`: it is the voice of the chat with the Team lead, and writes a campaign's plan. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page.
+         * @description What the role can do; the apps offer only that. `team_chat`: it is the voice of the Team chat, and writes a campaign's plan. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page.
          * @enum {string}
          */
-        RoleAbility: "lead_chat" | "plan_tasks" | "direct_work" | "draft_site" | "draft_product";
+        RoleAbility: "team_chat" | "plan_tasks" | "direct_work" | "draft_site" | "draft_product";
         RoleTasksDto: {
             /**
              * @description Drafts waiting for a person to approve them or ask for changes.
@@ -13924,7 +14807,7 @@ export interface components {
             id: components["schemas"]["RoleId"];
             /** @description The team the role belongs to. */
             team: components["schemas"]["RoleTeam"];
-            /** @description What the role can do; the apps offer only that. `lead_chat`: it is the voice of the chat with the Team lead, and writes a campaign's plan. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page. */
+            /** @description What the role can do; the apps offer only that. `team_chat`: it is the voice of the Team chat, and writes a campaign's plan. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page. */
             abilities: components["schemas"]["RoleAbility"][];
             /** @description Its tasks that have not ended, counted by where they are. */
             tasks: components["schemas"]["RoleTasksDto"];
@@ -13945,6 +14828,232 @@ export interface components {
             id: string;
             /** @example Classic tote */
             name: string;
+        };
+        /**
+         * @description Its shape. Null: the Designer chooses it from the channel of the post it goes with.
+         * @enum {string}
+         */
+        DesignFormat: "square" | "portrait" | "tall" | "wide";
+        /**
+         * @description As `OnChoiceDto.items`, without `logo`.
+         * @enum {string}
+         */
+        PictureOnItem: "productName" | "offer" | "price" | "text" | "storeAddress" | "whatsapp" | "phone" | "address";
+        /**
+         * @description The language it is drawn in. Null or left out: the language of the workspace's content (`putOn_options`, `languageDefault`).
+         * @enum {string}
+         */
+        OnLanguage: "ar" | "en";
+        /**
+         * @description `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic).
+         * @enum {string}
+         */
+        OnPlace: "band" | "corner";
+        PictureOnDto: {
+            /** @description As `OnChoiceDto.items`, without `logo`. */
+            items: components["schemas"]["PictureOnItem"][];
+            /**
+             * @description The one free line, drawn as written: the only words on the piece that have no source.
+             * @example Order before Friday
+             */
+            text?: string;
+            /**
+             * Format: uuid
+             * @description The product of the store's catalog whose name and price are drawn (`putOn_options`, `products`).
+             */
+            productId?: string | null;
+            /**
+             * Format: uuid
+             * @description The store's discount the offer is worded from (`putOn_options`, `discounts`).
+             */
+            discountId?: string | null;
+            /** @description The language it is drawn in. Null or left out: the language of the workspace's content (`putOn_options`, `languageDefault`). */
+            language?: components["schemas"]["OnLanguage"] | null;
+            /**
+             * @description `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic).
+             * @default band
+             */
+            place: components["schemas"]["OnPlace"];
+        };
+        PictureBriefDto: {
+            /**
+             * @description What the picture shows, in a line. How it is composed and lit is the Designer's.
+             * @example The gift set on a table laid for a winter dinner
+             */
+            shows: string;
+            /**
+             * @description The product it shows, by its name in the brief. Null: none named.
+             * @example Classic tote
+             */
+            product: string | null;
+            /** @description The person's photos of that product, which this picture draws it from: pictures of the workspace's files. Empty: every photo the task was given. */
+            photos: string[];
+            /** @description Its shape. Null: the Designer chooses it from the channel of the post it goes with. */
+            format: components["schemas"]["DesignFormat"] | null;
+            /** @description What is put on the picture after it is drawn, by plain image work in the brand's fonts and colours. Null or left out: nothing but the logo. */
+            on?: components["schemas"]["PictureOnDto"] | null;
+        };
+        /**
+         * @description The video's shape: `tall` (9:16, reels and stories), `square` (1:1) or `wide` (16:9). Every picture is cut to it around its centre. Left out: tall.
+         * @enum {string}
+         */
+        VideoShape: "tall" | "square" | "wide";
+        /**
+         * @description `picture`: a picture brought to life (`fileId`, or in a plan `picture`). `product`: the product from its reference photos (`photos`) placed in the setting `line` describes.
+         * @enum {string}
+         */
+        SceneKind: "picture" | "product";
+        SceneBriefDto: {
+            /** @description `picture`: a picture brought to life (`fileId`, or in a plan `picture`). `product`: the product from its reference photos (`photos`) placed in the setting `line` describes. */
+            kind: components["schemas"]["SceneKind"];
+            /**
+             * Format: uuid
+             * @description A picture scene: the picture, one of the workspace's files (a photo, a design the team made).
+             */
+            fileId?: string | null;
+            /**
+             * @description A picture scene of a plan's video, in place of `fileId`: the n-th picture of the Designer's task the video waits for, from 1. One that task did not make is left out of the video.
+             * @example 1
+             */
+            picture?: number | null;
+            /** @description A product scene: photos of the product, its references, the main one first. At least one: a product's look is never made up. */
+            photos?: string[];
+            /**
+             * @description A picture scene: what happens in it. A product scene: the setting (where the product stands, what is around it, the light and the mood). Empty when a person asking directly leaves it to the Videographer.
+             * @example On a wooden counter in morning light, steam rising behind it
+             */
+            line?: string;
+            /**
+             * Format: uuid
+             * @description A product scene: one picture of the workspace's files as an example of a scene to follow (its setting, light, mood and framing; never its product, text, logo or people). It is not shown in the video.
+             */
+            example?: string | null;
+        };
+        VideoMusicDto: {
+            /**
+             * @description The video has light instrumental music under it. On unless said otherwise; off by default for a video that loops (`loop`), which plays muted where it is shown. With no music model chosen by staff the video is made without music, and that is not a failure (`videoWork_options`, `sound.music.available`).
+             * @example true
+             */
+            on: boolean;
+            /**
+             * @description The music's mood in a line: the feeling, the pace, an instrument or two. Empty: the Videographer takes it from the campaign's direction and the store's look. Never a song, an artist or a style named after one: music is always original and instrumental.
+             * @example Calm and warm, soft piano, unhurried
+             */
+            mood?: string;
+        };
+        /**
+         * @description The language it is spoken in. `ar` is Egyptian Arabic, always. Left out: the language of the workspace's content, Arabic unless it is English only.
+         * @enum {string}
+         */
+        VoiceLanguage: "ar" | "en";
+        VideoVoiceDto: {
+            /**
+             * @description The video has a voiceover: one voice reading a script over the whole video. Off unless asked for.
+             * @example false
+             */
+            on: boolean;
+            /**
+             * @description The words to speak, the person's own, spoken exactly as written. Null or empty: the Videographer writes the script, to the storyboard and the video's length. At most 13 characters for each second of the video (`videoWork_options`, `sound.voice.charsPerSecond`): a longer one is refused when a person sends it (`sound.voice.script`, `maxLength`).
+             * @example هدية الشتا جاهزة. اطلبها النهارده.
+             */
+            script?: string | null;
+            /** @description The language it is spoken in. `ar` is Egyptian Arabic, always. Left out: the language of the workspace's content, Arabic unless it is English only. */
+            language?: components["schemas"]["VoiceLanguage"];
+            /**
+             * @description The voice, by its key among those offered (`videoWork_options`, `sound.voice.voices`). Null: the first one offered for the language.
+             * @example nour
+             */
+            voice?: string | null;
+        };
+        VideoSoundDto: {
+            music: components["schemas"]["VideoMusicDto"];
+            voice: components["schemas"]["VideoVoiceDto"];
+        };
+        /**
+         * @description What is put on, drawn in the list's own order. `productName` and `price` read the store's product (`productId`), `offer` a discount of the store (`discountId`), `storeAddress` the store's public address or else the brief's link, `whatsapp` the number the store takes orders on, `text` the one free line (`text`); `logo` is for a video's end card only (a picture carries the logo already). An item that names nothing to read is dropped.
+         * @enum {string}
+         */
+        OnItem: "logo" | "productName" | "offer" | "price" | "text" | "storeAddress" | "whatsapp" | "phone" | "address";
+        VideoEndDto: {
+            /** @description What is put on, drawn in the list's own order. `productName` and `price` read the store's product (`productId`), `offer` a discount of the store (`discountId`), `storeAddress` the store's public address or else the brief's link, `whatsapp` the number the store takes orders on, `text` the one free line (`text`); `logo` is for a video's end card only (a picture carries the logo already). An item that names nothing to read is dropped. */
+            items: components["schemas"]["OnItem"][];
+            /**
+             * @description The one free line, drawn as written: the only words on the piece that have no source.
+             * @example Order before Friday
+             */
+            text?: string;
+            /**
+             * Format: uuid
+             * @description The product of the store's catalog whose name and price are drawn (`putOn_options`, `products`).
+             */
+            productId?: string | null;
+            /**
+             * Format: uuid
+             * @description The store's discount the offer is worded from (`putOn_options`, `discounts`).
+             */
+            discountId?: string | null;
+            /** @description The language it is drawn in. Null or left out: the language of the workspace's content (`putOn_options`, `languageDefault`). */
+            language?: components["schemas"]["OnLanguage"] | null;
+            /**
+             * @description The video ends on a card: a still frame in the brand's colours and fonts with the chosen items, shown for 3 seconds after the last scene and counted in the video's length. Never on a video that loops.
+             * @example true
+             */
+            on: boolean;
+        };
+        VideoOnDto: {
+            /**
+             * @description The business's logo sits in the top left corner for the whole video, as on every campaign picture. Left out: on, and off for a video that loops. With no logo in the brand kit it is left off and the draft says so.
+             * @example true
+             */
+            logo?: boolean;
+            /** @description The end card. Left out: none. */
+            end?: components["schemas"]["VideoEndDto"];
+        };
+        StoryboardDto: {
+            /**
+             * @description The video's shape: `tall` (9:16, reels and stories), `square` (1:1) or `wide` (16:9). Every picture is cut to it around its centre. Left out: tall.
+             * @default tall
+             */
+            shape: components["schemas"]["VideoShape"];
+            /**
+             * @description The video is made to play round and round. Best effort: the Videographer is told to end where it began; no model is asked for a seamless loop.
+             * @default false
+             */
+            loop: boolean;
+            /**
+             * @description What should happen in the whole video. Empty in a plan, whose line says it.
+             * @example Slow and calm, ending on the cup
+             */
+            note?: string;
+            /** @description The scenes, in the order of the video, each one clip. At most 6 picture scenes and 3 product scenes (`arrayMaxSize`). */
+            scenes: components["schemas"]["SceneBriefDto"][];
+            /** @description The video's sound. Always answered. Left out when sent: light music on (off for a video that loops) and no voiceover. A storyboard stored before videos had sound reads the same, except on a task whose video was already made, which reads as the silent video it is. */
+            sound?: components["schemas"]["VideoSoundDto"];
+            /** @description What is put on the video after it is made, by plain work: the logo and an end card. Always answered. A storyboard stored before this reads as logo on (off for a loop) and no end card, except on a task whose video was already made, which reads as the bare video it is. */
+            on?: components["schemas"]["VideoOnDto"];
+        };
+        PageBriefDto: {
+            /**
+             * @description What the page is for, in a line.
+             * @example Send people from the winter posts to the gift sets, and lead them to order
+             */
+            purpose: string;
+            /**
+             * @description Its sections, in order: what each must say or show, in a line. The layout and the words are the Web designer's.
+             * @example [
+             *       "The offer and until when",
+             *       "The three gift sets, with their prices"
+             *     ]
+             */
+            sections: string[];
+        };
+        TaskBriefDto: {
+            /** @description The Designer's pictures, as decided: each with what it shows. */
+            pictures?: components["schemas"]["PictureBriefDto"][];
+            /** @description The Videographer's storyboard. */
+            video?: components["schemas"]["StoryboardDto"];
+            /** @description The Web designer's landing page. */
+            page?: components["schemas"]["PageBriefDto"];
         };
         PlanTaskDto: {
             /**
@@ -13975,6 +15084,10 @@ export interface components {
              * @example 4
              */
             credits: number;
+            /** @description What was decided for it before it is made: the Designer's pictures, the Videographer's storyboard or the Web designer's page. Null for a role with none (the Social manager), and for a task planned with none. Changed with `plan_editTask` while the plan is a draft; read-only once approved. */
+            brief: components["schemas"]["TaskBriefDto"] | null;
+            /** @description Of a draft plan's task: what was decided for it and could not be prepared, also after the Team chat was asked again once (the keys of a chat's proposal). Empty once the person changes its brief, and on an approved plan. */
+            dropped: components["schemas"]["DroppedPart"][];
         };
         PlanDto: {
             /**
@@ -13984,6 +15097,11 @@ export interface components {
             id: string | null;
             /** @description `none`: no plan was asked for yet. `draft`: the person can edit it, ask again or approve it. `approved`: its lines are tasks. */
             status: components["schemas"]["PlanState"];
+            /**
+             * @description The campaign's direction: the idea, the mood, the setting and the occasion, in a few lines, written by the Team chat with the plan and given to every role that makes something for the campaign. Empty when there is none. Changed with `plan_editDirection` while the plan is a draft.
+             * @example A warm winter evening at home: gifts being wrapped at a table, soft lamp light, the first cold week of the year.
+             */
+            direction: string;
             /** @description In the plan's order. */
             tasks: components["schemas"]["PlanTaskDto"][];
             /**
@@ -14011,21 +15129,25 @@ export interface components {
         EditPlanTaskDto: {
             /** @example A landing page for the gift sets, with the winter offer first */
             what: string;
+            /** @description What is decided for the task, in place of what was: the part of the task's own role (`pictures`, `video` or `page`). Left out: the brief stays as it is. */
+            brief?: components["schemas"]["TaskBriefDto"];
+        };
+        EditPlanDirectionDto: {
+            /**
+             * @description The campaign's direction as the person wants it. Kept when the plan is asked for again. Empty: cleared, and the next plan writes one anew.
+             * @example A warm winter evening at home: gifts being wrapped at a table, soft lamp light.
+             */
+            direction: string;
         };
         SetAutoApproveDto: {
             /** @description On: the role's drafts are approved as soon as they are ready. For the Social manager that means its posts go on the calendar and out at their time with no one looking. */
             on: boolean;
         };
         /**
-         * @description Asked for from a product's photos: product shots (the Designer's task) or a 3D model (the Product designer's). Null for a plan's task.
+         * @description Work made from pictures: product shots (the Designer's task), a 3D model (the Product designer's) or a video (the Videographer's, whether asked in its studio or given by a plan). Null for any other task of a plan.
          * @enum {string}
          */
-        ProductMake: "shots" | "model3d";
-        /**
-         * @description Its shape: square, portrait (4:5), tall (9:16) or wide (16:9).
-         * @enum {string}
-         */
-        DesignFormat: "square" | "portrait" | "tall" | "wide";
+        TaskMake: "shots" | "model3d" | "video";
         TaskPictureDto: {
             /**
              * Format: uuid
@@ -14067,6 +15189,43 @@ export interface components {
              */
             time: string | null;
         };
+        /**
+         * @description The video's music. `on`: it has music. `off`: none was asked for. `unavailable`: asked for, and no music model is chosen, so the video was made without it. `failed`: it could not be made this time, and the video was kept without it; the sound can be made again alone (`videoWork_changeSound`).
+         * @enum {string}
+         */
+        SoundState: "on" | "off" | "unavailable" | "failed";
+        DraftSoundDto: {
+            /** @description The video's music. `on`: it has music. `off`: none was asked for. `unavailable`: asked for, and no music model is chosen, so the video was made without it. `failed`: it could not be made this time, and the video was kept without it; the sound can be made again alone (`videoWork_changeSound`). */
+            music: components["schemas"]["SoundState"];
+            /**
+             * @description The mood the music was made in. Null: no music was made.
+             * @example calm, warm and light
+             */
+            mood: string | null;
+            /** @description The video's voiceover, as `music`. */
+            voice: components["schemas"]["SoundState"];
+            /** @description What the voice says: the person's script as they wrote it, or the one the Videographer wrote. Null: no voice was made. */
+            script: string | null;
+            /** @description The language it is spoken in. Null: no voice was made. */
+            language: components["schemas"]["VoiceLanguage"] | null;
+            /** @description The voice that speaks, by its key. Null: no voice was made. */
+            voiceKey: string | null;
+        };
+        /**
+         * @description `no_logo`: the brand kit has none. `no_address`: no public store and no web address in the brief. `no_number`: the store has no order number and the business no WhatsApp number. `no_phone`: the business has no phone. `no_place`: the business has no address, or does not show it. `product_gone`: the product named is not in the catalog. `no_price`: it has no price. `discount_gone`: the discount named is not the store's. `discount_over`: it ended or is used up. `not_drawn`: it could not be drawn, and the piece was kept without it.
+         * @enum {string}
+         */
+        OnWhy: "no_logo" | "no_address" | "no_number" | "no_phone" | "no_place" | "product_gone" | "no_price" | "discount_gone" | "discount_over" | "not_drawn";
+        LeftOffDto: {
+            /**
+             * @description Which picture of the set, from 1. Null for a video.
+             * @example 1
+             */
+            picture: number | null;
+            item: components["schemas"]["OnItem"];
+            /** @description `no_logo`: the brand kit has none. `no_address`: no public store and no web address in the brief. `no_number`: the store has no order number and the business no WhatsApp number. `no_phone`: the business has no phone. `no_place`: the business has no address, or does not show it. `product_gone`: the product named is not in the catalog. `no_price`: it has no price. `discount_gone`: the discount named is not the store's. `discount_over`: it ended or is used up. `not_drawn`: it could not be drawn, and the piece was kept without it. */
+            why: components["schemas"]["OnWhy"];
+        };
         TaskDraftDto: {
             /**
              * Format: uuid
@@ -14078,11 +15237,11 @@ export interface components {
              * @example 1
              */
             version: number;
-            /** @description The text written; for a picture, what the picture was made from. Empty for a 3D model. */
+            /** @description The text written; for a picture, what the picture was made from; for a video, the line of movement written for each picture, each under a `### Clip n` heading, or for a product scene, each scene under a `### Scene n` heading with its `Still:` (what the opening picture was drawn from) and its `Movement:`. Empty for a 3D model. */
             text: string;
             /**
              * Format: uuid
-             * @description The first picture of the set made, or the 3D model made (`make` is `model3d`). Null for text, and once the file is gone.
+             * @description The first picture of the set made, the 3D model made (`make` is `model3d`), or the video made (`make` is `video`: a workspace file of kind `generated_video`, with its poster as its thumbnail). Null for text, and once the file is gone.
              */
             fileId: string | null;
             /** @description Every picture the draft made, in order. Empty for text. */
@@ -14099,6 +15258,15 @@ export interface components {
              * @description The Web designer's landing page: a custom page of the store, a draft until a person publishes it. `text` is its words. Null for everything else, and once the page is deleted.
              */
             pageId: string | null;
+            /** @description A video: the sound it has. Null for a video made before videos had sound (it is silent), and for everything that is not a video. */
+            sound: components["schemas"]["DraftSoundDto"] | null;
+            /** @description What was decided to be put on it (the brief's `on`) and is not, each with why: a value the business does not have is left off and said, never made up. Empty: everything decided is on it, or nothing was. */
+            leftOff: components["schemas"]["LeftOffDto"][];
+            /**
+             * @description The AI credits making this draft used: its text and whatever was made with it (pictures, a 3D model, a video), as charged. This version alone: an earlier draft and a try that failed are not in it. Said after it is made, never estimated before.
+             * @example 4
+             */
+            credits: number;
             /** Format: date-time */
             createdAt: string;
         };
@@ -14119,14 +15287,25 @@ export interface components {
             campaignTitle: string | null;
             /**
              * Format: uuid
-             * @description The chat the campaign was started from, or is talked about in. Null for work asked for directly.
+             * @description The chat it came from: its campaign's, or for work asked for directly the chat whose proposal started it. Null when it was asked for on a page, and once that chat no longer holds the proposal.
              */
             chatId: string | null;
             /** @description Approved by its role's auto-approve, not by a person (team-roles.md, Auto-approve). */
             approvedAutomatically: boolean;
-            /** @description Asked for from a product's photos: product shots (the Designer's task) or a 3D model (the Product designer's). Null for a plan's task. */
-            make: components["schemas"]["ProductMake"] | null;
-            /** @description The photos of the product the work starts from, workspace files, the main one first: for product shots and a 3D model, the photos asked with; for a campaign's pictures, the photos the person sent in its chat. Empty when none was given. A file may have been deleted since. */
+            /** @description Work made from pictures: product shots (the Designer's task), a 3D model (the Product designer's) or a video (the Videographer's, whether asked in its studio or given by a plan). Null for any other task of a plan. */
+            make: components["schemas"]["TaskMake"] | null;
+            /** @description A video's shape: tall (9:16), square (1:1) or wide (16:9). Null for a plan's video that names none (it is made tall), and for everything that is not a video. */
+            shape: components["schemas"]["VideoShape"] | null;
+            /** @description What was decided for the task before it was made (plan-and-tasks.md, Briefs), read-only here: the Designer's pictures, the Web designer's page, or for a video its storyboard (`video`: the scenes in order, each a picture brought to life or the product placed in a setting, the shape and whether it loops). Every video has one: a video asked for before 2026-12-25 is read as the storyboard it was (a picture scene for each picture, or as many product scenes as it asked for). Null for a task planned with none. */
+            brief: components["schemas"]["TaskBriefDto"] | null;
+            /**
+             * @description The direction of the campaign the task is part of, which its role was given with the task. Null for work asked for directly, and for a campaign with none.
+             * @example A warm winter evening at home: gifts being wrapped at a table, soft lamp light.
+             */
+            direction: string | null;
+            /** @description A video that failed as `picture_has_face`: the pictures that show a person's face, among the ones it was to be made of. A video is never made from a picture of a person's face. Empty for every other state, and when the pictures could not be told apart. */
+            faceFileIds: string[];
+            /** @description The pictures the work starts from, workspace files, the main one first: for product shots and a 3D model, the photos asked with; for a video, every file its storyboard names (`brief.video` says which scene starts from which; empty for a plan's video that uses only the pictures of the task it waits for); for a campaign's pictures, the photos the person sent in its chat. Empty when none was given. A file may have been deleted since. */
             sourceFileIds: string[];
             /** @description A 3D model: the product alone on a plain ground, as it was drawn from each photo or from the words; what the model is made from. Empty until drawn. */
             cleanFileIds: string[];
@@ -14140,6 +15319,16 @@ export interface components {
              * @example 2
              */
             changePicture: number | null;
+            /**
+             * @description A video in review whose sound can be made again without making its clips again (`videoWork_changeSound`): the video without its sound is still kept. False once that working file is deleted with the temporary files, and for everything that is not a video.
+             * @example false
+             */
+            soundChangeable: boolean;
+            /**
+             * @description While a video's sound alone is being made again: its clips are kept. False otherwise.
+             * @example false
+             */
+            changeSound: boolean;
             /** @description What the task asked for. For work asked for directly, the person's note: empty when a 3D model was asked for without one. */
             what: string;
             /** @description Where the task is now. `in_review`: its draft waits for a person to approve it or ask for changes. */
@@ -14178,6 +15367,11 @@ export interface components {
             shots: components["schemas"]["ProductMakeOptionsDto"];
             model3d: components["schemas"]["ProductMakeOptionsDto"];
         };
+        /**
+         * @description `shots`: pictures of the product in the setting the note describes, made by the Designer. `model3d`: a 3D model of the product, made from the photos alone by the Product designer.
+         * @enum {string}
+         */
+        ProductMake: "shots" | "model3d";
         AskProductDto: {
             /** @description `shots`: pictures of the product in the setting the note describes, made by the Designer. `model3d`: a 3D model of the product, made from the photos alone by the Product designer. */
             make: components["schemas"]["ProductMake"];
@@ -14189,14 +15383,281 @@ export interface components {
              */
             note?: string;
         };
+        VideoShapeDto: {
+            id: components["schemas"]["VideoShape"];
+            /**
+             * @description The video's width in this shape, in pixels.
+             * @example 720
+             */
+            width: number;
+            /**
+             * @description The video's height in this shape, in pixels.
+             * @example 1280
+             */
+            height: number;
+        };
+        VideoProductOptionsDto: {
+            /** @description A product scene can be made now: a video can, and the image model in use takes a photo to draw from. False: with pictures off (flag `ai_media`) the ask is refused (`ai_media_closed`); otherwise it is taken and left waiting. */
+            available: boolean;
+            /**
+             * @description The most photos of the product an ask takes with the image model in use. Zero when it takes none.
+             * @example 6
+             */
+            maxPhotos: number;
+            /**
+             * @description How many photos give the image model enough to work from.
+             * @example 4
+             */
+            recommendedPhotos: number;
+            /**
+             * @description How many product scenes a storyboard starts with.
+             * @example 1
+             */
+            scenesDefault: number;
+            /**
+             * @description The most product scenes one video has: each is a still and a clip.
+             * @example 3
+             */
+            scenesMax: number;
+            /**
+             * @description How long each scene's clip is, in seconds, with the model in use: a video of n scenes is n times this long.
+             * @example 5
+             */
+            secondsPerScene: number;
+        };
+        VideoMusicOptionsDto: {
+            /** @description Music can be made now: staff chose a music model. False: a video asked with music is made without it, and says so on its draft (`sound.music` `unavailable`); never a failure. */
+            available: boolean;
+            /**
+             * @description The longest mood, in characters.
+             * @example 120
+             */
+            moodMax: number;
+        };
+        VideoVoiceChoiceDto: {
+            /**
+             * @description What an ask names it by (`sound.voice.voice`).
+             * @example nour
+             */
+            key: string;
+            /**
+             * @description Its name, as the speech model gives it. Not translated.
+             * @example Nour
+             */
+            name: string;
+            /** @description The languages it is offered for. */
+            languages: components["schemas"]["VoiceLanguage"][];
+        };
+        VideoVoiceOptionsDto: {
+            /** @description A voiceover can be made now: staff chose a speech model with a voice for Arabic or English. False: none is offered, and an ask with one is refused (`sound.voice.on`, `unavailable`). */
+            available: boolean;
+            /** @description The languages a voice is offered for now. */
+            languages: components["schemas"]["VoiceLanguage"][];
+            /** @description The language a voiceover starts in: the workspace's content language, Arabic unless it is English only. */
+            languageDefault: components["schemas"]["VoiceLanguage"];
+            /** @description The voices to choose among, in the speech model's order. The first offered for a language is used when none is chosen. */
+            voices: components["schemas"]["VideoVoiceChoiceDto"][];
+            /**
+             * @description How much a voice says in a second, in characters with their spaces: a script may be this many for each second of the video.
+             * @example 13
+             */
+            charsPerSecond: number;
+            /**
+             * @description The longest script whatever the video, in characters.
+             * @example 585
+             */
+            scriptMax: number;
+        };
+        VideoSoundOptionsDto: {
+            music: components["schemas"]["VideoMusicOptionsDto"];
+            voice: components["schemas"]["VideoVoiceOptionsDto"];
+        };
+        VideoOptionsDto: {
+            /** @description A video can be made now: the switch `ai_video` is on, a video model is set and priced, and the AI gate is open. False: an ask is refused while the switch is off (`ai_video_closed`), and otherwise taken and left waiting. */
+            available: boolean;
+            /**
+             * @description The most picture scenes one video has: each is a clip.
+             * @example 6
+             */
+            picturesMax: number;
+            /**
+             * @description How long each picture's clip is, in seconds, with the model in use: a video of n pictures is n times this long.
+             * @example 5
+             */
+            secondsPerPicture: number;
+            /** @description The shapes a video can be asked in, the default first. */
+            shapes: components["schemas"]["VideoShapeDto"][];
+            /** @description What a product scene (a scene of kind `product`) can be asked with now. */
+            product: components["schemas"]["VideoProductOptionsDto"];
+            /** @description What a video's sound can be asked with now: whether music can be made, and the voices a voiceover can be spoken in. */
+            sound: components["schemas"]["VideoSoundOptionsDto"];
+        };
+        AskVideoDto: {
+            /**
+             * @description The video's shape: `tall` (9:16, reels and stories), `square` (1:1) or `wide` (16:9). Every picture is cut to it around its centre. Left out: tall.
+             * @default tall
+             */
+            shape: components["schemas"]["VideoShape"];
+            /**
+             * @description The video is made to play round and round. Best effort: the Videographer is told to end where it began; no model is asked for a seamless loop.
+             * @default false
+             */
+            loop: boolean;
+            /**
+             * @description What should happen in the whole video. Empty in a plan, whose line says it.
+             * @example Slow and calm, ending on the cup
+             */
+            note?: string;
+            /** @description The scenes, in the order of the video, each one clip. At most 6 picture scenes and 3 product scenes (`arrayMaxSize`). */
+            scenes: components["schemas"]["SceneBriefDto"][];
+            /** @description The video's sound. Always answered. Left out when sent: light music on (off for a video that loops) and no voiceover. A storyboard stored before videos had sound reads the same, except on a task whose video was already made, which reads as the silent video it is. */
+            sound?: components["schemas"]["VideoSoundDto"];
+            /** @description What is put on the video after it is made, by plain work: the logo and an end card. Always answered. A storyboard stored before this reads as logo on (off for a loop) and no end card, except on a task whose video was already made, which reads as the bare video it is. */
+            on?: components["schemas"]["VideoOnDto"];
+        };
+        ChangeVideoSoundDto: {
+            /** @description The sound the video is to have. */
+            sound: components["schemas"]["VideoSoundDto"];
+        };
+        OnTextDto: {
+            /**
+             * @description In English. Empty when the store has none.
+             * @example Winter gift set
+             */
+            en: string;
+            /**
+             * @description In Arabic. Empty when the store has none.
+             * @example طقم هدايا الشتا
+             */
+            ar: string;
+        };
+        OnPriceDto: {
+            /**
+             * @description What it sells at now, as the store's page writes it (`formatMoney`).
+             * @example {
+             *       "en": "EGP 960",
+             *       "ar": "٩٦٠ ج.م."
+             *     }
+             */
+            now: components["schemas"]["OnTextDto"];
+            /** @description The price crossed out beside it, where the store's own rule shows one (a sale price, or a discount that applies by itself). Null: none. */
+            was: components["schemas"]["OnTextDto"] | null;
+            /** @description Its variants do not all cost the same: this is the lowest, and it is drawn after the word "From". */
+            from: boolean;
+        };
+        OnProductDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Its name in the catalog. Drawn in the language asked for, or in the other when it has none in that one. */
+            name: components["schemas"]["OnTextDto"];
+            /** @description Null: it has no price yet, so a price chosen for it is left off (`no_price`). */
+            price: components["schemas"]["OnPriceDto"] | null;
+        };
+        OnDiscountDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description The offer exactly as it is drawn: worded by the API from the discount's own facts (what it takes off, its smallest order, its code). Not a text to translate.
+             * @example {
+             *       "en": "20% off with code WINTER",
+             *       "ar": "خصم ٢٠٪ بكود WINTER"
+             *     }
+             */
+            offer: components["schemas"]["OnTextDto"];
+            /**
+             * @description `scheduled`: it has not started yet. One that is over is not listed, and is left off a piece that names it (`discount_over`).
+             * @enum {string}
+             */
+            state: "active" | "scheduled";
+        };
+        PutOnOptionsDto: {
+            /** @description Every item there is, in the order it is drawn. */
+            items: components["schemas"]["OnItem"][];
+            /** @description Where it sits on a picture, the default first. */
+            places: components["schemas"]["OnPlace"][];
+            /** @description The brand kit has a logo to put on. False: it is left off (`no_logo`). */
+            logo: boolean;
+            /**
+             * @description The address that would be drawn now: the store's while it is public, else the brief's link when it is a web address. Null: none, so it is left off (`no_address`).
+             * @example aroma.example.com
+             */
+            storeAddress: string | null;
+            /**
+             * @description The number the store takes orders on, as it would be drawn. Null: none (`no_number`).
+             * @example +20 100 123 4567
+             */
+            whatsapp: string | null;
+            /**
+             * @description The business's phone, as it would be drawn (business-details.md). Null: none (`no_phone`).
+             * @example +20 100 123 4567
+             */
+            phone: string | null;
+            /**
+             * @description Where the business is, in one short line (its area and governorate), in each language. Null: it has no address, or keeps it private (`no_place`).
+             * @example {
+             *       "en": "Maadi, Cairo",
+             *       "ar": "المعادي، القاهرة"
+             *     }
+             */
+            address: components["schemas"]["OnTextDto"] | null;
+            /** @description The store's products a name or a price can be read from, newest first, at most 50. */
+            products: components["schemas"]["OnProductDto"][];
+            /** @description The store's discounts an offer can be read from (running or still to start), newest first, at most 50. */
+            discounts: components["schemas"]["OnDiscountDto"][];
+            /**
+             * @description The longest free line, in characters.
+             * @example 60
+             */
+            textMax: number;
+            /**
+             * @description How long a video's end card is shown, in seconds: added to the video's length.
+             * @example 3
+             */
+            endSeconds: number;
+            /** @description The language it is drawn in when none is chosen: the workspace's content language, Arabic unless it is English only. */
+            languageDefault: components["schemas"]["OnLanguage"];
+        };
         TaskListDto: {
-            /** @description What needs you first (a draft to review, then failed), then what is being made, then the latest done; up to 50 each. */
+            /** @description What needs you first (a draft to review, then failed, then paused for what you can end), then what is being made, then the latest done; up to 50 each. */
             items: components["schemas"]["TaskWorkDto"][];
             /** @description How many need you, in all the filters' tasks. */
             needsYou: number;
         };
         /** @enum {string} */
         TaskGroup: "needs_you" | "working" | "done";
+        /**
+         * @description `full_model`: a 3D model's preview, whose full model is made next. `kept`: work asked for directly, saved to the workspace's files. `campaign_continues`: part of a campaign with other work not approved yet (`remaining`). `campaign_created`: the campaign's last work: its posts go on the calendar (`posts`). `campaign_done`: the campaign was created already, and this is added to it.
+         * @enum {string}
+         */
+        ApprovalEffect: "full_model" | "kept" | "campaign_continues" | "campaign_created" | "campaign_done";
+        PlannedPostDto: {
+            /** @description Null when the draft names none: it has nowhere to go out until a person picks one. */
+            channel: components["schemas"]["PostChannel"] | null;
+            /**
+             * Format: date-time
+             * @description When it would go out.
+             */
+            at: string;
+            /** @description What would stand in its way now (no connected account, no plan…): the calendar's own answer. Null when nothing does, and while publishing is off. */
+            reason: components["schemas"]["PostPublishReason"] | null;
+        };
+        TaskApprovalDto: {
+            /** @description `full_model`: a 3D model's preview, whose full model is made next. `kept`: work asked for directly, saved to the workspace's files. `campaign_continues`: part of a campaign with other work not approved yet (`remaining`). `campaign_created`: the campaign's last work: its posts go on the calendar (`posts`). `campaign_done`: the campaign was created already, and this is added to it. */
+            effect: components["schemas"]["ApprovalEffect"];
+            /** @description Whether the caller may approve it: work asked for directly is kept by the account's owner and admins. */
+            mayApprove: boolean;
+            /** @description The roles whose work waits for this draft and starts from it once approved. */
+            starts: components["schemas"]["RoleId"][];
+            /**
+             * @description The campaign's other work that is not approved yet.
+             * @example 2
+             */
+            remaining: number;
+            /** @description `campaign_created`: the posts it puts on the calendar, in order. Empty otherwise. */
+            posts: components["schemas"]["PlannedPostDto"][];
+            /** @description Whether posts go out from here at all now (flag `social_publishing`). False: they are put on the calendar and nothing more. */
+            publishing: boolean;
+        };
         ApproveTaskDto: {
             /**
              * @description How far the person's clock is behind UTC, in minutes: what a browser's `getTimezoneOffset` gives (-120 for UTC+2). When this approval creates the campaign, its posts are scheduled on this clock. Left out: UTC.
@@ -14222,6 +15683,28 @@ export interface components {
              * @example Without the price tag, lid closed.
              */
             note?: string;
+        };
+        PostVideoDto: {
+            /**
+             * Format: uuid
+             * @description The video, a workspace file: read by the files' content endpoint, which answers ranges, and its poster as that file's `thumbnail`.
+             */
+            fileId: string;
+            /**
+             * @description In pixels.
+             * @example 720
+             */
+            width: number;
+            /**
+             * @description In pixels.
+             * @example 1280
+             */
+            height: number;
+            /**
+             * @description How long it plays, in milliseconds.
+             * @example 10000
+             */
+            durationMs: number;
         };
         PostPublishDto: {
             state: components["schemas"]["PostPublishState"];
@@ -14266,6 +15749,10 @@ export interface components {
              * @description Its picture, a workspace file. Null when it has none, and once the file is gone.
              */
             fileId: string | null;
+            /** @description Its video, the Videographer's. With one the post goes out as a video and its picture is the video's cover. Null when it has none, once a person took it off, and once the file is gone. */
+            video: components["schemas"]["PostVideoDto"] | null;
+            /** @description Whether the post's campaign has a video for it: with no `video`, it can be put back on (`posts_save` with `video: true`). */
+            videoAvailable: boolean;
             /**
              * Format: date-time
              * @description When it is planned to go out: the Social manager's schedule at first, then wherever the person moved it.
@@ -14300,6 +15787,8 @@ export interface components {
              * @description The day and time it is moved to.
              */
             scheduledAt: string;
+            /** @description Its video. `false`: taken off, so the picture goes out. `true`: the campaign's video put back on; `validation_failed` under `video` (`exists`) when the campaign has none for it. Left out: as it is. */
+            video?: boolean;
         };
         /**
          * @description `reconnect_needed`: the channel no longer accepts the sign-in; nothing goes out until it is connected again.
@@ -15220,7 +16709,7 @@ export interface components {
             refreshAt: string;
         };
         /** @enum {string} */
-        WorkspaceFileKind: "logo" | "photo" | "variant" | "generated_design" | "generated_model" | "channel_picture" | "chat_picture" | "support_picture" | "design_reference";
+        WorkspaceFileKind: "logo" | "photo" | "variant" | "generated_design" | "generated_model" | "generated_video" | "channel_picture" | "chat_picture" | "support_picture" | "design_reference";
         /**
          * @description A logo: which one.
          * @enum {string}
@@ -15256,6 +16745,11 @@ export interface components {
             width: number | null;
             /** @example 1600 */
             height: number | null;
+            /**
+             * @description A video: how long it is, in milliseconds. Null for anything else.
+             * @example 15000
+             */
+            durationMs: number | null;
             /** @description A thumbnail can be asked for (`variant=thumbnail`). */
             hasThumbnail: boolean;
             /**
@@ -15515,6 +17009,11 @@ export interface components {
              */
             ai_media: boolean;
             /**
+             * @description The team can make videos. Off: no video is made; videos already made stay and play.
+             * @example true
+             */
+            ai_video: boolean;
+            /**
              * @description Posts are published to the workspace's social channels. Off: the channels page says it is closed; nothing is sent.
              * @example true
              */
@@ -15646,7 +17145,7 @@ export interface components {
              */
             version: string;
             /**
-             * @description The copies that exist: `{width}.webp` at each width made, and for the store's main logo `icon-{size}.png` and `share.jpg`.
+             * @description The copies that exist: `{width}.webp` at each width made, for the store's main logo `icon-{size}.png` and `share.jpg`, and for a video `video.mp4` beside its poster's widths.
              * @example [
              *       "320.webp",
              *       "640.webp",
@@ -15660,6 +17159,38 @@ export interface components {
             width: number | null;
             height: number | null;
             /** @description The picture's public copies, when the store is public and they are made: the sites app serves them from the storage's public folder at `stores/{storeId}/{fileId}/{version}/{name}`, with no call here. Null or absent: the picture is asked for through `storefront_picture`. */
+            copies?: components["schemas"]["StorePictureCopiesDto"] | null;
+        };
+        StoreVideoPosterDto: {
+            /** @example 270 */
+            width: number | null;
+            /** @example 480 */
+            height: number | null;
+        };
+        StoreVideoDto: {
+            /**
+             * @description In pixels.
+             * @example 720
+             */
+            width: number;
+            /**
+             * @description In pixels.
+             * @example 1280
+             */
+            height: number;
+            /**
+             * @description Its length, in milliseconds.
+             * @example 10000
+             */
+            durationMs: number;
+            /**
+             * @description It has sound: music, a voiceover or both. A store's page still starts it muted and offers to turn the sound on. False for a video made before sound, or made without any.
+             * @example true
+             */
+            sound: boolean;
+            /** @description The size of the picture shown before it plays. That picture is asked for like any picture of the store, by the video's own id (`storefront_storePicture`). Null: the video has none. */
+            poster: components["schemas"]["StoreVideoPosterDto"] | null;
+            /** @description Its public copies, when the store is public and they are made: `video.mp4` (the file as it is) and its poster as `{width}.webp` at each width, served by the sites app from the storage's public folder like a picture's. Null or absent: the video is asked for through `storefront_storeVideo`. */
             copies?: components["schemas"]["StorePictureCopiesDto"] | null;
         };
         StoreLogoDto: {
@@ -15687,6 +17218,38 @@ export interface components {
             channel: string;
             handle: string;
         };
+        PlaceNameDto: {
+            /** @example Maadi */
+            en: string;
+            /** @example المعادي */
+            ar: string;
+        };
+        PlaceDto: {
+            /** @example 3 */
+            key: string;
+            name: components["schemas"]["PlaceNameDto"];
+        };
+        PublicAddressDto: {
+            governorate: components["schemas"]["PlaceDto"];
+            /** @description The listed area, or the typed one (`key` is `other`, the same text in both languages). */
+            area: components["schemas"]["PlaceDto"];
+            /** @example 12 Test Street, floor 2 */
+            street: string;
+            landmark: string | null;
+            /** @description An https link to a map. */
+            mapsLink: string | null;
+        };
+        BusinessContactDto: {
+            /** @example +201001234567 */
+            phone: string | null;
+            /** @example +201001234567 */
+            whatsapp: string | null;
+            /** @example hello@test-shop-1.example */
+            email: string | null;
+            /** @description Null while the business keeps its address private, whatever it typed. */
+            address: components["schemas"]["PublicAddressDto"] | null;
+            hours: components["schemas"]["BusinessHoursDto"] | null;
+        };
         StoreFactsDto: {
             /** @description The brand's name as the brief says it, or the workspace's name. */
             name: string;
@@ -15703,6 +17266,8 @@ export interface components {
             country: string;
             languages: components["schemas"]["StoreLanguage"][];
             defaultLanguage: components["schemas"]["StoreLanguage"];
+            /** @description How the business is reached, as it lets the public know (business-details.md): its address is null while it keeps it private. */
+            contact: components["schemas"]["BusinessContactDto"];
         };
         StoreSiteEditorDto: {
             /**
@@ -15723,6 +17288,10 @@ export interface components {
             };
             /** @description The 3D models this store's pages may show, by file id: those its settings name (a template's model settings) that are still ready GLB files of the workspace. Only these can be asked for. */
             models: string[];
+            /** @description The videos this store's pages may show, by file id: those its settings name (a template's video settings) that are still ready videos of the workspace. Only these, and those its custom pages name, can be asked for. */
+            videos: {
+                [key: string]: components["schemas"]["StoreVideoDto"];
+            };
             /**
              * Format: date-time
              * @description When the store or its site's settings last changed: what its sitemap says of every page.
@@ -15755,7 +17324,7 @@ export interface components {
             };
         };
         /**
-         * @description `queued` and `working`: it is running, and the site is not to be edited meanwhile. `done`: the site's settings hold what it wrote. `failed`: nothing was written.
+         * @description `queued` and `working`: it is running, and the site is not to be edited meanwhile. `done`: the site's settings hold what it wrote. `failed`: nothing was written; when changes were asked for on a proposal (`store_fillAgain`), that proposal is `open` again as it was.
          * @enum {string}
          */
         SiteFillStatus: "queued" | "working" | "done" | "failed";
@@ -15777,7 +17346,7 @@ export interface components {
         SiteFillDto: {
             /** Format: uuid */
             id: string;
-            /** @description `queued` and `working`: it is running, and the site is not to be edited meanwhile. `done`: the site's settings hold what it wrote. `failed`: nothing was written. */
+            /** @description `queued` and `working`: it is running, and the site is not to be edited meanwhile. `done`: the site's settings hold what it wrote. `failed`: nothing was written; when changes were asked for on a proposal (`store_fillAgain`), that proposal is `open` again as it was. */
             status: components["schemas"]["SiteFillStatus"];
             /** @description The one group of settings it writes; null: every group. */
             group: string | null;
@@ -15842,6 +17411,18 @@ export interface components {
              */
             pictures: boolean;
         };
+        SiteFillAgainDto: {
+            /**
+             * @description What to change in the proposal, in the person's own words. Never logged.
+             * @example A shorter headline, and nothing about delivery.
+             */
+            note: string;
+            /**
+             * @description Also have the Designer make the proposal's pictures again, each with credits of its own. Left out or false: the pictures it had are kept.
+             * @default false
+             */
+            pictures: boolean;
+        };
         SiteTemplateDto: {
             /**
              * @description The template's key in `@orvistra/templates`, where its name is.
@@ -15860,6 +17441,10 @@ export interface components {
             };
             /** @description The 3D models its pages would show, by file id. */
             models: string[];
+            /** @description The videos its pages would show, by file id. */
+            videos: {
+                [key: string]: components["schemas"]["StoreVideoDto"];
+            };
             /**
              * @description Its sample store (docs/features/sites/demo.md), in its default language; add `/ar` for Arabic. Null where the stores' address is not set, and for a design made for this account, which has no public sample store.
              * @example https://demo.stores.example/showcase
@@ -15923,6 +17508,11 @@ export interface components {
             items: components["schemas"]["StorePageSummaryDto"][];
             /** @description Whether the store may have one more. */
             canAdd: boolean;
+            /**
+             * @description How many pages the team wrote wait to be published: never public, and written by the Web designer (asked from the editor and not put back, or by a campaign's task whose draft was approved).
+             * @example 1
+             */
+            teamDrafts: number;
             /** @description Whether the caller may change pages (the owner and admins). */
             canEdit: boolean;
         };
@@ -16563,6 +18153,11 @@ export interface components {
          * @enum {string}
          */
         ProductDraftMissing: "price" | "stock" | "picture" | "description";
+        /**
+         * @description What approving does, while there is a draft to approve: `new_product` adds a draft product; `changes_product` changes a product that is not on the store; `changes_public_product` changes one shoppers see, at once. It never publishes. Null when there is nothing to approve.
+         * @enum {string}
+         */
+        ProductDraftEffect: "new_product" | "changes_product" | "changes_public_product";
         ProductDraftDto: {
             /** Format: uuid */
             id: string;
@@ -16585,6 +18180,13 @@ export interface components {
             proposal: components["schemas"]["ProductProposalDto"] | null;
             /** @description What the product would still lack after approving: shown before the person decides. */
             missing: components["schemas"]["ProductDraftMissing"][];
+            /** @description What approving does, while there is a draft to approve: `new_product` adds a draft product; `changes_product` changes a product that is not on the store; `changes_public_product` changes one shoppers see, at once. It never publishes. Null when there is nothing to approve. */
+            approves: components["schemas"]["ProductDraftEffect"] | null;
+            /**
+             * Format: uuid
+             * @description The chat whose proposal asked for it, while that chat has it. Null when it was asked for on the products pages.
+             */
+            chatId: string | null;
             /** @description The credits its runs took so far. */
             credits: number;
             /** Format: date-time */
@@ -16660,6 +18262,11 @@ export interface components {
             ways: components["schemas"]["ShippingWayDto"][];
             /** @description `+` and digits. */
             orderChatPhone: string | null;
+            /**
+             * @description The number orders are taken on while the store has none of its own: the business's WhatsApp number (business-details.md). Null when the store has its own, or the business has none.
+             * @example +201001234567
+             */
+            orderChatDefault: string | null;
             /** @description Whether this person may change them: the owner and admins. */
             canManage: boolean;
         };
@@ -16860,10 +18467,6 @@ export interface components {
             campaignId?: string;
             /** @description The channel it came from, the same way. */
             cameFrom?: components["schemas"]["PostChannel"];
-        };
-        PlaceDto: {
-            key: string;
-            name: components["schemas"]["LocalTextDto"];
         };
         OrderAddressDto: {
             governorate: components["schemas"]["PlaceDto"] | null;
@@ -17901,6 +19504,43 @@ export interface components {
             amount: number;
             currency: components["schemas"]["Currency"];
         };
+        ExtraSlotsDto: {
+            /**
+             * @description One, for one month, in piastres.
+             * @example 19900
+             */
+            monthlyPrice: number;
+            /**
+             * @description The most one purchase may include.
+             * @example 50
+             */
+            max: number;
+        };
+        ExtraCreditsDto: {
+            /**
+             * @description One block, for one month, in piastres.
+             * @example 9900
+             */
+            monthlyPrice: number;
+            /**
+             * @description The credits one block adds every month.
+             * @example 500
+             */
+            credits: number;
+            /**
+             * @description The most blocks a plan may have.
+             * @example 50
+             */
+            max: number;
+        };
+        PublicExtrasDto: {
+            /** @description Null: not offered (no price, lines closed, or the package has no bound on workspaces). */
+            workspaces: components["schemas"]["ExtraSlotsDto"] | null;
+            /** @description Null: not offered (no price, or lines or websites closed). */
+            websites: components["schemas"]["ExtraSlotsDto"] | null;
+            /** @description Null: not offered (no price or size set, lines closed, or the package has no bound on credits). */
+            aiCredits: components["schemas"]["ExtraCreditsDto"] | null;
+        };
         PublicPackageDto: {
             /**
              * Format: uuid
@@ -17940,6 +19580,7 @@ export interface components {
              */
             kind: "marketing" | "website" | "bundle" | "none";
             prices: components["schemas"]["PublicPriceDto"][];
+            extras: components["schemas"]["PublicExtrasDto"];
             card: components["schemas"]["PackageCardDto"];
         };
         PublicFreeAccountDto: {
@@ -17977,6 +19618,44 @@ export interface components {
             vatNote: components["schemas"]["VatNoteTextDto"] | null;
             /** @description A new subscription can be started now: payments are running (not disabled) and new subscriptions are open (flag customer_subscriptions). False: show the packages, offer no way to subscribe. */
             subscriptionsOpen: boolean;
+        };
+        QuotedSlotsDto: {
+            /** @example 1 */
+            count: number;
+            /** @example 19900 */
+            amount: number;
+        };
+        QuotedCreditsDto: {
+            /** @example 2 */
+            blocks: number;
+            /**
+             * @description The credits they add every month.
+             * @example 1000
+             */
+            credits: number;
+            /** @example 19800 */
+            amount: number;
+        };
+        PackageQuoteDto: {
+            /** Format: uuid */
+            packageId: string;
+            /** @example starter */
+            packageKey: string;
+            name: components["schemas"]["PackageNameDto"];
+            period: components["schemas"]["BillingPeriod"];
+            currency: components["schemas"]["Currency"];
+            /**
+             * @description The package's own price.
+             * @example 34900
+             */
+            planAmount: number;
+            workspaces: components["schemas"]["QuotedSlotsDto"];
+            websites: components["schemas"]["QuotedSlotsDto"];
+            aiCredits: components["schemas"]["QuotedCreditsDto"];
+            /** @example 74600 */
+            total: number;
+            /** @description Null: no other package gives at least the same for less. */
+            betterDeal: components["schemas"]["BetterDealDto"] | null;
         };
         /**
          * @description `store`: public now. `unavailable`: published, and not to be shown now (its workspace lost its website or is locked, or every store is switched off). `moved`: the address was given up by a store that is public at `movedTo`.
@@ -18049,6 +19728,10 @@ export interface components {
             };
             /** @description The 3D models this store's pages may show, by file id: those its settings name (a template's model settings) that are still ready GLB files of the workspace. Only these can be asked for. */
             models: string[];
+            /** @description The videos this store's pages may show, by file id: those its settings name (a template's video settings) that are still ready videos of the workspace. Only these, and those its custom pages name, can be asked for. */
+            videos: {
+                [key: string]: components["schemas"]["StoreVideoDto"];
+            };
             /**
              * Format: date-time
              * @description When the store or its site's settings last changed: what its sitemap says of every page.
@@ -18605,6 +20288,10 @@ export interface components {
             /** @description The size and public copies of every picture this answer names, by file id. */
             pictureFacts: {
                 [key: string]: components["schemas"]["StorePictureDto"];
+            };
+            /** @description The size, length, poster and public copies of every video of the workspace its video blocks name, by file id. One that is gone is not here, and its block is not drawn. */
+            videoFacts: {
+                [key: string]: components["schemas"]["StoreVideoDto"];
             };
         };
         StoreMessageFormDto: {
@@ -29001,6 +30688,83 @@ export interface operations {
             };
         };
     };
+    subscriptions_quoteChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeChoiceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChangeQuoteDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `add_ons_closed`, `sites_closed`: more was asked for while they are off.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `subscription_state_invalid`: not allowed in the subscription's state. No paid period, set to end, or the next period's payment is opened. `package_unavailable`; `line_unavailable`: a slot that cannot be bought now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     subscriptions_cancelPayment: {
         parameters: {
             query?: never;
@@ -29976,7 +31740,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BuyLineDto"];
+                "application/json": components["schemas"]["BuyLinesDto"];
             };
         };
         responses: {
@@ -29990,7 +31754,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed` */
+            /** @description `validation_failed`: also when nothing is asked for. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -30122,6 +31886,83 @@ export interface operations {
              *     `not_found`: no such account, or the caller is not in it.
              */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    lines_setNextCredits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetNextCreditsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LinesDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `add_ons_closed`: more blocks while lines are off (fewer is still allowed); `forbidden` (not the owner).
+             *
+             *     `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `line_unavailable`: no paying plan (the free account), the next period is paid or its payment is waiting, the plan is set to end or has no bound on credits, or no price. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30325,6 +32166,182 @@ export interface operations {
             };
             /** @description `rate_limited`: already asked today. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chosenPlan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChosenPlanStateDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chosenPlan_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanChoiceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChosenPlanStateDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `add_ons_closed`, `sites_closed`: an extra was asked for while they are off; `forbidden` (not the owner).
+             *
+             *     `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `subscription_exists`; `package_unavailable`; `line_unavailable`: an extra this package is not sold with. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chosenPlan_clear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nothing is kept. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30964,7 +32981,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/event-stream": components["schemas"]["ChatReadingEventDto"] | components["schemas"]["ChatTextEventDto"] | components["schemas"]["ChatMessageDto"];
+                    "text/event-stream": components["schemas"]["ChatReadingEventDto"] | components["schemas"]["ChatPreparingEventDto"] | components["schemas"]["ChatTextEventDto"] | components["schemas"]["ChatMessageDto"];
                 };
             };
             /** @description `unauthorized` */
@@ -31175,15 +33192,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed`: the proposal no longer reads as its kind. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
             /** @description `unauthorized` */
             401: {
                 headers: {
@@ -31194,7 +33202,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `forbidden` (the site and pages are the owner's and admins' work), the work's own refusals, or the workspace refusals.
+             * @description `forbidden` (a work that holds the site's or a page's item is the owner's and admins'), or the workspace refusals.
              *
              *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
@@ -31219,7 +33227,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `proposal_decided`: already confirmed or dismissed; or the work's own conflicts. */
+            /** @description `proposal_decided`: already confirmed or dismissed, or being confirmed right now. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -31230,12 +33238,14 @@ export interface operations {
             };
         };
     };
-    chat_editProposal: {
+    chat_editProposalItem: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 proposalId: string;
+                /** @description The item's place in `items`, from 0. */
+                index: number;
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };
@@ -31276,7 +33286,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `forbidden`: the site and pages are the owner's and admins' work.
+             * @description `forbidden`: a work that holds the site's or a page's item is the owner's and admins'.
              *
              *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
@@ -31289,7 +33299,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `not_found`
+             * @description `not_found`: no such proposal, or no item at that place.
              *
              *     `not_found`: no such workspace, or the caller cannot open it.
              */
@@ -31301,7 +33311,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `proposal_decided` */
+            /** @description `proposal_decided`: the proposal is decided, or the item already started. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -31368,6 +33378,61 @@ export interface operations {
             };
             /** @description `proposal_decided` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chat_waiting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WaitingListDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description The workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -32133,6 +34198,129 @@ export interface operations {
             };
         };
     };
+    businessDetails_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BusinessDetailsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description The workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    businessDetails_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveBusinessDetailsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BusinessDetailsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name the field and the rule: `phone`, `whatsapp`, `email` (`invalid`); `address.governorate`, `address.area`, `address.areaText`, `address.street` (`required`, `unknown`, `too_long`); `address.landmark` (`too_long`); `address.mapsLink` (`not_a_map`: not an https link to a known map service); `hours` (`invalid`); `showAddress` (`needs_address`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the owner and admins change them), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     team_get: {
         parameters: {
             query?: never;
@@ -32363,6 +34551,15 @@ export interface operations {
                     };
                 };
             };
+            /** @description `validation_failed`: `what` empty or too long; a `brief` that is not the part of the task's role or holds nothing (`brief`, `role` or `isNotEmpty`); a storyboard with no scene or too many of a kind (`brief.video.scenes`), a picture scene that names no picture or a product scene with no photo (`brief.video.scenes.{n}.fileId` or `.photos`, `isNotEmpty`); a file that is not a picture of this workspace (`brief`, `exists`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description `unauthorized` */
             401: {
                 headers: {
@@ -32427,6 +34624,84 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["PlanDto"];
                     };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such campaign in this workspace, no draft plan, or no such task in it.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `plan_approved` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    plan_editDirection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditPlanDirectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlanDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: over 600 characters (`direction`, `maxLength`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description `unauthorized` */
@@ -32598,7 +34873,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                roleId: "lead" | "social" | "designer" | "product" | "store" | "web";
+                roleId: "chat" | "social" | "designer" | "video" | "product" | "store" | "web";
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };
@@ -32657,7 +34932,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                roleId: "lead" | "social" | "designer" | "product" | "store" | "web";
+                roleId: "chat" | "social" | "designer" | "video" | "product" | "store" | "web";
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };
@@ -32837,10 +35112,266 @@ export interface operations {
             };
         };
     };
+    videoWork_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["VideoOptionsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    videoWork_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskVideoDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TaskWorkDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: no scene (`scenes`, `isNotEmpty` or `arrayMinSize`: a video is never made from words alone), more than six picture scenes or three product scenes (`scenes`, `arrayMaxSize`), a picture scene with no picture (`scenes.{n}.fileId`, `isNotEmpty`), a product scene with no photo of the product (`scenes.{n}.photos`, `isNotEmpty`), a file that is not a picture of this workspace (`scenes`, `exists`), a note over 300 characters or a line over 200 (`maxLength`), a shape that is none of the three (`shape`, `isIn`); and for its sound: a voiceover while none is offered (`sound.voice.on`, `unavailable`), a language no voice speaks or a voice not offered for it (`sound.voice.language`, `sound.voice.voice`, `isIn`), a script of the person's longer than the video holds (`sound.voice.script`, `maxLength`: 13 characters for each second). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `ai_video_closed`: videos are off (flag `ai_video`). `ai_media_closed`: a storyboard with a product scene while pictures are off (flag `ai_media`). `team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    videoWork_changeSound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeVideoSoundDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TaskWorkDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: as an ask's sound: `sound.voice.on` (`unavailable`), `sound.voice.language` or `sound.voice.voice` (`isIn`), `sound.voice.script` (`maxLength`: longer than this video holds), a mood over 120 characters. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `ai_video_closed`: videos are off (flag `ai_video`). `team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `task_not_in_review`: the draft is not in review. `video_sound_unchangeable`: the video without its sound is no longer kept; ask for changes (`task_askChanges`) to have the whole video made again. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    putOn_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PutOnOptionsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     task_list: {
         parameters: {
             query?: {
-                /** @description `needs_you`: a draft to review, or failed. `working`: queued, being made, waiting or sent back. `done`: approved. Left out: all three. */
+                /** @description `needs_you`: a draft to review, failed, or paused for something the person can end (`error` is `credits_exhausted`, `plan_required` or `brief_incomplete`). `working`: queued, being made, waiting or sent back, and paused for anything else. `done`: approved. Left out: all three. */
                 group?: components["schemas"]["TaskGroup"];
                 role?: components["schemas"]["RoleId"];
                 campaignId?: string;
@@ -32951,6 +35482,70 @@ export interface operations {
             };
             /** @description `not_found`: no such workspace, or the caller cannot open it. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    task_approval: {
+        parameters: {
+            query?: {
+                /** @description The person's clock, as `task_approve` takes it: the days and times answered are the ones that approval would give. Left out: UTC. */
+                utcOffsetMinutes?: number;
+            };
+            header?: never;
+            path: {
+                taskId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TaskApprovalDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `task_not_in_review`: its draft is not waiting for review (someone decided already, or it is being made). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -33382,7 +35977,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed` */
+            /** @description `validation_failed`: a field is refused; under `video` (`exists`), the campaign has no video to put on the post. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -34847,7 +37442,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Only this kind. */
-                kind?: "logo" | "photo" | "generated_design" | "generated_model";
+                kind?: "logo" | "photo" | "generated_design" | "generated_model" | "generated_video";
                 /** @description Only photos with this label. */
                 label?: components["schemas"]["PhotoLabel"];
                 /** @description Only photos of this product. */
@@ -35029,7 +37624,10 @@ export interface operations {
                 /** @description `1`: sent as a download, with the file's name. */
                 download?: "1";
             };
-            header?: never;
+            header?: {
+                /** @description One part of the file: `bytes=a-b`, `bytes=a-` or `bytes=-n`. */
+                Range?: string;
+            };
             path: {
                 fileId: string;
                 /** @description A workspace the caller can open. */
@@ -35039,13 +37637,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The image. */
+            /** @description The whole file. */
             200: {
                 headers: {
+                    /** @description Always `bytes`: a part can be asked for. */
+                    "Accept-Ranges"?: "bytes";
                     [name: string]: unknown;
                 };
                 content: {
                     "image/*": string;
+                    "video/mp4": string;
+                    "model/gltf-binary": string;
+                };
+            };
+            /** @description The part asked for. */
+            206: {
+                headers: {
+                    /** @description `bytes a-b/size`: the part sent, and the size of the whole file. */
+                    "Content-Range"?: string;
+                    /** @description Always `bytes`. */
+                    "Accept-Ranges"?: "bytes";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                    "video/mp4": string;
+                    "model/gltf-binary": string;
                 };
             };
             /** @description `validation_failed` */
@@ -35086,6 +37703,17 @@ export interface operations {
              */
             404: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `validation_failed` (details: `range`, `unsatisfiable`): the part starts past the end of the file. `Content-Range` is `bytes *\/size`. */
+            416: {
+                headers: {
+                    /** @description `bytes *\/size`: the size of the whole file. */
+                    "Content-Range"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -36386,7 +39014,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed`: details name the setting's path with `unknown_setting`, `too_long`, `too_many`, `invalid`, or `not_a_picture` (a picture setting must name a ready picture of this workspace). */
+            /** @description `validation_failed`: details name the setting's path with `unknown_setting`, `too_long`, `too_many`, `invalid`, `not_a_picture` (a picture setting must name a ready picture of this workspace), `not_a_model` (a model setting, a ready 3D model) or `not_a_video` (a video setting, a ready video the team made). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -36568,6 +39196,157 @@ export interface operations {
                 };
             };
             /** @description `store_not_set_up`; `site_proposal_open` (a proposal waits to be approved or discarded); `site_out_of_date` (the editor shows another template or version); `brief_incomplete`; `site_fill_running` (one run at a time per store). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_getSiteFill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fillId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SiteFillDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no run with this id in this workspace.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_fillAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fillId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteFillAgainDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SiteFillDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: the note. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed`, `forbidden` (a member), `workspace_locked`, or the workspace refusals, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no open proposal with this id in this workspace (already answered).
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `site_out_of_date`: the store's template changed since; `brief_incomplete`; `site_fill_running`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -37241,7 +40020,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed`: `html` (`too_long`, `too_many_nodes`, `too_deep`, `too_many_pictures`, `too_many_blocks`, `unreadable`), `language` (`not_a_store_language`) */
+            /** @description `validation_failed`: `html` (`too_long`, `too_many_nodes`, `too_deep`, `too_many_pictures`, `too_many_blocks`, `unreadable`, or `not_a_video`: a video block names a file that is no ready video of this workspace), `language` (`not_a_store_language`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -44078,6 +46857,64 @@ export interface operations {
             };
         };
     };
+    packages_quote: {
+        parameters: {
+            query: {
+                period: components["schemas"]["BillingPeriod"];
+                /** @description Extra workspaces. */
+                workspaces?: number;
+                /** @description Extra websites. */
+                websites?: number;
+                /** @description Blocks of extra monthly credits. */
+                creditBlocks?: number;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PackageQuoteDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `package_unavailable`: not on sale, or not for that period; `line_unavailable`: an extra this package is not offered with. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     storePayments_receiveMessage: {
         parameters: {
             query?: never;
@@ -44449,6 +47286,86 @@ export interface operations {
             /** @description `not_found`: the store's pages show no such picture. */
             404: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `storage_unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_storeVideo: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+                /** @description One part of the file: `bytes=a-b`, `bytes=a-` or `bytes=-n`. */
+                Range?: string;
+            };
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The whole video. */
+            200: {
+                headers: {
+                    /** @description Always `bytes`: a part can be asked for. */
+                    "Accept-Ranges"?: "bytes";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "video/mp4": string;
+                };
+            };
+            /** @description The part asked for. */
+            206: {
+                headers: {
+                    /** @description `bytes a-b/size`: the part sent, and the size of the whole file. */
+                    "Content-Range"?: string;
+                    /** @description Always `bytes`. */
+                    "Accept-Ranges"?: "bytes";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "video/mp4": string;
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: the store's pages show no such video. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `validation_failed` (details: `range`, `unsatisfiable`): the part starts past the end of the file. `Content-Range` is `bytes *\/size`. */
+            416: {
+                headers: {
+                    /** @description `bytes *\/size`: the size of the whole file. */
+                    "Content-Range"?: string;
                     [name: string]: unknown;
                 };
                 content: {

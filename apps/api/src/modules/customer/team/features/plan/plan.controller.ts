@@ -1,18 +1,18 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Req } from "@nestjs/common";
-import { ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiServiceUnavailableResponse, ApiTags, ApiUnauthorizedResponse, ApiUnprocessableEntityResponse } from "@nestjs/swagger";
+import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiServiceUnavailableResponse, ApiTags, ApiUnauthorizedResponse, ApiUnprocessableEntityResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import type { Request } from "express";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
-import { EditPlanTaskDto, DraftPlanDto, PlanDto, Plans, Tasks, Team } from "@/modules/core/team/team.module";
+import { EditPlanDirectionDto, EditPlanTaskDto, DraftPlanDto, PlanDto, Plans, Tasks, Team } from "@/modules/core/team/team.module";
 
 const refusals = "`team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.";
 const notFound = "`not_found`: no such campaign in this workspace, no draft plan, or no such task in it.";
 
 /**
- * A campaign's plan (docs/features/plan-and-tasks.md): the Team lead's task list, edited and
+ * A campaign's plan (docs/features/plan-and-tasks.md): the Team chat's task list, edited and
  * approved by a person before anything runs. Everyone who can open the workspace.
  */
 @ApiTags("plan")
@@ -29,7 +29,7 @@ export class PlanController {
 
   @Get()
   @WorkspaceAccess("member")
-  @ApiOperation({ operationId: "plan_get", summary: "A campaign's plan", description: "Its tasks in order, whether it is a draft or approved, and whether the Team lead can be asked." })
+  @ApiOperation({ operationId: "plan_get", summary: "A campaign's plan", description: "Its tasks in order, whether it is a draft or approved, and whether the Team chat can be asked." })
   @ApiDataResponse(PlanDto)
   @ApiNotFoundResponse({ type: ErrorResponse, description: notFound })
   async get(@CurrentMember() caller: Membership, @Param("campaignId", ParseUUIDPipe) campaignId: string): Promise<PlanDto> {
@@ -43,9 +43,9 @@ export class PlanController {
   @Throttle({ default: { limit: 20, ttl: 60 * 60 * 1000 } })
   @ApiOperation({
     operationId: "plan_draft",
-    summary: "Ask the Team lead for a plan",
+    summary: "Ask the Team chat for a plan",
     description:
-      "One AI action writes a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles that take a plan's work; an answer that is not a valid plan is asked for once more. It replaces a draft plan; with a `note`, the draft as it is is changed by it. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.",
+      "One AI action writes the campaign's direction and a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles that take a plan's work now, with a brief for each task that makes pictures, a video or a page (`PlanTaskDto.brief`); an answer that is not a valid plan is asked for once more. It replaces a draft plan; with a `note`, the draft as it is is changed by it. A direction the person wrote themselves (`plan_editDirection`) is kept. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.",
   })
   @ApiDataResponse(PlanDto)
   @ApiForbiddenResponse({ type: ErrorResponse, description: `\`plan_required\`, \`credits_exhausted\`, ${refusals}` })
@@ -65,13 +65,26 @@ export class PlanController {
 
   @Put("tasks/:taskId")
   @WorkspaceAccess("member")
-  @ApiOperation({ operationId: "plan_editTask", summary: "Change what a task of a draft plan asks for" })
+  @ApiOperation({ operationId: "plan_editTask", summary: "Change what a task of a draft plan asks for, and what was decided for it", description: "`what` is always sent. With `brief`, what was decided for the task is replaced: the part of the task's own role (the Designer's `pictures`, the Videographer's `video`, the Web designer's `page`), read by the same rules as the Team chat's own. Once the plan is approved the brief is read-only." })
   @ApiDataResponse(PlanDto)
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: `what` empty or too long; a `brief` that is not the part of the task's role or holds nothing (`brief`, `role` or `isNotEmpty`); a storyboard with no scene or too many of a kind (`brief.video.scenes`), a picture scene that names no picture or a product scene with no photo (`brief.video.scenes.{n}.fileId` or `.photos`, `isNotEmpty`); a file that is not a picture of this workspace (`brief`, `exists`)." })
   @ApiNotFoundResponse({ type: ErrorResponse, description: notFound })
   @ApiConflictResponse({ type: ErrorResponse, description: "`plan_approved`" })
   async editTask(@CurrentMember() caller: Membership, @Param("campaignId", ParseUUIDPipe) campaignId: string, @Param("taskId", ParseUUIDPipe) taskId: string, @Body() body: EditPlanTaskDto): Promise<PlanDto> {
     await this.team.assertOpen();
-    return this.plans.editTask(caller, campaignId, taskId, body.what);
+    return this.plans.editTask(caller, campaignId, taskId, body.what, body.brief);
+  }
+
+  @Put("direction")
+  @WorkspaceAccess("member")
+  @ApiOperation({ operationId: "plan_editDirection", summary: "Change the direction of a draft plan's campaign", description: "The direction is given to every role that makes something for the campaign. One the person wrote is kept when the plan is asked for again; an empty one clears it, and the next plan writes one anew." })
+  @ApiDataResponse(PlanDto)
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: over 600 characters (`direction`, `maxLength`)." })
+  @ApiNotFoundResponse({ type: ErrorResponse, description: notFound })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`plan_approved`" })
+  async editDirection(@CurrentMember() caller: Membership, @Param("campaignId", ParseUUIDPipe) campaignId: string, @Body() body: EditPlanDirectionDto): Promise<PlanDto> {
+    await this.team.assertOpen();
+    return this.plans.editDirection(caller, campaignId, body.direction);
   }
 
   @Delete("tasks/:taskId")

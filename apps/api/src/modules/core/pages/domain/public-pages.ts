@@ -3,8 +3,8 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { Discounts, StoreCatalog, textOf } from "@/modules/core/commerce/commerce.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
-import { inStore, type PictureSource, StorePictureSources, type StoreScope, StoreSites } from "@/modules/core/sites/sites.module";
-import { blocksIn, bodiesOf, filesIn } from "./page-rules";
+import { inStore, type PictureSource, StoreOrderNumbers, StorePictureSources, type StoreScope, StoreSites } from "@/modules/core/sites/sites.module";
+import { blocksIn, bodiesOf, filesIn, shownIn, videosIn } from "./page-rules";
 import type { PublicPageDto, PublicPageRefDto, PublicPagesDto } from "./public-pages.dto";
 
 const refSelect = { slug: true, title: true, inMenu: true, listed: true, updatedAt: true } as const;
@@ -19,6 +19,7 @@ const refOf = (row: { slug: string; title: unknown; inMenu: boolean; listed: boo
 export class PublicPages implements PictureSource, OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly orderNumbers: StoreOrderNumbers,
     private readonly flags: FeatureFlags,
     private readonly catalog: StoreCatalog,
     private readonly discounts: Discounts,
@@ -42,7 +43,7 @@ export class PublicPages implements PictureSource, OnModuleInit {
     if (!(await this.flags.isEnabled("site_pages"))) return null;
     const row = await this.prisma.storePage.findFirst({
       where: { ...inStore(scope), slug, ...(draft ? {} : { publishedAt: { not: null } }) },
-      select: { ...refSelect, description: true, draft: true, live: true, store: { select: { orderChatPhone: true } } },
+      select: { ...refSelect, description: true, draft: true, live: true, storeId: true },
     });
     if (!row) return null;
     const bodies = bodiesOf(draft ? row.draft : row.live);
@@ -52,10 +53,11 @@ export class PublicPages implements PictureSource, OnModuleInit {
     // The same list asked twice (once per language) is read once.
     const lists = new Map<string, { category: string | null; count: number }>();
     for (const block of blocks) if (block.block === "products") lists.set(`${String(block.category)}:${String(block.count)}`, { category: block.category, count: block.count });
-    const [picked, shownDiscounts, own] = await Promise.all([
+    const [picked, shownDiscounts, own, videoFacts] = await Promise.all([
       this.catalog.picked(scope, products, [...lists.values()]),
       this.discounts.onPage(scope.storeId, discounts, this.clock.now()),
       this.sites.pictureFacts(scope, filesIn(bodies)),
+      this.sites.videoFacts(scope, videosIn(bodies)),
     ]);
     return {
       ...refOf(row),
@@ -64,20 +66,21 @@ export class PublicPages implements PictureSource, OnModuleInit {
       products: picked.products,
       lists: picked.lists,
       discounts: shownDiscounts,
-      chatPhone: blocks.some((block) => block.block === "chat") ? row.store.orderChatPhone : null,
+      chatPhone: blocks.some((block) => block.block === "chat") ? await this.orderNumbers.of({ storeId: row.storeId }) : null,
       pictureFacts: { ...picked.pictureFacts, ...own },
+      videoFacts,
     };
   }
 
-  /** What public pages show: these get public copies. */
+  /** What public pages show, pictures and videos: these get public copies. */
   async shown(storeId: string): Promise<string[]> {
     const rows = await this.prisma.storePage.findMany({ where: { storeId, publishedAt: { not: null } }, select: { live: true } });
-    return [...new Set(rows.flatMap((row) => filesIn(bodiesOf(row.live))))];
+    return [...new Set(rows.flatMap((row) => shownIn(bodiesOf(row.live))))];
   }
 
-  /** A draft's pictures too: its preview asks for them, as a site's open proposal does. */
+  /** A draft's pictures and videos too: its preview asks for them, as a site's open proposal does. */
   async shows(storeId: string, fileId: string): Promise<boolean> {
     const rows = await this.prisma.storePage.findMany({ where: { storeId }, select: { live: true, draft: true } });
-    return rows.some((row) => filesIn(bodiesOf(row.live)).includes(fileId) || filesIn(bodiesOf(row.draft)).includes(fileId));
+    return rows.some((row) => shownIn(bodiesOf(row.live)).includes(fileId) || shownIn(bodiesOf(row.draft)).includes(fileId));
   }
 }

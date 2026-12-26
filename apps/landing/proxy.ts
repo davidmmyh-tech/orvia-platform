@@ -20,4 +20,4 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 /** The English pages that have an Arabic twin under /ar. */
-export const config = { matcher: ["/", "/privacy", "/terms", "/refund", "/contact"] };
+export const config = { matcher: ["/", "/privacy", "/terms", "/refund", "/contact", "/plan"] };

@@ -1,6 +1,6 @@
 # Templates and a store's site
 
-**Status:** stage 5 of plan 10 built 2026-12-19: the first template, its stored settings and a complete site from the store's facts (5a), the editor ([editor.md](editor.md), 5b), and both languages, the hosted fonts, theme checks, the tab icon and share picture, social links, the announcement line and the policies (5c). Stage 24, a second template and choosing one, built 2026-12-21.
+**Status:** stage 5 of plan 10 built 2026-12-19: the first template, its stored settings and a complete site from the store's facts (5a), the editor ([editor.md](editor.md), 5b), and both languages, the hosted fonts, theme checks, the tab icon and share picture, social links, the announcement line and the policies (5c). Stage 24, a second template and choosing one, built 2026-12-21. Since 2026-12-22 the templates are Essential, Showcase (it replaced Shelf) and Horizon, and a template says which store features it uses (`uses`); since 2026-12-23 it says its look (`look`).
 **Apps:** api, dashboard, sites (`@orvistra/templates`)
 **Flag:** none of its own. A store's site is shown where the store is ([publishing.md](publishing.md), [preview.md](preview.md)). Each template is also shown live with its own sample store ([demo.md](demo.md)).
 
@@ -34,7 +34,7 @@ sequenceDiagram
 
 **The template model.**
 
-- A template is a key, a version, a schema for its settings, the fields and groups an editor shows for them, a note per setting (what it is for and how to write it, for whoever fills it in, the team included) and its markup. All of it lives in `@orvistra/templates`: the API checks settings with it, the stores app draws pages with it, and the editor will build its form from it. Adding a template is adding a folder there and a line in `templates` and `views`; the API, the stores app, the editor and the fill action need no change.
+- A template is a key, a version, a schema for its settings, the fields and groups an editor shows for them, a note per setting (what it is for and how to write it, for whoever fills it in, the team included) and its markup. All of it lives in `@orvistra/templates`: the API checks settings with it, the stores app draws pages with it, and the editor builds its form from it ([editor.md](editor.md)). Adding a template is adding a folder there and a line in `templates` and `views`; the API, the stores app, the editor and the fill action need no change.
 - **The platform owns the pages and their addresses** (home, `/about`, `/contact`, `/policies/<returns|shipping|privacy|terms>`). A template supplies their markup and cannot add an address. A button or link in settings leads to one of these pages, or to an `https`, `mailto` or `tel` address; never free text in an `href`.
 - **The platform owns the fixed words** a template shows (the menu, the policies' names, "not found"): `storefront.*` in `@orvistra/i18n`, in both languages. A template asks for one by key.
 - **A template reads nothing but what it is handed**: settings, facts, the language, and functions for an address, a picture and a word. No request, no API, no state, no script. That is what lets the same markup be drawn in the browser while its owner edits (part 5b).
@@ -52,6 +52,7 @@ sequenceDiagram
 
 - **One product** (`uses.products: "one"`): the store sells its first published product. Its home page is handed that product whole, as its own page has it (`readShop`), and buys it there; a choice of variant leads to the product's own page, which buys the same way and shows its formatted sections. Every link to "the products" leads to the home page (`productsAddress`), the menu has no products entry, and the list, a category and the search answer "not found". The sitemap has the product's page and no list. A preview's or a sample's home page is handed the first product in any template, so a store looked at in Showcase from the templates page shows its own product.
 - **A 3D model** is a setting of its own kind, `model` (a GLB file the team made, chosen in the editor from the workspace's models). The API takes only a ready model of the workspace (`not_a_model`), lists the ones the settings name in the site's `models` and serves only those, the same way and at the same address as a picture (`/media/<file>`). The page draws the model's picture (the setting's, else the product's first) as a plain `<img>`; the kit's viewer (`ProductModel`) loads three.js only when the stage is near the screen, lays the model over the picture once it is drawn, swings it once as it appears and turns it until it is touched (never under reduced motion), says under it that it can be turned until it first is, turns it a little as the page scrolls past (a setting), and lets a sideways drag turn it while an up and down one scrolls the page. A model that does not load leaves the picture. The fill never writes a model.
+- **A video** is a setting of its own kind, `video` (owner, 2026-12-25; [videos.md](../videos.md), "On the store"): one of the videos the team made for the workspace, chosen in the editor. The setting holds the file's id, never an address. The API takes only a ready video of the workspace (`not_a_video`), keeps it (`Files.keepAmong`), says what the settings' videos are in the site's `videos` (width, height, length, the poster's size, and the copies once made) and serves only those ([pictures.md](pictures.md), "Videos"). A template is handed `video(fileId)`: the address to play, the poster as a picture and the size, or nothing when the setting is empty or the video is gone. The kit's `StoreVideo` draws it: muted, inline, looping, the poster first with the room kept from the video's size, nothing of the video read until it is near the screen, played only while it is on screen, and under reduced motion the poster with a play button that starts it with the player's own controls. With no script it is a plain player with controls. The Web designer never sets one (its note says so, and a fill's answer naming one is dropped like any setting it may not write). **Essential** has the first: `home.hero.video`, in the opening's picture box in place of the picture, which stays as the poster when one is chosen (else the video's own first frame); with no video the opening is as before. The sample store has none (no sample video is shipped).
 - Its sections enter as they come into view with no script (`s-reveal` in the kit's `motion.css`), and stay still under reduced motion.
 
 **Horizon** (2026-12-22).
@@ -108,7 +109,7 @@ sequenceDiagram
 
 **What a template uses** (owner, 2026-12-22).
 
-- A template may leave out features every store has behind it, and says how it uses the rest: `uses` on its definition (`kit/uses.ts`). Today that is how products are offered (`list`: every published product in a list, each with its page, bought through the cart; `one`: one product, on the home page), and whether it has categories, search, filters (specs and price), shoppers' accounts and custom pages. Essential uses all of them; Showcase sells one product, with no categories, search or filters.
+- A template may leave out features every store has behind it, and says how it uses the rest: `uses` on its definition (`kit/uses.ts`). Today that is how products are offered (`list`: every published product in a list, each with its page, bought through the cart; `one`: one product, on the home page), and whether it has categories, search, filters (specs and price), shoppers' accounts and custom pages. Essential and Horizon use all of them; Showcase sells one product, with no categories, search or filters.
 - The platform hands a template only what it uses (`usesOf` in the sites app): no category links, search box, filter or account link is made for one that leaves them out, and their pages answer "not found": a category or the search (`catalogRouteUsed`), a filter in a list's address is dropped (`usedQuery`), the account pages, a custom page. The sitemap and the menu list only its own pages. The data stays: a store's categories, accounts and custom pages are kept, and come back with a template that uses them.
 - **The look** (decided 2026-12-23, the owner). A template says its look and feel in `look`, beside `forDesigner`: the mood of its pages and what a picture on them is like (its light, its ground, how the subject sits), in English, as facts, never a colour or a font (those are the store's own). It is told to the Web designer with the fill (`[The template's look]`), to the Designer for the site's and a custom page's pictures, and to the team for every picture made for the workspace (a campaign's pictures, product shots; team-roles.md, "The store's look"). `every-template.test.tsx` holds each template to one.
 - The Web designer is told what the store has (`describeUses`) beside what the template's pages draw (`forDesigner`), both as facts: never who the template is for or how a site should turn out. What the store lacks is named so no text points at it. The same is said when it writes a custom page.
@@ -122,7 +123,7 @@ sequenceDiagram
 **Fonts** (owner, 2026-12-19).
 
 - A store chooses from the platform's list (`FONT_CHOICES`, the brand kit's own list): open-licence families that cover Arabic and Latin. The stores app serves their files itself, so a visit is told to nobody else. A browser fetches a family only on a page that uses it.
-- A merchant's own font files wait for stage 10 ([later-decisions.md](../../later-decisions.md)).
+- A merchant's own font files are later, when asked for ([later-decisions.md](../../later-decisions.md)).
 
 **The tab's icon and the shared link's picture** are the brand kit's logo, served like any picture of the store. A store with no logo has neither. A public page also says its title, what the business sells and its other language's address to whoever its link is shared with; a preview says none of that.
 
@@ -135,6 +136,7 @@ sequenceDiagram
 **Facts are never copied into the store.**
 
 - The name and what the business sells come from the brief; the colours (the first of each role) and fonts from the brand kit; the logos from the workspace's files. They are read on every ask, so a change there shows on the site with nothing saved again.
+- How the business is reached is a fact too (`facts.contact`, since 2026-12-26): its phone, WhatsApp, email and hours, and its address only while it shows it ([business-details.md](../business-details.md)). Every template draws it with the kit's `ContactDetails` on the contact page and `ContactLine` in the footer, in its own look; a private address is null before it reaches the sites app. With contact details and no channels in the brief, the page no longer says there is no way to reach the store.
 - The look is resolved in one place (`resolveTheme`): the merchant's choice in the template's settings, else the brand kit, else a neutral. Nothing of Orvistra's brand is in a store's page.
 - An empty text falls back to a fact (the opening's title to the store's name, its text to the brief's offer), so the first site reads as the business with no typing.
 
@@ -142,7 +144,7 @@ sequenceDiagram
 
 - A picture setting holds a workspace file's id, never an address. The site's answer lists the pictures its pages may show: the logos and the files its settings name that are still ready pictures of that workspace, with their sizes so a page keeps their place before they arrive.
 - Only a listed picture is served, or one the store saved in a template it used before (the picker's preview shows it). Another file of the workspace, or another store naming the id in its own settings, gets 404.
-- The stores app serves them under the store's own host (`/media/<file id>`), fetched from the API. Stage 10 changes where they are served from and nothing else.
+- The stores app serves them under the store's own host (`/media/<file id>`), fetched from the API. A public store's pages show its public copies instead, at `/media/<file id>/<version>/<name>`, which the stores app reads from the storage's public folder ([pictures.md](pictures.md)).
 
 **"Not found" is the store's own page** (owner, 2026-12-19).
 
@@ -164,6 +166,7 @@ sequenceDiagram
 
 | App | Path | Who | Otherwise |
 | --- | --- | --- | --- |
+| dashboard | `/w/$workspaceId/website/templates` | anyone who can open the workspace looks; the account's owner and admins change | another workspace: `/`. Flag `sites` off: closed. No address yet (`store_not_set_up`): a line saying so, and the way back. A template this page is too old to know: a line asking to reload |
 | sites | `/`, `/about`, `/contact`, `/policies/<key>` on a store's host | anyone, when the store is public | the store's "not found" page (404) for any other path |
 | sites | the same under `/<code>` for the store's other language | the same | 301 to the address without the code when it is the default language's. The store's "not found" (404) for a language it does not have |
 | sites | the same under `preview.<stores domain>/<token>` | whoever holds the link | the same |
@@ -178,19 +181,31 @@ sequenceDiagram
 | `GET /v1/storefront/store/site` | `storefront_storeSite` | the sites app (internal key, store id) |
 | `GET /v1/storefront/store/pictures/{fileId}` | `storefront_storePicture` | the sites app (internal key, store id) |
 
+## Actions
+
+All on the dashboard's templates page.
+
+| Action | Where, who | Calls | While waiting | Result and errors |
+| --- | --- | --- | --- | --- |
+| View a template | a card's "View" (or its picture); anyone in the workspace | none: a dialog with a frame on the template's sample store ([demo.md](demo.md)) | the frame loads | the sample store; a private template has none and opens on "Your store" |
+| See your store in it | the dialog's switch, "Your store" | none: the store's preview in a frame, sent the template and the settings the store would have there (`store_siteTemplates` already answered them) | "Loading your store…" until the preview's link is read; that failing is said with Try again | the store drawn in that template; nothing is saved |
+| Use a template | "Use …" on a card or at the dialog's foot, then the confirmation, which says who sees it at once; owner and admins | `store_chooseTemplate` | waits for the API: the button is loading and the dialog cannot close | the card is marked "In use", a line says the store uses it now and offers "Let your team adapt your texts" ([fill.md](fill.md)). Refused in the dialog: `site_fill_running`, `site_proposal_open`, `validation_failed` (not a template the store may choose), `workspace_locked`, `forbidden` |
+
 ## Later
 
 - A published store that empties a policy stays public: the rule is checked when publishing ([later-decisions.md](../../later-decisions.md)).
 - The share picture and the icons are made from the logo once the store is public ([pictures.md](pictures.md)); a share picture of the merchant's own choosing is in later-decisions.
 - A picture asked for by its id (a preview, or a public store whose copies are not made yet) is kept by browsers and the network in front for a day. A public store's pictures are otherwise its public copies ([pictures.md](pictures.md)).
-- Indexing stays off (`noindex`) until the stage that sets its rules.
+- What a store tells a search engine, and where stores are listed (`STORES_INDEXABLE`), is in [seo.md](seo.md).
 - A 3D model is asked for through the API on every store, public or not, and kept by browsers for an hour: it has no public copy yet, nor a size limit, a compressed copy or a poster made from it (`.claude/skills/templates/three-d.md`). A model per product, chosen on the product's page, is later too: today the template's own setting names it.
+- A video has no limit of its own on a store's page (the workspace's file as the team made it: one size, MP4), no captions; one that has sound starts muted, with a button that turns its sound on where it plays by itself (`StoreVideo`, videos.md); a video per product, and asking the Videographer from the editor, are later ([videos.md](../videos.md)).
 
 ## Tests
 
-- `@orvistra/templates`: `templates.test.ts` (every setting has a field and a note, settings read back safely, pages, links, texts, the theme and its checks, the site content every template has), `every-template.test.tsx` (what every template owes a store), `kit/carry.test.ts` (what goes along to another template), `essential/view/view.test.tsx` (each page from facts alone, fallbacks, pictures, both languages and the way between them, the announcement, social links, policies, "not found", no markup from a merchant's text).
+- `@orvistra/templates`: `templates.test.ts` (every setting has a field and a note, settings read back safely, pages, links, texts, the theme and its checks, the site content every template has), `every-template.test.tsx` (what every template owes a store), `kit/carry.test.ts` (what goes along to another template), `essential/view/view.test.tsx` (each page from facts alone, fallbacks, pictures, both languages and the way between them, the announcement, social links, policies, "not found", no markup from a merchant's text), `showcase/view/view.test.tsx` and `horizon/view/view.test.tsx` (each one's own pages), `kit/uses.test.ts` (what a template uses), `kit/menu.test.ts` (the menu's order).
 - API integration (`store-site.int-spec.ts`): defaults with nothing saved, facts from the brief and the brand kit as they are now, pictures only for the store that shows them, unreadable settings, the site content kept with the store, the internal key, deleted with the store. `store.int-spec.ts`: no publishing while a policy is empty, and the languages in what a host leads to.
 - API integration (`site-templates.int-spec.ts`): the store in every template before a change, there and back with each one's settings, who may change it, a public store's pages drawn again, waiting for the Web designer. `store-site-fill.int-spec.ts`: the Web designer writes Showcase's settings and never its model.
+- Videos: `templates.test.ts` (a video setting is a file's id, listed by `videosIn`), `essential/view/view.test.tsx` (the opening plays a chosen video over its poster, and is as before without one), `kit/page-tree.test.ts` and `essential/view/custom.test.tsx` (a custom page's video block), `kit/fill.test.ts` (the Web designer cannot set one); API `store-videos.int-spec.ts` (a video setting kept, refused for a picture, another workspace's file or an address; listed in the site's answer; served whole and in parts, its poster as a picture; refused for a store that does not show it; a public store's copies made and removed; in a custom page); sites `pictures.test.ts`, `public-files.test.ts`, `picture-addresses.test.ts`, `site.test.ts`; dashboard `video-picker.test.tsx`, `editor.page.test.tsx`.
 - Dashboard: `templates.page.test.tsx` (every state, the preview told what to draw, the confirmation's words, refused, a member), and a step of `website.spec.ts`.
 - Sites unit: `site.test.ts` (addresses by language, the other language's page, the icon and share picture), `store-routes.test.ts`, `request-path.test.ts` (the language of a path, the default's code sent on, the "not found" branch), `fonts.test.ts` (the hosted fonts are the API's list), `notice-page.test.ts`.
 - Sites e2e: `site.spec.ts` (a branded store's pages and links, a store with nothing saved in Arabic, the store's own "not found" with 404, pictures refused, the preview's links, the platform's own pages), `languages.spec.ts` (each language at its address with its direction, the way between them, the default's code sent on, a language the store lacks, the preview's languages, the announcement, social links, a written policy, a font fetched from the store's own host), `showcase.spec.ts` (a store in Showcase: its product on the home page and no list, bought from there, its other pages, Arabic on a phone), `live-preview.spec.ts` (another template drawn in the preview).
@@ -204,6 +219,7 @@ files:
   !packages/templates/src/kit/changes*
   !packages/templates/src/kit/demo.ts
   !packages/templates/src/kit/contact*
+  !packages/templates/src/kit/business*
   !packages/templates/src/kit/chat-hours*
   !packages/templates/src/*/demo.ts
   !packages/templates/src/kit/checkout*
@@ -225,6 +241,7 @@ files:
   !packages/templates/src/essential/custom-sections.ts
   !packages/templates/src/essential/view/custom*
   !packages/templates/src/showcase/custom-page.ts
+  !packages/templates/src/horizon/custom-page.ts
   apps/api/src/modules/core/sites/domain/site-content.ts
   apps/api/src/modules/core/sites/domain/site-templates*
   apps/api/src/modules/customer/site/features/site-templates/**
@@ -316,6 +333,12 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | --- | --- |
 | `route.ts` | A picture on a store's page (docs/features/sites/templates.md). The store is the host's, from the segment only the proxy writes. |
 
+**`apps/sites/app/[store]/media/[fileId]/video/`**
+
+| File | What it is for |
+| --- | --- |
+| `route.ts` | A video on a store's page, through the API (docs/features/sites/pictures.md, "Videos"): what a public store plays until its copy is made, and a store on a server with no public folder. |
+
 **`apps/sites/components/`**
 
 | File | What it is for |
@@ -362,7 +385,6 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 | File | What it is for |
 | --- | --- |
-| `custom-page.ts` | How a custom page looks in Horizon (docs/features/sites/custom-pages.md): the platform's sheet on the store's night, with Horizon's own type (titles in widely spaced capitals where the language has capitals), hairlines in place of boxes, and the light button its pages use. |
 | `fields.ts` | How the editor shows each of Horizon's settings: its label in English and Arabic, its input kind, its group and its order (the order here). Nothing about how a setting looks on the page. |
 | `index.ts` | A store whose small collection has a story (decided 2026-12-22): on a night background, the home page opens on a scene of layered pictures that moves with the scroll, passes its first products sideways, draws the route to the buyer and closes on a horizon's glow. |
 | `notes.ts` | What the fill action is told about each of Horizon's settings: what it is for, where its value comes from, and how it should read. One note per setting; a test fails when a setting has none. |
@@ -412,6 +434,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `scene-math.ts` | The arithmetic of a scroll scene (.claude/skills/templates/motion.md, "Scroll scenes"): pure, so the client component that writes it each frame stays a thin loop and this is tested alone. |
 | `scroll-scene.tsx` | A pinned scroll scene (.claude/skills/templates/motion.md, "Scroll scenes"): the motion kit's `<PinnedStage>` and `<Reel>` in one part. |
 | `smooth-scroll.tsx` | A soft scroll for a template whose page is told as it scrolls (Horizon, owner 2026-12-22): a mouse wheel or a trackpad moves the page to where it was asked, gliding there and easing out, instead of jumping by steps. |
+| `store-video.tsx` | A video of the store on one of its pages (docs/features/videos.md, "On the store"): the motion kit's player. The server draws the video's picture and nothing of the video is downloaded until it is near the screen. |
 
 **`packages/templates/src/showcase/`**
 
@@ -438,8 +461,8 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `core/accounts` | who may look at the templates and who may change one | `CurrentMember`, `Membership`, `WorkspaceAccess`, `manages` |
 | `core/auth` | who changed it, for the record | `AuthenticatedUser`, `CurrentUser` |
 | `core/brand` | the brand kit's colours and fonts | `BrandKits`, `FONT_CHOICES` |
-| `core/brief` | the brand's name, what it sells and where it is found | `Briefs` |
-| `core/files` | the logos, and a picture's size and bytes | `Files`, `logoToShow` |
+| `core/brief` | the brand's name, what it sells and where it is found | `Briefs`, `BusinessContactDto`, `BusinessDetails` |
+| `core/files` | the logos, and a picture's size and bytes | `Files`, `OpenedFile`, `RangeNotSatisfiable`, `logoToShow` |
 
 **Tests**
 
@@ -457,6 +480,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 - `packages/templates/src/kit/carry.test.ts`
 - `packages/templates/src/kit/menu.test.ts`
 - `packages/templates/src/kit/motion/scene-math.test.ts`
+- `packages/templates/src/kit/motion/store-video.test.tsx`
 - `packages/templates/src/kit/rich-text.test.ts`
 - `packages/templates/src/kit/uses.test.ts`
 - `packages/templates/src/showcase/view/view.test.tsx`

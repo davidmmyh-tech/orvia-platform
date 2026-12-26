@@ -50,3 +50,39 @@ model BriefProduct {
   @@index([workspaceId, createdAt])
   @@map("brief_products")
 }
+
+/// How a business is reached and where it is (docs/features/business-details.md): one per
+/// workspace, typed by its owner or an admin. The phone, the WhatsApp number and the email are
+/// public once filled; the address is private until `showAddress` is on.
+model BusinessDetails {
+  workspaceId   String   @id @map("workspace_id") @db.Uuid
+  /// `+` and digits.
+  phone         String?
+  /// `+` and digits.
+  whatsapp      String?
+  /// The email shoppers write to. Never the owner's sign-in email unless they typed it.
+  email         String?
+  /// A governorate's key in the platform's list of places (`@orvistra/templates`). Null: no address.
+  governorate   String?
+  /// An area's key in that governorate, or `other`.
+  area          String?
+  /// The area as typed, when `area` is `other`.
+  areaText      String?  @map("area_text")
+  street        String?
+  landmark      String?
+  /// A pasted https link to a map. Never fetched by the server.
+  mapsLink      String?  @map("maps_link")
+  /// Opening hours per weekday (`chatHoursSchema`'s shape). Null: not said.
+  hours         Json?
+  /// The address (street, landmark, map, area and governorate) is shown to shoppers and may be put on what the team makes.
+  showAddress   Boolean  @default(false) @map("show_address")
+  createdAt     DateTime @map("created_at")
+  updatedAt     DateTime @map("updated_at")
+  /// Null once the person is deleted.
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  updatedBy User?     @relation("BusinessDetailsUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("business_details")
+}

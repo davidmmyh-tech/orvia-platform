@@ -56,7 +56,7 @@ describe("Running a campaign's tasks (integration)", () => {
     await prepareWorkspace(t, a.browser, workspaceId);
     const { campaignId } = await startCampaign(a.browser, workspaceId, "Winter launch, push the gift sets");
     const campaign = `/v1/workspaces/${workspaceId}/campaigns/${campaignId}`;
-    // The simulated model repeats the request, so a summary that is a plan in JSON comes back as the Team lead's answer.
+    // The simulated model repeats the request, so a summary that is a plan in JSON comes back as the Team chat's answer.
     await a.browser.put(`${campaign}/summary`, { summary: JSON.stringify({ tasks }) }).expect(200);
     await a.browser.post(`${campaign}/plan`).expect(200);
     await a.browser.put(`${campaign}/summary`, { summary: "Gift sets first, free delivery in December" }).expect(200);
@@ -169,7 +169,7 @@ describe("Running a campaign's tasks (integration)", () => {
 
     it("the team says where each role's tasks are; approving a draft ends its task and starts the one that waited", async () => {
       const a = await setUp();
-      expect(await counts(a)).toEqual({ social: { ...none, queued: 2 }, designer: { ...none, waiting: 1 }, product: none, store: none, web: none });
+      expect(await counts(a)).toEqual({ social: { ...none, queued: 2 }, designer: { ...none, waiting: 1 }, video: none, product: none, store: none, web: none });
       // Nothing to review yet.
       expect((await a.browser.post(`${task(a, a.ids[0]!)}/approve`).expect(409)).body.errorCode).toBe("task_not_in_review");
       await runner().runWorkspace(a.workspaceId);
@@ -177,6 +177,9 @@ describe("Running a campaign's tasks (integration)", () => {
 
       const read = (await a.browser.get(task(a, a.ids[0]!)).expect(200)).body.data;
       expect(read).toMatchObject({ taskId: a.ids[0], role: "social", campaignId: a.campaignId, status: "in_review", error: null, changeNote: null, draft: { version: 1, fileId: null } });
+      // The draft says what it cost, as the plan does for its task.
+      expect(read.draft.credits).toBeGreaterThan(0);
+      expect(read.draft.credits).toBe((await plan(a))[0]!.credits);
       await queue().drain();
       // Any member approves.
       const member = await fx.member(a.accountId, [a.workspaceId], "member-1@example.test", "member");
@@ -214,6 +217,8 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
       const again = (await a.browser.get(path).expect(200)).body.data;
       expect(again).toMatchObject({ status: "in_review", changeNote: null, draft: { version: 2 } });
+      // The second draft says its own cost, not the task's total.
+      expect(again.draft.credits).toBe((await plan(a))[0]!.credits - before);
       expect(again.draft.text).toContain("[Your last draft] The first page text");
       expect(again.draft.text).toContain("Shorter, open with free delivery");
       expect((await plan(a))[0]!.credits).toBeGreaterThan(before);
@@ -495,7 +500,7 @@ describe("Running a campaign's tasks (integration)", () => {
 
   /** docs/features/plan-and-tasks.md, Tasks (plan 15, stage 7) */
   describe("the tasks list", () => {
-    const list = async (a: { browser: Browser; workspaceId: string }, query = "") => (await a.browser.get(`/v1/workspaces/${a.workspaceId}/team/tasks${query}`).expect(200)).body.data as { items: Array<{ taskId: string; role: string; status: string; chatId: string | null; approvedAutomatically: boolean }>; needsYou: number };
+    const list = async (a: { browser: Browser; workspaceId: string }, query = "") => (await a.browser.get(`/v1/workspaces/${a.workspaceId}/team/tasks${query}`).expect(200)).body.data as { items: Array<{ taskId: string; role: string; status: string; error: string | null; chatId: string | null; approvedAutomatically: boolean }>; needsYou: number };
 
     it("shows what needs you first, then what is being made, then what is done; filtered by group, role, campaign and chat", async () => {
       const a = await setUp();
@@ -519,6 +524,33 @@ describe("Running a campaign's tasks (integration)", () => {
       // Another workspace's tasks are never in it.
       const b = await setUp(TASKS, 2_000, "owner-2@example.test");
       expect((await list(b, `?campaignId=${a.campaignId}`)).items).toEqual([]);
+    });
+
+    it("counts a task paused for what the person can end with what needs them, and one paused for a switch with what is being made", async () => {
+      const a = await setUp();
+      // Before anything runs: a task queued with no reason is being made, like the one that waits (a task with no reason must not fall out of every group).
+      const fresh = await list(a);
+      expect(fresh.items.map((task) => [task.status, task.error]).sort()).toEqual([["queued", null], ["queued", null], ["waiting", null]]);
+      expect(fresh.needsYou).toBe(0);
+      expect((await list(a, "?group=working")).items).toHaveLength(3);
+      await setCredits(a.accountId, 0);
+      await runner().runWorkspace(a.workspaceId);
+      // Out of credits: the two that could start wait for the person; the one that waits for another task does not.
+      const out = await list(a);
+      expect(out.items.map((task) => [task.status, task.error])).toEqual([["queued", "credits_exhausted"], ["queued", "credits_exhausted"], ["waiting", null]]);
+      expect(out.needsYou).toBe(2);
+      expect((await list(a, "?group=needs_you")).items).toHaveLength(2);
+      expect((await list(a, "?group=working")).items.map((task) => task.status)).toEqual(["waiting"]);
+
+      // Pictures off is not the person's to end: the Designer's task stays with what is being made.
+      const b = await setUp([{ role: "designer", what: "A banner", products: [], waitsFor: null }], 2_000, "owner-2@example.test");
+      await t.setFlag("ai_media", false);
+      await runner().runWorkspace(b.workspaceId);
+      const off = await list(b);
+      expect(off.items.map((task) => [task.status, task.error])).toEqual([["queued", "ai_media_closed"]]);
+      expect(off.needsYou).toBe(0);
+      expect((await list(b, "?group=working")).items).toHaveLength(1);
+      expect((await list(b, "?group=needs_you")).items).toEqual([]);
     });
   });
 
@@ -548,15 +580,15 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(await t.prisma.post.count({ where: { campaignId: a.campaignId } })).toBeGreaterThan(0);
     });
 
-    it("is switched by the owner and admins, never for the Product designer or the Team lead, and switched off a person approves again", async () => {
+    it("is switched by the owner and admins, never for the Product designer or the Team chat, and switched off a person approves again", async () => {
       const a = await setUp();
       const member = await fx.member(a.accountId, [a.workspaceId]);
       expect((await member.browser.put(`${team(a)}/roles/social/auto-approve`, { on: true }).expect(403)).body.errorCode).toBe("forbidden");
       await a.browser.put(`${team(a)}/roles/product/auto-approve`, { on: true }).expect(404);
-      await a.browser.put(`${team(a)}/roles/lead/auto-approve`, { on: true }).expect(404);
+      await a.browser.put(`${team(a)}/roles/chat/auto-approve`, { on: true }).expect(404);
       await a.browser.put(`${team(a)}/roles/social/auto-approve`, { on: "yes" }).expect(400);
       const roles = (await member.browser.get(team(a)).expect(200)).body.data.roles as Array<{ id: string; autoApprove: boolean | null }>;
-      expect(Object.fromEntries(roles.map((role) => [role.id, role.autoApprove]))).toEqual({ social: false, designer: false, product: null, store: false, web: false });
+      expect(Object.fromEntries(roles.map((role) => [role.id, role.autoApprove]))).toEqual({ social: false, designer: false, video: null, product: null, store: false, web: false });
       await a.browser.put(`${team(a)}/roles/social/auto-approve`, { on: true }).expect(200);
       await a.browser.put(`${team(a)}/roles/social/auto-approve`, { on: false }).expect(200);
       await runner().runWorkspace(a.workspaceId);
@@ -579,7 +611,7 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(data.byStatus).toHaveLength(8);
       expect([count("failed"), count("in_review"), count("waiting"), count("queued")]).toEqual([1, 1, 1, 0]);
       expect(data).toMatchObject({ stuck: 0, stuckMinutes: TASK_STUCK_MINUTES });
-      expect(data.byRole.map((row: { role: string; tasks: number }) => [row.role, row.tasks])).toEqual([["lead", 0], ["social", 1], ["designer", 2], ["product", 0], ["store", 0], ["web", 0]]);
+      expect(data.byRole.map((row: { role: string; tasks: number }) => [row.role, row.tasks])).toEqual([["chat", 0], ["social", 1], ["designer", 2], ["video", 0], ["product", 0], ["store", 0], ["web", 0]]);
       // Read from the AI call records: each call says which role it was for, and what kind of work it was.
       expect(data.roleDays).toBe(30);
       const social = data.byRole[1];

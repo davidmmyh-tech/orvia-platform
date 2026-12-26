@@ -27,7 +27,12 @@ const imagesOffered = [
   { model: IMAGE_MODEL, name: "Test Image", creator: "Test Maker" },
   { model: "test:image@2", name: "Test Image Two", creator: null },
 ];
-const modelsReply = () => ok({ text: offered, image: imagesOffered, model3d: [{ model: "test:3d@1", name: "Test 3D", creator: null }] });
+const VIDEO_MODEL = "test:video@1";
+const videosOffered = [
+  { model: VIDEO_MODEL, name: "Test Video", creator: null },
+  { model: "test:video@2", name: "Test Video Two", creator: "Test Maker" },
+];
+const modelsReply = () => ok({ text: offered, image: imagesOffered, model3d: [{ model: "test:3d@1", name: "Test 3D", creator: null }], video: videosOffered });
 const mediaNumbers = { made: 0, failed: 0, notKept: 0, costMicroUsd: 0, credits: 0 };
 const media = [
   {
@@ -42,6 +47,8 @@ const media = [
       ],
       qualities: ["low", "high"],
       maxInputs: 4,
+      secondsMin: null,
+      secondsMax: null,
       fetchedAt: "2026-01-05T03:30:00.000Z",
       changedAt: "2026-01-02T03:30:00.000Z",
     },
@@ -52,6 +59,29 @@ const media = [
     credits: 1_260,
   },
   { kind: "model3d", provider: "runware", model: "test:3d@1", defaultModel: "test:3d@1", facts: null, ...mediaNumbers },
+  {
+    kind: "video",
+    provider: "runware",
+    model: VIDEO_MODEL,
+    defaultModel: VIDEO_MODEL,
+    facts: {
+      prices: [
+        { microUsd: 25_000, unit: "second", extra: false, measured: false, label: "480p" },
+        { microUsd: 40_000, unit: "second", extra: false, measured: false, label: "768p" },
+      ],
+      qualities: ["480p", "768p"],
+      maxInputs: 1,
+      secondsMin: 5,
+      secondsMax: 15,
+      fetchedAt: "2026-01-05T03:30:00.000Z",
+      changedAt: "2026-01-02T03:30:00.000Z",
+    },
+    made: 7,
+    failed: 2,
+    notKept: 0,
+    costMicroUsd: 4_200_000,
+    credits: 4_200,
+  },
 ];
 const today = { day: "2026-01-05", spentMicroUsd: 1_250_000, capMicroUsd: 20_000_000, closed: null };
 const balance = { provider: "runware", balanceMicroUsd: 48_500_000, checkedAt: "2026-01-05T08:00:00.000Z" };
@@ -70,6 +100,7 @@ const setting = {
   textModel: null,
   imageModel: null,
   model3dModel: null,
+  videoModel: null,
   creditMicroUsd: 1_000,
   dailyCapMicroUsd: 20_000_000,
   balanceAlertMicroUsd: null,
@@ -96,11 +127,11 @@ describe("AI settings rules", () => {
   });
 
   it("takes a model id or nothing, and sends nothing as the default", () => {
-    const values = { textModel: "", imageModel: "", model3dModel: "", credit: "0.001", cap: "20", balanceAlert: "" };
+    const values = { textModel: "", imageModel: "", model3dModel: "", videoModel: "", musicModel: "", speechModel: "", credit: "0.001", cap: "20", balanceAlert: "" };
     expect(aiSettingsSchema.safeParse(values).success).toBe(true);
     expect(aiSettingsSchema.safeParse({ ...values, textModel: "anthropic:claude@sonnet-4.6" }).success).toBe(true);
     expect(aiSettingsSchema.safeParse({ ...values, textModel: "not a model" }).success).toBe(false);
-    expect(toRequest(3, values)).toEqual({ revision: 3, textModel: null, imageModel: null, model3dModel: null, creditMicroUsd: 1_000, dailyCapMicroUsd: 20_000_000, balanceAlertMicroUsd: null });
+    expect(toRequest(3, values)).toEqual({ revision: 3, textModel: null, imageModel: null, model3dModel: null, videoModel: null, musicModel: null, speechModel: null, creditMicroUsd: 1_000, dailyCapMicroUsd: 20_000_000, balanceAlertMicroUsd: null });
     expect(toRequest(3, { ...values, textModel: " anthropic:claude@sonnet-4.6 " }).textModel).toBe("anthropic:claude@sonnet-4.6");
   });
 
@@ -184,7 +215,7 @@ describe("AiSettingsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(requests.some((r) => r.method === "PUT")).toBe(true));
     const put = requests.find((r) => r.method === "PUT")!;
-    expect(await put.json()).toEqual({ revision: 0, textModel: null, imageModel: null, model3dModel: null, creditMicroUsd: 1_000, dailyCapMicroUsd: 20_000_000, balanceAlertMicroUsd: null });
+    expect(await put.json()).toEqual({ revision: 0, textModel: null, imageModel: null, model3dModel: null, videoModel: null, musicModel: null, speechModel: null, creditMicroUsd: 1_000, dailyCapMicroUsd: 20_000_000, balanceAlertMicroUsd: null });
   });
 
   it("chooses the model from the provider's live text models; a refusal shows under the field and the form stays open", async () => {
@@ -217,7 +248,7 @@ describe("AiSettingsPage", () => {
     renderWithApp(<AiSettingsPage />);
     fireEvent.click(await screen.findByRole("button", { name: "Change" }));
     // The list is asked for twice (one retry of a server error) before the page says so.
-    expect(await screen.findAllByText(/provider's models could not be read/, {}, { timeout: 5_000 })).toHaveLength(3);
+    expect(await screen.findAllByText(/provider's models could not be read/, {}, { timeout: 5_000 })).toHaveLength(4);
     expect(screen.getByRole("combobox", { name: "Text model" })).toHaveTextContent("anthropic:claude@sonnet-4.6 (no longer offered)");
   });
 
@@ -244,6 +275,7 @@ describe("AiSettingsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     expect(await screen.findByRole("combobox", { name: "Text model" })).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Design model" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Video model" })).not.toBeInTheDocument();
   });
 
   it("chooses the design model from the provider's live image models", async () => {
@@ -264,6 +296,73 @@ describe("AiSettingsPage", () => {
     await waitFor(() => expect(requests.some((r) => r.method === "PUT")).toBe(true));
     expect(await requests.find((r) => r.method === "PUT")!.json()).toMatchObject({ revision: 2, textModel: null, imageModel: "test:image@2", model3dModel: null });
     expect((await screen.findByText("Design model")).parentElement).toHaveTextContent("test:image@2");
+  });
+
+  it("shows the videos made, the video model's price a second and how long a clip may be", async () => {
+    mockApi({ "GET /v1/admin/ai-settings": () => ok(state(setting)) });
+    renderWithApp(<AiSettingsPage />);
+    const videos = (await screen.findByRole("rowheader", { name: "Videos" })).closest("tr")!;
+    expect([...videos.querySelectorAll("td")].map((cell) => cell.textContent)).toEqual([VIDEO_MODEL, "7", "2", "0", "4,200", "$4.2"]);
+    const low = screen.getByRole("rowheader", { name: "480p" }).closest("tr")!;
+    expect(low).toHaveTextContent("For each second");
+    expect(low).toHaveTextContent("$0.025");
+    expect(screen.getByText("One clip is 5 to 15 seconds. Resolutions: 480p, 768p.")).toBeInTheDocument();
+    expect(screen.getByText(/Open while the flag ai_video is\s+on\./)).toBeInTheDocument();
+    expect(screen.getByText("Video model").parentElement).toHaveTextContent(`Default (${VIDEO_MODEL})`);
+  });
+
+  it("chooses a video's music and voiceover models, none until staff choose one, and shows the voices a voiceover has", async () => {
+    const facts = { qualities: [], maxInputs: 0, secondsMin: null, secondsMax: null, voicesAr: 0, voicesEn: 0, fetchedAt: "2026-01-05T03:30:00.000Z", changedAt: "2026-01-02T03:30:00.000Z" };
+    const sound = [
+      { kind: "music", provider: "runware", model: null, defaultModel: null, facts: null, ...mediaNumbers },
+      { kind: "speech", provider: "runware", model: "test:speech@1", defaultModel: null, facts: { ...facts, prices: [{ microUsd: 15, unit: "character", extra: false, measured: false, label: null }], voicesAr: 3, voicesEn: 12 }, ...mediaNumbers },
+    ];
+    const requests = mockApi({
+      "GET /v1/admin/ai-settings": () => ok(state({ ...setting, musicModel: null, speechModel: "test:speech@1" }, { media: [...media, ...sound] })),
+      "GET /v1/admin/ai-settings/models": async () => {
+        const reply = modelsReply();
+        return ok({ ...(reply.body as object), music: [{ model: "test:music@1", name: "Test Music", creator: null }], speech: [{ model: "test:speech@1", name: "Test Speech", creator: null }] });
+      },
+      "PUT /v1/admin/ai-settings": () => ok(state({ ...setting, musicModel: "test:music@1", speechModel: "test:speech@1", revision: 3 }, { media: [...media, ...sound] })),
+    });
+    renderWithApp(<AiSettingsPage />);
+    // Sound is counted with the video it belongs to: its rows show the model alone.
+    const music = (await screen.findByRole("rowheader", { name: "Video music" })).closest("tr")!;
+    expect([...music.querySelectorAll("td")].map((cell) => cell.textContent)).toEqual(["None", "Counted with videos"]);
+    expect(screen.getByText("No model is chosen.")).toBeInTheDocument();
+    expect(screen.getByText("Voices: 3 for Arabic, 12 for English.")).toBeInTheDocument();
+    expect(screen.getByText("For each character spoken")).toBeInTheDocument();
+    expect(screen.getByText("Video music model").parentElement).toHaveTextContent("None");
+    expect(screen.getByText("Video voiceover model").parentElement).toHaveTextContent("test:speech@1");
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    const select = screen.getByRole("combobox", { name: "Video music model" });
+    await waitFor(() => expect(select).toBeEnabled());
+    expect(select).toHaveTextContent("None: videos have no music");
+    expect(screen.getByRole("combobox", { name: "Video voiceover model" })).toHaveTextContent("Test Speech");
+    fireEvent.keyDown(select, { key: "ArrowDown" });
+    fireEvent.keyDown(await screen.findByRole("option", { name: "Test Music" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(requests.some((r) => r.method === "PUT")).toBe(true));
+    expect(await requests.find((r) => r.method === "PUT")!.json()).toMatchObject({ musicModel: "test:music@1", speechModel: "test:speech@1" });
+  });
+
+  it("chooses the video model from the provider's live models that start from a picture", async () => {
+    const requests = mockApi({
+      "GET /v1/admin/ai-settings": () => ok(state(setting)),
+      "GET /v1/admin/ai-settings/models": modelsReply,
+      "PUT /v1/admin/ai-settings": () => ok(state({ ...setting, videoModel: "test:video@2", revision: 3 })),
+    });
+    renderWithApp(<AiSettingsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Change" }));
+    const select = screen.getByRole("combobox", { name: "Video model" });
+    await waitFor(() => expect(select).toBeEnabled());
+    expect(select).toHaveTextContent("Default (Test Video)");
+    fireEvent.keyDown(select, { key: "ArrowDown" });
+    fireEvent.keyDown(await screen.findByRole("option", { name: "Test Video Two (Test Maker)" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(requests.some((r) => r.method === "PUT")).toBe(true));
+    expect(await requests.find((r) => r.method === "PUT")!.json()).toMatchObject({ revision: 2, imageModel: null, model3dModel: null, videoModel: "test:video@2" });
+    expect((await screen.findByText("Video model")).parentElement).toHaveTextContent("test:video@2");
   });
 
   it("shows today's cost against the cap and the provider balance", async () => {

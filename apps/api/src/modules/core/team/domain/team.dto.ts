@@ -31,7 +31,7 @@ export class TeamRoleDto {
     enum: ROLE_ABILITIES,
     enumName: "RoleAbility",
     isArray: true,
-    description: "What the role can do; the apps offer only that. `lead_chat`: it is the voice of the chat with the Team lead, and writes a campaign's plan. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page.",
+    description: "What the role can do; the apps offer only that. `team_chat`: it is the voice of the Team chat, and writes a campaign's plan. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page.",
   })
   abilities: RoleAbility[];
 

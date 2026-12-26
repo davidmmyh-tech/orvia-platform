@@ -48,11 +48,20 @@ export function costOf(usage: TextUsage, rates: AiRateSet): number {
 /** Credits for a cost: rounded up, and never less than 1 for an action that ran. */
 export const creditsFor = (costMicroUsd: number, creditMicroUsd: number): number => Math.max(1, Math.ceil(costMicroUsd / creditMicroUsd));
 
+/** Characters a token holds, at the least: of plain English, digits, JSON and marks; and of anything else (Arabic). */
+const PLAIN_CHARS_PER_TOKEN = 3;
+const OTHER_CHARS_PER_TOKEN = 1.3;
+
 /**
- * Tokens in a text, estimated on the high side (two characters a token; Arabic takes more tokens
- * than English), for holds and for a reply stopped before the provider counted it.
+ * Tokens in a text, estimated on the high side, for holds and for a reply stopped before the
+ * provider counted it. Measured on 115 real calls to two models (2026-12-26): none took more than
+ * 0.95 of this. Two characters a token for everything, as it was, held nearly twice what English
+ * instructions cost (so a small balance was refused a reply it could pay) and less than Arabic did.
  */
-export const estimateTokens = (text: string): number => Math.ceil(text.length / 2);
+export function estimateTokens(text: string): number {
+  const other = (text.match(/[\u0080-\uffff]/g) ?? []).length;
+  return Math.ceil((text.length - other) / PLAIN_CHARS_PER_TOKEN + other / OTHER_CHARS_PER_TOKEN);
+}
 
 /** The input of an action, estimated: its turns, and the tokens of the pictures sent with them (`imageTokens`, from ai-image-rules). */
 export const estimateInput = (turns: TextTurn[], imageTokens = 0): number => turns.reduce((sum, turn) => sum + estimateTokens(turn.content), 0) + imageTokens;

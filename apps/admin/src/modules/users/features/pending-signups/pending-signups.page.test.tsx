@@ -8,6 +8,7 @@ const signup: PendingSignup = {
   id: "p1",
   email: "owner-1@example.test",
   name: "Test Owner",
+  phone: "+201012345678",
   businessName: "Test Business 1",
   locale: "en",
   createdAt: "2026-01-05T09:00:00.000Z",

@@ -1,36 +1,11 @@
-import { formatNumber, localizeHref, t, type Locale, type PricingText } from "@orvistra/content";
-import { type PackageFact, packageFacts } from "@orvistra/content/billing";
+import { formatNumber, localizeHref, t, type Locale } from "@orvistra/content";
+import { packageFacts } from "@orvistra/content/billing";
 import { getPackages } from "@/lib/content";
 import { CONTACT } from "@/lib/contact";
 import { dashboardLinks } from "@/lib/dashboard";
+import { factLine, storageSize } from "@/lib/package-facts";
 import { copyFor } from "@/copy";
 import { PricingCards, type FreeCard, type PricingCard } from "./pricing-cards";
-
-/** One thing a package includes, in the section's words (edited under Packages, Landing text). */
-function factLine(fact: PackageFact, pricing: PricingText, locale: Locale): string {
-  const counted = (words: PricingText["title"], count: number, slot = "{count}") => t(words, locale).replace(slot, formatNumber(count, locale));
-  const limited = (words: PricingText["storage"], max: number | null, slot?: string) => (max === null ? t(words.unlimited, locale) : counted(words.limited, max, slot));
-  switch (fact.kind) {
-    case "marketing":
-      return t(pricing.includes.marketing, locale);
-    case "websites":
-      return counted(pricing.includes.website, fact.count);
-    case "ownDomain":
-      return t(pricing.includes.ownDomain, locale);
-    case "customDesigns":
-      return counted(pricing.includes.customDesigns, fact.count);
-    case "users":
-      return limited(pricing.limits.users, fact.max);
-    case "workspaces":
-      return limited(pricing.limits.workspaces, fact.max);
-    case "aiCredits":
-      return limited(pricing.limits.credits, fact.max);
-    case "rollover":
-      return counted(pricing.limits.rollover, fact.cap);
-    case "storageMb":
-      return limited(pricing.storage, fact.max, "{mb}");
-  }
-}
 
 /**
  * Async server component: reads the section's text and the active packages, in order, with their
@@ -41,7 +16,7 @@ export async function PricingSection({ locale }: { locale: Locale }) {
   const { text: pricing, packages, free, vatNote, subscriptionsOpen } = await getPackages();
   // Not set up yet in the admin: no section, rather than one without its words.
   if (!pricing) return null;
-  // Sign-up in the dashboard: a package's button adds its choice there (PricingCards); without an address, the page's #start.
+  // The free start's button: sign-up in the dashboard; without an address, the page's #start.
   const start = dashboardLinks(locale)?.signUp ?? localizeHref("#start", locale);
 
   const cards: PricingCard[] = packages.map((pkg) => ({
@@ -52,7 +27,7 @@ export async function PricingSection({ locale }: { locale: Locale }) {
     // Every option the package has, from its own facts (never typed into the card), then the lines staff wrote.
     features: [...packageFacts(pkg).map((fact) => factLine(fact, pricing, locale)), ...pkg.card.features.map((feature) => t(feature, locale))],
     cta: t(pkg.card.cta, locale),
-    href: start,
+    href: localizeHref("/plan", locale),
     highlighted: pkg.card.highlighted,
     prices: pkg.prices,
   }));
@@ -68,7 +43,7 @@ export async function PricingSection({ locale }: { locale: Locale }) {
     features: [
       words.features.team,
       ...(free.aiCredits > 0 ? [words.features.credits.replace("{count}", n(free.aiCredits))] : []),
-      words.features.storage.replace("{mb}", n(free.storageMb)),
+      words.features.storage.replace("{size}", storageSize(free.storageMb, locale)),
       free.users === 1 && free.workspaces === 1
         ? words.features.solo
         : words.features.people.replace("{users}", n(free.users)).replace("{workspaces}", n(free.workspaces)),

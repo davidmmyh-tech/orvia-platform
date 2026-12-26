@@ -1,6 +1,6 @@
 # Publishing
 
-**Status:** built 2026-12-19 (plan 10, stage 4a). A published store's pages are its template's ([templates.md](templates.md)). Suspension, reports and taking an address back: [abuse-controls.md](abuse-controls.md). The server in front: `deploy/README.md`, Stores.
+**Status:** built 2026-12-19 (plan 10, stage 4a). A published store's pages are its template's ([templates.md](templates.md)); what they tell a search engine (robots.txt, the sitemap, each page's one address) is [seo.md](seo.md). Suspension, reports and taking an address back: [abuse-controls.md](abuse-controls.md). The server in front: `deploy/README.md`, Stores.
 **Apps:** api, sites, dashboard
 **Flag:** `storefront` (new, off by default). Off: nobody can publish (`publishing_closed`) and every published store answers "unavailable". Building, previews and the dashboard go on. It is what holds publishing back until the terms that say what may not be sold exist, and afterwards the kill switch for all stores. `sites` still closes the whole website area.
 
@@ -48,13 +48,13 @@ sequenceDiagram
 | a draft, suspended, no such store, or an old address of a store that is not public | not found | the "no store at this address" page, **404** |
 
 - An old address never shows "unavailable": it either leads on to a public store or nowhere.
-- A deleted workspace's address is held for `SLUG_HOLD_DAYS` like one given up, so nobody takes a name its visitors know the day after. It leads nowhere.
+- A deleted workspace's address is held for `SLUG_HOLD_DAYS` like one given up, so nobody takes a name its visitors know the day after. It leads nowhere. This is done when one workspace is deleted; when a whole account is deleted its stores' addresses are held for nobody (not built yet) and are free at once.
 
 **A change with no request needs no job** (decided 2026-12-19, replacing the plan's cache-clearing job for a store's state).
 
 - The sites app remembers what a slug leads to for `HOST_CACHE_SECONDS` (60). The answer carries the state, so a period that ended, a workspace that was locked, a website staff took back and the switch all show within that time, with nothing to run.
 - The proxy decides before any page is served, so a cached page of a store that became unavailable is not shown.
-- A publish, an unpublish and a change of address tell the sites app at once (`SITES_REVALIDATE_URL`): it forgets the slugs and expires the store's cached pages. The call goes through the outbox ([outbox.md](../outbox.md)): written with the change, sent right after it, tried again when it fails and shown to staff when it keeps failing. It never fails the change, and meanwhile the same 60 seconds heal what a slug leads to.
+- A publish, an unpublish and a change of address tell the sites app at once (`SITES_REVALIDATE_URL`): it forgets the slugs, and the store's own hostname when it has one ([own-domains.md](own-domains.md)), and expires the store's cached pages. The same call follows a suspension or its lifting, an address taken back and a domain gained or lost. The call goes through the outbox ([outbox.md](../outbox.md)): written with the change, sent right after it, tried again when it fails and shown to staff when it keeps failing. It never fails the change, and meanwhile the same 60 seconds heal what a slug leads to.
 - With more than one copy of the sites app, the call reaches one: the others see a store taken down at once (the remembered answers are shared, in the cache Redis) and a store newly published within `UNKNOWN_HOST_SECONDS` (each copy's own list of slugs that led nowhere).
 
 **The pages the proxy writes itself.**
@@ -64,7 +64,6 @@ sequenceDiagram
 - The page repeats the few brand values it uses, since it cannot load the brand's stylesheet; a test reads `packages/brand/src/tokens.css` and fails when one differs.
 - In Arabic when Arabic is the language the browser asks for first, English otherwise (no store's language is known there). Text from the `storefront.*` catalog in `@orvistra/i18n`.
 - Never indexed (`X-Robots-Tag: noindex`) and never cached.
-- No colours or type of their own: the browser's, in light and dark. They get the store's look when stores have one.
 
 **The API's call into the sites app.**
 
@@ -106,8 +105,7 @@ Neither is optimistic: each decides what the public sees.
 
 ## Later
 
-- `robots.txt`, the sitemap and canonical links come with the stage that sets the rules for indexing: until then every page of the sites app says `noindex`.
-- An unavailable store answers 503 for everything. When orders exist, a shopper's tracking page must keep working while it does (plan 10 shared rules, section 4).
+- An unavailable store answers 503 for everything, a placed order's page (`/order`) included. Orders exist now ([checkout.md](../commerce/checkout.md)); keeping that page working while the store is unavailable (plan 10 shared rules, section 4) is not built yet.
 - The owner is told before a period ends that a store which stays unavailable loses its place in search; today the card says so once it is unavailable.
 
 ## Tests

@@ -4,13 +4,16 @@ import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@orvistra/ui/ui/tooltip";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Video, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useFlag } from "@/lib/flags";
 import { useT } from "@/lib/i18n";
+import { MarketingBanner } from "@/lib/marketing-banner";
+import type { Me } from "@/lib/session";
 import type { Post } from "../../shared/posts.service";
 import { dayKey, monthOf, movedTo, shiftMonth, weeksOf, weekStartOf } from "./calendar-rules";
 import { usePostMark } from "../../shared/post-mark";
+import { BlockedPosts, blockedPosts } from "./blocked-posts";
 import { PostDialog } from "./post.dialog";
 import { useCalendar, useMovePost } from "./use-calendar";
 
@@ -39,9 +42,11 @@ function DayCell({ day, label, moving, className, children }: { day: string; lab
  * A workspace's calendar (posts-and-calendar.md, The calendar): a month of its posts, on the
  * days the Social manager planned. Opening a post shows it in full, to change and move; on the
  * month's grid a post is also dragged to another day. On a narrow page the month is a list of its
- * days that have posts. UI only; see useCalendar.
+ * days that have posts, each post that will not go out saying why under it, since a phone has no
+ * tooltip. Above the month, the posts that will not go out are counted with the way to settle them
+ * (BlockedPosts). UI only; see useCalendar.
  */
-export function CalendarPage({ workspaceId }: { workspaceId: string }) {
+export function CalendarPage({ workspaceId, account }: { workspaceId: string; /** The workspace's account as `me` carries it: who is looking decides the way to a plan. */ account?: Me["accounts"][number] }) {
   const { t, locale } = useT();
   const weekStart = weekStartOf(locale);
   const [month, setMonth] = useState(() => monthOf(new Date()));
@@ -116,15 +121,31 @@ export function CalendarPage({ workspaceId }: { workspaceId: string }) {
   const nothing = scheduled.length === 0;
 
   /** A post on its day: where it goes out and when; its border says how that went, and its tooltip why. The rest is one click away, in its window. */
-  const chip = (post: Post, drag?: { ref: (node: HTMLElement | null) => void; listeners: object; dragging: boolean }) => {
-    const { border, word, tip } = mark(post);
+  const chip = (post: Post, drag?: { ref: (node: HTMLElement | null) => void; listeners: object; dragging: boolean }, spelled = false) => {
+    const { border, word, tip, stopped } = mark(post);
     const button = (
       <Button key={post.id} ref={drag?.ref} {...drag?.listeners} variant="secondary" size="sm" aria-label={t("calendar.post.open", { text: post.caption.slice(0, 60) })} onClick={() => setOpen(post.id)} className={`w-full justify-between gap-1.5 border-2 px-2.5 ${border} ${drag?.dragging ? "opacity-40" : ""}`}>
-        <span className="truncate font-semibold">{post.channel ? t(`brief.channel.${post.channel}`) : t("calendar.post.channel.none")}</span>
+        <span className="flex min-w-0 items-center gap-1 font-semibold">
+          <span className="truncate">{post.channel ? t(`brief.channel.${post.channel}`) : t("calendar.post.channel.none")}</span>
+          {post.video && (
+            <>
+              <Video aria-hidden className="size-3.5 shrink-0" />
+              <span className="sr-only">{t("calendar.post.mark.video")}</span>
+            </>
+          )}
+        </span>
         <span className="shrink-0 text-xs font-normal text-muted-foreground">{times.format(new Date(post.scheduledAt))}</span>
         {word && <span className="sr-only">{word}</span>}
       </Button>
     );
+    // The narrow page has no hover: a post that will not go out, or did not, says why under itself.
+    if (spelled)
+      return (
+        <div key={post.id} className="space-y-1">
+          {button}
+          {stopped && tip && <p className="px-1 text-[13px] font-medium">{tip}</p>}
+        </div>
+      );
     // No tooltip while a post is dragged: it would follow the pointer over every post it passes.
     if (!tip || moving) return button;
     return (
@@ -138,12 +159,16 @@ export function CalendarPage({ workspaceId }: { workspaceId: string }) {
   return (
     <div className="space-y-5">
       {header}
+      {/* Posts that will not go out are said above the month, with the way to settle them: a border on a chip is easy to miss. */}
+      {/* One notice about the plan: the posts that wait for it when the month has some, else what going live needs. */}
+      {account && blockedPosts(scheduled).plan === 0 && <MarketingBanner account={account} />}
+      <BlockedPosts workspaceId={workspaceId} posts={scheduled} account={account} />
       {nothing && month.year === monthOf(new Date()).year && month.month === monthOf(new Date()).month && (
         <div className="space-y-3 rounded-2xl border bg-card px-6 py-8 text-center">
           <h2 className="text-lg font-semibold">{t("calendar.empty.title")}</h2>
           <p className="mx-auto max-w-md text-muted-foreground">{t("calendar.empty.body")}</p>
           <Button asChild variant="outline">
-            <Link to="/w/$workspaceId/campaigns" params={{ workspaceId }}>
+            <Link to="/w/$workspaceId" params={{ workspaceId }}>
               {t("calendar.empty.open")}
             </Link>
           </Button>
@@ -205,7 +230,7 @@ export function CalendarPage({ workspaceId }: { workspaceId: string }) {
               [...byDay.entries()].map(([key, dayPosts]) => (
                 <div key={key} className="space-y-1.5 rounded-2xl border bg-card p-3">
                   <h3 className="text-[13px] font-semibold">{longDay.format(new Date(dayPosts[0]!.scheduledAt))}</h3>
-                  {dayPosts.map((post) => chip(post))}
+                  {dayPosts.map((post) => chip(post, undefined, true))}
                 </div>
               ))
             )}
@@ -214,7 +239,7 @@ export function CalendarPage({ workspaceId }: { workspaceId: string }) {
 
       </div>
 
-      {opened && <PostDialog key={opened.id} workspaceId={workspaceId} post={opened} onClose={() => setOpen(null)} />}
+      {opened && <PostDialog key={opened.id} workspaceId={workspaceId} post={opened} account={account} onClose={() => setOpen(null)} />}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { AppConfig } from "@/config/app-config";
 import { formatMoney, type Language, orderPageAddress, textIn } from "@orvistra/templates";
 import { PinoLogger } from "nestjs-pino";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { Briefs } from "@/modules/core/brief/brief.module";
+import { Briefs, BusinessDetails } from "@/modules/core/brief/brief.module";
 import { type EmailMessage, Notifications, type StoreOrderMail } from "@/modules/core/notifications/notifications.module";
 import { Outbox, type OutboxWriter } from "@/modules/core/outbox/outbox.module";
 import { StoreAddresses } from "@/modules/core/sites/sites.module";
@@ -40,6 +40,7 @@ export class OrderEmails implements OnModuleInit {
     private readonly outbox: Outbox,
     private readonly notifications: Notifications,
     private readonly briefs: Briefs,
+    private readonly details: BusinessDetails,
     private readonly config: AppConfig,
     private readonly logger: PinoLogger,
   ) {
@@ -99,7 +100,8 @@ export class OrderEmails implements OnModuleInit {
     // The order's page is on the store's own host. With no address or no secret (an order from before links were kept), the email goes without a link.
     const link = base && order.trackingToken ? `${base}${orderPageAddress(reader, storeDefault, order.reference, order.trackingToken)}` : "";
     const params: StoreOrderMail = { store: brief.brandName, reference: order.reference, shopper: order.shopperName, link, ...write(reader) };
-    const sender = { name: brief.brandName, replyTo: owner?.user.email ?? null };
+    // A reply goes to the email the business gave to be reached on (business-details.md), else to its owner as before.
+    const sender = { name: brief.brandName, replyTo: (await this.details.public(store.workspaceId)).email ?? owner?.user.email ?? null };
     const message = this.shopperMessage(row.mail, order, params);
     // An order typed in for a shopper who gave no email.
     if (!message || !order.shopperEmail) return;

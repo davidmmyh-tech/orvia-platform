@@ -54,35 +54,24 @@ describe("CampaignsPage", () => {
     expect(screen.getByRole("button", { name: "New campaign" })).toBeInTheDocument();
   });
 
-  it("starts a campaign from a goal and opens it", async () => {
-    const requests = mockApi({
-      [`GET ${base}`]: () => list(),
-      [`POST ${base}`]: () => ok(campaign(), 201),
-    });
+  it("a new campaign's goal opens in the Team chat; nothing is created here", async () => {
+    const requests = mockApi({ [`GET ${base}`]: () => list() });
     const { router } = await page();
     fireEvent.click(await screen.findByRole("button", { name: "New campaign" }));
-    // An empty goal is caught before anything is sent.
-    fireEvent.click(screen.getByRole("button", { name: "Start campaign" }));
+    // The window says where the goal goes.
+    expect(screen.getByText(/It opens in the Team chat, ready to send/)).toBeInTheDocument();
+    // An empty goal is caught before anything happens.
+    fireEvent.click(screen.getByRole("button", { name: "Open in the Team chat" }));
     expect(await screen.findByText("Fill this in.")).toBeInTheDocument();
-    expect(requests.some((r) => r.method === "POST")).toBe(false);
+    expect(router.state.location.pathname).toBe("/w/w1/campaigns");
 
     fireEvent.change(screen.getByLabelText("The goal"), { target: { value: " Winter launch " } });
-    fireEvent.click(screen.getByRole("button", { name: "Start campaign" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/w/w1/campaigns/k1"));
-    const sent = requests.find((r) => r.method === "POST")!;
-    expect(await sent.json()).toEqual({ goal: "Winter launch" });
-  });
-
-  it("shows why a campaign did not start", async () => {
-    mockApi({
-      [`GET ${base}`]: () => list(),
-      [`POST ${base}`]: () => apiError(409, "brief_incomplete"),
-    });
-    await page();
-    fireEvent.click(await screen.findByRole("button", { name: "New campaign" }));
-    fireEvent.change(screen.getByLabelText("The goal"), { target: { value: "Winter launch" } });
-    fireEvent.click(screen.getByRole("button", { name: "Start campaign" }));
-    expect(await screen.findByText(/Finish preparing this workspace first/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open in the Team chat" }));
+    // The chat, with the goal in its address for the composer to open with.
+    await waitFor(() => expect(router.state.location.pathname).toBe("/w/w1"));
+    expect(router.state.location.search).toEqual({ goal: "Winter launch" });
+    // The campaign exists once the chat's card is confirmed: this page asks the API for nothing more.
+    expect(requests.every((r) => r.method === "GET")).toBe(true);
   });
 
   it("until the workspace is prepared, sends managers to prepare it and offers no start", async () => {

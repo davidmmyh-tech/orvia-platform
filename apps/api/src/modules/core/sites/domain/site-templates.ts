@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { isPrivateTemplate, modelsIn, picturesIn, type TemplateDefinition, type TemplateKey, templates } from "@orvistra/templates";
+import { isPrivateTemplate, modelsIn, picturesIn, videosIn, type TemplateDefinition, type TemplateKey, templates } from "@orvistra/templates";
 import { PinoLogger } from "nestjs-pino";
 import type { Prisma } from "@/generated/prisma/client";
 import { AppConfig } from "@/config/app-config";
@@ -48,7 +48,11 @@ export class SiteTemplates {
     const logos = await this.files.logos(workspaceId);
     const logoIds = [logoToShow(logos)?.id, logos.dark?.id].filter((id): id is string => id !== undefined);
     const named = offered.map(({ template, settings }) => [...picturesIn(template, settings), ...logoIds]);
-    const [sizes, models] = await Promise.all([this.files.pictureSizes(workspaceId, [...new Set(named.flat())]), this.files.modelsAmong(workspaceId, [...new Set(offered.flatMap(({ template, settings }) => modelsIn(template, settings)))])]);
+    const [sizes, models, videos] = await Promise.all([
+      this.files.pictureSizes(workspaceId, [...new Set(named.flat())]),
+      this.files.modelsAmong(workspaceId, [...new Set(offered.flatMap(({ template, settings }) => modelsIn(template, settings)))]),
+      this.files.videoFacts(workspaceId, [...new Set(offered.flatMap(({ template, settings }) => videosIn(template, settings)))]),
+    ]);
     return {
       current: templateOf(store.templateKey).key,
       public: store.publishedAt !== null && store.suspendedAt === null,
@@ -58,6 +62,7 @@ export class SiteTemplates {
         settings: withSite(settings, store.siteContent),
         pictures: Object.fromEntries(named[index]!.flatMap((id) => (sizes.has(id) ? [[id, sizes.get(id)!]] : []))),
         models: modelsIn(template, settings).filter((id) => models.has(id)),
+        videos: Object.fromEntries(videosIn(template, settings).flatMap((id) => (videos.has(id) ? [[id, videos.get(id)!]] : []))),
         // A design made for this account has no public sample store (custom-designs.md).
         demo: isPrivateTemplate(template.key as TemplateKey) ? null : demoUrl(template.key, this.config.get("STORES_DOMAIN"), this.config.get("STORES_PREVIEW_URL")),
       })),

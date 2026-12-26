@@ -1,33 +1,68 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { z } from "zod";
-import { Campaigns, ProposalKinds, type ProposalNote } from "@/modules/core/ai/ai.module";
+import { Campaigns, CHAT_ROLE, type Drop, dropAt, MediaRunner, ProposalKinds, type ProposalNote } from "@/modules/core/ai/ai.module";
 import { SocialAccounts } from "@/modules/core/social/social.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
-import { DESIGN_PICTURES_MAX } from "./design-rules";
-import { PLAN_MAX_TASKS, PLAN_MAKERS, TASK_WHAT_MAX } from "./plan-rules";
+import { PlanMakers } from "./plan-makers";
+import { directionOf, PLAN_MAX_TASKS, PLAN_MAKERS, planTasksNote, TASK_WHAT_MAX, waitsForTask } from "./plan-rules";
 import { Plans } from "./plans";
 import { PRODUCT_MAKES, PRODUCT_PHOTOS_MAX } from "./product-rules";
 import { ProductWork } from "./product-work";
+import { PutOn } from "./put-on";
+import { makerOf, type RoleId } from "./roles";
+import { BRIEF_LINES, briefShared, briefWritten, DIRECTION_SHAPE, ON_SHARED, readBrief, readStoryboard, REFERENCES_SHARED, storyboardShared, type Storyboard, type TaskBrief, VIDEO_WORK_SHAPE } from "./task-brief-rules";
 import { Team } from "./team";
+import { VIDEO_MAKE } from "./video-rules";
+import { soundMade } from "./video-sound-rules";
+import { VideoWork } from "./video-work";
 
 const MAX_GOAL = 500;
 const MAX_NOTE = 1_000;
 
 const campaign = z.object({
   goal: z.string().trim().min(1).max(MAX_GOAL),
+  // The campaign's direction, kept as a plan's is ("" when none was written).
+  direction: z.string().nullish().transform(directionOf),
   tasks: z
     .array(
-      z.object({
-        role: z.enum(PLAN_MAKERS as [string, ...string[]]),
-        what: z.string().trim().min(1).max(TASK_WHAT_MAX),
-        products: z.array(z.string().max(200)).max(20).nullish(),
-        waitsFor: z.number().int().min(1).nullish(),
-      }),
+      z
+        .looseObject({
+          role: z.enum(PLAN_MAKERS as [string, ...string[]]),
+          what: z.string().trim().min(1).max(TASK_WHAT_MAX),
+          products: z.array(z.string().max(200)).max(20).nullish(),
+          waitsFor: waitsForTask,
+          brief: z.unknown().optional(),
+        })
+        // What was decided for the task, read by the reader a plan's line is read by (task-brief-rules.ts): the card shows what the plan will hold.
+        .transform((written): { role: string; what: string; products?: string[] | null; waitsFor?: number | null; brief?: TaskBrief } => {
+          const { role, what, products, waitsFor } = written;
+          const task = { role, what, ...(products !== undefined ? { products } : {}), ...(waitsFor !== undefined ? { waitsFor } : {}) };
+          const brief = readBrief(role, briefWritten(role, written), { files: null, plan: true });
+          return brief ? { ...task, brief } : task;
+        }),
     )
     .min(1)
     .max(PLAN_MAX_TASKS),
   // Photos of the product the person sent in the chat: what the Designer's pictures show it from.
   photos: z.array(z.uuid()).max(PRODUCT_PHOTOS_MAX).nullish(),
+});
+
+/**
+ * A video, as the Team chat hands it over: its storyboard (task-brief-rules.ts), the same shape a
+ * plan's video and the studio's ask have. Every choice about the work is the Team chat's, made in
+ * the chat and shown on the card (decided 2026-12-25, the owner): the scenes and their order, what
+ * each starts from, what happens in each, the shape and whether it loops. The role is handed these
+ * and decides none. An item kept before the storyboard (`from`, `fileIds`, `note`, a number of
+ * `scenes`, `sceneFileId`) is read as the storyboard it was.
+ */
+const videoWork = z.unknown().transform((written, context): Storyboard => {
+  const board = readStoryboard(written, { files: null });
+  // A product scene handed over from the chat always says its setting: the Team chat decides it, never the role.
+  if (!board || board.scenes.some((scene) => scene.kind === "product" && scene.line === "" && board.note === "")) {
+    context.addIssue({ code: "custom", path: ["scenes"], message: "No scene that can be made" });
+    return z.NEVER;
+  }
+  return board;
 });
 
 const productWork = z.object({
@@ -37,10 +72,26 @@ const productWork = z.object({
   note: z.string().trim().max(MAX_NOTE).default(""),
 });
 
+const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+const fieldOf = (value: unknown, key: string): unknown => (typeof value === "object" && value !== null ? (value as Record<string, unknown>)[key] : undefined);
+/** Tells of a photo that is not one the person sent in the chat, once for its list. */
+function toldPhotos(written: unknown, sent: ReadonlySet<string>, drop: Drop, at: string): void {
+  if (listOf(written).some((id) => typeof id !== "string" || !sent.has(id))) drop({ part: "photo", path: at, code: "not_sent", fix: "a photo is named by the file id of a picture the person sent in this chat, copied whole" });
+}
+
 /**
- * What the Team lead can hand to the team (docs/features/ai-and-chat.md, Proposals): a campaign
- * with its tasks, and product shots (the Designer's) or a 3D model (the Product designer's).
- * Confirming goes through the plan's and the product work's own services.
+ * The photos of a product that a campaign's briefs draw it from, whichever of them "photos" left
+ * out: they are the person's own from this chat, so the Designer is given them too. Not a scene's
+ * example, nor a picture brought to life: those show no product to draw.
+ */
+const productPhotosOf = (tasks: ReadonlyArray<{ brief?: TaskBrief }>): string[] =>
+  tasks.flatMap(({ brief }) => [...(brief?.pictures ?? []).flatMap((picture) => picture.photos), ...(brief?.video?.scenes ?? []).flatMap((scene) => (scene.kind === "product" ? scene.photos : []))]);
+
+/**
+ * What the Team chat can hand to the team (docs/features/ai-and-chat.md, Proposals): a campaign
+ * with its tasks, product shots (the Designer's) or a 3D model (the Product designer's), and a
+ * video (the Videographer's: its storyboard). Each is an item of the work the person confirms, and
+ * confirming goes through the plan's, the product work's and the video work's own services.
  */
 @Injectable()
 export class TeamProposals implements OnModuleInit {
@@ -48,20 +99,50 @@ export class TeamProposals implements OnModuleInit {
     private readonly kinds: ProposalKinds,
     private readonly campaigns: Campaigns,
     private readonly plans: Plans,
+    private readonly planMakers: PlanMakers,
     private readonly productWork: ProductWork,
+    private readonly videoWork: VideoWork,
     private readonly team: Team,
+    private readonly putOn: PutOn,
+    private readonly media: MediaRunner,
     private readonly flags: FeatureFlags,
     private readonly accounts: SocialAccounts,
   ) {}
 
   onModuleInit(): void {
+    /** What of a video's sound can be made now: all that a storyboard is told it may have. */
+    const sound = async () => soundMade(await this.media.soundOptions());
+    const prepare = (workspaceId: string, written: unknown) => this.putOn.named(workspaceId, written);
+    /** What the Team chat is told of a campaign, for the roles a plan may give work to (`makers`): this workspace's, so it never proposes a part the plan would refuse. */
+    const campaignAbout = (makers: readonly RoleId[]) =>
+      `a campaign, and also a single post, or a picture with words on it: that is a campaign of one task. A role's name is never a "kind": what a role makes is a task here. {"goal": "what it is for and who it is for, one line", "direction": "the campaign's direction", "photos": [file ids of photos of the product the person sent in this chat, or leave it out], "tasks": [{"role": one of ${makers.join(", ")}, "what": "what to make, under ${TASK_WHAT_MAX} characters", "products": ["product names from the brief"], "waitsFor": the number of the task it starts from, or null, "brief": what you decided for it, for a role that has one}]}, at most ${PLAN_MAX_TASKS} tasks. ${DIRECTION_SHAPE} ${planTasksNote(makers, BRIEF_LINES).replace(/\n/g, " ")} You decide the direction and every brief, and never leave one to a role: say the direction and what each picture, scene and section is in your answer, in a line each, so the person sees what they confirm; they can change any of it on the card before confirming. A product is shown in a picture or a video only from its photo, never from words: the photos the person sent of it in this chat are the reference, and every picture and product scene is drawn from them. So "photos" holds every one of them, each time: when you propose again or change a campaign, name the same photos again, also ones sent many messages ago; a campaign proposed without them loses the product. A brief names only photos that are in "photos". When the person asked for pictures or a video of a product and sent no photo of it in this chat, ask for one before you propose, once; if they would rather go on without, propose with no "photos" and say that the pictures will show the mood and not the product. When they asked for posts, propose the posts without waiting, and say that a photo of the product lets the team add its picture. Each photo is checked as a product's references are. A post carries a link only when the brief says where to send people: when the campaign needs one and the brief has none, propose without one and say that the posts carry no link until the brief says where to send people. Each "what" says the idea's angle and who it speaks to, so whoever makes it needs nothing else from this chat. At most one campaign in a block. Confirmed, the campaign is started from this chat and the team starts its tasks.`;
     this.kinds.register({
       kind: "campaign",
-      about: `a campaign: {"goal": "what it is for and who it is for, one line", "photos": [file ids of photos of the product the person sent in this chat, or leave it out], "tasks": [{"role": one of ${PLAN_MAKERS.join(", ")}, "what": "what to make, under ${TASK_WHAT_MAX} characters", "products": ["product names from the brief"], "waitsFor": the number of the task it starts from, or null}]}, at most ${PLAN_MAX_TASKS} tasks. Posts have one writer: the social role writes every post whole, its caption included, in one task. Pictures are the designer's, in one task whose "waitsFor" is the social task, so each post gets its picture; it makes at most ${DESIGN_PICTURES_MAX} pictures, so never promise more, and with more posts say that some share one. A product is shown in a picture only from its photo, never from words: the photos the person sent of it in this chat are the Designer's reference, and every picture is drawn from them. So "photos" holds every one of them, each time: when you propose again or change a campaign, name the same photos again, also ones sent many messages ago; a campaign proposed without them loses the product. When the pictures should show a product and the person sent no photo of it in this chat, ask for one before you propose, once; if they would rather go on without, propose with no "photos" and say that the pictures will show the mood and not the product. A post carries a link only when the brief says where to send people: when the campaign needs one and the brief has none, ask where people should be sent before you propose, once. Each "what" says the idea's angle and who it speaks to, so whoever makes it needs nothing else from this chat. Confirmed, the campaign is started from this chat and the team starts its tasks.`,
+      about: campaignAbout(PLAN_MAKERS),
+      // A brief's storyboard and what is put on a piece are said once, with the chat's own video; a product's references once, with product shots.
+      shared: [...briefShared(), REFERENCES_SHARED],
+      sharedFor: async () => [...briefShared(await sound()), REFERENCES_SHARED],
+      // Every role a plan gives work to works inside a campaign: an item named after one is told to go there.
+      holds: PLAN_MAKERS,
+      prepare,
+      dropped: (written, sent, drop) => {
+        toldPhotos(fieldOf(written, "photos"), sent, drop, "photos");
+        for (const [index, task] of listOf(fieldOf(written, "tasks")).entries()) readBrief(String(fieldOf(task, "role")), briefWritten(String(fieldOf(task, "role")), task), { files: sent, plan: true, drop: dropAt(drop, `tasks.${String(index)}.brief`) });
+      },
+      aboutFor: async (workspaceId) => campaignAbout(await this.planMakers.of(workspaceId)),
       schema: campaign,
-      replaces: true,
-      // The photos are the person's own from this chat; any other id is dropped, and the campaign still stands.
-      keepPictures: (payload, sent) => (payload.photos ? { ...payload, photos: payload.photos.filter((id) => sent.has(id)) } : payload),
+      // The Team chat's: its plan names the role of each task.
+      role: () => CHAT_ROLE,
+      once: true,
+      // The photos are the person's own from this chat; any other id is dropped, from the briefs too, and the campaign still stands.
+      keepPictures: (payload, sent) => {
+        const tasks = payload.tasks.map(({ brief: decided, ...task }): (typeof payload.tasks)[number] => {
+          const brief = readBrief(task.role, decided, { files: sent, plan: true });
+          return brief ? { ...task, brief } : task;
+        });
+        const photos = [...new Set([...(payload.photos ?? []).filter((id) => sent.has(id)), ...productPhotosOf(tasks)])].slice(0, PRODUCT_PHOTOS_MAX);
+        return { ...payload, ...(payload.photos || photos.length > 0 ? { photos } : {}), tasks };
+      },
       notes: async (workspaceId, payload) => {
         const notes: ProposalNote[] = [];
         if (payload.tasks.some((task) => task.role === "social") && !(await this.accounts.list(workspaceId)).some((account) => account.state === "connected")) notes.push("no_social_account");
@@ -71,15 +152,20 @@ export class TeamProposals implements OnModuleInit {
       offered: async () => (await this.flags.isEnabled("agents")) && (await this.flags.isEnabled("ai_chat")),
       confirm: async ({ caller, userId, conversationId }, payload) => {
         await this.team.assertOpen();
+        // Before the campaign is started: a plan this workspace cannot run starts nothing, and says why.
+        await this.plans.assertAdoptable(caller.workspaceId!, payload.tasks);
         const campaignId = await this.campaigns.fromChat(caller, userId, conversationId, payload.goal);
-        await this.plans.adopt(caller, userId, campaignId, payload.tasks, payload.photos ?? []);
+        await this.plans.adopt(caller, userId, campaignId, payload.tasks, payload.photos ?? [], payload.direction);
         return { target: "campaign", id: campaignId };
       },
     });
     this.kinds.register({
       kind: "product_work",
-      about: `product shots, or a 3D model, of one product: {"make": "shots" or "model3d", "fileIds": [ids of photos of the product the person sent, up to ${PRODUCT_PHOTOS_MAX}], "note": "the setting for shots, or what to change"}. Every picture is the Designer's work, product shots included: "shots" goes to the Designer. The Product designer makes one thing, a 3D model ("model3d"), and only when one is needed: the person asked for a 3D model, or for something only a model gives (the product turned and seen from every side on their store's page). Never propose a 3D model for pictures, in place of shots, or beside them unasked; when you are not sure which they mean, it is shots. The photos are the reference, and they go with the work every time: "fileIds" holds every photo of this product the person sent in this chat, also ones sent many messages ago, and when you propose again or change what you proposed, the same photos again. A photo of the product is its reference: shots keep the product exactly as the photo shows it, so the note says only the setting and the mood; never describe the product's look, and never ask for another product, container, colour, flavour or size than a photo shows (for those, a photo of that very product is needed). A pack or a box of one item needs one photo of the item: the note says how many of it to show together and how. A set of different items needs a photo of each item, all in "fileIds": the note says they are a set and how they sit together, and an item with no photo is not in it until the person sends its photo. A product's picture is never made up: "fileIds" always holds at least one photo of this very product that the person sent in this chat, for shots and for a 3D model alike. You check every reference before you propose, from what its words say, and you decide: a photo that shows the product whole, sharp and well lit is used as it is. What is wrong only around the product (a hand, other objects, a busy background, a shadow) is put right by the work itself: say so in the note. What is wrong with the product in the photo (cut off by the frame, partly covered, blurred, too dark, its label unreadable, or not this product) cannot be put right without making it up: leave that photo out, tell the person in a line what is wrong with it, and ask for a better one. With no usable photo, propose nothing: ask the person to send a photo of the product here in the chat. Never propose it from a description, and never from a photo of something else.`,
+      about: `product shots, or a 3D model, of one product: {"make": "shots" or "model3d", "fileIds": [ids of photos of the product the person sent, up to ${PRODUCT_PHOTOS_MAX}], "note": "the setting for shots, or what to change"}. Every picture is the Designer's work, product shots included: "shots" goes to the Designer. The Product designer makes one thing, a 3D model ("model3d"), and only when one is needed: the person asked for a 3D model, or for something only a model gives (the product turned and seen from every side on their store's page). Never propose a 3D model for pictures, in place of shots, or beside them unasked; when you are not sure which they mean, it is shots. The photos are the reference, and they go with the work every time: "fileIds" holds every photo of this product the person sent in this chat, also ones sent many messages ago, and when you propose again or change what you proposed, the same photos again. A photo of the product is its reference: shots keep the product exactly as the photo shows it, so the note says only the setting and the mood; nothing is written on a shot, so when the person wants words on the picture propose it as a campaign's picture; never describe the product's look, and never ask for another product, container, colour, flavour or size than a photo shows (for those, a photo of that very product is needed). A pack or a box of one item needs one photo of the item: the note says how many of it to show together and how. A set of different items needs a photo of each item, all in "fileIds": the note says they are a set and how they sit together, and an item with no photo is not in it until the person sends its photo. A product's picture is never made up: "fileIds" always holds at least one photo of this very product that the person sent in this chat, for shots and for a 3D model alike. Its photos are checked as a product's references are; what the work itself puts right around the product, say in the note.`,
+      shared: [REFERENCES_SHARED],
+      dropped: (written, sent, drop) => toldPhotos(fieldOf(written, "fileIds"), sent, drop, "fileIds"),
       schema: productWork,
+      role: (payload) => makerOf(payload.make),
       // The photos are the person's own from this chat; with none left, there is nothing to start from.
       keepPictures: (payload, sent) => {
         const fileIds = payload.fileIds.filter((id) => sent.has(id));
@@ -90,6 +176,26 @@ export class TeamProposals implements OnModuleInit {
         await this.team.assertOpen();
         const work = await this.productWork.ask(workspaceId, userId, payload);
         return { target: "product_work", id: work.taskId };
+      },
+    });
+    this.kinds.register({
+      kind: "video_work",
+      about: VIDEO_WORK_SHAPE,
+      shared: [storyboardShared(), ON_SHARED, REFERENCES_SHARED],
+      sharedFor: async () => [storyboardShared(await sound()), ON_SHARED, REFERENCES_SHARED],
+      // The Videographer's name for its only work handed over by itself.
+      aliases: [makerOf(VIDEO_MAKE)],
+      prepare,
+      dropped: (written, sent, drop) => void readStoryboard(written, { files: sent, drop }),
+      schema: videoWork,
+      role: () => makerOf(VIDEO_MAKE),
+      // The pictures are the person's own from this chat: a scene that names another is dropped, and with none left there is nothing to make a video of. A scene example that is not one of them is left out, and its scene still stands.
+      keepPictures: (payload, sent) => readStoryboard(payload, { files: sent }),
+      offered: async () => (await this.flags.isEnabled("agents")) && (await this.flags.isEnabled("ai_video")),
+      confirm: async ({ workspaceId, userId }, payload) => {
+        await this.team.assertOpen();
+        const work = await this.videoWork.ask(workspaceId, userId, payload);
+        return { target: "video_work", id: work.taskId };
       },
     });
   }

@@ -22,6 +22,11 @@ RUN pnpm --filter @orvistra/api build \
 
 FROM node:24-alpine AS runtime
 ENV NODE_ENV=production
+# The image library draws text (what is put on pictures and a video's end card) through fontconfig,
+# which looks for its settings file: without the package every worker logs that it found none.
+# No font is installed here on purpose: the brand's fonts ship with the API (@fontsource, as WOFF)
+# and are handed to the renderer one by one (picture-fonts.ts), unpacked under the temporary folder.
+RUN apk add --no-cache fontconfig
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./
 # Where the files volume is mounted: a new volume takes this folder's owner, so the app can write to it.

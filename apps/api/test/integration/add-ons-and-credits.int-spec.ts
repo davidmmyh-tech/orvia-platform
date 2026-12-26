@@ -171,7 +171,7 @@ describe("Add-ons and AI credits (integration)", () => {
       const start = t.clock.now();
       expect(await balance(a.accountId)).toMatchObject({ allowance: 500, monthly: 500, packs: 0 });
       const { credits: view } = await usage(a.browser, a.accountId);
-      expect(view).toEqual({ unlimited: false, allowance: 500, monthly: 500, packs: 0, nextResetAt: new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, start.getUTCDate(), start.getUTCHours(), start.getUTCMinutes(), start.getUTCSeconds(), start.getUTCMilliseconds())).toISOString() });
+      expect(view).toEqual({ unlimited: false, low: false, allowance: 500, monthly: 500, packs: 0, nextResetAt: new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, start.getUTCDate(), start.getUTCHours(), start.getUTCMinutes(), start.getUTCSeconds(), start.getUTCMilliseconds())).toISOString() });
       expect(await t.prisma.creditEntry.findFirstOrThrow()).toMatchObject({ kind: "monthly_reset", monthlyDelta: 500, monthlyAfter: 500, detail: { why: "started", plan: "subscription", allowance: 500, carried: 0 } });
     });
 
@@ -290,9 +290,9 @@ describe("Add-ons and AI credits (integration)", () => {
     it("set the renewing lines' monthly prices beside them, audited; left out, they stay as they are", async () => {
       await setPrices();
       const unset = (await admin.get("/v1/admin/add-on-prices").expect(200)).body.data.setting;
-      expect(unset.linePrices).toEqual({ workspaces: null, websites: null });
+      expect(unset.linePrices).toEqual({ workspaces: null, websites: null, aiCredits: null });
 
-      const linePrices = { workspaces: 19_900, websites: 29_900 };
+      const linePrices = { workspaces: 19_900, websites: 29_900, aiCredits: null };
       const saved = (await admin.put("/v1/admin/add-on-prices", { revision: unset.revision, prices: PRICES, creditPackSize: 500, linePrices }).expect(200)).body.data.setting;
       expect(saved.linePrices).toEqual(linePrices);
       // The test clock stands still, so the two saves' events share a time: pick this save's by what it changed.

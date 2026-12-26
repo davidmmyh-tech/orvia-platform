@@ -5,7 +5,7 @@ provider, with:
 
 - `README.md`: how we use it. Only what we use and how.
 - The provider's full API, so we know what is available: `openapi.yaml` where the vendor publishes
-  one, or the vendor's generic reference (Runware, in `docs/`). Large, changing copies such
+  one, or the vendor's generic reference (Runware, in `reference/`). Large, changing copies such
   as Runware's per-model OpenAPI documents live in `plans/providers/` instead, which git ignores.
   Each copy says where it came from and when.
 
@@ -38,11 +38,11 @@ A config change and a restart. Adding one:
 ## Simulators
 
 Every capability has a simulator. It needs two switches, both on: its own
-`<CAPABILITY>_PROVIDER_SIMULATION_ENABLED=true` (email, payments, AI, storage, social) and `SIMULATIONS_ENABLED=true`, which is off by default and
+`<CAPABILITY>_PROVIDER_SIMULATION_ENABLED=true` (email, payments, AI, storage, social, store payments, store domains) and `SIMULATIONS_ENABLED=true`, which is off by default and
 refused in production. Local development and the tests use it.
 
 `SIMULATIONS_DELAY_MS` makes every simulator wait before each call answers, to see loading states.
-The AI text simulator also has `AI_SIMULATOR_DELAY_MS`, the wait between the pieces of one reply.
+The AI text simulator also has `AI_SIMULATOR_DELAY_MS`, the wait between the first 300 pieces of one reply.
 
 ## Cost
 
@@ -60,14 +60,15 @@ Media (images, 3D) is priced per output, from the same published prices.
 
 | Capability | Provider | Status | Folder |
 | --- | --- | --- | --- |
-| Text model | Runware text models | built 2026-12-14 (plan 08, step 2); not yet run against the live service | [runware](runware/README.md) |
+| Text model | Runware text models | built 2026-12-14 (plan 08, step 2); checked live by the owner 2026-12-14, the other live checks are owed (its README) | [runware](runware/README.md) |
 | AI account (balance, daily bill) | Runware | built 2026-12-13 and 2026-12-14 | [runware](runware/README.md) |
-| Media: images and 3D | Runware | decided 2026-12-13, not built | [runware](runware/README.md) |
+| Media: images and 3D | Runware | port, simulator and adapter built 2026-12-14 (plan 08, step 5; `docs/features/ai-media.md`); not yet run against the live service | [runware](runware/README.md) |
 | Social: connecting accounts and publishing posts | Zernio first, Outstand planned after it | port, simulator and adapter built 2026-12-15; not yet run against the live service (`docs/features/social-publishing.md`) | [zernio](zernio/README.md) |
 | Email | Resend | built (plan 04) | `apps/api/src/infra/providers/email/` |
 | Stores' own domains | Cloudflare for SaaS | adapter built 2026-12-21 (plan 10, stage 23); not yet run against the live service | [cloudflare](cloudflare/README.md) |
+| Store payments: a merchant's own gateway | none yet; Paymob is next | port and simulator built (`docs/features/commerce/online-payment.md`); no gateway adapter | `apps/api/src/infra/providers/store-payments/` |
 | Payments (EGP) | xPay | adapter built 2026-12-20 (plan 13, stage 3); live checks passed in test mode 2026-12-20 (paid, declined, expired, refunded, settled by its event); not switched on anywhere yet | [xpay](xpay/README.md) |
 | Marketplaces: a store's products on Jumia, noon and Amazon, Egypt only | Jumia, noon, Amazon | planned 2026-12-23 (plan 16), nothing built; the docs are read and copied. Jumia first; noon only on its approved route (integrator and OAuth), waiting on noon; Amazon last | [jumia](jumia/README.md), [noon](noon/README.md), [amazon](amazon/README.md) |
-| File storage | Local disk | planned (plan 07, part B) | not yet |
+| File storage | Local disk | port, local-disk adapter and simulator built (`docs/features/files-and-storage.md`); files stay on the server's own disk, no object storage (decided 2026-12-19) | `apps/api/src/infra/providers/storage/` |
 
 Decisions and open items for each provider live in its own README and in `docs/later-decisions.md`.

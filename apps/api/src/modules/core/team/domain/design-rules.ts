@@ -4,6 +4,7 @@
  * draft is split into pictures, and which picture goes with which post. Pure, so each rule is
  * tested alone.
  */
+import { WRITES_NO_WORDS } from "@/modules/core/ai/ai.module";
 import type { DesignFormat as StoredDesignFormat } from "@/generated/prisma/client";
 import type { SplitPost } from "./post-rules";
 
@@ -37,14 +38,14 @@ export const PICTURE_NOTE = [
   "### Picture: posts <numbers> | <format>",
   "<the description of the picture>",
   `For example "### Picture: posts 1, 4 | portrait". <numbers> are the posts the picture goes with, from the numbered posts you are given; with no posts given, write "### Picture: | <format>". <format> is one of: square (a feed post), portrait (an Instagram or Facebook feed post that fills more of the screen), tall (TikTok, a story or a reel's cover), wide (a website banner or a link post). Choose it from the channel the post is for: a picture in a shape its channel does not take keeps the post from going out, and Instagram takes square, portrait or wide, never tall.`,
-  `Give every post you are given its own picture, up to ${String(DESIGN_PICTURES_MAX)} pictures. Two posts share a picture only when they say the same thing on two channels that take the same format. No post is left without a picture: with more posts than pictures, a post with none of its own takes the picture of the post closest to it in what it says, in a format its channel takes, and that picture's heading names both.`,
+  `Give every post you are given its own picture, up to ${String(DESIGN_PICTURES_MAX)} pictures. Two posts share a picture only when they say the same thing on two channels that take the same format. No post is left without a picture: with more posts than pictures, a post with none of its own takes the picture of the post closest to it in what it says, in a format its channel takes, and that picture's heading names both. A heading names only the posts that picture is for, never all of them on every picture.`,
   "The set reads as one campaign: the same style, light and colours in every picture, and a different subject, angle or moment in each, so no two look alike. Each picture shows what its post says.",
-  "Write the description in English whatever the brief's language, in 60 to 120 words of plain sentences, in this order: the subject (what is shown, exactly; a product is shown only from its photo, as the task says under The product: never describe a product's pack, shape, label or sizes from the brief's words, and a price is never a size); the composition (framing, angle, where the subject sits, and clear space where words will go); the setting; the light; the style (a photograph or an illustration, and its mood); the colours (the brand's colours from the brief, by name); then the words on the picture.",
-  'Words on the picture: give them exactly, in quotes, in the brief\'s language, six words at most, and say where they sit; or write "No words on the picture." Never leave the model to choose words.',
+  "Write the description in English whatever the brief's language, in 60 to 120 words of plain sentences, in this order: the subject (what is shown, exactly; a product is shown only from its photo, as the task says under The product: never describe a product's pack, shape, label or sizes from the brief's words, and a price is never a size); the composition (framing, angle, and where the subject sits); the setting; the light; the style (a photograph or an illustration, and its mood); the colours (the brand's colours from the brief, by name).",
+  WRITES_NO_WORDS,
   "Leave out: any logo or mark you were not given, other brands, a real person's likeness, a price or claim that is not in the brief, a watermark, a frame or a collage. Put notes for the person before the first picture, never inside one.",
 ].join("\n");
 
-/** Said to the Team lead with every plan: how pictures for posts are asked for. */
+/** Said to the Team chat with every plan: how pictures for posts are asked for. */
 export const PICTURES_PLAN_NOTE =
   `When posts need pictures, give the Designer one task that waits for the Social manager's task that writes those posts: the Designer then makes a picture for each post. Do not ask the Designer for one picture to go with many posts. One Designer task makes at most ${String(DESIGN_PICTURES_MAX)} pictures: never ask it for more or promise more, and with more posts than that, say that some posts share a picture.`;
 
@@ -78,7 +79,20 @@ export function splitPictures(draft: string, headed = false): SplitPicture[] {
     } else blocks.at(-1)?.lines.push(line);
   }
   const all = blocks.length > 0 ? blocks.map(({ lines, ...block }) => ({ ...block, prompt: lines.join("\n").trim() })) : headed ? [] : [{ forPosts: [], format: DESIGN_FORMAT_DEFAULT, prompt: draft.trim() }];
-  return all.filter((picture) => picture.prompt !== "").slice(0, DESIGN_PICTURES_MAX);
+  return onePerPost(all.filter((picture) => picture.prompt !== "").slice(0, DESIGN_PICTURES_MAX));
+}
+
+/**
+ * A set in which every picture names the same posts, as many as there are pictures (seen
+ * 2026-12-26: two pictures, each "posts 1, 2", so both posts went out with the first): each goes
+ * with one, in order. Any other set is left as it was written.
+ */
+function onePerPost(pictures: SplitPicture[]): SplitPicture[] {
+  const [first] = pictures;
+  if (!first || pictures.length < 2 || first.forPosts.length !== pictures.length) return pictures;
+  const posts = [...first.forPosts].sort((a, b) => a - b);
+  if (!pictures.every((picture) => picture.forPosts.length === posts.length && posts.every((post) => picture.forPosts.includes(post)))) return pictures;
+  return pictures.map((picture, index) => ({ ...picture, forPosts: [posts[index]!] }));
 }
 
 /** A set written back as the Designer's draft: each picture under its heading, in the shape splitPictures reads. */

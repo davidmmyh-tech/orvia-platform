@@ -16,4 +16,11 @@ export const briefRules = moduleRules("brief", [
     personalData: false,
     description: "The products and services in a workspace's brief are deleted with the workspace.",
   }),
+  withParent({
+    id: "brief.business_details",
+    model: "BusinessDetails",
+    parent: "Workspace",
+    personalData: false,
+    description: "A workspace's business details (the phone, WhatsApp number, email, address and hours the business typed to be reached on) are deleted with the workspace. When the person who last changed them is deleted, they stay without them.",
+  }),
 ]);

@@ -4,10 +4,10 @@ import { PasswordHasher } from "@/common/security/password";
 import type { Locale } from "@/generated/prisma/enums";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { type AuthenticatedUser, CustomerAuthEvent, invalidCredentials, type MeUserDto, UserSessionStore } from "@/modules/core/auth/auth.module";
+import { type AuthenticatedUser, CustomerAuthEvent, invalidCredentials, type MeUserDto, readPersonPhone, UserSessionStore } from "@/modules/core/auth/auth.module";
 import { Notifications } from "@/modules/core/notifications/notifications.module";
 
-/** The signed-in person's own profile: their name and language, their password, and confirming it. */
+/** The signed-in person's own profile: their name, mobile and language, their password, and confirming it. */
 @Injectable()
 export class ProfileService {
   constructor(
@@ -21,11 +21,11 @@ export class ProfileService {
     this.logger.setContext(ProfileService.name);
   }
 
-  async update(userId: string, change: { name?: string; locale?: Locale }): Promise<MeUserDto> {
+  async update(userId: string, change: { name?: string; phone?: string | null; locale?: Locale }): Promise<MeUserDto> {
     const saved = await this.prisma.user.update({
       where: { id: userId },
-      data: { ...(change.name !== undefined ? { name: change.name.trim() } : {}), ...(change.locale ? { locale: change.locale } : {}) },
-      select: { id: true, email: true, name: true, locale: true },
+      data: { ...(change.name !== undefined ? { name: change.name.trim() } : {}), ...(change.phone !== undefined ? { phone: readPersonPhone(change.phone) } : {}), ...(change.locale ? { locale: change.locale } : {}) },
+      select: { id: true, email: true, name: true, phone: true, locale: true },
     });
     this.logger.info({ event: CustomerAuthEvent.profileUpdated, userId, fields: Object.keys(change) }, "Profile updated");
     return saved;

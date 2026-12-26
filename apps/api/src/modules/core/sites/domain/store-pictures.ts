@@ -4,7 +4,7 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { FILE_STORAGE, type FileStorage } from "@/infra/providers/storage/file-storage.port";
 import { Files, logoIcon, sharePicture, UnreadableImage, webpAtWidths } from "@/modules/core/files/files.module";
-import { iconName, LOGO_ICON_SIZES, planSync, publicKey, SHARE_PICTURE, type WantedPicture, wantedPictures, widthName, widthsFor } from "./public-picture-rules";
+import { iconName, LOGO_ICON_SIZES, planSync, publicKey, SHARE_PICTURE, VIDEO_COPY, type WantedPicture, wantedPictures, widthName, widthsFor } from "./public-picture-rules";
 import { StoreChanges } from "./store-changes";
 import { SitesEvent } from "./sites.events";
 import { StoreSites } from "./store-sites";
@@ -15,8 +15,17 @@ import { StoreSites } from "./store-sites";
  * storage's public folder, where the sites app serves it with no check and no call to the API.
  * A sync makes the copies that are missing and removes those nothing shows any more: all of them
  * when the store stops being public. The copies are made by resizing, not by a model, and are not
- * counted against the account's storage: they are not its files.
+ * counted against the account's storage: they are not its files. A video the store shows is
+ * copied too: the file as it is, sent as a stream and never held whole in memory, and its poster
+ * in the pictures' widths.
  */
+/** One copy to make: its name on a page, where it is kept, and the writing of it. */
+interface Copy {
+  name: string;
+  key: string;
+  write: () => Promise<void>;
+}
+
 @Injectable()
 export class StorePictures {
   constructor(
@@ -55,7 +64,7 @@ export class StorePictures {
         create: { storeId, fileId: picture.fileId, version: "", names: [], keys: claimed, madeAt: data.madeAt },
         update: { keys: claimed },
       });
-      for (const copy of copies) await this.storage.put(copy.key, copy.bytes);
+      for (const copy of copies) await copy.write();
       await this.prisma.$transaction(async (tx) => {
         // Another version's copies are removed once the row no longer names them.
         if (before) await tx.storageDeletion.createMany({ data: before.keys.filter((key) => !data.keys.includes(key)).map((storageKey) => ({ storageKey })) });
@@ -77,11 +86,30 @@ export class StorePictures {
     return { made, removed: plan.remove.length };
   }
 
-  private async make(workspaceId: string, storeId: string, picture: WantedPicture, background: string): Promise<Array<{ name: string; key: string; bytes: Buffer }> | null> {
+  private async make(workspaceId: string, storeId: string, picture: WantedPicture, background: string): Promise<Copy[] | null> {
+    const at = (name: string, bytes: Buffer): Copy => {
+      const key = publicKey(storeId, picture.fileId, picture.version, name);
+      return { name, key, write: () => this.storage.put(key, bytes) };
+    };
+    const video = (await this.files.videoFacts(workspaceId, [picture.fileId])).get(picture.fileId);
+    if (video) {
+      const key = publicKey(storeId, picture.fileId, picture.version, VIDEO_COPY);
+      // The file as it is, from one storage stream into another: a video is never read whole here.
+      const whole: Copy = { name: VIDEO_COPY, key, write: async () => void (await this.storage.putStream(key, (await this.files.open(workspaceId, picture.fileId)).stream)) };
+      const poster = await this.files.videoPoster(workspaceId, picture.fileId);
+      if (!poster) return [whole];
+      try {
+        return [...[...(await webpAtWidths(poster.bytes, widthsFor(video.poster?.width ?? null)))].map(([width, copy]) => at(widthName(width), copy.bytes)), whole];
+      } catch (error) {
+        if (!(error instanceof UnreadableImage)) throw error;
+        // The video still plays; its poster is then asked for through the API.
+        this.logger.warn({ event: SitesEvent.pictureUnreadable, storeId, fileId: picture.fileId }, "A store's video poster could not be read to make its public copies");
+        return [whole];
+      }
+    }
     const file = await this.files.pictureBytes(workspaceId, picture.fileId);
     if (!file) return null;
     const size = (await this.files.pictureSizes(workspaceId, [picture.fileId])).get(picture.fileId);
-    const at = (name: string, bytes: Buffer) => ({ name, key: publicKey(storeId, picture.fileId, picture.version, name), bytes });
     try {
       const copies = [...(await webpAtWidths(file.bytes, widthsFor(size?.width ?? null)))].map(([width, copy]) => at(widthName(width), copy.bytes));
       if (!picture.logo) return copies;

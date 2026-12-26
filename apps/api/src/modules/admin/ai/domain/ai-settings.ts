@@ -8,15 +8,15 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { TEXT_MODEL, type TextModelSlot } from "@/infra/providers/ai/text-model.port";
 import { AI_ACCOUNT, type AiAccountSlot } from "@/infra/providers/ai-account/ai-account.port";
-import { MEDIA_MODEL, type MediaPrice, type MediaSlot } from "@/infra/providers/media/media.port";
+import { isSoundKind, MEDIA_MODEL, type MediaPrice, type MediaSlot, type MediaVoice } from "@/infra/providers/media/media.port";
 import { ProviderError, ProviderRejected } from "@/infra/providers/provider-error";
 import { AI_SETTING_ID, AiBalance, AiGate, AiMediaModels, AiRates, MEDIA_KINDS, utcDay } from "@/modules/core/ai/ai.module";
 import type { AiMediaFactsDto, AiMediaStateDto } from "./ai-settings.dto";
 import type { AiBalanceCheckDto, AiModelOptionsDto, AiModelRatesDto, AiRatesRefreshDto, AiSettingDto, AiSettingsStateDto, SetAiSettingsDto } from "./ai-settings.dto";
 
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
-const FIELDS = ["textModel", "imageModel", "model3dModel", "creditMicroUsd", "dailyCapMicroUsd", "balanceAlertMicroUsd"] as const;
-const MEDIA_FIELD = { image: "imageModel", model3d: "model3dModel" } as const;
+const FIELDS = ["textModel", "imageModel", "model3dModel", "videoModel", "musicModel", "speechModel", "creditMicroUsd", "dailyCapMicroUsd", "balanceAlertMicroUsd"] as const;
+const MEDIA_FIELD = { image: "imageModel", model3d: "model3dModel", video: "videoModel", music: "musicModel", speech: "speechModel" } as const;
 
 /** The two amounts kept as BIGINT come back as bigint; everything leaves as a number. */
 const num = (value: number | bigint | null | undefined): number | null => (value == null ? null : Number(value));
@@ -40,6 +40,10 @@ const toMediaFacts = (row: AiMediaModel): AiMediaFactsDto => ({
   prices: (row.prices as unknown as MediaPrice[]).map(({ microUsd, unit, extra, measured, label }) => ({ microUsd, unit, extra, measured, label })),
   qualities: row.qualities,
   maxInputs: row.maxInputs,
+  secondsMin: row.secondsMin,
+  secondsMax: row.secondsMax,
+  voicesAr: (row.voices as unknown as MediaVoice[]).filter((voice) => voice.languages.includes("ar")).length,
+  voicesEn: (row.voices as unknown as MediaVoice[]).filter((voice) => voice.languages.includes("en")).length,
   fetchedAt: row.fetchedAt.toISOString(),
   changedAt: row.changedAt.toISOString(),
 });
@@ -114,20 +118,25 @@ export class AiSettings {
     };
   }
 
-  /** Each kind of media: its model, the model's prices as last read, and the last 30 days. */
+  /**
+   * Each kind of media: its model, the model's prices as last read, and the last 30 days. A file is
+   * counted by the call its action ended with (`step` null): a video's clips add to its cost, not to
+   * how many were made. A video's sound is part of the video: what its music, its voice and their
+   * mix cost is in the video's numbers, and `music` and `speech` say only which model makes each.
+   */
   private async mediaState(since: Date): Promise<AiMediaStateDto[]> {
-    const calls = await this.prisma.aiCall.groupBy({ by: ["kind", "status", "costSource"], where: { kind: { in: [...MEDIA_KINDS] }, createdAt: { gte: since } }, _count: { _all: true }, _sum: { costMicroUsd: true, credits: true } });
+    const calls = await this.prisma.aiCall.groupBy({ by: ["kind", "status", "costSource", "step"], where: { kind: { in: [...MEDIA_KINDS] }, createdAt: { gte: since } }, _count: { _all: true }, _sum: { costMicroUsd: true, credits: true } });
     return Promise.all(
       MEDIA_KINDS.map(async (kind) => {
         const model = await this.media.model(kind);
         const row = model ? await this.media.current(model) : null;
         const own = calls.filter((call) => call.kind === kind);
-        const count = (match: (call: (typeof own)[number]) => boolean) => own.filter(match).reduce((sum, call) => sum + call._count._all, 0);
+        const count = (match: (call: (typeof own)[number]) => boolean) => own.filter((call) => call.step === null && match(call)).reduce((sum, call) => sum + call._count._all, 0);
         return {
           kind,
           provider: this.mediaProvider?.name ?? null,
           model,
-          defaultModel: this.mediaProvider?.defaultModels[kind] ?? null,
+          defaultModel: isSoundKind(kind) ? null : (this.mediaProvider?.defaultModels[kind] ?? null),
           facts: row ? toMediaFacts(row) : null,
           made: count((call) => call.status === "complete"),
           failed: count((call) => call.status === "failed" && call.costSource === "none"),
@@ -150,7 +159,8 @@ export class AiSettings {
   async models(): Promise<AiModelOptionsDto> {
     try {
       const named = (options: Array<{ model: string; name: string; creator: string | null }>) => options.map(({ model, name, creator }) => ({ model, name, creator }));
-      return { text: this.model ? await this.model.models() : [], image: this.mediaProvider ? named(await this.mediaProvider.models("image")) : [], model3d: this.mediaProvider ? named(await this.mediaProvider.models("model3d")) : [] };
+      const of = async (kind: (typeof MEDIA_KINDS)[number]) => (this.mediaProvider ? named(await this.mediaProvider.models(kind)) : []);
+      return { text: this.model ? await this.model.models() : [], image: await of("image"), model3d: await of("model3d"), video: await of("video"), music: await of("music"), speech: await of("speech") };
     } catch (error) {
       if (!(error instanceof ProviderError)) throw error;
       throw new AppException(ErrorCode.ai_unavailable, HttpStatus.SERVICE_UNAVAILABLE, "The provider's models could not be read");
@@ -189,7 +199,7 @@ export class AiSettings {
   private async assertMediaModel(kind: (typeof MEDIA_KINDS)[number], model: string | null | undefined): Promise<void> {
     if (model == null) return;
     const field = MEDIA_FIELD[kind];
-    const current = await this.prisma.aiSetting.findUnique({ where: { id: AI_SETTING_ID }, select: { imageModel: true, model3dModel: true } });
+    const current = await this.prisma.aiSetting.findUnique({ where: { id: AI_SETTING_ID }, select: { imageModel: true, model3dModel: true, videoModel: true, musicModel: true, speechModel: true } });
     if (current?.[field] === model) return;
     const unknown = () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "The model is not a live model of this kind with prices a hold can cover", [{ field, rule: "unknown_model" }]);
     const unreadable = () => new AppException(ErrorCode.ai_unavailable, HttpStatus.SERVICE_UNAVAILABLE, "The provider's prices could not be read");
@@ -209,7 +219,22 @@ export class AiSettings {
     await this.assertModel(body.textModel);
     await this.assertMediaModel("image", body.imageModel);
     await this.assertMediaModel("model3d", body.model3dModel);
-    const data = { textModel: body.textModel, ...(body.imageModel !== undefined ? { imageModel: body.imageModel } : {}), ...(body.model3dModel !== undefined ? { model3dModel: body.model3dModel } : {}), creditMicroUsd: body.creditMicroUsd, dailyCapMicroUsd: body.dailyCapMicroUsd, balanceAlertMicroUsd: body.balanceAlertMicroUsd, updatedAt: this.clock.now(), updatedById: actorId };
+    await this.assertMediaModel("video", body.videoModel);
+    await this.assertMediaModel("music", body.musicModel);
+    await this.assertMediaModel("speech", body.speechModel);
+    const data = {
+      textModel: body.textModel,
+      ...(body.imageModel !== undefined ? { imageModel: body.imageModel } : {}),
+      ...(body.model3dModel !== undefined ? { model3dModel: body.model3dModel } : {}),
+      ...(body.videoModel !== undefined ? { videoModel: body.videoModel } : {}),
+      ...(body.musicModel !== undefined ? { musicModel: body.musicModel } : {}),
+      ...(body.speechModel !== undefined ? { speechModel: body.speechModel } : {}),
+      creditMicroUsd: body.creditMicroUsd,
+      dailyCapMicroUsd: body.dailyCapMicroUsd,
+      balanceAlertMicroUsd: body.balanceAlertMicroUsd,
+      updatedAt: this.clock.now(),
+      updatedById: actorId,
+    };
     const saved = await this.prisma.$transaction(async (tx) => {
       const current = await tx.aiSetting.findUnique({ where: { id: AI_SETTING_ID } });
       if ((current?.revision ?? 0) !== body.revision) throw new AppException(ErrorCode.conflict, HttpStatus.CONFLICT, "The AI settings changed since they were read");
@@ -239,6 +264,9 @@ export class AiSettings {
       textModel: row.textModel,
       imageModel: row.imageModel,
       model3dModel: row.model3dModel,
+      videoModel: row.videoModel,
+      musicModel: row.musicModel,
+      speechModel: row.speechModel,
       creditMicroUsd: row.creditMicroUsd,
       dailyCapMicroUsd: num(row.dailyCapMicroUsd),
       balanceAlertMicroUsd: num(row.balanceAlertMicroUsd),

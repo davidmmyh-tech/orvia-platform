@@ -1,5 +1,6 @@
 import { LOCALE_STORAGE_KEY } from "@orvistra/i18n";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
 import { CampaignPage } from "./campaign.page";
@@ -33,9 +34,9 @@ const loaded = (extra: object = {}) => ({
   [`GET ${chat}`]: messages,
 });
 
-const page = () =>
+const page = (props: { planOpen?: boolean; work?: ReactNode } = {}) =>
   renderWithRouter(
-    <CampaignPage workspaceId="w1" campaignId="k1" />,
+    <CampaignPage workspaceId="w1" campaignId="k1" {...props} />,
     "/w/w1/campaigns/k1",
   );
 
@@ -45,7 +46,7 @@ describe("CampaignPage", () => {
     window.localStorage.clear();
   });
 
-  it("shows the campaign's name, what it used, and the way to its chat with the Team lead", async () => {
+  it("shows the campaign's name, what it used, and the way to its Team chat", async () => {
     mockApi(loaded());
     await page();
     expect(await screen.findByRole("heading", { name: "Winter launch" })).toBeInTheDocument();
@@ -54,7 +55,29 @@ describe("CampaignPage", () => {
       "href",
       "/w/w1/campaigns",
     );
-    expect(screen.getByRole("link", { name: "Talk about it with your Team lead" })).toHaveAttribute("href", expect.stringMatching(/^\/w\/w1\?c=/));
+    expect(screen.getByRole("link", { name: "Talk about it in the Team chat" })).toHaveAttribute("href", expect.stringMatching(/^\/w\/w1\?c=/));
+  });
+
+  it("shows where its work stands, handed in by the route, and that its posts reach the calendar once it is created", async () => {
+    mockApi(loaded({ state: "preparing" }));
+    await page({ planOpen: true, work: <p>The team's part</p> });
+    expect(await screen.findByText("The team's part")).toBeInTheDocument();
+    expect(screen.getByText("The posts made for this campaign reach your calendar once every task of it is approved.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open the calendar" })).toHaveAttribute("href", "/w/w1/calendar");
+    expect(screen.getByRole("link", { name: "Plan" })).toHaveAttribute("href", "/w/w1/campaigns/k1/plan");
+  });
+
+  it("a created campaign says its posts are on the calendar; with the team off, neither the plan nor the calendar is offered", async () => {
+    mockApi(loaded({ state: "created" }));
+    const first = await page({ planOpen: true });
+    expect(await screen.findByText("This campaign is created: the posts made for it are on your calendar.")).toBeInTheDocument();
+    first.unmount();
+
+    mockApi(loaded({ state: "created" }));
+    await page({ planOpen: false, work: <p>Why the team is off</p> });
+    expect(await screen.findByText("Why the team is off")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open the calendar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Plan" })).not.toBeInTheDocument();
   });
 
   it("the summary opens as text, and is corrected one step further", async () => {
@@ -150,8 +173,12 @@ describe("CampaignPage", () => {
   it("works in Arabic", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi(loaded());
-    await page();
+    const first = await page();
     expect(await screen.findByText("الرصيد المستخدم: 12")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "الملخص" })).toBeInTheDocument();
+    first.unmount();
+    mockApi(loaded());
+    await page({ planOpen: true });
+    expect(await screen.findByRole("link", { name: "افتح التقويم" })).toHaveAttribute("href", "/w/w1/calendar");
   });
 });

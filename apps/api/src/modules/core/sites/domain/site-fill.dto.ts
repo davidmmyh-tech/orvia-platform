@@ -1,6 +1,7 @@
 /** A run of the fill action on a store's site (docs/features/sites/fill.md). */
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsBoolean, IsInt, IsOptional, IsString, MaxLength, Min } from "class-validator";
+import { Transform } from "class-transformer";
+import { IsBoolean, IsInt, IsOptional, IsString, MaxLength, Min, MinLength } from "class-validator";
 import { FILL_ERRORS, FILL_NOTE_MAX, FILL_STATUSES, type FillError, type FillStatus, PROPOSAL_STATES, type ProposalState } from "./site-fill-rules";
 import { PICTURE_ERRORS, type PictureError } from "./drawn-picture-rules";
 
@@ -8,7 +9,7 @@ export class SiteFillDto {
   @ApiProperty({ format: "uuid" })
   id!: string;
 
-  @ApiProperty({ enum: FILL_STATUSES, enumName: "SiteFillStatus", description: "`queued` and `working`: it is running, and the site is not to be edited meanwhile. `done`: the site's settings hold what it wrote. `failed`: nothing was written." })
+  @ApiProperty({ enum: FILL_STATUSES, enumName: "SiteFillStatus", description: "`queued` and `working`: it is running, and the site is not to be edited meanwhile. `done`: the site's settings hold what it wrote. `failed`: nothing was written; when changes were asked for on a proposal (`store_fillAgain`), that proposal is `open` again as it was." })
   status!: FillStatus;
 
   @ApiProperty({ type: String, nullable: true, description: "The one group of settings it writes; null: every group." })
@@ -59,6 +60,20 @@ export class SiteFillDto {
 export class SiteFillStateDto {
   @ApiProperty({ type: SiteFillDto, nullable: true, description: "The store's last run, or null when it never had one." })
   latest!: SiteFillDto | null;
+}
+
+export class SiteFillAgainDto {
+  @ApiProperty({ minLength: 1, maxLength: FILL_NOTE_MAX, description: "What to change in the proposal, in the person's own words. Never logged.", example: "A shorter headline, and nothing about delivery." })
+  @Transform(({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value))
+  @IsString()
+  @MinLength(1)
+  @MaxLength(FILL_NOTE_MAX)
+  note!: string;
+
+  @ApiPropertyOptional({ description: "Also have the Designer make the proposal's pictures again, each with credits of its own. Left out or false: the pictures it had are kept.", default: false })
+  @IsOptional()
+  @IsBoolean()
+  pictures?: boolean;
 }
 
 export class StartSiteFillDto {

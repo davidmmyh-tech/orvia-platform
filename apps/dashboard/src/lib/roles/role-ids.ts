@@ -5,4 +5,4 @@ import type { components } from "@orvistra/api-client";
  * the screens shown before sign-in, which cannot ask the API. Signed in, a page shows the roles
  * the API answers.
  */
-export const ROLE_IDS = ["lead", "social", "designer", "product", "store", "web"] as const satisfies readonly components["schemas"]["RoleId"][];
+export const ROLE_IDS = ["chat", "social", "designer", "video", "product", "store", "web"] as const satisfies readonly components["schemas"]["RoleId"][];

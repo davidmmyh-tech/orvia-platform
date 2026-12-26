@@ -59,7 +59,7 @@ stateDiagram-v2
 
 ### Limits (enforced by part B)
 
-- **Features are fixed in code:** `users` (members plus pending invites), `workspaces`, `ai_credits` (monthly). Each has a number or **unlimited** (an explicit flag, never a magic number).
+- **Features are fixed in code:** `users` (members plus pending invites), `workspaces`, `aiCredits` (monthly) and `storageMb` (the plan's storage, in MB, on top of the base storage every account has). Each has a number or **unlimited** (an explicit flag, never a magic number).
 - **Monthly AI credits** and **rollover** (off, or on with a cap) are set per package. Rollover needs a monthly number: it is refused with unlimited credits.
 - Every value is required to publish; a draft may leave a limit unset. There are no defaults invented here.
 
@@ -82,9 +82,9 @@ Decided 2026-12-20 (plan 12). A package can be sold for the marketing team, for 
 
 ### Landing text
 
-- **A card's storage line** (decided 2026-12-15) is its first line and is written from the package's own storage limit, in MB, with the section's storage text (`{mb}`, or the unlimited text). It is never typed into the card's features, so the card cannot say a different number from the limit.
+- **A card's storage line** (decided 2026-12-15) is written from the package's own storage limit, with the section's storage text (`{size}`, filled in as a size a person reads, 500 MB or 20 GB, since 2026-12-26, or the unlimited text). Since 2026-12-24 it is the last of the lines written from the package's options (`packageFacts`), no longer the card's first line. It is never typed into the card's features, so the card cannot say a different number from the limit.
 - **No card sells a number of roles** (decided 2026-12-13): every package includes every role (team-roles.md).
-- The section's own words, around the cards: title, subtitle, badge, period names, the text after a price, the switches' names for screen readers, and the saving line (`{percent}` and `{amount}` are filled in). One row, edited at `/packages/landing-text`, one section at a time.
+- The section's own words, around the cards: title, subtitle, badge, period names, the text after a price, the switches' names for screen readers, and the saving line (`{percent}` and `{amount}` are filled in); and the words each card's facts are written in: what a package includes (`includes`: marketing, websites, its own domain, free custom designs; `{count}` is filled in), people, workspaces, AI credits and rollover (`limits`), and storage (`storage`, `{size}`). One row, edited at `/packages/landing-text`, one section at a time.
 - **Live once saved,** so every field is filled in both languages (`validation_failed`, `required`). Not versioned; the audit record keeps each change's before and after.
 - **Seeded** from the repo's copy in `@orvistra/content` by `content:seed`, once, like the CMS entries. With no text, the landing shows no pricing section.
 
@@ -103,6 +103,14 @@ Decided 2026-12-20 (plan 12). A package can be sold for the marketing team, for 
 - **Period:** a switch between the billing periods the shown cards offer; the shortest first. A card without the chosen period shows its shortest one, labelled.
 - **The period switch changes only what is shown,** in the browser, with no new request: the page carries every period's price.
 
+### Adding to a package
+
+Decided 2026-12-26 (plan 17, stages 8 and 11; the rules are in [renewing-lines.md](renewing-lines.md) and [customize-a-plan.md](customize-a-plan.md)). A card has one button; what is added is chosen on the page it opens, `/plan`.
+
+- **Each package answers what can be added to it** (`extras`): extra workspaces, websites and blocks of monthly credits, each with its monthly price, or null where it is not offered (no price set, `add_ons` off, or the package has no bound on it). While no plan can be bought (`subscriptionsOpen` false) `/plan` says so and offers nothing to choose.
+- **The total is the API's** (`packages_quote`), with its parts apart. The browser asks the landing's own server (`/api/quote`), which knows where the API is and keeps each answer a minute under the packages' tag; saving line prices refreshes both. A total that could not be read is said, with a way to try again. The quote also answers the package's name and a better deal, if there is one.
+- **The page carries the choice** into sign-up or sign-in as numbers of things, never a price ([sign-up-and-sign-in.md](../customer-accounts/sign-up-and-sign-in.md), A plan chosen first).
+
 ### Discount per period
 
 - **Every package shows what each longer period saves,** as a percentage and an amount, worked out from its own prices: `saving = 1-month price × months − period price`, and the percentage `saving ÷ (1-month price × months)`. For example, a 12-month price against twelve 1-month prices.
@@ -115,10 +123,11 @@ Decided 2026-12-20 (plan 12). A package can be sold for the marketing team, for 
 
 | App | Path | Who can open it | Otherwise |
 | --- | --- | --- | --- |
-| admin | `/packages` (list, Landing text, VAT notes, New package) | staff, `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
+| admin | `/packages` (list, New package, the VAT note, and links to Landing text, Free account at `/packages/free` and Add-ons at `/packages/add-ons`: free-account.md, add-ons-and-credits.md) | staff, `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
 | admin | `/packages/landing-text` (the section's words, one section at a time) | staff, `admin` | as above |
 | admin | `/packages/{packageId}` (sections, prices, versions, Publish, Archive, Restore, Delete) | staff, `admin` | as above; unknown id: an error on the page |
 | landing | `/`, `/ar` (pricing section) | anyone | — |
+| landing | `/plan`, `/ar/plan` (customise a package before an account: [customize-a-plan.md](customize-a-plan.md)) | anyone; not indexed | — |
 
 **API**
 
@@ -139,7 +148,8 @@ Decided 2026-12-20 (plan 12). A package can be sold for the marketing team, for 
 | `PUT /v1/admin/vat-note` | `vatNote_update` | staff, `admin` |
 | `GET /v1/admin/pricing-text` | `pricingText_get` | staff, any role |
 | `PUT /v1/admin/pricing-text` | `pricingText_update` | staff, `admin` |
-| `GET /v1/packages` | `packages_listPublic` | anyone (the section's text; active packages: their current version's prices and limits, and their cards; VAT notes) |
+| `GET /v1/packages` | `packages_listPublic` | anyone (the section's text; active packages: their current version's prices and limits, and their cards and what can be added to each; VAT notes) |
+| `GET /v1/packages/{key}/quote` | `packages_quote` | anyone, rate limited (a package with extras, priced for one period) |
 
 ## Actions
 
@@ -165,9 +175,9 @@ flowchart LR
 | Archive | `/packages/{id}`, dialog: replacement (an active package, optional); `admin` | `packages_archive` | waits | archived, left off the landing; `validation_failed` (replacement not active, or itself) |
 | Restore | `/packages/{id}`; `admin` | `packages_restore` | waits | active again |
 | Delete a draft | `/packages/{id}`, confirm; `admin` | `packages_delete` | waits | gone, back to `/packages`; `conflict` (not a draft) |
-| Reorder | `/packages`, move up / down; `admin` | `packages_reorder` | optimistic: moves at once, goes back on refusal | order saved (the dashboard's plan page uses it) |
+| Reorder | `/packages`, move up / down; `admin` | `packages_reorder` | optimistic: moves at once, goes back on refusal | order saved (the landing and the dashboard's plan page use it); `conflict` (the list of packages changed: reload) |
 | Edit the VAT note | `/packages`, VAT note dialog (both languages); `admin` | `vatNote_update` | waits; dialog cannot close | saved, landing refreshed |
-| Edit the landing text | `/packages/landing-text`, one section at a time (Heading; Period switch; Billing periods; Saving), Save or Cancel; `admin` | `pricingText_update` | waits | saved, live, landing refreshed; `validation_failed` (an empty field) |
+| Edit the landing text | `/packages/landing-text`, one section at a time (Heading; Period switch; Billing periods; Saving; What a package includes; People, workspaces and AI credits; Storage), Save or Cancel; `admin` | `pricingText_update` | waits | saved, live, landing refreshed; `validation_failed` (an empty field) |
 
 ## Rules and edge cases
 
@@ -182,8 +192,8 @@ flowchart LR
 
 ## Admin controls
 
-- **No feature flag:** packages are staff-only, and nothing reaches customers until a package is published.
-- **Monitoring:** `/packages` shows each package's status, versions and (from part C) subscribers.
+- **No feature flag:** packages are staff-only, and nothing reaches customers until a package is published. Whether a plan can be bought is read from the `customer_subscriptions` flag and the payments provider (The landing).
+- **Monitoring:** `/packages` shows each package's status, kind, lowest price and current version. A count of subscribers per package is not built yet: the list and `packages_list` carry none.
 
 ## Audit and log events
 
@@ -200,7 +210,8 @@ Agreed 2026-12-12:
 4. Editing an active package makes a new version, live at once for new subscribers.
 5. The landing shows EGP to everyone (2026-12-20), with a switch to each billing period, the shortest first.
 6. Every package shows the discount of each longer period against its 1-month price, as a percentage and an amount, computed for display, never stored.
-7. A package says what it includes (marketing, websites): a Website package has no marketing team, and social posting and the AI team need one that does (2026-12-20, plan 12).
+7. A package says what it includes (marketing, websites): a Website package does not go live on social (connecting accounts and posting need a package with marketing; 2026-12-20, plan 12). The AI team works on every package and with none (2026-12-21).
+8. A card lists every option its package has, written from the package's own facts (`packageFacts`); the card's own lines are extra (2026-12-24).
 
 ## Open questions
 
@@ -235,6 +246,7 @@ uses:
   core/entitlements: the free account's numbers and the base storage, which the landing's free card shows; the add-on features
   core/content: a price change refreshes the landing, which shows the packages
   core/flags: whether new subscriptions are open, which the public list answers
+  core/billing: what can be added to a package and what it comes to, by the renewing lines' own rules
   providers/payments: whether payments are running, which the public list answers
 -->
 _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Change the comment, then run `pnpm docs:code-map`._
@@ -337,6 +349,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 | Module | Why | What |
 | --- | --- | --- |
+| `core/billing` | what can be added to a package and what it comes to, by the renewing lines' own rules | `ADD_ON_SETTING_ID`, `BetterDealDto`, `DealContents`, `LINE_TERMS_SELECT`, `MAX_CREDIT_BLOCKS`, `MAX_FIRST_SLOTS`, `betterDeal`, `firstLineRefusal`, `lineTerms`, `lineTotal`, `lineUnavailable`, `packageUnavailable`, `renewalTotal`, `toBetterDealDto`, `withExtras` |
 | `core/content` | a price change refreshes the landing, which shows the packages | `LandingRefreshes` |
 | `core/entitlements` | the free account's numbers and the base storage, which the landing's free card shows; the add-on features | `DEFAULT_BASE_STORAGE_MB`, `FREE_ACCOUNT_SETTING_ID`, `FREE_USERS`, `NO_PLAN_WORKSPACES`, `STORAGE_SETTING_ID` |
 | `core/flags` | whether new subscriptions are open, which the public list answers | `FeatureFlags` |

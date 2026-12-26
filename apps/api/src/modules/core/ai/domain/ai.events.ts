@@ -37,6 +37,9 @@ export const ChatEvent = {
   autoApproveChanged: "team.auto_approve_changed",
   replied: "chat.replied",
   proposalsAdopted: "chat.proposals_adopted",
+  /** Part of the work a reply proposed could not be read: where and why, never what was written. */
+  workUnread: "chat.work_unread",
+  waitingUnread: "chat.waiting_unread",
   summarised: "chat.summarised",
   summarySkipped: "chat.summary_skipped",
 } as const;

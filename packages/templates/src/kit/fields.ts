@@ -7,7 +7,7 @@ import type { PreviewPlace } from "./preview-messages.ts";
  * generic"): the editor knows this fixed list of input kinds and nothing about any template. A
  * template that needs a new kind adds it here, never in its own folder.
  */
-export const FIELD_KINDS = ["text", "longText", "picture", "model", "color", "font", "choice", "toggle", "link", "url", "list", "menu"] as const;
+export const FIELD_KINDS = ["text", "longText", "picture", "model", "video", "color", "font", "choice", "toggle", "link", "url", "list", "menu"] as const;
 export type FieldKind = (typeof FIELD_KINDS)[number];
 
 export interface Field {
@@ -24,7 +24,7 @@ export interface Field {
   max?: number;
   /** `list`: the item's field (by its path's last part) whose value names the item's summary row. */
   itemTitle?: string;
-  /** `picture`: the shape the template draws it in, as width to height. A picture made for the setting is made in it. `model`: a 3D model of the workspace (a GLB file the team made), drawn by the kit's viewer. */
+  /** `picture`: the shape the template draws it in, as width to height. A picture made for the setting is made in it. `model`: a 3D model of the workspace (a GLB file the team made), drawn by the kit's viewer. `video`: a video of the workspace (one the team made), chosen by the merchant and drawn by the kit's `StoreVideo`; it names no shape. */
   ratio?: readonly [number, number];
   /**
    * The setting is what a page says of itself to a search engine and to whoever its link is

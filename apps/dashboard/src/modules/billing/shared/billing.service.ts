@@ -17,7 +17,6 @@ export type AddOnOffer = components["schemas"]["AddOnOfferDto"];
 export type AddOnPurchase = components["schemas"]["AddOnPurchaseDto"];
 export type LimitFeature = components["schemas"]["LimitFeature"];
 export type AddOnFeature = components["schemas"]["AddOnFeature"];
-/** What an add-on adds: a bought one, or a payment for one. */
 /** What a bought add-on or its payment names: what is sold now, and a workspace bought once before lines (history). */
 export type BoughtAddOnFeature = components["schemas"]["BoughtAddOnFeature"];
 export type AddOnAmount = { feature: BoughtAddOnFeature; quantity: number; credits: number | null };
@@ -48,7 +47,7 @@ export async function buyAddOn(
   );
 }
 
-export type { Lines, LineFeature } from "@/lib/lines-query";
+export type { Lines, SlotFeature } from "@/lib/lines-query";
 export type LineOffer = components["schemas"]["LineOfferDto"];
 export type LineSlot = components["schemas"]["LineSlotDto"];
 export type LinePurchase = components["schemas"]["LinePurchaseDto"];
@@ -56,12 +55,16 @@ export type Renewal = components["schemas"]["RenewalDto"];
 export type RenewalListBody = components["schemas"]["SetRenewalListDto"];
 export type SubscriptionQuote = components["schemas"]["SubscriptionQuoteDto"];
 export type SubscriptionChoice = components["schemas"]["SubscriptionChoiceDto"];
+export type ChangeQuote = components["schemas"]["ChangeQuoteDto"];
+export type ChangeChoice = components["schemas"]["ChangeChoiceDto"];
+export type BetterDeal = components["schemas"]["BetterDealDto"];
+export type ChosenPlan = components["schemas"]["ChosenPlanDto"];
 type LinesAnswer = components["schemas"]["LinesDto"];
 
-/** Buys one more slot for the days left of the paid period. `purchaseKey` names this attempt: sending it again never charges twice. */
-export async function buyLine(
+/** Buys places for the days left of the paid period, in one payment. `purchaseKey` names this attempt: sending it again never charges twice. */
+export async function buyLines(
   accountId: string,
-  body: { feature: components["schemas"]["LineFeature"]; purchaseKey: string },
+  body: { workspaces: number; websites: number; purchaseKey: string },
 ): Promise<LinePurchase> {
   return unwrap(await api.POST("/v1/accounts/{accountId}/lines", { ...account(accountId), body }));
 }
@@ -73,6 +76,16 @@ export async function setRenewalList(
 ): Promise<LinesAnswer> {
   return unwrap(
     await api.PUT("/v1/accounts/{accountId}/renewal-list", { ...account(accountId), body }),
+  );
+}
+
+/** Blocks of extra monthly credits from the next period: the whole number. Answers the lines as they now stand. */
+export async function setNextCredits(accountId: string, blocks: number): Promise<LinesAnswer> {
+  return unwrap(
+    await api.PUT("/v1/accounts/{accountId}/next-credits", {
+      ...account(accountId),
+      body: { blocks },
+    }),
   );
 }
 
@@ -113,6 +126,34 @@ export async function quoteSubscription(
       signal,
     }),
   );
+}
+
+/** What changes to a live plan come to: due today apart from the next payment. Charges and changes nothing. */
+export async function quoteChange(
+  accountId: string,
+  body: ChangeChoice,
+  signal?: AbortSignal,
+): Promise<ChangeQuote> {
+  return unwrap(
+    await api.POST("/v1/accounts/{accountId}/subscription/change-quote", {
+      ...account(accountId),
+      body,
+      signal,
+    }),
+  );
+}
+
+/** The plan the owner chose and has not paid for, priced now; null when there is none, or it cannot be bought. */
+export async function getChosenPlan(accountId: string, signal?: AbortSignal): Promise<ChosenPlan | null> {
+  return unwrap(await api.GET("/v1/accounts/{accountId}/chosen-plan", { ...account(accountId), signal })).chosen;
+}
+
+export async function setChosenPlan(accountId: string, body: components["schemas"]["PlanChoiceDto"]): Promise<ChosenPlan | null> {
+  return unwrap(await api.PUT("/v1/accounts/{accountId}/chosen-plan", { ...account(accountId), body })).chosen;
+}
+
+export async function clearChosenPlan(accountId: string): Promise<void> {
+  unwrap(await api.DELETE("/v1/accounts/{accountId}/chosen-plan", account(accountId)));
 }
 
 /** The packages on sale and the VAT note: the same list the landing shows. */

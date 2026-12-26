@@ -7,6 +7,8 @@ enum WorkspaceFileKind {
   variant
   generated_design
   generated_model
+  /// A video the team made (docs/features/videos.md): an MP4 with its length, its poster as its thumbnail.
+  generated_video
   /// The picture of a post brought in from a channel (docs/features/social-analytics.md): never listed, never counted in storage, removed with its channel.
   channel_picture
   /// A picture sent in a store's live chat (docs/features/sites/messages.md): never listed, never counted in storage, deleted with its line.
@@ -68,6 +70,10 @@ model WorkspaceFile {
   sha256            String
   width             Int?
   height            Int?
+  /// A video: how long it is, in milliseconds.
+  durationMs        Int?                @map("duration_ms")
+  /// A video: it has sound (music, a voice). False for a silent one, and for every file that is not a video.
+  sound             Boolean             @default(false)
   uploadedById      String?             @map("uploaded_by_id") @db.Uuid
   status            WorkspaceFileStatus
   createdAt         DateTime            @map("created_at")
@@ -101,7 +107,9 @@ model WorkspaceFile {
   chatMessages    ChatMessageFile[]
   taskDrafts      TaskDraft[]
   draftPictures   TaskDraftPicture[]
-  posts           Post[]
+  posts           Post[]             @relation("PostPicture")
+  /// The posts that go out with it as their video.
+  videoPosts      Post[]             @relation("PostVideo")
   channelPosts    ChannelPost[]
 
   @@index([workspaceId, createdAt])

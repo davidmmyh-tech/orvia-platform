@@ -5,7 +5,7 @@ import type { CreditEntryKind } from "@/generated/prisma/enums";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
-import { type Balances, giveBack, monthlyAfterReset, nextResetAfter, packTakenBack, type Rollover, spend } from "./credit-rules";
+import { type Balances, giveBack, monthlyAfterRenewal, monthlyAfterReset, nextResetAfter, packTakenBack, type Rollover, spend } from "./credit-rules";
 import type { CreditLedgerDto, CreditsDto } from "./entitlements.dto";
 import { Entitlements, type Plan, toCreditsDto } from "./entitlements";
 import { CreditsEvent } from "./entitlements.events";
@@ -87,6 +87,24 @@ export class Credits {
     const balance = await this.locked(tx, accountId);
     const plan = await this.entitlements.plan(accountId, tx);
     await this.reset(tx, accountId, balance, plan, anchorAt, null, "started");
+  }
+
+  /**
+   * A paid next period started: its first month gets its own allowance (another package, or another
+   * number of credit blocks). Credits reset by an hourly job and periods start by a daily one, so the
+   * month may already have been granted under the period before; the difference is settled here.
+   * A month not granted yet is left to the hourly job, which now reads the new plan. Inside the
+   * renewing transaction.
+   */
+  async renewCycle(tx: Tx, accountId: string, startsAt: Date): Promise<void> {
+    const balance = await this.locked(tx, accountId);
+    const [plan, granted] = await Promise.all([this.entitlements.plan(accountId, tx), tx.creditEntry.findFirst({ where: { accountId, kind: "monthly_reset", at: { gte: startsAt } }, select: { id: true } })]);
+    const credits = plan.limits.aiCredits;
+    const allowance = credits.unlimited ? null : credits.max;
+    if (!granted || allowance === balance.allowance) return;
+    const monthly = monthlyAfterRenewal(balance.monthly, balance.allowance, allowance);
+    await this.write(tx, accountId, "monthly_reset", balance, { monthly, packs: balance.packs }, { detail: { why: "renewed", plan: plan.source, allowance, before: balance.allowance }, allowance });
+    this.logger.info({ event: CreditsEvent.reset, accountId, why: "renewed", plan: plan.source, allowance }, "Monthly credits brought to the new period's allowance");
   }
 
   /** The free account's credits (free-account.md): once, into the balance that never expires. Inside the activating transaction. */

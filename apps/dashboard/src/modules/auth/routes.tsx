@@ -4,8 +4,8 @@
  */
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { queryClient } from "@/lib/api";
-import { chosenPlanSearch, readChosenPlan } from "@/lib/chosen-plan";
-import { meQuery, safeRedirect } from "@/lib/session";
+import { type ChosenPlan, type ChosenPlanSearch, chosenPlanSearch, readChosenPlan } from "@/lib/chosen-plan";
+import { type Me, meQuery, safeRedirect } from "@/lib/session";
 import { rootRoute } from "@/root-route";
 import { AcceptInvitePage } from "./features/accept-invite/accept-invite.page";
 import { ConfirmEmailPage } from "./features/confirm-email/confirm-email.page";
@@ -23,14 +23,33 @@ const signedOutOnly = (to: string) => async () => {
   if (me) throw redirect({ href: to });
 };
 
-type SignInSearch = { redirect?: string; notice?: SignInNotice };
+/**
+ * Where a plan chosen on the landing goes on for someone signed in: customising their own account's
+ * plan, straight to paying when it has none. In someone else's account the page says the owner
+ * pays. Nothing with no account at all.
+ */
+function planWay(me: Me | null, chosen: ChosenPlan | undefined) {
+  const account = me?.accounts.find((each) => each.role === "owner") ?? me?.accounts[0];
+  if (!chosen || !account) return null;
+  return {
+    to: "/accounts/$accountId/billing/customize",
+    params: { accountId: account.id },
+    search: { ...chosenPlanSearch(chosen), ...(account.plan === "none" ? { pay: true as const } : {}) },
+  } as const;
+}
+
+type SignInSearch = ChosenPlanSearch & { redirect?: string; notice?: SignInNotice };
 
 function SignInRoute() {
   const router = useRouter();
-  const { redirect: back, notice } = signInRoute.useSearch();
-  return (
-    <SignInPage notice={notice} onSignedIn={() => router.history.replace(safeRedirect(back))} />
-  );
+  const { redirect: back, notice, ...search } = signInRoute.useSearch();
+  const chosen = readChosenPlan(search);
+  const onSignedIn = async () => {
+    const way = chosen ? planWay(await queryClient.ensureQueryData(meQuery).catch(() => null), chosen) : null;
+    if (way) void router.navigate({ ...way, replace: true });
+    else router.history.replace(safeRedirect(back));
+  };
+  return <SignInPage notice={notice} chosen={chosen} onSignedIn={() => void onSignedIn()} />;
 }
 
 const signInRoute = createRoute({
@@ -42,8 +61,14 @@ const signInRoute = createRoute({
       search.notice === "password-changed" || search.notice === "user-deleted"
         ? search.notice
         : undefined,
+    ...chosenPlanSearch(readChosenPlan(search)),
   }),
-  beforeLoad: ({ search }) => signedOutOnly(safeRedirect(search.redirect))(),
+  beforeLoad: async ({ search }) => {
+    const me = await queryClient.ensureQueryData(meQuery).catch(() => null);
+    if (!me) return;
+    const way = planWay(me, readChosenPlan(search));
+    throw way ? redirect(way) : redirect({ href: safeRedirect(search.redirect) });
+  },
   component: SignInRoute,
 });
 
@@ -51,7 +76,7 @@ function SignUpRoute() {
   return <SignUpPage chosen={readChosenPlan(signUpRoute.useSearch())} />;
 }
 
-/** `?plan=&period=`: a package chosen on the landing. Signed in already, it opens on the owner's own plans. */
+/** `?plan=&period=`: a plan chosen on the landing. Signed in already, the person goes on with it. */
 const signUpRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/sign-up",
@@ -59,15 +84,8 @@ const signUpRoute = createRoute({
   beforeLoad: async ({ search }) => {
     const me = await queryClient.ensureQueryData(meQuery).catch(() => null);
     if (!me) return;
-    const chosen = readChosenPlan(search);
-    const own = me.accounts.find((account) => account.role === "owner");
-    if (chosen && own)
-      throw redirect({
-        to: "/accounts/$accountId/billing/plans",
-        params: { accountId: own.id },
-        search: chosenPlanSearch(chosen),
-      });
-    throw redirect({ href: "/" });
+    const way = planWay(me, readChosenPlan(search));
+    throw way ? redirect(way) : redirect({ href: "/" });
   },
   component: SignUpRoute,
 });
@@ -79,9 +97,9 @@ function VerifyEmailRoute() {
       onVerified={({ workspaceId, accountId, plan }) =>
         void (plan
           ? router.navigate({
-              to: "/accounts/$accountId/billing/plans",
+              to: "/accounts/$accountId/billing/customize",
               params: { accountId },
-              search: chosenPlanSearch(plan),
+              search: { ...chosenPlanSearch(plan), pay: true },
               replace: true,
             })
           : router.navigate({ to: "/w/$workspaceId", params: { workspaceId }, replace: true }))
@@ -97,21 +115,29 @@ const verifyEmailRoute = createRoute({
   component: VerifyEmailRoute,
 });
 
+function ForgotPasswordRoute() {
+  return <ForgotPasswordPage chosen={readChosenPlan(forgotPasswordRoute.useSearch())} />;
+}
+
+/** A plan chosen on the landing goes along, through the email's link and back to signing in. */
 const forgotPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/forgot-password",
+  validateSearch: (search: Record<string, unknown>) => chosenPlanSearch(readChosenPlan(search)),
   beforeLoad: signedOutOnly("/settings/profile"),
-  component: ForgotPasswordPage,
+  component: ForgotPasswordRoute,
 });
 
 function ResetPasswordRoute() {
   const router = useRouter();
+  const chosen = readChosenPlan(resetPasswordRoute.useSearch());
   return (
     <ResetPasswordPage
+      chosen={chosen}
       onDone={() =>
         void router.navigate({
           to: "/sign-in",
-          search: { redirect: undefined, notice: "password-changed" },
+          search: { redirect: undefined, notice: "password-changed", ...chosenPlanSearch(chosen) },
           replace: true,
         })
       }
@@ -122,6 +148,7 @@ function ResetPasswordRoute() {
 const resetPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/reset-password",
+  validateSearch: (search: Record<string, unknown>) => chosenPlanSearch(readChosenPlan(search)),
   component: ResetPasswordRoute,
 });
 

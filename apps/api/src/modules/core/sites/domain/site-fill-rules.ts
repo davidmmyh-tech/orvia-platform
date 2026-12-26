@@ -90,6 +90,8 @@ export function fillRequest(input: {
   has?: string;
   /** After a change of template: the texts the store had in the one it used before, by setting. */
   before?: { template: string; texts: Readonly<Record<string, unknown>> } | null;
+  /** Changes asked for on a proposal: what the settings say now (`now`) is what it proposed. */
+  redo?: boolean;
 }): TextTurn {
   const parts: string[] = [];
   if (input.template) parts.push(`[The template]\n${input.template}`);
@@ -104,6 +106,7 @@ export function fillRequest(input: {
       `[What the store said in its previous template, ${input.before.template}]\nThe store just changed template. These are its own texts there. Reuse their words and facts wherever a setting here has the same purpose, shortened or reshaped to fit; write from the brief only what they do not cover.\n${Object.entries(input.before.texts).map(([path, value]) => `"${path}": ${JSON.stringify(value)}`).join("\n")}`,
     );
   if (input.pictures?.length) parts.push(`[Pictures]\n${input.pictures.map((picture) => `"${picture.path}": ${PICTURE_STATES[picture.state]}`).join("\n")}`);
+  if (input.now && input.redo) parts.push("[This is your last draft again]\nThe person read it and asked for the change above. Write what that change needs, and leave out every setting it does not touch: it stays as it says now.");
   if (input.now) parts.push(`[What they say now]\n${Object.entries(input.now).map(([path, value]) => `"${path}": ${JSON.stringify(value)}`).join("\n")}`);
   return { role: "user", content: parts.join("\n\n") };
 }

@@ -44,6 +44,8 @@ export const FLAG_KEYS = [
   "brand_assets",
   /** Making designs and 3D models (docs/features/ai-media.md). Off: none is started (the kill switch); one already running finishes, and files made stay. */
   "ai_media",
+  /** Making videos (docs/features/videos.md), apart from pictures because a video costs far more. Off: none is started (the kill switch); one already running finishes, and videos made stay, play and go out in posts. */
+  "ai_video",
   /** The team's roles and the work given to them (docs/features/team-roles.md). Off: the team's routes are closed (the kill switch). */
   "agents",
   /** Publishing posts to social channels (docs/features/social-publishing.md). Off: nothing is sent and connecting is closed (the kill switch); posts stay scheduled, connected accounts stay. */
@@ -60,5 +62,5 @@ export const isFlagKey = (value: string): value is FlagKey => (FLAG_KEYS as read
  * The flags the customer apps read (`flags_get`), to hide or disable what is off before anyone
  * asks. Staff-only switches (`account_purge_paused`, `retention_paused`) are left out. The API still refuses on its own.
  */
-export const CUSTOMER_FLAG_KEYS = ["customer_signup", "customer_invites", "account_recovery", "customer_subscriptions", "add_ons", "sites", "ai_chat", "ai_feedback", "workspace_brief", "brand_assets", "ai_media", "agents", "social_publishing", "store_payments", "site_pages", "own_domains", "store_messages", "support_chat", "custom_designs"] as const satisfies readonly FlagKey[];
+export const CUSTOMER_FLAG_KEYS = ["customer_signup", "customer_invites", "account_recovery", "customer_subscriptions", "add_ons", "sites", "ai_chat", "ai_feedback", "workspace_brief", "brand_assets", "ai_media", "ai_video", "agents", "social_publishing", "store_payments", "site_pages", "own_domains", "store_messages", "support_chat", "custom_designs"] as const satisfies readonly FlagKey[];
 export type CustomerFlagKey = (typeof CUSTOMER_FLAG_KEYS)[number];

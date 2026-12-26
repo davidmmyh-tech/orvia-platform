@@ -1,5 +1,5 @@
 /** What a store's custom pages may be (docs/features/sites/custom-pages.md). Pure: no database, no clock. */
-import { isPageBlock, type Language, type PageBlock, type PageBody, type PageNode, picturesInPage } from "@orvistra/templates";
+import { isPageBlock, type Language, type PageBlock, type PageBody, type PageNode, picturesInPage, videosInPage } from "@orvistra/templates";
 
 export const PAGE_LIMITS = {
   /** A store's pages in all. */
@@ -28,7 +28,12 @@ export function bodiesOf(stored: unknown): PageBodies {
 }
 
 const treesOf = (bodies: PageBodies): PageNode[][] => Object.values(bodies).map((body) => body.tree);
+/** The pictures a page shows, in both languages. */
 export const filesIn = (bodies: PageBodies): string[] => [...new Set(treesOf(bodies).flatMap((tree) => picturesInPage(tree)))];
+/** The workspace's videos a page shows (its video blocks that name a file), in both languages. */
+export const videosIn = (bodies: PageBodies): string[] => [...new Set(treesOf(bodies).flatMap((tree) => videosInPage(tree)))];
+/** Every file of the workspace a page shows: what a public page gets public copies of, and what its store may be asked for. */
+export const shownIn = (bodies: PageBodies): string[] => [...filesIn(bodies), ...videosIn(bodies)];
 
 /**
  * Pictures made for a page put where they were waited for: `made` gives the file for each id that

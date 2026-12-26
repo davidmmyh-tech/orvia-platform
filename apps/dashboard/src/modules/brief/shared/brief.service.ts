@@ -18,6 +18,8 @@ export type BriefEmoji = Schemas["BriefEmoji"];
 export type BriefGoal = Schemas["BriefGoal"];
 export type BriefSeason = Schemas["BriefSeason"];
 export type BriefChannel = Schemas["BriefChannel"];
+export type BusinessDetails = Schemas["BusinessDetailsDto"];
+export type BusinessDetailsBody = Schemas["SaveBusinessDetailsDto"];
 
 /** The sections saved whole (products are saved one at a time). */
 export type SectionBodies = {
@@ -35,6 +37,16 @@ const at = (workspaceId: string) => ({ params: { path: { workspaceId } } });
 const product = (workspaceId: string, productId: string) => ({
   params: { path: { workspaceId, productId } },
 });
+
+/** The business's details as typed (business-details.md): everyone in the workspace reads them. */
+export async function getBusinessDetails(workspaceId: string, signal?: AbortSignal): Promise<BusinessDetails> {
+  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/business-details", { ...at(workspaceId), signal }));
+}
+
+/** Replaces them whole; answers them as saved. The owner and admins only. */
+export async function saveBusinessDetails(workspaceId: string, body: BusinessDetailsBody): Promise<BusinessDetails> {
+  return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/business-details", { ...at(workspaceId), body }));
+}
 
 export async function getBrief(workspaceId: string, signal?: AbortSignal): Promise<Brief> {
   return unwrap(await api.GET("/v1/workspaces/{workspaceId}/brief", { ...at(workspaceId), signal }));

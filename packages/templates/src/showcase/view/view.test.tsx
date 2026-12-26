@@ -24,6 +24,7 @@ function render(page: ViewProps<ShowcaseSettings>["page"], settings: unknown = {
       href={() => "/"}
       picture={(id: string | null) => (id === POSTER ? { src: `/media/${POSTER}`, width: 1024, height: 1024 } : null)}
       model={(id: string | null) => (id === MODEL ? { src: `/media/${MODEL}` } : null)}
+      video={() => null}
       text={(key: string) => `[${key}]`}
     />,
   );

@@ -6,7 +6,7 @@ import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { callProvider, type ProviderLog } from "../../call-provider";
 import { ProviderRejected, ProviderUnavailable } from "../../provider-error";
-import { assertStorageKey, assertStoragePrefix, type FileStorage, StorageErrorCode, StorageOperation, type StoredBlob } from "../file-storage.port";
+import { assertStorageKey, assertStoragePrefix, type BlobRange, type FileStorage, rangeWithin, StorageErrorCode, StorageOperation, type StoredBlob } from "../file-storage.port";
 
 /** Uploads in progress: written here first, then renamed into place. Cleared of old files daily. */
 export const TMP_FOLDER = "tmp";
@@ -68,7 +68,7 @@ export class LocalDiskStorage implements FileStorage {
       ONCE_SLOW,
     );
   }
-  get(key: string): Promise<StoredBlob> {
+  get(key: string, range?: BlobRange): Promise<StoredBlob> {
     return this.call(StorageOperation.get, async () => {
       const path = this.pathOf(key);
       const info = await stat(path).catch((error: unknown) => {
@@ -76,7 +76,7 @@ export class LocalDiskStorage implements FileStorage {
         throw error;
       });
       if (!info.isFile()) throw new ProviderRejected(StorageErrorCode.notFound);
-      return { stream: createReadStream(path), sizeBytes: info.size };
+      return { stream: createReadStream(path, range ? rangeWithin(range, info.size) : undefined), sizeBytes: info.size };
     });
   }
 

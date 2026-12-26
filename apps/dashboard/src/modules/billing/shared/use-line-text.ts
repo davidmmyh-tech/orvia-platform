@@ -13,6 +13,8 @@ export function useLineText() {
   const { t, locale } = useT();
   return (line: ChargedLine): string | null => {
     if (!line.feature) return null;
+    // Blocks of credits are only ever paid with a plan's period, never by themselves (BillLines).
+    if (line.feature === "aiCredits") return null;
     const what = t(`billing.lines.paid.${line.feature}`);
     return line.days === null
       ? what

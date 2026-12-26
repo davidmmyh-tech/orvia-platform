@@ -21,7 +21,7 @@ const LOGO = Buffer.from(
 
 /** docs/features/onboarding.md */
 test.describe("onboarding a new account", () => {
-  test("the owner meets the team, prepares the business, the brand and the store address, then lands on the Team lead's chat", async ({ page }, testInfo) => {
+  test("the owner meets the team, prepares the business, the brand and the store address, then lands on the Team chat", async ({ page }, testInfo) => {
     test.setTimeout(120_000);
     const email = uniqueEmail(testInfo, "owner");
     await signUp(page, email, "Test Business 98");
@@ -71,11 +71,11 @@ test.describe("onboarding a new account", () => {
     await page.getByRole("button", { name: "Save" }).click();
     await page.getByRole("button", { name: "Next" }).click();
 
-    // The end: the Team lead's chat is the workspace's home from now on.
+    // The end: the Team chat is the workspace's home from now on.
     await expect(page.getByRole("heading", { level: 1, name: "Your workspace is ready" })).toBeVisible();
-    await page.getByRole("button", { name: "Open the chat" }).click();
+    await page.getByRole("button", { name: "Open the Team chat" }).click();
     await expectHome(page, "Test Business 98");
-    await expect(page.getByRole("link", { name: "Chat", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("link", { name: "Team chat", exact: true })).toHaveAttribute("aria-current", "page");
     // The summary that was the home is the Dashboard; onboarding is over and stays so.
     await page.getByRole("link", { name: "Dashboard", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/w/${workspaceId}/dashboard$`));

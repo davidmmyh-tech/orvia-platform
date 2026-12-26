@@ -24,22 +24,24 @@ How each Orvistra feature works: its purpose, flow and rules. One file per featu
 | Paying online on the store's own gateway: connecting it, the 30-minute hold, the gateway's signed messages | api, sites, dashboard, admin | [commerce/online-payment.md](commerce/online-payment.md) |
 | Feature flags and audit events | api, admin | [feature-flags-and-audit.md](feature-flags-and-audit.md) |
 | Customer accounts (parts A to D built) | api, dashboard, admin | [customer-accounts/](customer-accounts/README.md) |
-| Billing: packages, subscriptions and payments, the free account and limits, add-ons and AI credits, gifts, renewing lines (parts A to F built) | api, admin, dashboard, landing | [billing/](billing/README.md) |
+| Billing: packages, subscriptions and payments, the free account and limits, add-ons and AI credits, gifts, renewing lines, customising a plan (parts A to G built) | api, admin, dashboard, landing | [billing/](billing/README.md) |
 | AI and chat | api, dashboard, admin | [ai-and-chat.md](ai-and-chat.md) |
-| Command search | dashboard, admin | [command-search.md](command-search.md) |
-| The live connection: one WebSocket per open page, by ticket, for the chats and the top bar (planned) | api, sites, dashboard, admin | [realtime.md](realtime.md) |
+| Command search and the side menu (hiding groups, the "Soon" pages) | dashboard, admin | [command-search.md](command-search.md) |
+| The live connection: one WebSocket per open page, by ticket, for the chats and the top bar | api, sites, dashboard, admin | [realtime.md](realtime.md) |
 | Support chat: merchants ask Orvistra from the dashboard, staff answer from the admin | api, dashboard, admin | [support-chat.md](support-chat.md) |
-| Onboarding: a new account sets up its first workspace, then lands on the Team lead's chat | api, dashboard, admin | [onboarding.md](onboarding.md) |
+| Onboarding: a new account sets up its first workspace, then lands on the Team chat | api, dashboard, admin | [onboarding.md](onboarding.md) |
 | Workspace home: what waits for you, the team now, the store and social this week, what goes out next | dashboard | [workspace-home.md](workspace-home.md) |
 | Staff alerts | api, admin | [staff-alerts.md](staff-alerts.md) |
 | Feedback on outputs | api, dashboard, admin | [output-feedback.md](output-feedback.md) |
 | Workspace brief | api, dashboard, admin | [workspace-brief.md](workspace-brief.md) |
-| Team roles (the room, talking to a role, the Product designer's studio) | api, dashboard, admin | [team-roles.md](team-roles.md) |
-| Plan and tasks (the plan and its approval built; running the tasks is next) | api, dashboard | [plan-and-tasks.md](plan-and-tasks.md) |
-| Posts and calendar (stored when a campaign is created, scheduled by a person; nothing published yet) | api, dashboard | [posts-and-calendar.md](posts-and-calendar.md) |
+| Business details: the phone, WhatsApp, email, one address (private by default) and hours, typed once and read everywhere | api, dashboard, sites | [business-details.md](business-details.md) |
+| Team roles (the room, asking a role for work, approving by itself, the Product designer's studio) | api, dashboard, admin | [team-roles.md](team-roles.md) |
+| Plan and tasks: the plan and its approval, the tasks run into drafts, reviewing them, notices as work moves | api, dashboard | [plan-and-tasks.md](plan-and-tasks.md) |
+| Posts and calendar: the Social manager's posts, stored when a draft is approved and scheduled on the calendar (sending them is social publishing) | api, dashboard | [posts-and-calendar.md](posts-and-calendar.md) |
 | Social publishing (built behind `social_publishing`; not yet run against the real provider) | api, dashboard, admin | [social-publishing.md](social-publishing.md) |
 | Social analytics | api, dashboard, admin | [social-analytics.md](social-analytics.md) |
 | Files and storage | api, dashboard, admin | [files-and-storage.md](files-and-storage.md) |
 | Brand assets | api, dashboard | [brand-assets.md](brand-assets.md) |
-| AI media: images and 3D models (parts 1 and 2 of 3 built; no customer screen yet) | api, admin | [ai-media.md](ai-media.md) |
+| AI media: images, 3D models and videos, made for the team's work (no screen of its own) | api, admin | [ai-media.md](ai-media.md) |
+| Videos: the Videographer makes one video from pictures, asked in its studio or by a plan (being built: the API and worker) | api, dashboard, admin, sites, landing | [videos.md](videos.md) |
 | Data retention | api, admin | [data-retention.md](data-retention.md) |

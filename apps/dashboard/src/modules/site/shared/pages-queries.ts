@@ -1,5 +1,6 @@
 /** A store's custom pages: the reads with their cache keys (sites/custom-pages.md). */
 import { queryOptions } from "@tanstack/react-query";
+import { BEING_EDITED } from "@/lib/files/files-queries";
 import { getPage, getPageRun, listPages, type PageRun } from "./pages.service";
 import { storeKey } from "./site-queries";
 
@@ -16,6 +17,8 @@ export const pageQuery = (workspaceId: string, pageId: string) =>
   queryOptions({
     queryKey: [...pagesKey(workspaceId), "page", pageId] as const,
     queryFn: ({ signal }) => getPage(workspaceId, pageId, signal),
+    // A file added from the editor (a picture uploaded in its own window) reads nothing of this again.
+    meta: BEING_EDITED,
     staleTime: Infinity,
     gcTime: 0,
     refetchOnWindowFocus: false,

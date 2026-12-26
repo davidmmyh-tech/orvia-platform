@@ -7,6 +7,11 @@ model AiSetting {
   /// The model that makes pictures, and the one that makes 3D models (docs/features/ai-media.md). Null: the provider's default.
   imageModel           String?  @map("image_model")
   model3dModel         String?  @map("model_3d_model")
+  /// The model that makes a video's clips (docs/features/videos.md). Null: the provider's default.
+  videoModel           String?  @map("video_model")
+  /// The model that makes a video's music, and the one that speaks its voiceover (docs/features/videos.md, Sound). Null: none is chosen, which is not a default: videos are then made without music, and no voiceover is offered.
+  musicModel           String?  @map("music_model")
+  speechModel          String?  @map("speech_model")
   /// The cost one credit covers.
   creditMicroUsd       Int?     @map("credit_micro_usd")
   /// The most AI may cost Orvistra in one UTC day, all accounts together. Null: AI actions are refused.
@@ -49,7 +54,7 @@ model AiModelRate {
 model AiMediaModel {
   model       String   @id
   provider    String
-  /// image or model3d.
+  /// image, model3d, video, music or speech.
   kind        String
   /// The published prices, each with what narrows it (MediaPrice[]).
   prices      Json
@@ -57,9 +62,16 @@ model AiMediaModel {
   sizeMin     Int?     @map("size_min")
   sizeMax     Int?     @map("size_max")
   sizeStep    Int?     @map("size_step")
+  /// A video model: the shortest and the longest clip it makes, in seconds.
+  secondsMin  Int?     @map("seconds_min")
+  secondsMax  Int?     @map("seconds_max")
   maxInputs   Int      @map("max_inputs")
   takesPrompt Boolean  @map("takes_prompt")
   materials   Boolean
+  /// A speech model: the voices it speaks in, each with its key, a name for people and the languages it is offered for (MediaVoice[]). Empty for every other kind.
+  voices      Json     @default("[]")
+  /// A speech model: the longest text one request takes, in characters. Null: it names none, and every other kind.
+  textMax     Int?     @map("text_max")
   /// What the provider's adapter keeps about the model to build a request. Opaque here.
   profile     Json
   fetchedAt   DateTime @map("fetched_at")
@@ -78,7 +90,7 @@ model AiCall {
   action           String
   /// The role the call was for: an id from the registry (modules/core/team/domain/roles.ts). Null: work that is no role's.
   role             String?
-  /// text, image or model3d. A media call has no tokens: its token columns are 0.
+  /// text, image, model3d or video (a clip, or the join of a video's clips). A media call has no tokens: its token columns are 0.
   kind             String   @default("text")
   /// Null once the account is purged: the numbers stay.
   accountId        String?  @map("account_id") @db.Uuid
@@ -89,6 +101,10 @@ model AiCall {
   status           String
   /// Why the model stopped: stop, length, content_filter, unknown. Null when it did not finish.
   finish           String?
+  /// One of the calls a video took that did not end it (docs/features/videos.md): `clip`, `join` (the clips made one
+  /// video), `music`, `voice` (its sound), `mix` (the sound put on it). Null: the call the action ended with, which is
+  /// every other call; a video's carries its credits. Counting actions counts the rows with none.
+  step             String?
   errorCode        String?  @map("error_code")
   holdMicroUsd     Int      @map("hold_micro_usd")
   holdCredits      Int      @map("hold_credits")
@@ -349,21 +365,21 @@ model OutputFeedback {
   @@map("output_feedback")
 }
 
-/// Work the Team lead proposed in a reply, shown as a card the person confirms (plan 15, stage 4;
+/// Work the Team chat proposed in a reply, shown as a card the person confirms (plan 15, stage 4;
 /// docs/features/ai-and-chat.md, Proposals). Nothing is made before it is confirmed.
 model ChatProposal {
   id          String    @id @default(uuid()) @db.Uuid
   messageId   String    @map("message_id") @db.Uuid
   workspaceId String    @map("workspace_id") @db.Uuid
-  /// What it is: a kind a module registered (ProposalKinds), such as `campaign` or `product_drafts`.
+  /// `work`: its payload holds the items, each of a kind a module registered (ProposalKinds). One kept before 2026-12-25 has the kind of its single item, such as `campaign`.
   kind        String
-  /// What the Team lead proposed, as the kind's schema read it.
+  /// What the Team chat proposed: `{ items }`, each item its kind beside what that kind's schema read.
   payload     Json
-  /// `open`, `confirmed`, `dismissed`, or `failed` (confirming was refused; it may be tried again).
+  /// `open`, `confirmed`, `partial` (some items started, the rest may be tried again), `dismissed`, or `failed` (no item started; it may be tried again).
   status      String    @default("open")
-  /// Why confirming was refused: the error code the kind's service answered.
+  /// Before 2026-12-25: why confirming was refused. Since then an item's refusal is kept in `result`.
   errorCode   String?   @map("error_code")
-  /// What confirming made: the kind of thing and its id, for the way there.
+  /// Where each item stands, by its place (`items`): what it made and its id, for the way there, or the error code of its refusal.
   result      Json?
   decidedById String?   @map("decided_by_id") @db.Uuid
   decidedAt   DateTime? @map("decided_at")

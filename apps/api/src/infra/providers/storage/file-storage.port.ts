@@ -25,12 +25,22 @@ export const StorageErrorCode = {
   notFound: "storage_not_found",
   /** The key is not one this port accepts. */
   badKey: "storage_bad_key",
+  /** The part asked for is not in the blob: it starts past its end, or ends before it starts. */
+  badRange: "storage_bad_range",
 } as const;
 
 /** A blob to read. `stream` must be read or destroyed. */
 export interface StoredBlob {
+  /** The blob's bytes, or only the part that was asked for. */
   stream: Readable;
+  /** The size of the whole blob, also when a part was asked for. */
   sizeBytes: number;
+}
+
+/** A part of a blob, by its first and last byte, both counted from 0 and both included. */
+export interface BlobRange {
+  start: number;
+  end: number;
 }
 
 export interface FileStorage {
@@ -45,8 +55,12 @@ export interface FileStorage {
    * All or nothing too: a stream that fails leaves nothing at the key. Returns the bytes written.
    */
   putStream(key: string, body: Readable): Promise<number>;
-  /** Throws ProviderRejected (`storage_not_found`) when nothing is at the key, ProviderUnavailable otherwise. */
-  get(key: string): Promise<StoredBlob>;
+  /**
+   * The blob, or with `range` only that part of it (a player seeking in a video). An end past the
+   * blob's is cut to it. Throws ProviderRejected: `storage_not_found` when nothing is at the key,
+   * `storage_bad_range` for a part that is not in the blob. ProviderUnavailable otherwise.
+   */
+  get(key: string, range?: BlobRange): Promise<StoredBlob>;
   /** Removes the blob. A key with nothing at it is not an error: deleting twice is safe. */
   delete(key: string): Promise<void>;
   /** Every key under `prefix`, in no order, for the check that finds blobs with no row. */
@@ -67,6 +81,13 @@ const KEY = /^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/;
  */
 export function assertStorageKey(key: string): void {
   if (key.length > 300 || !KEY.test(key) || key.includes("..")) throw new ProviderRejected(StorageErrorCode.badKey);
+}
+
+/** The part to read of a blob of `sizeBytes`, its end cut to the blob's. Throws `storage_bad_range`. */
+export function rangeWithin(range: BlobRange, sizeBytes: number): BlobRange {
+  const { start, end } = range;
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || start >= sizeBytes) throw new ProviderRejected(StorageErrorCode.badRange);
+  return { start, end: Math.min(end, sizeBytes - 1) };
 }
 
 /** A prefix is a key, or a key with a trailing slash, or empty (everything). */

@@ -28,6 +28,12 @@ export const SubscriptionsEvent = {
   renewalFailed: "subscriptions.renewal_job_failed",
 } as const;
 
+/** Plans chosen and not paid for (customize-a-plan.md, Finish your plan). */
+export const ChosenPlansEvent = {
+  remindersRan: "chosen_plans.reminders_ran",
+  reminderFailed: "chosen_plans.reminder_failed",
+} as const;
+
 /** Add-ons (add-ons-and-credits.md). */
 export const AddOnsEvent = {
   started: "add_ons.started",
@@ -44,6 +50,7 @@ export const LinesEvent = {
   ended: "line.ended",
   renewed: "line.renewed",
   renewalListChanged: "renewal_list.changed",
+  creditsChosen: "line.credits_chosen",
   workspaceLocked: "workspace.locked",
   workspaceUnlocked: "workspace.unlocked",
   settleFailed: "workspace.settle_failed",

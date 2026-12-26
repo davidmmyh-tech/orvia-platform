@@ -16,7 +16,7 @@ const siteFill = z.object({
 });
 
 /**
- * Drafting the store's site, handed by the Team lead to the Web designer (docs/features/ai-and-chat.md,
+ * Drafting the store's site, handed by the Team chat to the Web designer (docs/features/ai-and-chat.md,
  * Proposals): confirmed, it is the site editor's own fill action, on the store's template, by the
  * owner or an admin.
  */
@@ -35,6 +35,7 @@ export class SiteProposals implements OnModuleInit {
       kind: "site_fill",
       about: 'the Web designer drafts the whole store site from the brief, and the Designer its pictures: {"note": "what to keep in mind, from the person", "pictures": true}. On a public store it becomes a proposal to approve in the editor. Only the owner and admins confirm it.',
       schema: siteFill,
+      role: () => "web",
       managersOnly: true,
       offered: () => this.flags.isEnabled("sites"),
       confirm: async ({ workspaceId, userId }, payload) => {

@@ -1,3 +1,4 @@
+import type { BusinessContact } from "./business.ts";
 import type { Language } from "./localized.ts";
 
 /**
@@ -25,6 +26,11 @@ export interface StoreFacts {
   country: string;
   languages: Language[];
   defaultLanguage: Language;
+  /**
+   * How the business is reached, as it lets the public know (`business.ts`): its phone, WhatsApp
+   * and email once typed, its address only while it shows it, its hours. Absent or null: nothing.
+   */
+  contact?: BusinessContact | null;
 }
 
 /** A picture a page may show: only what the API listed for this store can be asked for. */
@@ -32,5 +38,18 @@ export interface PictureFacts {
   width: number | null;
   height: number | null;
   /** Its public copies, on a public store once they are made: `{width}.webp` at each width, and for the main logo its icons and share picture. */
+  copies?: { version: string; names: string[] } | null;
+}
+
+/** A video a page may show (one the team made): only what the API listed for this store can be asked for. */
+export interface VideoFacts {
+  width: number;
+  height: number;
+  durationMs: number;
+  /** It has sound (music, a voice): its page offers to turn it on. Absent: none, as a video made before sound. */
+  sound?: boolean;
+  /** The size of the picture shown before it plays, as the file keeps it. Null: the video has none. */
+  poster: { width: number | null; height: number | null } | null;
+  /** Its public copies, on a public store once they are made: `video.mp4`, and its poster as `{width}.webp` at each width. */
   copies?: { version: string; names: string[] } | null;
 }

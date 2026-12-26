@@ -1,7 +1,7 @@
 # Landing CMS
 
 **Apps:** api, admin, landing
-**Status:** built (2026-12-11), with audit events; without flag and kill switch (see Prerequisites). Changed 2026-12-20: the home page's words left the CMS (The home page), and the landing opens in the browser's language with the switch for everyone, in EGP (Which language opens, plan 14).
+**Status:** built (2026-12-11), with audit events; without flag and kill switch (see Prerequisites). Changed 2026-12-20: the home page's words left the CMS (The home page), and the landing opens in the browser's language with the switch for everyone, in EGP (Which language opens, plan 14). Changed 2026-12-24: a refund and exchange policy page (`legal.refund`), a footer with the company's pages and how to reach us, a menu for narrow screens, and the packages' buttons off while no plan can be bought (The home page).
 
 ## Purpose
 
@@ -12,6 +12,13 @@ Orvistra staff edit what changes without a release, in English and Arabic: the c
 - **Its words are code, not CMS content** (decided 2026-12-20, the owner: "simplify the CMS, only the changeable parts"). They live in `apps/landing/copy/` (`en.ts`, `ar.ts`, one `LandingCopy` shape both are checked against), with the header and footer. A change is a release. Structure (the order, icons and which role does what) is in the components under `apps/landing/components/home/`; the copy holds only text, by key.
 - **What it tells, in the order of the flow:** what Orvistra is (the AI operating system for a business), how it works from the brief to the order, the team (every role, marketing and store), the one-click setups, the store's templates, selling, then pricing, questions and the way in. Every claim is something built or decided (docs/features/); what is planned is under "Coming next" (plan 10's later stages). Arabic needs native review.
 - **The product pictures on it are drawn in code** (a workspace, a store, an orders list): made-up names, no prices and no real business.
+- **The templates are shown from their own sample stores** ([sites/demo.md](sites/demo.md)): one tab per public template that has a thumbnail (`lib/templates.ts`), with its own name, summary and kinds of products, and a "See it live" link to its sample store at `STORE_DEMO_URL` (`/<template>`, `/<template>/ar` on the Arabic page), opened in a new tab. Without `STORE_DEMO_URL` in production the cards have no link; locally it falls back to the sites app's demo host.
+- **The pricing section holds any number of packages** (decided 2026-12-24, the owner: four cards in a row were cramped). The free start is a band of its own above them, not a card. Up to four packages sit in one row; more wrap in rows of three. From four packages of more than one kind, a switch narrows them to a kind (marketing, store, both: the API's `kind`). A card shows the first 6 lines of what it includes and opens the rest in place. The switch's and the toggle's words are the landing's copy (`pricingView`).
+- **Pricing opens with the free account's band**, then a card per package on sale: each lists what the package includes, worked out from the package itself (`packageFacts`), then the lines staff wrote ([billing/packages-and-prices.md](billing/packages-and-prices.md), [billing/free-account.md](billing/free-account.md)). A package's one button opens `/plan` with the package and the period on show (`lib/chosen-plan.ts`).
+- **The plan page** (`/plan`, decided 2026-12-26) is step one of Plan, Account, Pay: the visitor adds to the package, sees the API's total, and goes on to sign-up or sign-in in the dashboard with the choice in the address ([billing/customize-a-plan.md](billing/customize-a-plan.md)). It is not listed by search engines. The language switch keeps the choice.
+- **While no plan can be bought** (`packages_listPublic` answers `subscriptionsOpen: false`: no payment provider is active, or the `customer_subscriptions` flag is off), every package's button is off and says so, and under the cards a line offers the contact page for a demo and the phone number (`plansClosed` in the copy). The free card's button stays. The landing reads the packages again once a minute (`PACKAGES_MAX_AGE_SECONDS`), since this changes with no publish.
+- **The header** has the page's sections, the language switch, light and dark mode, and Sign in and the main button, which open the dashboard at `DASHBOARD_URL` in the page's language (`?lang=`); without it in production there is no Sign in and the main button leads to the page's `#start`. Under the `lg` width the sections and Sign in move into a menu opened by one button; it closes on Escape, on a link, and on moving to another page.
+- **The footer**, on every page: the page's sections, the company's pages (privacy, terms, refunds and exchange, contact) and how to reach us: the email, the phone and the address in Egypt, kept once in `lib/contact.ts` (the address is written in each language; the email and phone are always left to right).
 - The old `landing` entry's rows stay stored and are no longer listed or read.
 
 ## Which language opens
@@ -62,9 +69,10 @@ sequenceDiagram
 
 | App | Path | Who can open it | Otherwise |
 | --- | --- | --- | --- |
-| landing | `/`, `/ar` (home, with pricing) | anyone | an English page sends a visitor in Egypt to `/ar` unless they chose English (Who sees what) |
-| landing | `/contact`, `/ar/contact` | anyone | — |
-| landing | `/privacy`, `/ar/privacy`; `/terms`, `/ar/terms`; `/refund`, `/ar/refund` | anyone | — |
+| landing | `/`, `/ar` (home, with pricing) | anyone | an English page sends a visitor whose browser prefers Arabic to `/ar` unless they chose English (Which language opens) |
+| landing | `/plan`, `/ar/plan` (customise a package before an account) | anyone | the same redirect as the home page, keeping the choice; no such plan or plans closed: said, with a link to the plans |
+| landing | `/contact`, `/ar/contact` | anyone | the same redirect as the home page |
+| landing | `/privacy`, `/ar/privacy`; `/terms`, `/ar/terms`; `/refund`, `/ar/refund` | anyone | the same redirect as the home page |
 | admin | `/cms` (entries and landing refreshes) | signed-in staff | signed out: `/login?redirect=<path>` |
 | admin | `/cms/$entryKey` (editor and version history) | signed-in staff | signed out: `/login?redirect=<path>`; unknown key: not found |
 
@@ -81,7 +89,9 @@ sequenceDiagram
 | `GET /v1/admin/content/refreshes` | `content_listRefreshes` | staff |
 | `POST /v1/admin/content/refreshes/{refreshId}/retry` | `content_retryRefresh` | staff |
 | `GET /v1/content/published` | `content_published` | anyone (cached 60 s, 30 a minute per IP) |
-| landing `POST /api/revalidate` | — | the worker, with `x-revalidate-secret`; the tunnel answers 404 from outside (`deploy/tunnel/render.sh`) |
+| `GET /v1/packages` | `packages_listPublic` | anyone; the pricing section's text, the packages on sale and `subscriptionsOpen` ([billing/packages-and-prices.md](billing/packages-and-prices.md)) |
+| landing `POST /api/revalidate` | — | the worker, with `x-revalidate-secret` (401 `unauthorized` without it); the tunnel answers 404 from outside (`deploy/tunnel/render.sh`) |
+| landing `GET /api/health` | — | the container's health check; reads no content |
 
 ## Actions
 
@@ -95,7 +105,7 @@ flowchart LR
 
 | Action | Where, who | Calls | While waiting | Result, errors |
 | --- | --- | --- | --- | --- |
-| Save draft | entry editor, staff | `content_saveDraft` | button disabled | a new form from the saved draft; `validation_failed` under the field (`hero.headline.ar`), `content_draft_conflict` on the form |
+| Save draft | entry editor, staff | `content_saveDraft` | button disabled | a new form from the saved draft; `validation_failed` under the field (`title.ar`), `content_draft_conflict` on the form |
 | Publish | entry editor, staff; only with no unsaved edits | `content_publish` | button disabled | new published version, landing refresh queued; empty fields are named before calling the API (`validation_failed`, `rule: required`); `content_no_changes`, `content_draft_conflict` |
 | Publish again (roll back) | version history, staff, after a confirm dialog | `content_rollback` | dialog stays open | an older version published again as a new version, the draft reset to it; `content_no_changes` for the live version |
 | Retry | landing refreshes, staff, failed refreshes only | `content_retryRefresh` | button disabled | the refresh is queued again with fresh attempts; `content_refresh_not_failed` |
@@ -136,7 +146,7 @@ stateDiagram-v2
 - No `LANDING_REVALIDATE_URL` (local): refreshes end as `skipped`. `LANDING_REVALIDATE_SECRET` is shared by the API and the landing and is never logged.
 - Permissions: any signed-in staff member (admin or editor) saves, publishes, rolls back and retries. Reading published content is public, because it is what the public site shows.
 - The landing reads the API with a 5 s timeout and 2 attempts. With an empty cache and no API, a page shows an error; with a cached copy, it never does.
-- Editing: each section of an entry is a locked summary until Edit, one section open at a time; lists (links, plans, channels…) are summary rows, one item open at a time. Done checks the piece, Cancel puts it back (and takes a just-added item away). A piece with an error opens by itself. Save draft still saves the whole entry.
+- Editing: each section of an entry is a locked summary until Edit, one section open at a time; lists (a contact page's channels, a legal page's sections and paragraphs) are summary rows, one item open at a time. Done checks the piece, Cancel puts it back (and takes a just-added item away). A piece with an error opens by itself. Save draft still saves the whole entry.
 - Arabic: the editor itself is English only, like the rest of the admin, but it edits both languages of the content: `en` and `ar` side by side, `ar` fields `dir="rtl"`. Arabic copy still needs native review before launch.
 
 ## Prerequisites

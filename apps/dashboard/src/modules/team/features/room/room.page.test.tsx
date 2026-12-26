@@ -33,7 +33,7 @@ describe("RoomPage", () => {
 
   it("the Web designer's work is the store's site and a campaign's landing page: the way to its editor, and its tasks", async () => {
     const at = "2026-01-12T09:00:00.000Z";
-    const landingPage = { taskId: "t1", role: "web", campaignId: "c1", campaignTitle: "Winter launch", what: "A landing page", status: "in_review", error: null, changeNote: null, make: null, sourceFileIds: [], cleanFileIds: [], full: false, changePicture: null, draft: { version: 1, text: "Gift sets", fileId: null, pageId: "p1", preview: false, pictures: [], posts: [], createdAt: at }, updatedAt: at };
+    const landingPage = { taskId: "t1", role: "web", campaignId: "c1", campaignTitle: "Winter launch", what: "A landing page", status: "in_review", error: null, changeNote: null, make: null, sourceFileIds: [], cleanFileIds: [], videoFrom: null, scenes: null, sceneFileId: null, faceFileIds: [], full: false, changePicture: null, draft: { version: 1, text: "Gift sets", fileId: null, pageId: "p1", preview: false, pictures: [], posts: [], createdAt: at }, updatedAt: at };
     mockApi({ [`GET ${base}`]: () => ok({ roles: [{ id: "web", team: "marketing", abilities: ["draft_site", "plan_tasks", ], tasks: { ...NONE, inReview: 1 } }] }), [`GET ${base}/roles/web/outputs`]: () => ok({ outputs: [landingPage] }) });
     await page();
     await open("Open the Web designer: 1 to review");
@@ -98,6 +98,29 @@ describe("RoomPage", () => {
     expect(within(person).getByRole("link", { name: "View work history" })).toHaveAttribute("href", "/w/w1/team/product/work");
   });
 
+  it("the Videographer's work is a page of its own too, the video studio; its history stays one step away", async () => {
+    const videographer = (tasks: object, abilities: string[]) => ok({ roles: [{ id: "video", team: "marketing", abilities, autoApprove: null, tasks: { ...NONE, ...tasks } }] });
+    const answer = videographer({ inReview: 1 }, ["direct_work", "plan_tasks"]);
+    mockApi({ [`GET ${base}`]: () => answer });
+    await page();
+    await open("Open the Videographer: 1 to review");
+    const person = await screen.findByRole("dialog", { name: "Videographer" });
+    expect(within(person).getByText("Turns your pictures into a short video for your posts and your store.")).toBeInTheDocument();
+    expect(within(person).getByRole("link", { name: "Review in the video studio" })).toHaveAttribute("href", "/w/w1/team/video");
+    expect(within(person).queryByRole("link", { name: /product studio/ })).not.toBeInTheDocument();
+    expect(within(person).queryByRole("button", { name: "Review the Videographer's work" })).not.toBeInTheDocument();
+    expect(within(person).getByRole("link", { name: "View work history" })).toHaveAttribute("href", "/w/w1/team/video/work");
+  });
+
+  it("with nothing to review, the Videographer's desk opens the video studio, in Arabic too", async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+    mockApi({ [`GET ${base}`]: () => ok({ roles: [{ id: "video", team: "marketing", abilities: ["direct_work", "plan_tasks"], autoApprove: null, tasks: NONE }] }) });
+    await page();
+    await open("افتح مصوّر الفيديو");
+    const person = await screen.findByRole("dialog", { name: "مصوّر الفيديو" });
+    expect(within(person).getByRole("link", { name: "افتح استوديو الفيديو" })).toHaveAttribute("href", "/w/w1/team/video");
+  });
+
   it("offers what the API says a role can do, whoever the role is", async () => {
     // The API's answer decides, not the role's id: here the Web designer cannot be talked to, and the Product designer is no longer asked directly.
     mockApi({ [`GET ${base}`]: () => team({}, { ...CAN, web: ["plan_tasks"], product: ["plan_tasks", ] }) });
@@ -131,7 +154,7 @@ describe("RoomPage", () => {
       return screen.findByRole("dialog", { name: `The ${role}'s work` });
     };
     const draft = { version: 1, text: "Give warmth this winter.", fileId: null, preview: false, pictures: [], posts: [], createdAt: "2026-01-12T09:00:00.000Z" };
-    const output = { taskId: "t1", role: "web", campaignId: "c1", campaignTitle: "Winter launch", what: "A landing page for the gift sets", status: "in_review", error: null, changeNote: null, make: null, sourceFileIds: [], cleanFileIds: [], full: false, changePicture: null, draft, updatedAt: "2026-01-12T09:00:00.000Z" };
+    const output = { taskId: "t1", role: "web", campaignId: "c1", campaignTitle: "Winter launch", what: "A landing page for the gift sets", status: "in_review", error: null, changeNote: null, make: null, sourceFileIds: [], cleanFileIds: [], videoFrom: null, scenes: null, sceneFileId: null, faceFileIds: [], full: false, changePicture: null, draft, updatedAt: "2026-01-12T09:00:00.000Z" };
     const tasks = `${base}/tasks`;
 
     it("lists each draft with its task, campaign and where it stands", async () => {

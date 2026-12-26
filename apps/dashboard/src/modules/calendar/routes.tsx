@@ -1,6 +1,6 @@
 import { createRoute, redirect } from "@tanstack/react-router";
 import { FlagClosed } from "@/lib/flag-gate";
-import { signedInRoute } from "@/root-route";
+import { signedInRoute, useMe } from "@/root-route";
 import { CalendarPage } from "./features/calendar/calendar.page";
 
 /**
@@ -15,9 +15,11 @@ const calendarRoute = createRoute({
   },
   component: function CalendarRoute() {
     const { workspaceId } = calendarRoute.useParams();
+    const me = useMe();
+    const account = me.accounts.find((a) => a.id === me.workspaces.find((w) => w.id === workspaceId)?.accountId);
     return (
       <FlagClosed flag="agents">
-        <CalendarPage key={workspaceId} workspaceId={workspaceId} />
+        <CalendarPage key={workspaceId} workspaceId={workspaceId} account={account} />
       </FlagClosed>
     );
   },

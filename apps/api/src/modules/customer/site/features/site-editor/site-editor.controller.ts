@@ -53,7 +53,7 @@ export class SiteEditorController {
   @ApiDataResponse(StoreSiteEditorDto)
   @ApiBadRequestResponse({
     type: ErrorResponse,
-    description: "`validation_failed`: details name the setting's path with `unknown_setting`, `too_long`, `too_many`, `invalid`, or `not_a_picture` (a picture setting must name a ready picture of this workspace).",
+    description: "`validation_failed`: details name the setting's path with `unknown_setting`, `too_long`, `too_many`, `invalid`, `not_a_picture` (a picture setting must name a ready picture of this workspace), `not_a_model` (a model setting, a ready 3D model) or `not_a_video` (a video setting, a ready video the team made).",
   })
   @ApiConflictResponse({ type: ErrorResponse, description: "`store_not_set_up`, or `site_out_of_date`: the editor shows another template or an older version of it than the store's; it reads the site again." })
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })

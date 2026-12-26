@@ -3,17 +3,44 @@
  * period and for the days left of one, when one can be bought, and which workspaces keep their
  * place when an account has more than it pays for. No database and no clock of their own.
  */
-import { PERIOD_MONTHS } from "@orvistra/content";
+import { MAX_CREDIT_BLOCKS, MAX_EXTRA_WORKSPACES, PERIOD_MONTHS } from "@orvistra/content";
 import type { BillingPeriod, LineFeature, SubscriptionStatus } from "@/generated/prisma/enums";
 import { parsePriceList, type UnitPrice } from "../add-ons/add-on-rules";
 
-/** What a line can pay for, in the order the bill lists them. */
-export const LINE_FEATURES = ["workspaces", "websites"] as const satisfies readonly LineFeature[];
+/**
+ * Lines that are a place something takes: a workspace, or a workspace's website. They can be free,
+ * be bought inside a period, and are what the renewal list ticks.
+ */
+export const SLOT_FEATURES = ["workspaces", "websites"] as const satisfies readonly LineFeature[];
+export type SlotFeature = (typeof SLOT_FEATURES)[number];
+
+/**
+ * What a line can pay for, in the order the bill lists them. `aiCredits` is one block of extra
+ * credits every month: nothing "uses" it, and it changes only from the next period.
+ */
+export const LINE_FEATURES = [...SLOT_FEATURES, "aiCredits"] as const satisfies readonly LineFeature[];
 
 /** The price of one month; null: not sold. */
 export type LinePrices = Record<LineFeature, UnitPrice>;
 
 export const parseLinePrices = (value: unknown): LinePrices => parsePriceList(LINE_FEATURES, value);
+
+/** What staff sell as lines: the monthly prices, and the credits in one block. */
+export interface LineTerms {
+  prices: LinePrices;
+  /** Null: blocks are not sold. */
+  creditBlockSize: number | null;
+}
+
+/** The setting's columns `lineTerms` reads. */
+export const LINE_TERMS_SELECT = { linePrices: true, creditBlockSize: true } as const;
+
+/** The stored setting as every charge reads it: a block price with no size sells nothing, so it reads as not sold. */
+export function lineTerms(setting: { linePrices: unknown; creditBlockSize: number | null } | null): LineTerms {
+  const prices = parseLinePrices(setting?.linePrices);
+  const creditBlockSize = setting?.creditBlockSize ?? null;
+  return { prices: creditBlockSize === null ? { ...prices, aiCredits: null } : prices, creditBlockSize };
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -43,9 +70,10 @@ export function daysLeftCharge(input: { monthlyPrice: number; period: BillingPer
 /** A renewal's one charge: the plan and every line that renews, each at its monthly price for the period. */
 export const renewalTotal = (planAmount: number, monthlyPrices: readonly number[], period: BillingPeriod): number => monthlyPrices.reduce((sum, price) => sum + lineTotal(price, period), planAmount);
 
-/** Why a line cannot be bought now; null when it can. */
 /** The most slots of one kind a first purchase may include. */
-export const MAX_FIRST_SLOTS = 50;
+export const MAX_FIRST_SLOTS = MAX_EXTRA_WORKSPACES;
+/** The most blocks of extra monthly credits a plan may have. */
+export { MAX_CREDIT_BLOCKS };
 
 /**
  * Why a first purchase cannot include a kind of line: the package has no bound on what it adds
@@ -55,6 +83,18 @@ export const firstLineRefusal = (monthlyPrice: number | null, unlimited: boolean
 
 export const LINE_REFUSALS = ["no_subscription", "past_due", "ending", "next_period_paid", "unlimited", "not_sold"] as const;
 export type LineRefusal = (typeof LINE_REFUSALS)[number];
+
+/** Why the next period's credit blocks cannot be changed: a line's reasons, or that period's payment waits for its provider at the terms it was opened with. */
+export const CREDIT_REFUSALS = [...LINE_REFUSALS, "next_period_pending"] as const;
+export type CreditRefusal = (typeof CREDIT_REFUSALS)[number];
+
+/** Why the owner cannot change the next period's credit blocks; null when they can. `monthlyPrice`: a block's, null when none are sold. */
+export const creditRefusal = (subscription: Parameters<typeof lineRefusal>[0], monthlyPrice: number | null, { unlimited, paymentWaiting }: { unlimited: boolean; paymentWaiting: boolean }): CreditRefusal | null => {
+  const refused = lineRefusal(subscription, monthlyPrice, unlimited);
+  // What was decided first says it best: a paid period, then one being paid, then what is sold.
+  if (paymentWaiting && (refused === null || refused === "unlimited" || refused === "not_sold")) return "next_period_pending";
+  return refused;
+};
 
 /**
  * A line is bought only on a healthy subscription: a renewal that is failing, or a subscription set
@@ -108,6 +148,24 @@ export function whoStays(holders: readonly Holder[], room: number | null): { sta
  */
 export function slotsToRenew(input: { ticked: number; kept: number; free: number; covered: number }): number {
   return Math.max(0, Math.min(input.ticked, input.kept + input.free - input.covered));
+}
+
+/**
+ * Whether adding blocks to a small package undercuts the next one up: the fewest blocks that reach
+ * its credits, and what the package and they cost for the period. Null when nothing is undercut.
+ * A warning for staff, never a refusal (renewing-lines.md, Extra credits).
+ */
+export function undercut(
+  small: { credits: number; amount: number },
+  next: { credits: number; amount: number },
+  block: { credits: number; monthlyPrice: number },
+  period: BillingPeriod,
+): { blocks: number; amount: number } | null {
+  if (next.credits <= small.credits) return null;
+  const blocks = Math.ceil((next.credits - small.credits) / block.credits);
+  if (blocks > MAX_CREDIT_BLOCKS) return null;
+  const amount = renewalTotal(small.amount, Array<number>(blocks).fill(block.monthlyPrice), period);
+  return amount < next.amount ? { blocks, amount } : null;
 }
 
 /** Slots nobody uses now: what is paid for beyond the holders the plan does not cover. */

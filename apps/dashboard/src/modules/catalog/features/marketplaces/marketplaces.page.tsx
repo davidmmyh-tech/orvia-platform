@@ -1,8 +1,8 @@
 import { Badge } from "@orvistra/ui/ui/badge";
 import { Layers, RefreshCw, Store } from "lucide-react";
 import type { ReactNode } from "react";
+import { ComingPage } from "@/lib/coming-page";
 import { useT } from "@/lib/i18n";
-import { ComingPage } from "../../shared/coming-page";
 import amazonLogo from "./logos/amazon.svg";
 import jumiaLogo from "./logos/jumia.png";
 import noonLogo from "./logos/noon.svg";

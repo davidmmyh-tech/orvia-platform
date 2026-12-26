@@ -1,12 +1,12 @@
 # A store's catalog
 
-**Status:** the API is built 2026-12-19 (plan 10, stage 11a), behind the `sites` flag. The dashboard's pages (11c), specs and buyer fields (11b) and formatted sections (11b, 11d) are not built. No product is shown on a store yet (stage 13) and nothing can be bought (stage 14).
+**Status:** built 2026-12-19 (plan 10, stage 11), behind the `sites` flag: the API (11a), specs, buyer fields and formatted sections (11b, 11d) and the dashboard's pages (11c). Products are shown on a store ([storefront-catalog.md](storefront-catalog.md)) and bought ([checkout.md](checkout.md)). Not built yet: archiving, in place of deleting, a product or a variant that an order names (see States).
 
 Depends on [a workspace's store](../sites/store.md), [files and storage](../files-and-storage.md) and [the workspace brief](../workspace-brief.md).
 
 ## What it is
 
-What a store sells: products, the combinations of each that can be bought (variants), their prices, stock and pictures, and the categories they are in. Everyone in the workspace manages products; the owner and admins set the store's currency. The API says whether a product is ready and what is missing; the apps show it.
+What a store sells: products, the combinations of each that can be bought (variants), their prices, stock and pictures, and the categories they are in. Everyone in the workspace manages products, categories and specs; the owner and admins set the store's stock rule and its language rule. The currency is EGP in every store and is not set. The API says whether a product is ready and what is missing; the apps show it.
 
 ## Flow
 
@@ -33,7 +33,7 @@ stateDiagram-v2
 - **A product's price, stock and SKU live on its variants, never on the product.** A product with no options has exactly one variant with no option values, so they always have one home, and an order will always point at a variant.
 - **Options are the merchant's own, per product:** any name, any values, up to 3 options. A variant is a row per combination, with its value for each option as rows of their own: never a column per option, never a text to read back.
 - **Only the combinations the merchant keeps exist**, up to 100 per product. "XL, red" can be removed if it is not sold; every combination can be made at once when asked.
-- **A variant is known by its id for good.** Renaming "Red" to "Crimson", translating it or reordering the values changes no variant, no stock and (later) no past order.
+- **A variant is known by its id for good.** Renaming "Red" to "Crimson", translating it or reordering the values changes no variant, no stock and no past order (an order line keeps its own copy of the title, options, price and cost).
 - **Changing options keeps what can be kept:**
 
 | Change | What happens |
@@ -57,17 +57,18 @@ stateDiagram-v2
 **Stock.**
 
 - **Always counted.** A variant's stock is a number a person gave; until then it is "not counted", and the product is not ready.
-- The number is a stored total. Every change is a movement (by how much, the total after, who, why) written in the same transaction, under the variant's lock, so two changes at once stay correct. The only reason today is "set by hand"; orders add reserving and returning (stage 14).
+- The number is a stored total. Every change is a movement (by how much, the total after, who, why) written in the same transaction, under the variant's lock, so two changes at once stay correct. Its reason is `set` (typed by a person), `order_reserved` (taken by an approved order, an edit that raised it, or an online order held while it is paid) or `order_released` (given back): the last two are written by orders ([orders.md](orders.md)).
 - A store's low-stock number marks variants at or under it. None set: nothing is low.
 
 **States.**
 
 - **Ready** needs: a title (in one of the store's languages, or in every one where the store says so), and a price and a stock number on every variant. `missing` names what is not there, in that order.
 - **Publishing** needs a ready product. A product on the store keeps what it needs: its title cannot be emptied and a price cannot be cleared (`product_published`), and a combination added to it starts with none to sell, never an unknown number.
-- **Archive, never delete, once orders name a product** (owner, 2026-12-19). Today nothing names one, so deleting removes it for good; archiving is offered beside it, and an archived product is changed only by restoring it.
+- **Archive, never delete, once orders name a product** (owner, 2026-12-19). A product no order names is deleted for good; archiving is offered beside it, and an archived product is changed only by restoring it. **Not built yet:** for a product or a variant that an order line names, the API does not archive in place of deleting. The database refuses the delete (`OrderLine.variant` is `onDelete: Restrict`), and `catalog_deleteProduct`, `catalog_removeVariant` and a `catalog_saveOptions` that removes such a variant fail with no `errorCode` of their own; no variant is ever archived (`ProductVariant.archivedAt` is read everywhere and set nowhere). The person can archive such a product by hand.
 - **Deleting is one step from the list** (decided 2026-12-23, the owner): each row of the products list ends with a delete button, which asks first in the same words as the product's own page (`delete-product.dialog.tsx`, `catalog_deleteProduct`). A refusal is said in the dialog and the product stays.
 - **The product page's layout** (decided 2026-12-23, the owner found it messy): the header holds the name, the state, one line on where the product stands (what it still needs as short labels) and one button for the step forward (Publish, Take off the store, Restore); making a copy, archiving and deleting are in a **More actions** menu. Below, two columns on a wide screen: what a shopper sees and buys in the order they meet it (details, pictures, options, price and stock, formatted sections, questions), and beside it how the product is filed and what the team can do (the Store manager, categories, specs). A card's reason for a refused change takes no room until there is one.
 - A copy of a product is a draft on its own address with the same texts, options, prices and pictures, no SKU and no stock number.
+- **Shown first.** A product may be marked `featured` (a box in its details): featured products come first in the store's default order ([storefront-catalog.md](storefront-catalog.md)).
 
 **Texts and languages.** A title, description, option name, value label, category name and a picture's words are each `{ en, ar }`. Sending one language leaves the other as it was. Whether a product needs both languages is the store's own setting (`textInAll`); by default one is enough, and a page in the other language shows the one it has.
 
@@ -75,9 +76,9 @@ stateDiagram-v2
 
 **Categories** are one flat list in the merchant's order (owner, 2026-12-19); a product can be in several, and deleting a category takes no product with it.
 
-**Specs** are facts a store's products can state (material, weight): defined once per store, each a text, a number or a choice from a list, and valued per product. A spec never makes a variant and never touches stock; what a shopper chooses between is an option. A spec keeps its type for good. Only a choice can be marked as one shoppers narrow by; the narrowing itself is drawn with the store's product list (stage 13). A product's values are stored with the product by the spec's id; a spec or a choice deleted since deletes no product: it is simply no longer stated.
+**Specs** are facts a store's products can state (material, weight): defined once per store, each a text, a number or a choice from a list, and valued per product. A spec never makes a variant and never touches stock; what a shopper chooses between is an option. A spec keeps its type for good. Only a choice can be marked as one shoppers narrow by; the narrowing itself is drawn with the store's product list ([storefront-catalog.md](storefront-catalog.md)). A product's values are stored with the product by the spec's id; a spec or a choice deleted since deletes no product: it is simply no longer stated.
 
-**Buyer fields** are up to 5 short questions a product asks the shopper when it is added to the cart (an engraving, a note), each required or not, with a longest answer. They are the product's own, in order. The answers belong to the order line (stage 14).
+**Buyer fields** are up to 5 short questions a product asks the shopper when it is added to the cart (an engraving, a note), each required or not, with a longest answer. They are the product's own, in order. The answers are kept on the cart line and copied to the order line ([checkout.md](checkout.md)).
 
 **Formatted sections** (owner, 2026-12-19: free formatting, several per product, structure only). A product has up to 10 sections, in the merchant's order, each with a title and a document per language. A document is a checked tree, never HTML: paragraphs, headings (two levels), bullet and numbered lists, tables, pictures, bold, italic and links. There is no colour, size or font of the merchant's own: the store's page draws the tree with the store's look. One reader decides what a document is (`readRichText` in `@orvistra/templates`), used by the API before storing, by the editor and by the page:
 
@@ -93,11 +94,11 @@ stateDiagram-v2
 
 ## Routes
 
-All under `/v1/workspaces/{workspaceId}/catalog`, cookie session. Reads and product changes: any member. The catalog's settings: owner and admins. A store with no address answers `store_not_set_up`; the flag off answers `sites_closed`; a locked workspace is read and not changed.
+All under `/v1/workspaces/{workspaceId}/catalog`, cookie session. Reads, and changes to products, categories and specs: any member. The catalog's settings (`catalog_save`): owner and admins. A store with no address answers `store_not_set_up`; the flag off answers `sites_closed`; a locked workspace is read and not changed.
 
 | Method and path | Operation | What |
 | --- | --- | --- |
-| `GET` / `PUT` (none) | `catalog_get`, `catalog_save` | currency, low-stock number, language rule |
+| `GET` / `PUT` (none) | `catalog_get`, `catalog_save` | the currency (always EGP, read only), and the low-stock number and language rule that are saved |
 | `GET` / `POST /products` | `catalog_listProducts`, `catalog_createProduct` | the list (state, category, low stock, words; 30 a page), a new draft |
 | `GET` / `PATCH` / `DELETE /products/{id}` | `catalog_getProduct`, `catalog_updateProduct`, `catalog_deleteProduct` | one product; its texts, address, pictures, categories |
 | `POST /products/{id}/publish`, `unpublish`, `archive`, `restore`, `duplicate` | `catalog_publishProduct` … | its states, and a copy |
@@ -107,13 +108,26 @@ All under `/v1/workspaces/{workspaceId}/catalog`, cookie session. Reads and prod
 | `GET` / `POST /specs`, `PATCH` / `DELETE /specs/{id}`, `PUT /specs/order` | `catalog_listSpecs` … | the store's specs |
 | `GET` / `POST /categories`, `PATCH` / `DELETE /categories/{id}`, `PUT /categories/order` | `catalog_listCategories` … | categories |
 
-**In the dashboard** the catalog is three pages, open to anyone in the workspace and shown while `sites` is on:
+### Pages
 
-| Page | What |
-| --- | --- |
-| `/w/{workspaceId}/products` | the list, narrowed by state, category, low stock or words; a new product starts from its name |
-| `/w/{workspaceId}/products/{productId}` | one product: its state and what it still needs, then a card per part (details, pictures, options, price and stock, categories, specs, questions for the shopper) |
-| `/w/{workspaceId}/products/settings` | the store's stock rule (owner and admins; the currency is shown, not chosen), its categories and its specs |
+In the dashboard. Each needs a signed-in person who can open the workspace:
+
+| Page | Who can open it | What |
+| --- | --- | --- |
+| `/w/{workspaceId}/products` | anyone in the workspace | the list, narrowed by state, category, low stock or words; a new product starts from its name |
+| `/w/{workspaceId}/products/{productId}` | anyone in the workspace | one product: its state and what it still needs, then a card per part (details, pictures, options, price and stock, formatted sections, questions for the shopper; beside them the Store manager, categories, specs) |
+| `/w/{workspaceId}/products/settings` | anyone in the workspace; the stock rule's Edit is the owner's and admins' (`canManage`), and a member is told so under it | the store's stock rule (the currency is shown, not chosen), its categories and its specs |
+
+Otherwise:
+
+- Signed out: `/sign-in`, which comes back to the page after.
+- A workspace the person cannot open: home (`/`).
+- An account still being set up: its onboarding.
+- `sites` off: the page says the area is closed (`sites_closed`), in its place.
+- A store with no address yet (`store_not_set_up`): the page says to choose one first, with the way to `/w/{workspaceId}/website`.
+- A product that is not there, or another store's: "not found" with the way back to the list.
+- A read that failed: what happened and Try again.
+- A locked workspace opens every page; each change is refused (`workspace_locked`) and said where it was tried.
 
 - A list inside a product (options, variants, questions) is rows opened one at a time; saving one sends the whole list, and the API's answer is what the page then shows.
 - Pictures and categories are saved the moment they change. Nothing on these pages is optimistic: each waits for the API, since a change can be refused (stock, a taken SKU, a product on the store).
@@ -123,17 +137,85 @@ All under `/v1/workspaces/{workspaceId}/catalog`, cookie session. Reads and prod
 
 Staff admins read counts across every store at `GET /v1/admin/catalog/numbers` (`catalog_numbers`): no product is read there.
 
+## Actions
+
+Anyone in the workspace, except the stock rule (owner and admins). Nothing is optimistic: each waits for the API, the pressed button shows it is working, the card's other buttons are off meanwhile, and what the API answers is what is then shown.
+
+A refusal is one line: in the open dialog, or as the last line of the card for a change made on the card itself. `validation_failed` names a field and a rule; those in `shared/problems.ts` have their own words (written below as `field.rule`), the rest the error's general text. Every change can also meet `workspace_locked`, `sites_closed` and `product_archived` (a product archived meanwhile in another tab).
+
+**The products list** (`/w/{workspaceId}/products`)
+
+| Action | Where | Endpoint | Result, and what can be refused |
+| --- | --- | --- | --- |
+| Narrow the list | the search (asked 300 ms after typing stops), state, category and low-stock inputs above the table; shown once the store has a product | `catalog_listProducts` | the rows of the last list stay until the next are in; none found offers "Clear filters"; a failure takes the table's place with Try again |
+| Show more | "Show more" under the table, while there is another page | `catalog_listProducts` | 30 more rows |
+| Add a product | "Add a product" (also on the empty list), a dialog: its title per language | `catalog_createProduct` | the new draft's own page opens; a missing or too long title under its input, anything else on the form's line |
+| Delete a product | the bin at the end of a row, then a confirmation | `catalog_deleteProduct` | the row is gone once the list is read again; a refusal is said in the dialog and the product stays (one an order names fails with the general text: see States) |
+
+**One product** (`/w/{workspaceId}/products/{productId}`). An archived product shows no Edit, Add or Remove: only Restore, a copy and Delete.
+
+| Action | Where | Endpoint | Result, and what can be refused |
+| --- | --- | --- | --- |
+| Publish | the header's button; off while something is missing | `catalog_publishProduct` | the state is `published`; `product_not_ready` under the header |
+| Take off the store | the header's button, on a published product | `catalog_unpublishProduct` | the state is `ready` |
+| Restore | the header's button, on an archived product | `catalog_restoreProduct` | `draft` or `ready`, and the cards can be changed again |
+| Make a copy | "More actions" | `catalog_duplicateProduct` | the copy's page opens |
+| Archive | "More actions"; one press, no confirmation | `catalog_archiveProduct` | archived, and taken off the store |
+| Delete | "More actions", then a confirmation | `catalog_deleteProduct` | back to the list; a refusal is said in the dialog |
+| Edit the details | "Edit" on the details card: title and description per language, the address, shown first; one form in the card | `catalog_updateProduct` | the summary as saved; `validation_failed` under its field, `product_published` (a title a product on the store needs) |
+| Add pictures | "Add pictures": the workspace's files, or an upload there; off at 12 | `catalog_updateProduct` | saved at once on "Add"; `pictures.not_a_picture` |
+| Move or remove a picture | the arrows under a picture, the cross on it; one press | `catalog_updateProduct` | the new order, the first being the cover |
+| Describe a picture | the captions button under it, a dialog: its words per language | `catalog_updateProduct` | saved; a refusal in the dialog |
+| Add or edit an option | "Add an option" (off at 3) or "Edit" on a row, a dialog: its name and values, and whether to make every combination | `catalog_saveOptions` (the whole set) | the options and the variants the API kept; `options.in_stock`, `options.would_collide`, `options.too_many_variants`, `options.too_many`, `values.too_many`, `values.empty` |
+| Remove an option | "Remove" on its row; one press | `catalog_saveOptions` | the same refusals, as the card's last line |
+| Edit a variant | "Edit" on its row, a dialog: price, sale price, cost, stock, SKU, and its own picture where the product has options | `catalog_updateVariant` | the row as saved; `sku.taken`, `salePrice.under_price`, `pictureFileId.not_a_picture`, `product_published` (a price cleared on the store) |
+| Add a combination | the selects under the table, one per option, then "Add this combination"; only with options | `catalog_addVariant` | a new row with no price and no stock number; `valueIds.exists`, `valueIds.too_many_variants` |
+| Remove a variant | "Remove" on its row; one press; off on the last one | `catalog_removeVariant` | the row is gone; `variant.in_stock`, `variant.last` |
+| Add or edit a section | "Add a section" (off at 10) or "Edit", a dialog: a title and an editor per language | `catalog_saveSections` (the whole list) | the row with its languages; an empty or too large document is said before sending; `document.too_long`, `document.too_many_nodes`, `document.too_many_pictures`, `document.bad_link`, `document.bad_table`, `content.not_a_picture` |
+| Move or remove a section | the arrows and "Remove" on its row; one press | `catalog_saveSections` | the new order |
+| Add, edit or remove a question | "Add a question" (off at 5), "Edit" (a dialog: label, longest answer, required) or "Remove" (one press) | `catalog_saveBuyerFields` (the whole list) | the rows as saved |
+| Put it in a category, or take it out | a box per category on the categories card | `catalog_updateProduct` | saved at once; the boxes are off while it is sent |
+| State its specs | "Edit" on the specs card: one input per spec, saved together | `catalog_saveSpecValues` | the summary as saved; a number that is not one, or a text too long, is said under its input before sending |
+
+The Store manager's card on both pages is in [store-manager.md](store-manager.md).
+
+**The catalog's settings** (`/w/{workspaceId}/products/settings`)
+
+| Action | Where | Endpoint | Result, and what can be refused |
+| --- | --- | --- | --- |
+| Change the stock rule | "Edit" on the store card (owner and admins only): the low-stock number, and in a store with two languages whether a product needs both | `catalog_save` | the summary as saved; `validation_failed` under the number; `forbidden` for a member who reaches the call |
+| Add or rename a category | "Add a category" or "Edit" on a row, a dialog: its name per language | `catalog_createCategory`, `catalog_updateCategory` | the list read again; `name.too_many` |
+| Move or delete a category | the arrows and "Remove" on its row; one press, no confirmation | `catalog_orderCategories`, `catalog_deleteCategory` | the new order; a deleted category takes no product with it |
+| Add or edit a spec | "Add a spec" or "Edit", a dialog: name, type (fixed once made), its choices, and whether shoppers narrow by it | `catalog_createSpec`, `catalog_updateSpec` | the list read again; `name.too_many` |
+| Move or delete a spec | the arrows and "Remove" on its row; one press, no confirmation | `catalog_orderSpecs`, `catalog_deleteSpec` | the new order; products simply no longer state a deleted spec |
+
+```mermaid
+flowchart TD
+  L["/w/id/products"] -->|Add a product| N[new product dialog]
+  N -->|catalog_createProduct| P["/w/id/products/productId"]
+  L -->|a row's name| P
+  L -->|a row's bin| D[delete dialog]
+  D -->|catalog_deleteProduct| L
+  P -->|Publish, Take off the store, Restore, Archive| P
+  P -->|Make a copy| C[the copy's page]
+  P -->|Delete, confirmed| L
+  P -->|Edit on a card, or a row's dialog| S[saved: the product as the API answers it]
+  S --> P
+  P -->|Manage categories, Manage specs| T["/w/id/products/settings"]
+  L -->|Catalog settings| T
+  T -->|back| L
+```
+
 ## Data
 
-`SpecDefinition`, `ProductBuyerField`, `ProductSection`, `Product.specs`, `Product`, `ProductOption`, `ProductOptionValue`, `ProductVariant`, `ProductVariantValue`, `StockMovement`, `Category`, `ProductCategory`, `ProductPicture`; on `Store`: `currency`, `lowStock`, `productTextInAll`. Rules `commerce.*` in the retention list: everything goes with its product or store; stock movements are kept two years.
+`SpecDefinition`, `ProductBuyerField`, `ProductSection`, `Product.specs`, `Product`, `ProductOption`, `ProductOptionValue`, `ProductVariant`, `ProductVariantValue`, `StockMovement`, `Category`, `ProductCategory`, `ProductPicture`; on `Store`: `lowStock`, `productTextInAll` (no currency is stored). Rules `commerce.*` in the retention list: everything goes with its product or store; stock movements are kept two years.
 
 ## Later
 
 - Starting a product from the brief has its API and no button yet.
-- The store's page does not draw products or their sections yet; the API it will read is built ([storefront-catalog.md](storefront-catalog.md)).
 - A buyer field is a short text today; a choice or a file as an answer is not built.
 - Entries in [later-decisions.md](../../later-decisions.md): barcodes, changing many prices or stock numbers at once, an email at low stock, a most-per-order number, importing and exporting products.
-- With orders (stage 14): a product or variant an order names is archived where it is deleted today, and each order line keeps its own copy of the price and the cost.
+- Archiving a product or a variant that an order names where it is deleted today (not built, see States). Each order line already keeps its own copy of the price and the cost.
 
 ## Tests
 
@@ -212,11 +294,13 @@ files:
   !apps/dashboard/src/modules/catalog/shared/address-fields.tsx
   apps/dashboard/e2e/catalog.spec.ts
 uses:
+  core/ai: product drafts that wait for the person are told to the chat's "What's waiting for me"
   core/brief: a brief product's name and description, copied once into a new product
   core/files: which of a product's pictures are still ready pictures of the workspace
   core/sites: the `sites` flag that closes the area, and the list's cursor
   core/accounts: who is a member of the workspace, and with which role
   core/auth: who the acting person is
+  core/team: the catalog tells the team what a picture or a video may carry of it: a product's name and price, a discount's offer
 -->
 _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Change the comment, then run `pnpm docs:code-map`._
 
@@ -245,14 +329,17 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 | File | What it is for | Writes |
 | --- | --- | --- |
+| `catalog-on-facts.ts` | What the store's catalog gives to be written on a picture or a video (docs/features/ai-media.md, What goes on): a product's name and the price its page shows (the lowest variant's, with the price crossed out beside it where the store's own rule shows one: `listPrice`), and a discount worded from its own facts (`offerLine`). |  |
 | `catalog-rules.ts` | A stored text as `{ en, ar }`, whatever the column holds: a missing or odd value is an empty text. |  |
 | `catalog.dto.ts` | What the API takes and answers for a store's catalog (docs/features/commerce/catalog.md). |  |
 | `catalogs.ts` | A store's catalog as a whole (docs/features/commerce/catalog.md): which store a workspace's catalog is, and the two settings every product reads: the low-stock number and whether a product is written in every language of the store. | `Store` |
 | `categories.ts` | A store's categories (docs/features/commerce/catalog.md): one flat list in the merchant's order (owner, 2026-12-19). A product can be in several; deleting one takes no product with it. | `Category` |
 | `commerce.events.ts` | Log event names for the catalog and checkout (backend-logging skill). Ids only: never a title, a price, a SKU, or a shopper's name, phone or email. |  |
+| `drafts-waiting.ts` | The Store manager's drafts that wait for a person (docs/features/ai-and-chat.md, What's waiting for me): among those the products page lists, the ones that are not running. |  |
 | `errors.ts` | The catalog's refusals, each with its `errorCode` (docs/features/commerce/catalog.md). |  |
 | `product-details.ts` | What a product says beyond its variants (docs/features/commerce/catalog.md): its values for the store's specs, what it asks the shopper, and its formatted sections. | `Product`, `ProductBuyerField`, `ProductSection` |
 | `product-rules.ts` | What a product still needs before it can be published. Empty: it is ready. |  |
+| `product-search-rules.ts` | Finding a product by the words a person used for it (docs/features/ai-and-chat.md, Reading): a question seldom has a product's whole name ("tote bag" for "Real leather tote"), so each word is looked for by itself and what has the most of them comes first. |  |
 | `product-variants.ts` | A product's options and its variants (docs/features/commerce/catalog.md): the combinations that exist, each with its own price, cost, stock and SKU. | `Product`, `ProductOption`, `ProductOptionValue`, `ProductVariant`, `ProductVariantValue`, `StockMovement` |
 | `product-view.ts` | `pictures`: the files that are still ready pictures of the workspace. One that is gone is left out, as if it was never there. |  |
 | `products.ts` | A store's products (docs/features/commerce/catalog.md): making one, its texts, pictures and categories, and the states it moves through. Its options, variants, prices and stock are `ProductVariants`'. | `Product`, `ProductBuyerField`, `ProductCategory`, `ProductOption`, `ProductPicture`, `ProductSection`, `ProductVariant` |
@@ -297,7 +384,8 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `couriers/couriers.page.tsx` | Handing a store's orders to a courier from the dashboard (the owner's decision, 2026-12-24): not built yet, and no courier is chosen. |
 | `marketplaces/marketplaces.page.tsx` | Selling the store's products on marketplaces too (plans/16-marketplaces.md): not built yet. The page says what is coming and that nothing can be connected today. |
 | `notices/draft-notice-rules.ts` | What to tell a person about the Store manager's drafts as they move (commerce/store-manager.md, Notices): one it started on, one ready to look at, one that failed. |
-| `notices/draft-toasts.tsx` | Tells the person, on any page of the workspace, when the Store manager's drafts move (commerce/store-manager.md, Notices): one started, one ready to look at, one that failed, each as a toast with the way to the products page, where drafts are answered. |
+| `notices/draft-toasts.tsx` | Tells the person, on any page of the workspace, when the Store manager's drafts move (commerce/store-manager.md, Notices): one started, one ready to look at, one that failed, each as a toast with the way to the products page, where drafts are answered; a "ready" one goes once its draft is answered, and leads to its card in the chat that asked for it (not told to a person looking at that chat). |
+| `online-payment/online-payment.page.tsx` | Paying online on the store (the owner's decision, 2026-12-26), while staff have not opened it (`store_payments`): what is coming, and that shoppers pay in cash today. |
 | `product/buyer-fields.card.tsx` | What a product asks the shopper when it is added to the cart (an engraving, a note): a row per question, one opened at a time; saving one sends the whole list. UI only; see useBuyerFields. |
 | `product/categories.card.tsx` | The store's categories a product is in: ticked or cleared, saved at once. UI only; see useProductPatch. |
 | `product/details.card.tsx` | A product's title, description, address and whether it is shown first: a locked summary until Edit, then one form. UI only; see useDetailsForm. |
@@ -326,7 +414,6 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `catalog-queries.ts` | The catalog module's reads with their cache keys. |
 | `catalog-rules.ts` | Pure helpers the catalog's pages share: money as a person types and reads it, and a text that exists in two languages. No React, no API. |
 | `catalog.service.ts` | API calls of the catalog module (commerce/catalog.md). Hooks and queries call these, never `api` directly. |
-| `coming-page.tsx` | The page of something not built yet, marked "Soon" in the side menu: what is coming in a few points, that nothing of it works today, and the way to what helps now. It reads and sends nothing. |
 | `discounts-queries.ts` | The store's discounts, with their cache key. |
 | `load-failed.tsx` | A catalog page that could not be read. A store with no address yet is not a failure: it says what to do first, with the way to the website page. |
 | `parts.tsx` | One part of the product page: a titled card, with its action at the end of the title's row. UI only. |
@@ -339,14 +426,17 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | Module | Why | What |
 | --- | --- | --- |
 | `core/accounts` | who is a member of the workspace, and with which role | `CurrentMember`, `Membership`, `WorkspaceAccess`, `manages` |
+| `core/ai` | product drafts that wait for the person are told to the chat's "What's waiting for me" | `WaitingItem`, `WaitingWork` |
 | `core/auth` | who the acting person is | `AuthenticatedUser`, `CurrentUser` |
 | `core/brief` | a brief product's name and description, copied once into a new product | `Briefs` |
 | `core/files` | which of a product's pictures are still ready pictures of the workspace | `Files` |
 | `core/sites` | the `sites` flag that closes the area, and the list's cursor | `Stores`, `decodeCursor`, `encodeCursor` |
+| `core/team` | the catalog tells the team what a picture or a video may carry of it: a product's name and price, a discount's offer | `CatalogOnSource`, `OnDiscountFacts`, `OnProductFacts`, `PutOn` |
 
 **Tests**
 
 - `apps/api/src/modules/core/commerce/domain/catalog-rules.spec.ts`
+- `apps/api/src/modules/core/commerce/domain/product-search-rules.spec.ts`
 - `apps/api/src/modules/core/commerce/domain/spec-rules.spec.ts`
 - `apps/api/test/integration/catalog-details.int-spec.ts`
 - `apps/api/test/integration/catalog.int-spec.ts`
@@ -355,6 +445,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 - `apps/dashboard/src/modules/catalog/features/marketplaces/marketplaces.page.test.tsx`
 - `apps/dashboard/src/modules/catalog/features/notices/draft-notice-rules.test.ts`
 - `apps/dashboard/src/modules/catalog/features/notices/draft-toasts.test.tsx`
+- `apps/dashboard/src/modules/catalog/features/online-payment/online-payment.page.test.tsx`
 - `apps/dashboard/src/modules/catalog/features/product/product.page.test.tsx`
 - `apps/dashboard/src/modules/catalog/features/product/product.schema.test.ts`
 - `apps/dashboard/src/modules/catalog/features/product/sections.test.tsx`

@@ -98,6 +98,13 @@ export function useStandIns(workspaceId: string, html: string, language: Languag
           note: t(discounts && !discount ? "pages.block.gone" : "pages.block.discount.note"),
         };
       }
+      // One of the workspace's own videos: its poster stands in for it.
+      if (kind === "video" && attributes["data-file"])
+        return {
+          title: t("pages.video.block.own"),
+          note: t("pages.block.video.note"),
+          picture: fileUrl(workspaceId, { id: attributes["data-file"], hasThumbnail: true }),
+        };
       return { title, note: t(`pages.block.${kind}.note`) };
     },
     [t, workspaceId, language, productIds, products, categories, discounts],

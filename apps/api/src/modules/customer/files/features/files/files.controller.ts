@@ -1,15 +1,17 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, Res, StreamableFile, UploadedFile, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, Res, StreamableFile, UploadedFile, UseInterceptors } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiBody,
   ApiConsumes,
   ApiCookieAuth,
   ApiForbiddenResponse,
+  ApiHeader,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiPayloadTooLargeResponse,
+  ApiResponse,
   ApiServiceUnavailableResponse,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -22,7 +24,7 @@ import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, manages, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
-import { FileContentQueryDto, Files, ListFilesDto, UpdateFileDto, type UploadedBytes, UploadFileBodyDto, UploadFileDto, UploadInterceptor, WorkspaceFileDto, WorkspaceFilesPageDto } from "@/modules/core/files/files.module";
+import { FileContentQueryDto, Files, ListFilesDto, RangeNotSatisfiable, UpdateFileDto, type UploadedBytes, UploadFileBodyDto, UploadFileDto, UploadInterceptor, WorkspaceFileDto, WorkspaceFilesPageDto } from "@/modules/core/files/files.module";
 
 
 const workspaceRefusals = "the workspace refusals: `account_pending_deletion`, `account_suspended`";
@@ -84,25 +86,60 @@ export class FilesController {
   @ApiOperation({
     operationId: "files_content",
     summary: "A file's bytes",
-    description: "The image itself, or its thumbnail with `variant=thumbnail`. Sent through the API after the access check; there is no public link. With `download=1` it is sent as a download.",
+    description:
+      "The file itself (an image, a 3D model or a video), or its thumbnail with `variant=thumbnail`. Sent through the API after the access check; there is no public link. With `download=1` it is sent as a download. A part can be asked for with `Range: bytes=a-b` (also `a-` and `-n`), which is how a player seeks in a video: the answer is then 206 with `Content-Range`. A header that asks for several parts, or is not understood, is ignored and the whole file is sent.",
   })
-  @ApiOkResponse({ description: "The image.", content: { "image/*": { schema: { type: "string", format: "binary" } } } })
+  @ApiHeader({ name: "Range", required: false, description: "One part of the file: `bytes=a-b`, `bytes=a-` or `bytes=-n`.", example: "bytes=0-1048575" })
+  @ApiOkResponse({
+    description: "The whole file.",
+    headers: { "Accept-Ranges": { description: "Always `bytes`: a part can be asked for.", schema: { type: "string", enum: ["bytes"] } } },
+    content: { "image/*": { schema: { type: "string", format: "binary" } }, "video/mp4": { schema: { type: "string", format: "binary" } }, "model/gltf-binary": { schema: { type: "string", format: "binary" } } },
+  })
+  @ApiResponse({
+    status: 206,
+    description: "The part asked for.",
+    headers: {
+      "Content-Range": { description: "`bytes a-b/size`: the part sent, and the size of the whole file.", schema: { type: "string", example: "bytes 0-1048575/5242880" } },
+      "Accept-Ranges": { description: "Always `bytes`.", schema: { type: "string", enum: ["bytes"] } },
+    },
+    content: { "image/*": { schema: { type: "string", format: "binary" } }, "video/mp4": { schema: { type: "string", format: "binary" } }, "model/gltf-binary": { schema: { type: "string", format: "binary" } } },
+  })
+  @ApiResponse({
+    status: 416,
+    type: ErrorResponse,
+    description: "`validation_failed` (details: `range`, `unsatisfiable`): the part starts past the end of the file. `Content-Range` is `bytes */size`.",
+    headers: { "Content-Range": { description: "`bytes */size`: the size of the whole file.", schema: { type: "string", example: "bytes */5242880" } } },
+  })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
   @ApiForbiddenResponse({ type: ErrorResponse, description: `One of ${workspaceRefusals}.` })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no such file in this workspace, or it has no such variant." })
   @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`storage_unavailable`" })
-  async content(@CurrentMember() caller: Membership, @Param("fileId", ParseUUIDPipe) fileId: string, @Query() query: FileContentQueryDto, @Res({ passthrough: true }) res: Response): Promise<StreamableFile> {
-    const file = await this.files.open(caller.workspaceId!, fileId, query.variant);
+  async content(
+    @CurrentMember() caller: Membership,
+    @Param("fileId", ParseUUIDPipe) fileId: string,
+    @Query() query: FileContentQueryDto,
+    @Headers("range") range: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    res.setHeader("Accept-Ranges", "bytes");
+    const file = await this.files.open(caller.workspaceId!, fileId, query.variant, range).catch((error: unknown) => {
+      if (error instanceof RangeNotSatisfiable) res.setHeader("Content-Range", `bytes */${error.sizeBytes}`);
+      throw error;
+    });
     // A file never changes once stored, so the browser may keep it; `private` keeps it out of shared caches.
     res.setHeader("Cache-Control", "private, max-age=3600, immutable");
     res.setHeader("X-Content-Type-Options", "nosniff");
     // The dashboard is another origin of the same site, and shows files in <img>: allowed for the same site only.
     res.setHeader("Cross-Origin-Resource-Policy", "same-site");
-    // Shown in an <img> only: opened on its own, the response can run nothing.
+    // Shown in an <img> or played in a <video> only: opened on its own, the response can run nothing.
     res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+    if (file.range) {
+      res.status(HttpStatus.PARTIAL_CONTENT);
+      res.setHeader("Content-Range", `bytes ${file.range.start}-${file.range.end}/${file.sizeBytes}`);
+    }
     return new StreamableFile(file.stream, {
       type: file.mimeType,
-      length: file.sizeBytes,
+      length: file.range ? file.range.end - file.range.start + 1 : file.sizeBytes,
       disposition: `${query.download ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(file.downloadName)}`,
     });
   }

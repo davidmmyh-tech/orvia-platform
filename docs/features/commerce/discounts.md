@@ -36,7 +36,7 @@ sequenceDiagram
 
 **Codes.** 3 to 32 letters, digits, `-` and `_`, kept upper case and typed in any case; unique in a store. A code may ask for a smallest order, and may be once per shopper, known by the phone the order is placed with. A shopper sees why their code does not apply: another discount saves more, the order is under its minimum, none of its products is in the cart, or it is used up or over. A code is never shown on a store's pages.
 
-**Uses** (owner, 2026-12-20). A use is counted when the order is placed, in the order's transaction: the count moves only while uses are left, so when two shoppers place with the last one at once, one order gets it and the other is refused with `discount_used_up`. An order declined or cancelled before it ships gives its use back.
+**Uses** (owner, 2026-12-20). A use is counted when the order is placed, in the order's transaction: the count moves only while uses are left, so when two shoppers place with the last one at once, one order gets it and the other is refused with `discount_used_up`. An order declined or cancelled before it ships gives its use back, and so does an online order that ends unpaid ([online-payment.md](online-payment.md)). A code once per shopper that this phone already used places nothing (`discount_already_used`).
 
 **Time.** A discount starts now or on a day, at that day's midnight in the store's time zone (its country's, as on the sales page), and runs for a number of whole days or with no end. It can be ended by hand. A start that has passed is kept when the discount is changed.
 
@@ -44,7 +44,7 @@ sequenceDiagram
 
 **On the order.** The order keeps a copy of the discount it used and the amount. Editing the order prices that copy again on its new lines, whatever happened to the discount since (its minimum, uses and time are not asked again). The sales page's "kept" takes discounts off.
 
-**Who.** Everyone in the workspace manages discounts (owner, 2026-12-20). Each change is audited. A store keeps up to 200.
+**Who.** Everyone in the workspace manages discounts (owner, 2026-12-20). Each change is audited. A store keeps up to 200, ended ones included; none is deleted. An ended discount is not changed (`discount_ended`).
 
 **Not in v1.** An order typed in by the merchant takes no discount ([later decisions](../../later-decisions.md)).
 
@@ -59,7 +59,19 @@ sequenceDiagram
 | `PUT /v1/storefront/cart/code` | `storefront_applyCode` | the sites app | put a code in the cart |
 | `DELETE /v1/storefront/cart/code` | `storefront_removeCode` | the sites app | take it out |
 
-The dashboard's page is `/w/{workspaceId}/discounts`. On a store, the cart page has the code's form (no script), and the cart, checkout and order pages show the discount as a line of its own.
+The dashboard's page is `/w/{workspaceId}/discounts`, open to anyone in the workspace and shown while `sites` is on (off: the page says the area is closed; another workspace sends home). On a store, the cart page has the code's form (it works with no script), and the cart, checkout and order pages show the discount as a line of its own.
+
+## Actions
+
+All on the dashboard's discounts page; anyone in the workspace. Nothing is optimistic: each waits for the API, and the list is read again after.
+
+| Action | Where | Endpoint | Result, and what can be refused |
+| --- | --- | --- | --- |
+| Add a discount | "Add a discount" (also on the empty list), a dialog; switched off once the store has 200 | `discounts_create` | the list with the new one; `validation_failed` under its field (`code`, `name`, `value`, `productIds`, `startsOn`, `days`, `oncePerShopper`), `discount_code_taken` under the code |
+| Change one | "Edit" on a row that has not ended, the same dialog | `discounts_update` | the row as saved; the same refusals, and `discount_ended` |
+| End one now | "End now" on a row that has not ended; one press, no confirmation | `discounts_end` | the row as ended; a failure is said above the table |
+| Type a code | the cart page's form on a store | `storefront_applyCode` | the cart with the code's state (`applied`, `beaten`, `minimum`, `no_products`, `used_up`, `unavailable`); `discount_code_unknown`, `discount_used_up` |
+| Take the code out | the cart page's form | `storefront_removeCode` | the cart without it |
 
 ## Data
 
@@ -71,6 +83,8 @@ The dashboard's page is `/w/{workspaceId}/discounts`. On a store, the cart page 
 - API integration: `discounts.int-spec.ts` (the best one and free shipping after it, a code's states, the last use to one order, a use given back, once per phone, the page's price and the sweep, checks and audit).
 - Sites: `cart-rules.test.ts`; e2e `checkout.spec.ts` (a code on the cart page with no script, kept on the order).
 - Dashboard: `discount.schema.test.ts`, `discounts.page.test.tsx`; e2e `discounts.spec.ts` (English and Arabic).
+
+## Code map
 
 <!-- code-map
 start: apps/api/src/modules/core/commerce/domain/discounts.ts

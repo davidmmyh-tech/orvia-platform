@@ -28,6 +28,23 @@ test.describe("passwords (docs/features/customer-accounts/sign-up-and-sign-in.md
     await expectHome(page, "Test Business 5");
   });
 
+  test("a plan chosen before forgetting the password is still there after it", async ({ page }, testInfo) => {
+    const email = uniqueEmail(testInfo, "owner");
+    await signUpAndVerify(page, email, "Test Business 7");
+    await signOut(page);
+    await page.goto("/sign-in?plan=starter&period=month_1&workspaces=1");
+    await page.getByRole("link", { name: "Forgot your password?" }).click();
+    await page.getByLabel("Email").fill(email);
+    await page.getByRole("button", { name: "Send link" }).click();
+    await page.goto(linkIn(await emailTo(email, "password_reset")));
+    await page.getByLabel("New password").fill(NEW_PASSWORD);
+    await page.getByLabel("Confirm password").fill(NEW_PASSWORD);
+    await page.getByRole("button", { name: "Save password" }).click();
+    await expect(page).toHaveURL(/\/sign-in\?.*plan=starter/);
+    await signIn(page, email, NEW_PASSWORD);
+    await expect(page).toHaveURL(/\/billing\/customize\?.*plan=starter.*workspaces=1/);
+  });
+
   test("the profile changes the password; a wrong current one shows under its field", async ({ page }, testInfo) => {
     const email = uniqueEmail(testInfo, "owner");
     await signUpAndVerify(page, email, "Test Business 6");

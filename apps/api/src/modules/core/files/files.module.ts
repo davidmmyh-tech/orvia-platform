@@ -10,12 +10,13 @@ import { StorageNumbers } from "./domain/storage-numbers";
 import { StorageSettings } from "./domain/storage-settings";
 
 /** Public surface for other modules (they import only this file). */
-export { Files, fileTooLarge, type OpenedFile } from "./domain/files";
+export { Files, fileTooLarge, type MadeFileInput, type OpenedFile, RangeNotSatisfiable } from "./domain/files";
 export { type UploadedBytes, UploadInterceptor } from "./domain/upload.interceptor";
 export { FileContentQueryDto, ListFilesDto, UpdateFileDto, UploadFileBodyDto, UploadFileDto, WorkspaceFileDto, WorkspaceFilesPageDto } from "./domain/files.dto";
 export { FilesEvent } from "./domain/files.events";
-export { asJpeg, LOGO_MARK, logoIcon, type PublicCopy, sharePicture, UnreadableImage, webpAtWidths, withLogo } from "./domain/image-processing";
-export { LOGO_SLOTS, LOGO_VARIANTS, logoToRead, logoToShow, MAX_UPLOAD_BYTES, PHOTO_LABELS } from "./domain/file-rules";
+export { endCard, logoOverlay, type MarkFonts, type MarkLanguage, type MarkPalette, type MarkPlace, marksPalette, type MarkValues, withMarks } from "./domain/picture-marks";
+export { asJpeg, fitToShape, LOGO_MARK, logoIcon, type PublicCopy, sharePicture, UnreadableImage, webpAtWidths, withLogo } from "./domain/image-processing";
+export { type ByteRange, LOGO_SLOTS, LOGO_VARIANTS, logoToRead, logoToShow, madeByModel, MAX_UPLOAD_BYTES, PHOTO_LABELS, VIDEO_KINDS, VIDEO_TYPE } from "./domain/file-rules";
 export { StorageChecks } from "./domain/storage-checks";
 export { StorageCleanup } from "./domain/storage-cleanup";
 export { StorageNumbers, StorageNumbersDto, WorkspaceStoragePageDto } from "./domain/storage-numbers";

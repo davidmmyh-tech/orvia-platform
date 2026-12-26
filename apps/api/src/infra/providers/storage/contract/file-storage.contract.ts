@@ -28,6 +28,30 @@ export function describeFileStorageContract(name: string, setup: FileStorageCont
       expect((await readAll(blob.stream)).equals(body)).toBe(true);
     });
 
+    it("gives a part of a blob, its end cut to the blob's, with the size of the whole", async () => {
+      const storage = await setup(recordingLog());
+      const body = Buffer.from(Array.from({ length: 100 }, (_, index) => index));
+      await storage.put(KEY, body);
+      const read = async (start: number, end: number) => {
+        const blob = await storage.get(KEY, { start, end });
+        expect(blob.sizeBytes).toBe(100);
+        return readAll(blob.stream);
+      };
+      expect((await read(0, 0)).equals(body.subarray(0, 1))).toBe(true);
+      expect((await read(10, 19)).equals(body.subarray(10, 20))).toBe(true);
+      expect((await read(90, 99)).equals(body.subarray(90))).toBe(true);
+      expect((await read(95, 5000)).equals(body.subarray(95))).toBe(true);
+    });
+
+    it("refuses a part that is not in the blob", async () => {
+      const storage = await setup(recordingLog());
+      await storage.put(KEY, Buffer.alloc(100));
+      for (const range of [{ start: 100, end: 120 }, { start: 20, end: 10 }, { start: -1, end: 10 }, { start: 1.5, end: 10 }]) {
+        await expect(storage.get(KEY, range)).rejects.toMatchObject({ errorCode: StorageErrorCode.badRange });
+        await expect(storage.get(KEY, range)).rejects.toBeInstanceOf(ProviderRejected);
+      }
+    });
+
     it("replaces what was at the key", async () => {
       const storage = await setup(recordingLog());
       await storage.put(KEY, Buffer.from("first"));

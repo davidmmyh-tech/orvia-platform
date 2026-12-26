@@ -1,0 +1,63 @@
+import { defineMessages } from "@orvistra/i18n";
+
+/**
+ * What every review card in the chat says in the same words (`review.*`), whichever module's work
+ * it shows (ai-and-chat.md, Reviewing in the chat). What one kind alone says is in its module's
+ * messages. Arabic copy needs native review before launch.
+ */
+export const reviewMessages = defineMessages("review", {
+  en: {
+    approve: "Approve",
+    "approve.named": "Approve: {title}",
+    changes: "Ask for changes",
+    "changes.named": "Ask for changes: {title}",
+    "changes.note": "What should change?",
+    "changes.note.hint": "In your own words, up to {max} characters. The new draft comes back to this card.",
+    "changes.send": "Send back",
+    cancel: "Cancel",
+    discard: "Discard",
+    "discard.named": "Discard: {title}",
+    retry: "Try again",
+    open: "Open",
+    "open.named": "Open: {title}",
+    ready: "Ready for your review: {title}",
+    making: "Being made",
+    "making.back": "It comes back to this card when it is ready.",
+    waiting: "Needs review",
+    approved: "Approved",
+    done: "Done",
+    discarded: "Discarded",
+    failed: "Failed",
+    loading: "Loading this draft…",
+    loadFailed: "This draft did not load.",
+    removed: "This is no longer here: it was deleted, here or on its own page.",
+    managers: "The account's owner or an admin answers this one.",
+  },
+  ar: {
+    approve: "وافق",
+    "approve.named": "وافق: {title}",
+    changes: "اطلب تعديلات",
+    "changes.named": "اطلب تعديلات: {title}",
+    "changes.note": "إيه اللي يتغير؟",
+    "changes.note.hint": "بكلامك إنت، لحد {max} حرف. المسودة الجديدة هترجع هنا في نفس المكان.",
+    "changes.send": "رجّعها",
+    cancel: "إلغاء",
+    discard: "تجاهل",
+    "discard.named": "تجاهل: {title}",
+    retry: "جرّب تاني",
+    open: "افتح",
+    "open.named": "افتح: {title}",
+    ready: "جاهزة لمراجعتك: {title}",
+    making: "شغالين عليها",
+    "making.back": "هترجع هنا أول ما تجهز.",
+    waiting: "محتاجة مراجعة",
+    approved: "اتوافق عليها",
+    done: "خلصت",
+    discarded: "اتجاهلت",
+    failed: "ما نجحتش",
+    loading: "بنحمّل المسودة دي…",
+    loadFailed: "ما قدرناش نحمّل المسودة دي.",
+    removed: "دي ما بقتش موجودة: اتمسحت من هنا أو من صفحتها.",
+    managers: "صاحب الحساب أو مدير هو اللي بيرد على دي.",
+  },
+});

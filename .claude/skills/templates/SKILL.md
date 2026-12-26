@@ -14,7 +14,7 @@ Each lives in `packages/templates/src/<key>/` and is gathered in `<key>/index.ts
 | Part | What it is |
 | --- | --- |
 | `schema.ts` | The settings, a Zod schema whose defaults make a complete site. `version`; every change stored settings must follow gets a step in `migrations`. |
-| `fields.ts` | How the editor shows each setting (`Field`: kind, group, label in both languages, bounds). The dashboard knows only the kinds of field, never a template. |
+| `fields.ts` | How the editor shows each setting (`Field`: kind, group, label in both languages, bounds). The dashboard knows only the kinds of field (`FIELD_KINDS` in `kit/fields.ts`: text, long text, picture, model, video, colour, font, choice, toggle, link, url, list, menu), never a template. A `video` field holds the id of a video the team made (never an address): the merchant picks it or asks the Videographer for it from the editor, the Web designer never sets it, `videosIn` lists the ones a store's settings name, and the view draws it with the kit's `StoreVideo` (`motion.md`; `docs/features/videos.md`, "On the store"). |
 | `notes.ts` | One `SettingNote` per setting, for the Web designer: `purpose`, `style`, and `source` (below). A test fails for a setting without one. |
 | `forDesigner` | What the template's pages draw, in English, as facts: the sections of each page in order, what each holds, what can be switched off. Never who the template is for, never how a site should turn out ("suits", "looks finished", "should" fail a test). |
 | `look` | Its look and feel, in English, as facts: the mood of its pages, then a sentence starting "Pictures in this look" (light, ground, how the subject sits). Told to the Web designer with `forDesigner`, and to whoever makes a picture for the store (the site's and a page's pictures, a campaign's pictures, product shots). Never a colour or a font: those are the store's own. |
@@ -75,6 +75,7 @@ A template that sells something other than goods (services, files) also needs th
 ## Rules for the markup
 
 - Read only `ViewProps`: settings, facts, the page, the catalog, the menu, `address`, `text`. No fetch, no API, no clock, no browser storage.
+- Every template draws how the business is reached (`facts.contact`) with the kit's `ContactDetails` on the contact page and `ContactLine` in the footer, styled by the classes it passes. Its address is null while the business keeps it private: draw only what is handed, and say nothing about what is not (`docs/features/business-details.md`). `every-template.test.tsx` holds it.
 - Words a template does not take from settings are the platform's (`text(key)`, `STORE_TEXT_KEYS`), in both languages. Arabic is Egyptian (`.claude/skills/frontend/egyptian-arabic.md`).
 - The store's look through the theme's classes (`bg-s-bg`, `text-s-ink`, `bg-s-main`, `rounded-store`…): its colours and fonts come from the brand kit and settings, never a fixed value.
 - Logical classes only (`ms-`, `pe-`, `text-start`); every page works in Arabic, right to left.
@@ -88,7 +89,7 @@ A template is React: server components draw the whole page, and client component
 
 | File | For |
 | --- | --- |
-| `motion.md` | Where motion lives (the motion kit), the rules every moving part follows, timing, scroll scenes, layered pictures, frame sequences, budgets |
+| `motion.md` | Where motion lives (the motion kit: `ScrollScene`, `SmoothScroll`, `ProductModel`, `StoreVideo`), the rules every moving part follows, timing, scroll scenes, layered pictures, frame sequences, a store's video, budgets |
 | `behaviour.md` | The shopping parts: pictures, variants, adding to the cart, the buy bar, filters, the header, search; each with its no-script version |
 | `three-d.md` | Product models: the `model` setting, the kit's viewer, the sample's own model, what is still to build, the rules |
 | `visual-checks.md` | Looking at a template in a browser, down every page, both languages, both widths, reduced motion and no script |

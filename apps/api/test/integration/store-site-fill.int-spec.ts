@@ -4,6 +4,7 @@ import { defaultSettings, essential, showcase } from "@orvistra/templates";
 import type { Queue } from "bullmq";
 import type { SimulatedMediaModel } from "@/infra/providers/media/adapters/simulated-media.adapter";
 import { MEDIA_MODEL } from "@/infra/providers/media/media.port";
+import { PICTURE_WORDS_RULE } from "@/modules/core/ai/ai.module";
 import { FILL_SITE_QUEUE, FILL_STUCK_MINUTES } from "@/modules/core/sites/domain/site-fill-rules";
 import { SiteFills } from "@/modules/core/sites/sites.module";
 import { accountsFixtures } from "./accounts-fixtures";
@@ -172,6 +173,7 @@ describe("Stores: the fill action (integration)", () => {
     expect(new Set([...made, own]).size).toBe(3);
     // Each is a picture of this workspace, in its place's shape, made by the Designer and listed in the files.
     expect(media().requests.map((request) => [request.width, request.height])).toEqual([[1024, 768], [1024, 768]]);
+    expect(media().requests.every((request) => request.prompt!.endsWith(PICTURE_WORDS_RULE))).toBe(true);
     const files = await t.prisma.workspaceFile.findMany({ where: { id: { in: made } } });
     expect(files.map((file) => file.workspaceId)).toEqual([s.workspaceId, s.workspaceId]);
     // On the store they are kept, not deleted with what nobody saved.

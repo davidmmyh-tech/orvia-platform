@@ -7,13 +7,13 @@ import { apiError, mockApi, ok, renderWithRouter, sse } from "@/test/render";
 import { ChatsPage } from "./chats.page";
 
 const base = "/v1/workspaces/w1/chat/conversations";
-const access = { replies: "open", lead: "lead", briefReady: true, pictures: false, maxPictures: 4 };
+const access = { replies: "open", role: "chat", briefReady: true, pictures: false, maxPictures: 4 };
 const chat = (id: string, title: string, extra: object = {}) => ({ id, title, campaignId: null, summary: "", compactedAt: null, canEdit: true, createdAt: "2026-01-10T09:00:00.000Z", updatedAt: "2026-01-10T09:00:00.000Z", ...extra });
 const list = (items: object[], nextCursor: string | null = null) => ok({ ...access, items, nextCursor });
 const userMessage = (id: string, content: string) => ({ id, role: "user", content, status: "complete", authorName: "Test Owner", pictures: [], choices: [], credits: null, feedback: null, proposals: [], createdAt: "2026-01-10T09:00:00.000Z" });
 
 /** The page as the route gives it: the open chat is the one last asked for. */
-function page(first: string | null = null) {
+function page(first: string | null = null, starter?: string) {
   const onOpen = vi.fn();
   function Harness() {
     const [open, setOpen] = useState(first);
@@ -22,6 +22,7 @@ function page(first: string | null = null) {
         workspaceId="w1"
         account={meAccount()}
         open={open}
+        starter={starter}
         onOpen={(id, started) => {
           onOpen(...(started ? [id, started] : [id]));
           setOpen(id);
@@ -74,13 +75,30 @@ describe("ChatsPage", () => {
       "GET /v1/auth/me": () => ok({}),
     });
     const onOpen = page();
-    expect(await screen.findByText("No chats yet. Start one: your Team lead answers from your brief.")).toBeInTheDocument();
+    expect(await screen.findByText("No chats yet. Start one: your team answers from your brief.")).toBeInTheDocument();
     const box = screen.getByRole("textbox", { name: "Message" });
     fireEvent.change(box, { target: { value: "Ideas for spring" } });
     fireEvent.keyDown(box, { key: "Enter" });
     expect(await screen.findByText("Three ideas")).toBeInTheDocument();
     expect(sent).toEqual({ content: "Ideas for spring" });
     expect(onOpen).toHaveBeenCalledWith("c9", true);
+  });
+
+  it("a new chat's composer opens with the words it was led here with, ready to send", async () => {
+    const requests = mockApi({ [`GET ${base}`]: () => list([chat("c1", "Spring ideas")]) });
+    page(null, "I want to start a campaign. The goal: Winter launch");
+    const box = await screen.findByRole("textbox", { name: "Message" });
+    expect(box).toHaveValue("I want to start a campaign. The goal: Winter launch");
+    expect(box).toHaveFocus();
+    // Nothing was sent: the person reads it and sends it.
+    expect(screen.getByRole("heading", { name: "What can your team do for you?" })).toBeInTheDocument();
+    expect(requests.every((r) => r.method === "GET")).toBe(true);
+  });
+
+  it("an open chat's composer does not take those words", async () => {
+    mockApi({ [`GET ${base}`]: () => list([chat("c1", "Spring ideas")]), [`GET ${base}/c1`]: () => ok({ conversation: chat("c1", "Spring ideas"), messages: [] }) });
+    page("c1", "I want to start a campaign. The goal: Winter launch");
+    expect(await screen.findByRole("textbox", { name: "Message" })).toHaveValue("");
   });
 
   it("searches by name, and says when nothing matches with the way back", async () => {

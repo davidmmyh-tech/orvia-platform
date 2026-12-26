@@ -17,6 +17,7 @@ import {
   type DragEvent,
   type KeyboardEvent,
   type ReactNode,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -29,10 +30,13 @@ import { useUploadPictures } from "@/lib/files/use-file-library";
 import { useT } from "@/lib/i18n";
 import { RICH_TEXT_CLASS, RichText } from "@/lib/rich-text";
 import { useStickToBottom } from "@orvistra/ui/lib/use-stick-to-bottom";
+import { CreditsWays } from "@/lib/credits-help";
 import { creditsLeft, storageUse } from "@/lib/limits";
 import type { Me } from "@/lib/session";
-import type { ChatLead, ChatMessage, ChatPicture, ChatReplies } from "../../shared/chat.service";
+import type { TeamChatRole, ChatMessage, ChatPicture, ChatReplies } from "../../shared/chat.service";
+import { WorkCard } from "../../shared/work-card";
 import { useChat } from "./use-chat";
+import { useShownWork } from "./use-shown-work";
 
 type Account = Me["accounts"][number];
 
@@ -40,8 +44,8 @@ type Account = Me["accounts"][number];
 export interface ChatAccess {
   /** Whether the team can reply now. Undefined while it is read. */
   replies: ChatReplies | undefined;
-  /** The role of the team that leads the chat: its replies carry its name and colour. Undefined while it is read. */
-  lead: ChatLead | undefined;
+  /** The role of the team that answers in the chat, the Team chat: its replies carry its name and colour. Undefined while it is read. */
+  role: TeamChatRole | undefined;
   /** The workspace's brief is complete: until it is, no reply is written. */
   briefReady: boolean;
   /** The model in use reads pictures. */
@@ -53,9 +57,11 @@ export interface ChatAccess {
  * A campaign's chat (ai-and-chat.md), filling the space its page gives it: the messages on the
  * page's ground, the composer at the foot. UI only; see useChat.
  */
-/** What is said while the Team lead reads, by what it reads first (ai-and-chat.md, Reading). One it does not know says the workspace. */
-const READING = ["products", "product", "orders", "sales", "discounts", "campaigns", "tasks", "posts", "store"] as const;
+/** What is said while the Team chat reads, by what it reads first (ai-and-chat.md, Reading). One it does not know says the workspace. */
+const READING = ["products", "product", "orders", "sales", "discounts", "campaigns", "tasks", "posts", "store", "putOn"] as const;
 const readingKey = (reader: string | undefined) => (READING.find((known) => known === reader) ? (`chat.reading.${reader as (typeof READING)[number]}` as const) : ("chat.reading.other" as const));
+/** What the reply is at now, in words: reading a picture or the workspace, writing the work it proposes, else thinking. */
+const doingKey = ({ step, reading }: Pick<ReturnType<typeof useChat>, "step" | "reading">) => (step === "preparing" ? "chat.preparing" : step === "pictures" ? "chat.reading.picture" : reading ? readingKey(reading[0]) : "chat.thinking");
 
 export function ChatPage({
   workspaceId,
@@ -65,6 +71,10 @@ export function ChatPage({
   onExchange,
   onStarted,
   replyActions,
+  aboveComposer,
+  work = null,
+  onWorkShown,
+  starter = "",
 }: {
   workspaceId: string;
   /** Null: a new chat, started by the first message (`onStarted`). */
@@ -77,20 +87,34 @@ export function ChatPage({
   onStarted?: (id: string) => void;
   /** What a person can do with a saved reply, shown under it (rating it: reply-feedback). */
   replyActions?: (message: ChatMessage, conversationId: string) => ReactNode;
+  /** A line above the composer, from another part of the workspace (what waits for the person in Tasks). */
+  aboveComposer?: ReactNode;
+  /** The piece of work whose card is brought into view, from the notice that led here; `onWorkShown` once it was. */
+  work?: string | null;
+  onWorkShown?: () => void;
+  /** What the composer opens with, from the page that led here (a new campaign's goal). Nothing is sent: the person reads it, changes it and sends it. */
+  starter?: string;
 }) {
   const { t, locale } = useT();
   const chat = useChat(workspaceId, conversationId, onExchange, onStarted);
   // What is being written; a starter fills it, and the person sends it when it reads right.
-  const [text, setText] = useState("");
+  const [text, setText] = useState(starter);
   // The pictures added to the message being written: files of the workspace, by id.
   const [pictures, setPictures] = useState<ChatPicture[]>([]);
   const composer = useRef<HTMLTextAreaElement>(null);
   // The newest writing stays in view as it grows, unless the person scrolled up to read.
   const { scroller, content: log, follow } = useStickToBottom();
-  const start = (starter: string) => {
-    setText(starter);
+  useShownWork(work, scroller, onWorkShown);
+  const start = (words: string) => {
+    setText(words);
     composer.current?.focus();
   };
+  // Led here with words to send: the composer is where the person goes on.
+  useEffect(() => {
+    if (starter) composer.current?.focus();
+    // Once, when the page opens: the words are the person's to change from then on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const { replies } = access;
   const left = creditsLeft(account);
   const outOfCredits = left === 0;
@@ -119,12 +143,18 @@ export function ChatPage({
     .slice(-2)
     .some((m) => m.role === "user" && m.content === chat.draft?.content);
 
+  // A campaign's chat shows the campaign's work even when no proposal in it does: one started on
+  // its own page, or whose proposal was in messages since folded away.
+  const campaignId = chat.conversation.data?.conversation.campaignId ?? null;
+  const campaignShown = messages.some((m) => m.proposals.some((proposal) => proposal.items.some((item) => item.target === "campaign" && item.targetIds.includes(campaignId ?? ""))));
+
   // Nothing in the chat yet: the composer sits in the middle of the page, as the page's one question.
   // It is the same composer either way, moved by the layout: what is open in it (the library, an
   // upload) and its focus stay when the first message sends it to the foot.
   const blank = (conversationId === null || chat.conversation.data !== undefined) && messages.length === 0 && !chat.draft && chat.reply === null;
   const composerBox = (
     <div className="space-y-2">
+          {aboveComposer}
           {chat.error && (
             <Alert variant="destructive">
               <AlertDescription>{t(`error.${chat.error}` as never)}</AlertDescription>
@@ -159,17 +189,7 @@ export function ChatPage({
             <Alert>
               <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
                 {t("chat.noCredits")}
-                {account.role === "owner" && (
-                  <Button asChild size="sm">
-                    <Link
-                      to="/accounts/$accountId/billing"
-                      params={{ accountId: account.id }}
-                      search={{ buy: "aiCredits" }}
-                    >
-                      {t("chat.buy")}
-                    </Link>
-                  </Button>
-                )}
+                <CreditsWays account={account} />
               </AlertDescription>
             </Alert>
           )}
@@ -241,8 +261,9 @@ export function ChatPage({
             {messages.map((m) => (
               <Message
                 key={m.id}
-                lead={access.lead}
+                voice={access.role}
                 workspaceId={workspaceId}
+                account={account}
                 message={m}
                 conversationId={conversationId}
                 actions={conversationId !== null ? replyActions?.(m, conversationId) : undefined}
@@ -255,8 +276,9 @@ export function ChatPage({
             )}
             {chat.reply !== null && !messages.some((m) => m.id === chat.savedId) && (
               <Reply
-                lead={access.lead}
-                footer={!chat.reply && <Loader inline label={chat.reading ? t(readingKey(chat.reading[0])) : t("chat.thinking")} />}
+                voice={access.role}
+                // Under the words too while the work is written: the reply reads as whole, and its card is still to come.
+                footer={(!chat.reply || chat.step === "preparing") && <Loader inline label={t(doingKey(chat))} />}
               >
                 {chat.reply ? <RichText picture={showPicture(workspaceId)}>{chat.reply}</RichText> : null}
               </Reply>
@@ -264,6 +286,7 @@ export function ChatPage({
             {canWrite && !chat.busy && !chat.draft && chat.reply === null && messages.at(-1)?.role === "assistant" && (
               <ReplyChoices choices={messages.at(-1)!.choices} label={t("chat.choices")} onPick={(choice) => chat.send(choice)} />
             )}
+            {campaignId && !campaignShown && <WorkCard workspaceId={workspaceId} kind="campaign" id={campaignId} />}
             {/* Asking again sits right under what it is about: the person's own message (at its end), or the reply that failed. */}
             {(failedLast || unanswered) && !chat.busy && canWrite && (
               <div className={cn("-mt-4 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[13px]", unanswered && "justify-end")}>
@@ -302,18 +325,20 @@ export function ChatPage({
   );
 }
 
-/** A picture the Team lead shows in a reply (`![what it shows](file:<id>)`): the workspace's file, opened large on a click. */
+/** A picture the Team chat shows in a reply (`![what it shows](file:<id>)`): the workspace's file, opened large on a click. */
 const showPicture = (workspaceId: string) => (fileId: string, alt: string) => <PictureTile workspaceId={workspaceId} fileId={fileId} name={alt || null} className="my-1 inline-block size-40 align-top" />;
 
 function Message({
-  lead,
+  voice,
   workspaceId,
+  account,
   conversationId,
   message,
   actions,
 }: {
-  lead: ChatLead | undefined;
+  voice: TeamChatRole | undefined;
   workspaceId: string;
+  account: Account;
   conversationId: string | null;
   message: ChatMessage;
   actions?: ReactNode;
@@ -327,13 +352,19 @@ function Message({
     );
   return (
     <Reply
-      lead={lead}
+      voice={voice}
+      // The work it proposes, each a card to confirm (ai-and-chat.md, Proposals).
+      cards={
+        conversationId !== null && message.proposals.length > 0
+          ? message.proposals.map((proposal) => <ProposalCard key={proposal.id} workspaceId={workspaceId} conversationId={conversationId} proposal={proposal} account={account} />)
+          : null
+      }
       footer={
         <>
           {message.status === "stopped" && (
             <p className="text-muted-foreground">{t("chat.stopped")}</p>
           )}
-          {message.status === "failed" && <p className="text-error">{t("chat.failed")}</p>}
+          {message.status === "failed" && <p className="text-error">{t(message.credits ? "chat.failed.charged" : "chat.failed")}</p>}
           <div className="-ms-2 flex flex-wrap items-center gap-1 text-muted-foreground">
             {message.status !== "failed" && message.content && <CopyReply text={message.content} />}
             {message.status !== "failed" && actions}
@@ -343,14 +374,6 @@ function Message({
       }
     >
       {message.content ? <RichText picture={showPicture(workspaceId)}>{message.content}</RichText> : null}
-      {/* The work it proposes, each a card to confirm (ai-and-chat.md, Proposals). */}
-      {conversationId !== null && message.proposals.length > 0 && (
-        <div className="mt-3 space-y-3">
-          {message.proposals.map((proposal) => (
-            <ProposalCard key={proposal.id} workspaceId={workspaceId} conversationId={conversationId} proposal={proposal} />
-          ))}
-        </div>
-      )}
     </Reply>
   );
 }
@@ -398,17 +421,17 @@ function Bubble({
 }
 
 /**
- * A reply, under the name and colour of the role that leads the chat (team-roles.md, The registry);
+ * A reply, under the name and colour of the role that answers in the chat (team-roles.md, The registry);
  * "Your team" until the API has said which. It reads in its own direction (English inside the
  * Arabic dashboard, and the other way); what the dashboard says about it, in the page's.
  */
-function Reply({ lead, children, footer }: { lead: ChatLead | undefined; children: ReactNode; footer?: ReactNode }) {
+function Reply({ voice, children, cards, footer }: { voice: TeamChatRole | undefined; children: ReactNode; /** The work under the words: outside them, so a reply's text styles do not reach into a card. */ cards?: ReactNode; footer?: ReactNode }) {
   const { t } = useT();
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        {lead ? <AgentAvatar id={lead} size={24} /> : <LogoTile size={24} decorative />}
-        <span className="text-[13px] font-semibold">{lead ? t(`roles.${lead}.name`) : t("chat.team")}</span>
+        {voice ? <AgentAvatar id={voice} size={24} /> : <LogoTile size={24} decorative />}
+        <span className="text-[13px] font-semibold">{voice ? t(`roles.${voice}.name`) : t("chat.team")}</span>
       </div>
       {children && (
         <div
@@ -418,6 +441,7 @@ function Reply({ lead, children, footer }: { lead: ChatLead | undefined; childre
           {children}
         </div>
       )}
+      {cards && <div className="space-y-3">{cards}</div>}
       {footer && <div className="space-y-2">{footer}</div>}
     </div>
   );

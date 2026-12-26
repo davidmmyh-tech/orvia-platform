@@ -25,12 +25,12 @@ describe("Team roles (integration)", () => {
     return { ...a, workspaceId, team: `/v1/workspaces/${workspaceId}/team` };
   }
 
-  it("every workspace has every role, with or without a plan, and nobody can change that; the Team lead is not on the team page", async () => {
+  it("every workspace has every role, with or without a plan, and nobody can change that; the Team chat is not on the team page", async () => {
     const a = await setUp();
     // Each role says what it can do: the apps offer only that (team-roles.md, The registry).
-    // The Team lead leads the chat and is not listed (plan 15).
-    const can: Record<string, string[]> = { social: ["plan_tasks"], designer: ["plan_tasks"], product: ["direct_work"], store: ["draft_product"], web: ["draft_site", "plan_tasks"] };
-    const everyone = { roles: Object.keys(can).map((id) => ({ id, team: "marketing", abilities: can[id], autoApprove: id === "product" ? null : false, ...NO_TASKS })) };
+    // The Team chat is the chat itself and is not listed (plan 15).
+    const can: Record<string, string[]> = { social: ["plan_tasks"], designer: ["plan_tasks"], video: ["direct_work", "plan_tasks"], product: ["direct_work"], store: ["draft_product"], web: ["draft_site", "plan_tasks"] };
+    const everyone = { roles: Object.keys(can).map((id) => ({ id, team: "marketing", abilities: can[id], autoApprove: id === "product" || id === "video" ? null : false, ...NO_TASKS })) };
     expect((await a.browser.get(a.team).expect(200)).body.data).toEqual(everyone);
     // Letting go and hiring back are gone.
     await a.browser.delete(`${a.team}/roles/writer`).expect(404);
@@ -43,7 +43,7 @@ describe("Team roles (integration)", () => {
     const a = await setUp();
     const member = await fx.member(a.accountId, [a.workspaceId]);
     const outsider = await fx.member(a.accountId, [a.workspaces[1]!.id], "member-2@example.test");
-    expect((await member.browser.get(a.team).expect(200)).body.data.roles).toHaveLength(5);
+    expect((await member.browser.get(a.team).expect(200)).body.data.roles).toHaveLength(6);
     await outsider.browser.get(a.team).expect(404);
     await (await newBrowser(t)).get(a.team).expect(401);
   });

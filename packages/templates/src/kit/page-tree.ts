@@ -35,15 +35,22 @@ export const PAGE_SCOPE = "custom-page";
 
 const id = z.uuid();
 /** What the platform draws from live data: a price or a stock state is never written in a page. */
-export const pageBlockSchema = z.discriminatedUnion("block", [
+const namedBlockSchema = z.discriminatedUnion("block", [
   z.strictObject({ block: z.literal("product"), product: id }),
   z.strictObject({ block: z.literal("buy"), product: id }),
   z.strictObject({ block: z.literal("products"), category: id.nullable(), count: z.number().int().min(1).max(PAGE_BOUNDS.gridMax) }),
   z.strictObject({ block: z.literal("discount"), discount: id }),
   z.strictObject({ block: z.literal("chat") }),
+  // A video another host plays, by its id there.
   z.strictObject({ block: z.literal("video"), host: z.enum(["youtube", "vimeo"]), video: z.string().regex(/^[A-Za-z0-9_-]{5,20}$/) }),
 ]);
+/** A video block may instead show one of the workspace's own videos (one the team made), by its file's id: never both, never an address. */
+const fileVideoSchema = z.strictObject({ block: z.literal("video"), file: id });
+export const pageBlockSchema = z.union([namedBlockSchema, fileVideoSchema]);
 export type PageBlock = z.infer<typeof pageBlockSchema>;
+export type VideoBlock = Extract<PageBlock, { block: "video" }>;
+/** Whether a video block shows a file of the workspace, not another host's player. */
+export const isFileVideo = (block: VideoBlock): block is Extract<VideoBlock, { file: string }> => "file" in block;
 
 export interface PageElement {
   tag: PageTag;
@@ -84,6 +91,21 @@ export function picturesInPage(tree: readonly PageNode[]): string[] {
       if (typeof node === "string" || isPageBlock(node)) continue;
       if (node.tag === "img" && node.attrs?.file) found.add(node.attrs.file);
       walk(node.children ?? []);
+    }
+  };
+  walk(tree);
+  return [...found];
+}
+
+/** The workspace's videos a page shows: the files its video blocks name. Another host's video is no file. */
+export function videosInPage(tree: readonly PageNode[]): string[] {
+  const found = new Set<string>();
+  const walk = (nodes: readonly PageNode[]): void => {
+    for (const node of nodes) {
+      if (typeof node === "string") continue;
+      if (isPageBlock(node)) {
+        if (node.block === "video" && isFileVideo(node)) found.add(node.file);
+      } else walk(node.children ?? []);
     }
   };
   walk(tree);

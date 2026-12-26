@@ -1,4 +1,5 @@
-import { anonymise, keep, moduleRules, withParent } from "@/infra/retention/retention-rule";
+import { CHOSEN_PLAN_DAYS } from "./domain/chosen-plans";
+import { age, anonymise, keep, moduleRules, withParent } from "@/infra/retention/retention-rule";
 
 const OPEN = "Which law applies and for how long is still open (docs/later-decisions.md); until it is answered the record has no end date.";
 
@@ -44,5 +45,6 @@ export const billingRules = moduleRules("billing", [
     trigger: { type: "account-deleted" },
     description: "The workspace's name is cleared from a payment's lines when its account is purged. The amounts stay.",
   }),
+  age({ id: "billing.chosen_plans", model: "ChosenPlan", personalData: false, field: "chosenAt", days: CHOSEN_PLAN_DAYS, description: `The plan an owner chose and has not paid for: one per account, deleted after ${CHOSEN_PLAN_DAYS} days, when it is paid or dismissed, and with the account.` }),
   withParent({ id: "billing.add_ons", model: "AccountAddOn", parent: "Account", personalData: false, description: "Add-ons an account bought go with the account; the payment stays." }),
 ]);

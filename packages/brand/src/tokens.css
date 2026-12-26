@@ -82,7 +82,7 @@
   --orvistra-radius-card: 28px; /* large brand cards (identity, landing) */
   --orvistra-radius-chip: 999px;
 
-  /* Chart series, in the order they are given out: the identity's agent colours (Team lead,
+  /* Chart series, in the order they are given out: the identity's agent colours (Team chat,
      Designer, Copywriter, Web builder, Analyst), the same in both themes as the agents are
      (the owner, 2026-12-16). */
   --orvistra-chart-1: #2f5bff;

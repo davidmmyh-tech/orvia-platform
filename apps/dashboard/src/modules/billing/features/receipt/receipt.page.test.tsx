@@ -37,6 +37,23 @@ describe("ReceiptPage", () => {
     expect(await screen.findByText("Extra workspace, days paid: 15")).toBeInTheDocument();
   });
 
+  it("lists a plan's payment part by part, the credit blocks as one line", async () => {
+    const block = { feature: "aiCredits", amount: 4_900, monthlyPrice: 4_900, credits: 500, days: null, workspaceName: null };
+    const lines = [
+      { ...block, feature: null, amount: 34_900, monthlyPrice: null, credits: null },
+      { ...block, feature: "workspaces", amount: 9_900, credits: null, workspaceName: "Second shop" },
+      block,
+      block,
+    ];
+    mockApi({ "GET /v1/accounts/a1/payments/p1": () => ok({ ...receipt, amount: 54_600, lines }) });
+    await renderWithRouter(<ReceiptPage accountId="a1" paymentId="p1" refund={refundSlot} />, path);
+    expect(await screen.findByText(/^EGP\s546$/)).toBeInTheDocument();
+    const amount = (label: string | RegExp) => screen.getByText(label, { selector: "dt" }).nextElementSibling;
+    expect(amount("Your plan")).toHaveTextContent("EGP 349");
+    expect(amount(/^Extra workspace/)).toHaveTextContent("EGP 99");
+    expect(amount("Extra monthly credits: 1,000")).toHaveTextContent("EGP 98");
+  });
+
   it("says it in Arabic", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ "GET /v1/accounts/a1/payments/p1": () => ok(lineReceipt) });

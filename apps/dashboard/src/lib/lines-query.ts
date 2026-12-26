@@ -3,7 +3,8 @@ import { queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "./api";
 
 export type Lines = components["schemas"]["LinesDto"];
-export type LineFeature = components["schemas"]["LineFeature"];
+/** What a paid place is for. Extra credits are a line too, with no place (billing/renewing-lines.md). */
+export type SlotFeature = components["schemas"]["SlotFeature"];
 
 /**
  * The account's renewing lines (billing/renewing-lines.md): its paid slots and what uses each,
@@ -23,7 +24,7 @@ export const linesQuery = (accountId: string) =>
   });
 
 /** Whether the owner can buy one more slot of `feature` now: open, priced, payments open, a healthy plan. */
-export const lineOnSale = (lines: Lines | undefined, feature: LineFeature): boolean =>
+export const lineOnSale = (lines: Lines | undefined, feature: SlotFeature): boolean =>
   !!lines &&
   lines.open &&
   lines.paymentsOpen &&

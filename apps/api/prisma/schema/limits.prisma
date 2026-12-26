@@ -42,9 +42,11 @@ model AddOnSetting {
   prices         Json
   /// Credits in one pack. Null: packs are not sold.
   creditPackSize Int?     @map("credit_pack_size")
-  /// Renewing lines (billing/renewing-lines.md): { workspaces, websites }, each the price of one
-  /// month in piastres, or null (not sold).
+  /// Renewing lines (billing/renewing-lines.md): { workspaces, websites, aiCredits }, each the
+  /// price of one month in piastres, or null (not sold).
   linePrices     Json     @default("{}") @map("line_prices")
+  /// AI credits in one block of the `aiCredits` line. Null: blocks are not sold.
+  creditBlockSize Int?    @map("credit_block_size")
   /// Goes up by one on every save; a save must name the one it read.
   revision       Int      @default(1)
   updatedAt      DateTime @map("updated_at")

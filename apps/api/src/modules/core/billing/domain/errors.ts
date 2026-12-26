@@ -37,6 +37,9 @@ export const sitesClosed = () => new AppException(ErrorCode.sites_closed, HttpSt
 /** A renewing line cannot be bought now: no paying subscription, a renewal failing, the subscription set to end, no price, or nothing to add to (unlimited). */
 export const lineUnavailable = (why: string) => new AppException(ErrorCode.line_unavailable, HttpStatus.CONFLICT, `Line not available: ${why}`);
 
+/** A purchase of no slots at all. */
+export const nothingToBuy = () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Ask for at least one workspace or website");
+
 export const notFound = (what = "Not found") => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, what);
 
 export const alreadyDecided = () => new AppException(ErrorCode.conflict, HttpStatus.CONFLICT, "Already decided");

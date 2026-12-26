@@ -18,7 +18,7 @@ import type { ReactNode } from "react";
 import { type Control, Controller, type FieldError, useWatch } from "react-hook-form";
 import { errorText } from "@/lib/error-text";
 import type { AiSettingsState } from "../../shared/ai.service";
-import { type AiSettingsValues, cacheShare, example, modelLabel, type textModelOptions, usdText } from "./ai-settings.schema";
+import { type AiSettingsValues, cacheShare, example, isSoundKind, modelLabel, type textModelOptions, usdText } from "./ai-settings.schema";
 import { MediaModels } from "./media-models";
 import { useAiSettings } from "./use-ai-settings";
 
@@ -59,7 +59,7 @@ export function AiSettingsPage({ actions }: { actions?: ReactNode }) {
   const errors = page.form.formState.errors;
   const preview = example(data.rates, credit ?? "");
   const defaultModel = data.provider.defaultModel;
-  const mediaOf = (kind: "image" | "model3d") => data.media.find((item) => item.kind === kind);
+  const mediaOf = (kind: "image" | "model3d" | "video" | "music" | "speech") => data.media.find((item) => item.kind === kind);
   const modelsHint = (otherwise: string) => (page.models.error != null ? `The provider's models could not be read (${errorText(page.models.error)}). The model stays as it is.` : otherwise);
 
   return (
@@ -117,6 +117,21 @@ export function AiSettingsPage({ actions }: { actions?: ReactNode }) {
                     <ModelSelect id="ai-model3d-model" name="model3dModel" control={page.form.control} options={page.models.model3d} defaultModel={mediaOf("model3d")?.defaultModel ?? null} loading={page.models.loading} error={errors.model3dModel} />
                   </Field>
                 )}
+                {mediaOf("video")?.provider != null && (
+                  <Field id="ai-video-model" label="Video model" hint={modelsHint("The model that makes a video's clips, from the provider's live models that start from a picture. Its prices are read when you save.")} error={errors.videoModel}>
+                    <ModelSelect id="ai-video-model" name="videoModel" control={page.form.control} options={page.models.video} defaultModel={mediaOf("video")?.defaultModel ?? null} loading={page.models.loading} error={errors.videoModel} />
+                  </Field>
+                )}
+                {mediaOf("music")?.provider != null && (
+                  <Field id="ai-music-model" label="Video music model" hint={modelsHint("The model that makes the light instrumental music under a video, from the provider's live audio models. None: videos are made without music, and the dashboard says music is not available. Check the model's terms allow commercial use before choosing it. Its prices are read when you save.")} error={errors.musicModel}>
+                    <ModelSelect id="ai-music-model" name="musicModel" control={page.form.control} options={page.models.music} defaultModel={null} none="None: videos have no music" loading={page.models.loading} error={errors.musicModel} />
+                  </Field>
+                )}
+                {mediaOf("speech")?.provider != null && (
+                  <Field id="ai-speech-model" label="Video voiceover model" hint={modelsHint("The model that speaks a video's voiceover, from the provider's live audio models. None: a voiceover is not offered. Listen to its Egyptian Arabic voices before choosing it. Its voices and prices are read when you save.")} error={errors.speechModel}>
+                    <ModelSelect id="ai-speech-model" name="speechModel" control={page.form.control} options={page.models.speech} defaultModel={null} none="None: no voiceover is offered" loading={page.models.loading} error={errors.speechModel} />
+                  </Field>
+                )}
                 <TextField
                   id="ai-credit"
                   label="One credit covers (USD)"
@@ -167,12 +182,13 @@ export function AiSettingsPage({ actions }: { actions?: ReactNode }) {
                 {(
                   [
                     ["Text model", saved.textModel ?? `Default${defaultModel ? ` (${defaultModel})` : ""}`],
-                    ...(["image", "model3d"] as const)
+                    ...(["image", "model3d", "video", "music", "speech"] as const)
                       .filter((kind) => mediaOf(kind)?.provider != null)
                       .map((kind) => {
-                        const chosen = kind === "image" ? saved.imageModel : saved.model3dModel;
+                        const chosen = { image: saved.imageModel, model3d: saved.model3dModel, video: saved.videoModel, music: saved.musicModel, speech: saved.speechModel }[kind];
                         const fallback = mediaOf(kind)?.defaultModel;
-                        return [kind === "image" ? "Design model" : "3D model", chosen ?? `Default${fallback ? ` (${fallback})` : ""}`] as const;
+                        // A video's sound has no default: none chosen means none is made.
+                        return [{ image: "Design model", model3d: "3D model", video: "Video model", music: "Video music model", speech: "Video voiceover model" }[kind], chosen ?? (isSoundKind(kind) ? "None" : `Default${fallback ? ` (${fallback})` : ""}`)] as const;
                       }),
                     ["One credit covers", usd(saved.creditMicroUsd)],
                     ["Daily cap", usd(saved.dailyCapMicroUsd)],
@@ -197,7 +213,9 @@ export function AiSettingsPage({ actions }: { actions?: ReactNode }) {
 /** One model, chosen from the provider's list; the first item is the provider's default. */
 function ModelSelect(props: {
   id: string;
-  name: "textModel" | "imageModel" | "model3dModel";
+  name: "textModel" | "imageModel" | "model3dModel" | "videoModel" | "musicModel" | "speechModel";
+  /** What the empty choice is called where it means no model at all (a video's sound). Left out: the provider's default. */
+  none?: string;
   control: Control<AiSettingsValues>;
   options: ReturnType<typeof textModelOptions>;
   defaultModel: string | null;
@@ -215,7 +233,7 @@ function ModelSelect(props: {
             <SelectValue placeholder={props.loading ? "Reading the provider's models" : undefined} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={DEFAULT_MODEL}>{`Default${defaultModel ? ` (${options.find((option) => option.model === defaultModel)?.name ?? defaultModel})` : ""}`}</SelectItem>
+            <SelectItem value={DEFAULT_MODEL}>{props.none ?? `Default${defaultModel ? ` (${options.find((option) => option.model === defaultModel)?.name ?? defaultModel})` : ""}`}</SelectItem>
             {options.map((option) => (
               <SelectItem key={option.model} value={option.model}>
                 {option.offered ? modelLabel(option) : `${option.model} (no longer offered)`}

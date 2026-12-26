@@ -1,6 +1,6 @@
 # The catalog on a store's pages
 
-**Status:** built 2026-12-19 (plan 10, stage 13): the API a store's pages read (13a), and the pages in the template and the sites app with their addresses, structured data and sitemap entries (13b). Buying comes with the cart (stage 15).
+**Status:** built 2026-12-19 (plan 10, stage 13): the API a store's pages read (13a), and the pages in the template and the sites app with their addresses, structured data and sitemap entries (13b). Buying is the cart's ([checkout](checkout.md), built). Lists in the browser and pages opened in place were added 2026-12-22.
 
 Depends on [a store's catalog](catalog.md), [templates](../sites/templates.md), [a public store's pictures](../sites/pictures.md), [the request path](../sites/request-path.md), [what a store tells a search engine](../sites/seo.md) and [publishing](../sites/publishing.md).
 
@@ -35,7 +35,7 @@ sequenceDiagram
 - A product is shown while it is published and not archived. Nothing else of the catalog is ever answered here, whatever the store's own state: the sites app decides who sees a store.
 - **Never a cost, a SKU or a stock number.** A variant says what it sells at and whether it can be bought (a price and a counted number above zero); the number left stays in the dashboard.
 - **An out-of-stock product stays**, marked: in lists, and on its own page with each variant marked.
-- A sale price is shown with the price crossed out only when it is lower. A list shows a product's lowest price and says "from" when its variants differ.
+- A sale price is shown with the price crossed out only when it is lower. A discount that applies by itself to a product, with no minimum, lowers the price shown the same way ([discounts](discounts.md)); a list's price sort and price range read the price and the sale price only, not that discount. A list shows a product's lowest price and says "from" when its variants differ.
 - A picture that is no longer a file of the workspace is left out, and the next one is the cover.
 - A formatted section written in neither language is left out; each document is read again by `readRichText` when it is answered.
 
@@ -55,8 +55,9 @@ sequenceDiagram
 **The pages** (owner, 2026-12-19).
 
 - In: sorting, the way back on every product and category page (also in the structured data), sharing a product (WhatsApp first, copy the link), and others from the same category under a product.
-- Until the cart (stage 15) a product's main button is a disabled "Add to cart".
-- Pictures only: no 3D viewer on a store's page. A template may ask for one through its own settings later.
+- A product's main button adds the chosen variant to the cart, as a plain form to the store's own host ([checkout](checkout.md)). Where nothing can be bought from the page (a preview, a variant that is out of stock) the button is disabled and says why.
+- Pictures, and a 3D model only where a template's `model` setting names one the team made: the kit's `ProductModel` draws it over its picture ([templates](../sites/templates.md)).
+- A template that sells one product (`uses.products: "one"`) has no list: its home page is handed the product whole, and `/products`, a category and the search answer "not found".
 - **The platform owns the addresses and prepares everything; a template only draws.** `/products`, `/categories/{slug}`, `/products/{slug}-{key}` and `/search`, each also under the store's other language. A template is handed a `CatalogView`: every text already in the page's language, every price already written, every link already an address. It works nothing out, so a second template cannot show a different price or a different stock state.
 - **Links and forms first, the browser on top** (owner, 2026-12-22; it replaced "no script"). Sorting, narrowing, another page of a list and another variant are links; the search and the price range are plain forms; with no script every one of them works. Every page is drawn by the server first, products and all, for a search engine and for the first visit. Then the platform's own scripts take over, never a template's:
   - **Lists in the browser.** On a list (the whole store, a category, a search), a sort, a filter, another page or the price form changes the address in place, and TanStack Query asks the store's own host for that list (`GET /api/products`, `LIST_API`), keeps each answer per list in the browser (30 seconds before it asks again) and has the template draw it there. The server's answer is the query's first one, so nothing is asked again on load; the list shown stays until the next is in; Back and Forward show a list already asked at once. The call reads the list as the page does (`readList`) from the same kept answers, so the two never differ. A new page of a list starts at its top; a sort or a filter keeps the reader where they are.
@@ -67,7 +68,7 @@ sequenceDiagram
 - **These pages are drawn for each visit, from kept answers.** They read the address's parameters, and an address somebody makes up must never be kept as a page. What the API answered is kept under the store's tag like the store's other pages, so a change shows when the store's pages are cleared; kept only for a plain list (no price range, no spec, within its first 20 pages) and a product. A narrowed list, a far page and every search are asked each time in the visitor's name, so the API's limits count them.
 - A product, a category or a key that is not there shows the store's own "not found" page with a real 404. A product asked for under an old name is sent on, permanently, to the address with its name as it is now.
 - A formatted section is drawn by the platform's `RichTextView` inside the template's page: structure only, in the store's theme, the same in every template. A section with no text in the page's language shows the default language's.
-- The store's menu leads to its products only once it shows one, and its home page shows the first eight (a template's own section, which the merchant can title or turn off).
+- The store's menu leads to its products only once it shows one, and its home page is handed the first twelve (`HOME_PRODUCTS`); Essential shows eight of them in a section of its own, which the merchant can title or turn off.
 - A preview shows all of it as the catalog is now, every link inside the preview; what is shared from it is the public address.
 
 **One store never reads another's.** Every read takes the request's `StoreScope`; another store's key, category or search answers nothing.
@@ -86,7 +87,7 @@ All under `/v1/storefront/catalog`, the sites app only (internal key, the store'
 
 ### Pages
 
-On a store's own host, and under `/{token}` in its preview; each also under the store's other language's code.
+On a store's own host, and under `/{token}` in its preview; each also under the store's other language's code. No sign-in: anyone opens a public store's pages, and a preview's whoever holds its link.
 
 | Path | What |
 | --- | --- |
@@ -94,8 +95,50 @@ On a store's own host, and under `/{token}` in its preview; each also under the 
 | `/categories/{slug}` | one category |
 | `/products/{slug}-{key}` | one product; `?variant=` chooses a variant |
 | `/search?q=` | what a search found |
+| `GET /api/products` | one list as JSON for the list page in the browser (`LIST_API`): `list` says which (`products`, `search`, `category:{slug}`), with the list's own parameters. On the store's own host only, not in a preview |
 
 A list takes `sort` (`newest`, `price_asc`, `price_desc`), `priceMin`, `priceMax`, `spec` (`{specId}:{choiceId}`, repeated) and `page`.
+
+Otherwise ([publishing](../sites/publishing.md), [the request path](../sites/request-path.md)):
+
+- A store that is not published, or suspended, or no store at the host: the platform's "no store" page, 404.
+- A store that is unavailable (its plan ended, the `storefront` flag off): the platform's "unavailable" page, 503.
+- A preview link that does not work: the platform's "no preview" page, 404.
+- A product, a category or a key that is not there, and every list page in a template that sells one product: the store's own "not found" page, 404.
+- A product under an old name: sent on, permanently, to its address now.
+- The API not reached: the lookup's "down" page, 503, for the whole store.
+
+## Actions
+
+Everything here is a visitor's; nobody signs in and nothing is saved. Each is a link or a plain form that works with no script. With script the page is opened or the list asked in place, and nothing is optimistic: the page or list shown stays, usable, until the next has come, under the thin bar at the top (after 150 ms).
+
+| Action | Where | Endpoint | While waiting | Result, and what can go wrong |
+| --- | --- | --- | --- | --- |
+| Open the products, a category or a product | the store's menu, a card, the way back above a product or category | `storefront_listProducts`, `storefront_product` (kept answers) | the page stays; the bar | the page; the store's "not found" page where there is none |
+| Search | the search form, where the template draws it, to `/search?q=` | `storefront_searchProducts` (never kept) | the same; on the search page the list is asked through `GET /api/products` and stays, dimmed | what was found, or that nothing was; under 2 letters the page asks for two (`short`); over 30 a minute it says to wait (`rate_limited`, shown as `limited`) |
+| Sort, narrow by a spec's choice, another page | links on a list page | `storefront_listProducts`, through `GET /api/products` in the browser | the list stays, dimmed and marked busy; the bar | the list; another page starts at its top, a sort or a filter keeps the reader where they are |
+| Narrow by price | the price form on a list page (`priceMin`, `priceMax`, written as the store writes prices) | the same | the same | the list; a bound that does not read is left out |
+| Choose a variant | a value's link on a product page (`?variant=`) | `storefront_product` (kept) | the page stays; the bar | that variant's price, state and picture; a value no variant has is drawn crossed out and is no link |
+| Add to the cart | the product page's form: how many, and the product's questions | `storefront_addToCart` ([checkout](checkout.md), Actions) | the browser's own load | the cart page; where nothing can be bought (out of stock, a preview) the button is off and says why |
+| Share on WhatsApp | "WhatsApp" under a product | none (a link, in a new tab) | none | WhatsApp with the product's public address |
+| Copy the link | "Copy link" under a product; needs script | none | none | the address is copied and the page says so for 2.5 seconds |
+
+```mermaid
+flowchart TD
+  H[store's menu] --> L["/products"]
+  L -->|a category| C["/categories/slug"]
+  L -->|search form| S["/search?q="]
+  L -->|sort, filter, page| L
+  C -->|sort, filter, page| C
+  S -->|sort, filter, page| S
+  L -->|a card| P["/products/slug-key"]
+  C -->|a card| P
+  S -->|a card| P
+  P -->|a value| P
+  P -->|Add to cart| K["/cart"]
+  P -->|share| W[WhatsApp, or the link copied]
+  P -->|nothing at the key| N[the store's not found page]
+```
 
 ## Data
 
@@ -105,8 +148,8 @@ No table of its own. Indexes on the catalog's: trigram on a product's title in e
 
 - Related products chosen by the merchant, "tell me when it is back", a wishlist, recently viewed and shoppers' reviews: rows in [later-decisions.md](../../later-decisions.md).
 - A product's own title and description for a search engine (today: its name and its description), and "use this picture" from the Product designer's work to a product: rows in [later-decisions.md](../../later-decisions.md).
-- The site's editor cannot send its preview to a catalog page (it knows the store's fixed pages only); the preview reaches them by its own links.
-- A change that no dashboard route makes (an order taking stock, stage 14) calls `StoreCatalog.changed` itself.
+- The site's editor sends its preview to a catalog page too (built 2026-12-22, `previewPlaces`, [the editor](../sites/editor.md)): the list and the search where the template uses them, and a category and a product when the store has one to show.
+- A change that no dashboard route makes calls `StoreCatalog.changed` itself: an order's move or edit that takes a variant out of stock or brings it back, a discount that starts, ends or is changed, and an online order's stock held or given back.
 
 ## Tests
 

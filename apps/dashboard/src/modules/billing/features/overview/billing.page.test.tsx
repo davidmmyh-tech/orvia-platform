@@ -2,7 +2,7 @@ import { LOCALE_STORAGE_KEY } from "@orvistra/i18n";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
-import { activeSubscription, state, usage } from "../../shared/billing.fixtures";
+import { activeSubscription, lines, renewal, state, usage } from "../../shared/billing.fixtures";
 import { BillingPage } from "./billing.page";
 
 const path = "/accounts/a1/billing";
@@ -45,19 +45,61 @@ describe("BillingPage", () => {
   });
 
   it("shows the plan, its price, until when it is paid, usage against limits and the test label", async () => {
-    mockApi({ ...withUsage(), "GET /v1/accounts/a1/subscription": () => ok(state()) });
+    mockApi({ ...withUsage(), "GET /v1/accounts/a1/subscription": () => ok(state()), "GET /v1/accounts/a1/lines": () => ok(lines(true, { renewal: renewal() })) });
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
     expect(await screen.findByRole("heading", { name: "Test Starter" })).toBeInTheDocument();
+    // Three parts, in this order.
+    expect(screen.getAllByRole("heading", { level: 2 }).slice(0, 3).map((heading) => heading.textContent)).toEqual(["Your plan", "Next payment", "Usage"]);
     expect(screen.getByText("Active")).toBeInTheDocument();
     expect(screen.getByText("Test")).toBeInTheDocument();
     expect(screen.getByText("Paid until February 5, 2026")).toBeInTheDocument();
-    // Nothing renews by itself: the owner is told to pay, and can.
-    expect(screen.getByText(/pay for the next period before February 5, 2026/)).toBeInTheDocument();
+    // The next payment, what it is for and its total; calm while it is far, and payable all the same.
+    expect(screen.getByRole("heading", { name: "By February 5, 2026" })).toBeInTheDocument();
+    expect(await screen.findByText(/^EGP\s448$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Nothing renews by itself, and there is nothing to do yet/)).toBeInTheDocument();
+    expect(screen.queryByText(/pay for the next period before February 5, 2026/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Pay for the next period" })).toBeInTheDocument();
     expect(await screen.findByText("2 of 3")).toBeInTheDocument();
     // The AI credits limit, and this month's credits.
     expect(screen.getAllByText("Unlimited")).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Change plan" })).toBeInTheDocument();
+  });
+
+  it("warns to pay in the last days, as the API says when, and names what will be locked", async () => {
+    const [first, second] = renewal().workspaces;
+    mockApi({
+      ...withUsage(),
+      "GET /v1/accounts/a1/subscription": () => ok(state(activeSubscription, { endsSoon: true })),
+      "GET /v1/accounts/a1/lines": () => ok(lines(true, { renewal: renewal({ workspaces: [first, { ...second, keep: false, stays: false }] }) })),
+    });
+    await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
+    expect(await screen.findByText(/pay for the next period before February 5, 2026/)).toBeInTheDocument();
+    expect(await screen.findByText("Locked on February 5, 2026, nothing deleted: Second shop")).toBeInTheDocument();
+    expect(screen.queryByText(/there is nothing to do yet/)).not.toBeInTheDocument();
+  });
+
+  it("reminds the owner of the plan they chose and left, at today's price, until they put it away", async () => {
+    const chosen = { packageKey: "starter", name: { en: "Test starter", ar: "اختبار starter" }, period: "month_12", workspaces: 1, websites: 0, creditBlocks: 2, total: 402_100, currency: "EGP" };
+    const requests = mockApi({
+      ...withUsage({ plan: "none" }),
+      "GET /v1/accounts/a1/subscription": () => ok(state(null)),
+      "GET /v1/accounts/a1/chosen-plan": () => ok({ chosen }),
+      "DELETE /v1/accounts/a1/chosen-plan": () => ({ status: 204 }),
+    });
+    await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
+    expect(await screen.findByRole("heading", { name: "Finish your plan" })).toBeInTheDocument();
+    expect(screen.getByText(/^You chose Test starter for 12 months and haven't paid yet\. It comes to EGP\s4,021 today\.$/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Continue" })).toHaveAttribute("href", "/accounts/a1/billing/customize?plan=starter&period=month_12&workspaces=1&blocks=2");
+    fireEvent.click(screen.getByRole("button", { name: "I don't want it" }));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Finish your plan" })).not.toBeInTheDocument());
+    expect(requests.some((r) => r.method === "DELETE")).toBe(true);
+  });
+
+  it("asks nothing of a chosen plan for someone who is not the owner", async () => {
+    const requests = mockApi({ ...withUsage({ plan: "none" }), "GET /v1/accounts/a1/subscription": () => ok(state(null)) });
+    await renderWithRouter(<BillingPage accountId="a1" isOwner={false} />, path);
+    await screen.findByRole("heading", { name: "Free" });
+    expect(requests.some((r) => r.url.endsWith("/chosen-plan"))).toBe(false);
   });
 
   it("pays the next period, then says it is paid and keeps the plan as it is until then", async () => {

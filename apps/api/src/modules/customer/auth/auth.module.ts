@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { CustomerAuthGuard, CustomerAuthModule } from "@/modules/core/auth/auth.module";
+import { BillingModule } from "@/modules/core/billing/billing.module";
 import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.module";
 import { FlagsModule } from "@/modules/core/flags/flags.module";
 import { NotificationsModule } from "@/modules/core/notifications/notifications.module";
@@ -25,7 +26,7 @@ import { VerifyEmailService } from "./features/verify-email/verify-email.service
 
 /** Dashboard routes for sign-up, sign-in and the signed-in person, and the guard on every customer route. */
 @Module({
-  imports: [CustomerAuthModule, FlagsModule, NotificationsModule, EntitlementsModule, OnboardingModule],
+  imports: [CustomerAuthModule, FlagsModule, NotificationsModule, EntitlementsModule, OnboardingModule, BillingModule],
   controllers: [
     RegisterController,
     VerifyEmailController,

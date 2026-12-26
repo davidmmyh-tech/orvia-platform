@@ -28,7 +28,7 @@ export class PostsController {
 
   @Get()
   @WorkspaceAccess("member")
-  @ApiOperation({ operationId: "posts_list", summary: "The workspace's posts for a stretch of days", description: "The posts planned from `from` to `to` (at most 62 days), earliest first, each with its way out to its channel (`publish`). A picture is read from the workspace's files by `fileId`." })
+  @ApiOperation({ operationId: "posts_list", summary: "The workspace's posts for a stretch of days", description: "The posts planned from `from` to `to` (at most 62 days), earliest first, each with its way out to its channel (`publish`). A picture is read from the workspace's files by `fileId`, and a post's video by `video.fileId`." })
   @ApiDataResponse(PostsDto)
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: a date is missing or not a date, or `to` is not after `from` or too far from it." })
   async list(@CurrentMember() caller: Membership, @Query() query: ListPostsDto): Promise<PostsDto> {
@@ -38,9 +38,9 @@ export class PostsController {
 
   @Put(":postId")
   @WorkspaceAccess("member")
-  @ApiOperation({ operationId: "posts_save", summary: "Change a post's text and when it is planned", description: "A post starts on the day the Social manager planned; this moves it. It goes out at that time when publishing is on. A failed or missed post moved to a time still to come is scheduled again." })
+  @ApiOperation({ operationId: "posts_save", summary: "Change a post's text and when it is planned", description: "A post starts on the day the Social manager planned; this moves it. It goes out at that time when publishing is on. A failed or missed post moved to a time still to come is scheduled again. `video` takes the campaign's video off the post, or puts it back on." })
   @ApiDataResponse(PostDto)
-  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: a field is refused; under `video` (`exists`), the campaign has no video to put on the post." })
   @ApiConflictResponse({ type: ErrorResponse, description: "`post_published`: it went out, or is going out, and can no longer be changed." })
   async save(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("postId", ParseUUIDPipe) postId: string, @Body() body: SavePostDto): Promise<PostDto> {
     await this.team.assertOpen();

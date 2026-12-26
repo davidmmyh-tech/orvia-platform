@@ -27,7 +27,7 @@ describe("SimulatedSocialProvider", () => {
     const worker = new SimulatedSocialProvider({ log: recordingLog() });
     const started = await api.connect({ groupRef: (await api.group("test-workspace-1")).groupRef, channel: "instagram", returnUrl: "https://app.example.test/back" });
     const { accountRef } = await worker.connection(started.ref);
-    const sent = await worker.publish({ accountRef: accountRef!, channel: "instagram", text: "Test caption", picture: { bytes: Buffer.from("x"), mimeType: "image/png" }, idempotencyKey: "test-post-1:1", reference: "test-post-1" });
+    const sent = await worker.publish({ accountRef: accountRef!, channel: "instagram", text: "Test caption", picture: { bytes: Buffer.from("x"), mimeType: "image/png", generated: true }, video: null, idempotencyKey: "test-post-1:1", reference: "test-post-1" });
     expect(await api.post(sent.ref)).toEqual(sent);
     expect(worker.published).toHaveLength(1);
     expect(api.published).toHaveLength(0);

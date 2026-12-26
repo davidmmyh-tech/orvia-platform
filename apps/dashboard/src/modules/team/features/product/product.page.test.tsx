@@ -9,7 +9,7 @@ const outputs = `${base}/roles/product/outputs`;
 const options = (model3d: object = {}) => ok({ shots: { available: true, maxPhotos: 4, recommendedPhotos: 4 }, model3d: { available: true, maxPhotos: 6, recommendedPhotos: 4, ...model3d } });
 const DRAFT = { id: "d1", version: 1, text: "", fileId: "m1", pageId: null, preview: true, pictures: [], posts: [], createdAt: "2026-01-12T09:00:00.000Z" };
 /** A 3D model asked for from one photo, its preview waiting for review. */
-const asked = (extra: object = {}) => ({ taskId: "p1", role: "product", campaignId: null, campaignTitle: null, chatId: null, approvedAutomatically: false, what: "", status: "in_review", error: null, changeNote: null, changePicture: null, make: "model3d", sourceFileIds: ["s1"], cleanFileIds: ["c1"], full: false, draft: DRAFT, updatedAt: "2026-01-12T09:00:00.000Z", ...extra });
+const asked = (extra: object = {}) => ({ taskId: "p1", role: "product", campaignId: null, campaignTitle: null, chatId: null, approvedAutomatically: false, what: "", status: "in_review", error: null, changeNote: null, changePicture: null, make: "model3d", sourceFileIds: ["s1"], cleanFileIds: ["c1"], videoFrom: null, scenes: null, sceneFileId: null, faceFileIds: [], full: false, draft: DRAFT, updatedAt: "2026-01-12T09:00:00.000Z", ...extra });
 
 // jsdom draws no 3D: the stage says so, and everything around it is the same.
 const page = () => renderWithRouter(<ProductPage workspaceId="w1" leftBytes={null} />, "/w/w1/team/product");
@@ -37,7 +37,7 @@ describe("ProductPage", () => {
     });
     await page();
     expect(await screen.findByRole("heading", { level: 1, name: "Product studio" })).toBeInTheDocument();
-    expect(screen.getByText(/For pictures of a product, ask your Team lead in the chat: your Designer makes them\./)).toBeInTheDocument();
+    expect(screen.getByText(/For pictures of a product, ask in the Team chat: your Designer makes them\./)).toBeInTheDocument();
     expect(await screen.findByText("Nothing yet. Add photos of a product and ask for its 3D model.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to your team" })).toHaveAttribute("href", "/w/w1/team");
     // No choice of what to make, and nothing to describe: pictures are the Designer's, and a model starts from photos.

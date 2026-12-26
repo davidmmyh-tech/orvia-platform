@@ -2,12 +2,15 @@ import { Module } from "@nestjs/common";
 import { BrandModule } from "@/modules/core/brand/brand.module";
 import { FlagsModule } from "@/modules/core/flags/flags.module";
 import { Briefs } from "./domain/briefs";
+import { BusinessDetails } from "./domain/business-details";
 
 /** Public surface for other modules (they import only this file). */
 export { briefIncomplete, Briefs } from "./domain/briefs";
 export { compileBrief } from "./domain/brief-compiler";
 export { BRIEF_CHANNELS, type BriefChannel } from "./domain/brief-rules";
 export { BriefEvent } from "./domain/brief.events";
+export { BusinessDetails } from "./domain/business-details";
+export { BusinessAddressDto, BusinessContactDto, BusinessDetailsDto, BusinessHoursDto, SaveBusinessDetailsDto } from "./domain/business-details.dto";
 export { briefRules } from "./retention";
 export { DRAFT_MAX_TOKENS, DRAFT_SYSTEM, DRAFT_TEXT_MIN, draftFrom, draftIsEmpty, fillFrom, firstJsonObject, isWholeProduct } from "./domain/brief-draft-rules";
 export {
@@ -31,7 +34,7 @@ export {
  */
 @Module({
   imports: [FlagsModule, BrandModule],
-  providers: [Briefs],
-  exports: [Briefs],
+  providers: [Briefs, BusinessDetails],
+  exports: [Briefs, BusinessDetails],
 })
 export class BriefModule {}

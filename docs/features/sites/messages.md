@@ -27,7 +27,7 @@ flowchart TD
 - **The contact form and the bubble are the platform's**, drawn by the `@orvistra/templates` kit in each template's look, like "Report this store": no template can leave them out or change what they ask. The contact page keeps the channels from the brief above the form.
 - **Live is WebSockets** (decided 2026-12-22; the connection itself: [../realtime.md](../realtime.md)): a socket.io gateway in the API at `/v1/realtime`, with the Redis adapter so a line sent to one API copy reaches a socket on another; what is said is stored in Postgres first, the socket only tells (`chat.changed` in the chat's room, `inbox.changed` in its workspace's). It takes nothing without a ticket: used once, kept 60 seconds, for one store and one browser's chat (asked by the sites app through `/v1/storefront`), or for one user and their workspaces (asked by the dashboard). Sending a line stays a request; the socket only says something is new, and the page reads it. Where a socket cannot connect, the bubble asks for new lines every 3 seconds instead (`REALTIME_URL` empty in the sites app does the same). The top bar's counts come over the user's socket too, and are read again on reconnect.
 - **A chat is tied to the shopper's browser** by a token in an HttpOnly cookie on the store's host (`orvistra_chat`; the API keeps its hash), like the cart. Closing the tab and coming back shows the same chat for 24 hours after its last line; a closed chat is not shown again, and the next line starts a new one.
-- **Within hours but nobody answers:** after 5 minutes without a reply the bubble asks for an email or a phone number. Whether a chat waits (`unanswered`: open, and its last line the shopper's) is worked out from its lines, never stored; waiting chats show first in the dashboard.
+- **Within hours but nobody answers:** after 5 minutes without a reply the bubble asks for an email or a phone number. Whether a chat is `unanswered` (open, and 5 minutes or more since the first shopper's line nobody answered, `waiting_since`) is worked out each time it is asked, never stored as a state; unanswered chats show first in the dashboard, the longest wait first, and the 50 most recent closed ones last.
 - **Pictures in a chat** (decided 2026-12-22): a line is words, a picture or both, from the shopper or the merchant (one picture a line, JPEG, PNG or WebP, up to 10 MB, made at most 1600 px wide). A picture is a workspace file of the hidden kind `chat_picture`: never listed in the brand files, never counted against storage, and deleted with its line (`workspace_files.chat_line_id`, cascade) and so with the chat after 90 days. The shopper reaches only the pictures of their own chat, through the store's host; the dashboard reads them as any workspace file.
 - **The inbox is two tabs**, Messages and Chats, each with its own count; the side menu and the top bar count both. The top bar opens a workspace's chats when only chats wait there.
 
@@ -43,7 +43,7 @@ erDiagram
 ```
 
 - `store_messages`: kind (`complaint`, `feedback`, `question`), body, name (optional), email and/or phone (at least one), the page's language, `source` (`contact`, `chat_away`), status (`new`, `read`, `done`), when each changed and by whom.
-- `store_chats`: the token's hash, status (`open`, `closed`), name, email and phone if left, the page's language, when it started, its last line, since when it waits (`waiting_since`), how many lines the merchant has not read, when it closed.
+- `store_chats`: the token's hash, status (`open`, `closed`), name, email and phone if left, the page's language, when it started, its last line, since when it waits (`waiting_since`), whether the shopper wrote since the merchant last opened it (`unread_by_merchant`), when it closed.
 - `store_chat_lines`: who wrote it (`shopper` or `merchant`, and which user), text (empty for a picture alone), time; its picture is a `workspace_files` row pointing back at it.
 - `store_chat_settings`: on or off, and the hours per weekday (up to two spans a day, `chatHoursSchema` in `@orvistra/templates`) in the store's time zone (Cairo's, as for its sales). No row means off.
 
@@ -84,11 +84,11 @@ erDiagram
 
 | Action | Where, who | While waiting | Result, errors |
 | --- | --- | --- | --- |
-| Send a message | contact page or the away bubble, a shopper | button busy | "Sent. The store will reach you." ; `validation_failed` under its field, `too_many_requests` |
-| Chat (words, a picture or both; a picture also dropped or pasted) | the bubble, a shopper | the line shows at once, marked sending | appears for the merchant within seconds; `store_chat_away` (hours ended: offers the form), `store_chat_closed` (starts a new chat), `file_type_unsupported`, `too_many_requests` |
+| Send a message | contact page or the away bubble, a shopper | button busy | "Sent. The store will reach you." ; `validation_failed` under its field, `rate_limited`, `store_messages_closed` or `store_not_open` (the store isn't taking messages) |
+| Chat (words, a picture or both; a picture also dropped or pasted) | the bubble, a shopper | button busy, what was typed kept (waits for the API) | the line shows, and appears for the merchant within seconds; `store_chat_away` (the chat is off, or a first line outside hours: offers the form), `store_chat_not_found` (the chat was closed or is older than a day: the next send starts a new one), `file_too_large`, `file_type_unsupported`, `rate_limited` |
 | Leave an email or phone | the bubble, after 5 minutes unanswered | button busy | a note that the store can reach them; `validation_failed` under its field |
-| Read, mark done | Messages, anyone in the workspace | optimistic | status changes; the counts follow |
-| Answer a chat (words, a picture or both; Enter sends, a picture also dropped or pasted) | Chats, anyone in the workspace | button busy, what was typed kept | the line shows, and the shopper sees it within seconds; `store_chat_closed`, `file_type_unsupported` |
+| Mark read, mark done, open a done one again | Messages, anyone in the workspace | optimistic | status changes; the counts follow; a refusal shows under the message (`store_message_not_found`) |
+| Answer a chat (words, a picture or both; Enter sends, a picture also dropped or pasted) | Chats, anyone in the workspace | button busy, what was typed kept | the line shows, and the shopper sees it within seconds; `store_chat_closed`, `store_chat_not_found`, `file_too_large`, `file_type_unsupported` |
 | Close a chat | Chats, anyone in the workspace | button busy | the reply box gives way to a note; the shopper's next line starts a new chat |
 | Turn chat on or off, set hours (one day open at a time, Done and Cancel) | the chat settings dialog on Chats, owner and admins | button busy | "saved"; the bubble follows when the store's pages are drawn again; `forbidden` for others |
 
@@ -104,8 +104,8 @@ flowchart LR
 ## Rules and edge cases
 
 - Only a public store takes messages and chats; a draft, a suspended store, the preview and sample stores take none.
-- Limits per store and shopper address: 5 messages an hour, 3 new chats an hour, 30 lines a minute, 10 contacts left an hour; a message is up to 2,000 characters, a line up to 1,000. A hidden field catches simple bots.
-- An email or phone is checked for its shape only; nothing is sent to it. Phone numbers are Egyptian or international.
+- Limits per store and shopper address: 5 messages an hour, 3 new chats an hour, 30 lines a minute, 10 contacts left an hour; a message is up to 2,000 characters, a line up to 1,000. The merchant's answers are limited to 60 a minute. A hidden field that catches simple bots is not built yet.
+- An email or phone is checked for its shape only; nothing is sent to it. A phone number is an Egyptian mobile, written any usual way (`phoneOf`), checked by the form and the API; the email's shape is checked by the form only (the API bounds its length).
 - Everyone in the workspace reads and answers (like orders); the settings are the owner's and admins'.
 - The hours are checked by one schema (`chatHoursSchema`), which the API, the dashboard's form and the bubble read; the bubble says when the store is back in the shopper's language.
 - Staff see numbers only (messages and chats of the last 30 days, chats waiting for an answer now, stores with chat on), never what a shopper wrote or sent.
@@ -118,7 +118,15 @@ Shopper messages and chats are personal data (decided 2026-12-22): a message, an
 
 ## Flag
 
-`store_messages` (decided 2026-12-22), off by default. It collects shoppers' personal data and adds frequent requests from every public store's pages, so staff can stop it without a deploy. Off: no form, no bubble, the dashboard pages say the feature is closed, and nothing stored is lost. A page kept by the sites app may show the form or the bubble until its cache ends; what is sent from it meanwhile is refused with `store_messages_closed`, and the form and the bubble say the store isn't taking messages.
+`store_messages` (decided 2026-12-22), off by default. It collects shoppers' personal data and adds frequent requests from every public store's pages, so staff can stop it without a deploy. Off: no form, no bubble, the dashboard pages say the feature is closed, and nothing stored is lost. A page kept by the sites app may show the form or the bubble until its cache ends; a message sent from it meanwhile is refused with `store_messages_closed` and a chat line with `store_chat_away`, and the form and the bubble say the store isn't taking messages.
+
+## Tests
+
+- API unit: `chat-rules.spec.ts` (a contact asked after 5 minutes, unanswered, found again within a day, the list's order), `message-rules.spec.ts` (an email or a phone, how each is kept).
+- API integration: `store-messages.int-spec.ts` (written to a public store, read and marked, a draft store takes none, one shopper's limit, a workspace reads only its own, the flag off, deleted after 90 days), `store-chats.int-spec.ts` (a chat with a picture answered and found again, the contact asked, away and off, what is refused, settings the owner's, the flag off and deletion, staff's numbers).
+- Sites: `chat-rules.test.ts` (the token's cookie, a picture checked before it is sent, what a refusal means, when the store is back); e2e `messages.spec.ts` (the contact form, a chat with a picture kept over a reload, Arabic).
+- Templates and UI: `kit/contact.test.ts`, `kit/chat-hours.test.ts`; `attach-picture.test.tsx`, `week-hours.test.tsx`, `week-hours.test.ts` in `@orvistra/ui`.
+- Dashboard: `messages.page.test.tsx`, `chats.page.test.tsx`, `chat-settings.dialog.test.tsx`, `chat-settings.schema.test.ts`, `inbox-menu.test.tsx`, `message-rules.test.ts`; e2e `inbox.spec.ts` (an owner reads a message, answers and closes a chat and sets the chat; Arabic).
 
 ## Code map
 

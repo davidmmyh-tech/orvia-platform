@@ -61,6 +61,8 @@ describe("Running a store's orders (integration)", () => {
     expect(movement).toMatchObject({ delta: -2, balance: 3 });
 
     await s.browser.post(`${o.at}/move`, { to: "shipped", courier: " Test Courier ", trackingNumber: "TRK-1" }).expect(204);
+    // From here the business has an email of its own to be reached on (business-details.md).
+    await s.browser.put(`/v1/workspaces/${s.workspaceId}/business-details`, { email: "hello@test-shop-1.example", showAddress: false }).expect(200);
     await s.browser.post(`${o.at}/move`, { to: "delivered" }).expect(204);
     const done = await t.prisma.order.findUniqueOrThrow({ where: { id: o.id }, include: { lines: true } });
     expect(done).toMatchObject({ status: "delivered", paymentStatus: "paid", courier: "Test Courier", trackingNumber: "TRK-1" });
@@ -71,6 +73,8 @@ describe("Running a store's orders (integration)", () => {
     const shipped = (await storeEmails())[3]!;
     expect(shipped.params).toMatchObject({ courier: "Test Courier", trackingNumber: "TRK-1", link: expect.stringContaining(o.token) });
     expect(shipped.sender).toEqual({ name: expect.any(String), replyTo: "owner-1@example.test" });
+    // A reply goes to the owner while the business gave no email, and to the business's once it did.
+    expect((await storeEmails())[4]!.sender).toEqual({ name: shipped.sender!.name, replyTo: "hello@test-shop-1.example" });
 
     // The shopper's page: the steps, and the courier once it shipped.
     const page = (await o.store.order(o.reference, o.token).expect(200)).body.data;

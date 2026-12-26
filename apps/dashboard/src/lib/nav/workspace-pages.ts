@@ -2,22 +2,22 @@
  * The workspace's pages, in the side menu's order, and who sees each (decided 2026-12-21): the one
  * list the side menu and the command search read, so a page is never offered where its link is
  * not. A page's `sections` are the places inside it the search can open directly (a tab, a group).
- * The side menu shows the pages in a few groups under a heading (decided 2026-12-22), the Team lead's
+ * The side menu shows the pages in a few groups under a heading (decided 2026-12-22), the Team chat's
  * chat (the workspace's home, decided 2026-12-23) and the Dashboard above them, so it reads as short sets instead of one long column; the list keeps the groups' order.
  * The API refuses on its own; this only keeps what a person cannot use out of sight. Pure.
  */
 import type { LucideIcon } from "lucide-react";
-import { BarChart3, CalendarDays, Coins, Contact, Files, Globe, Inbox, LayoutDashboard, ListChecks, Megaphone, MessagesSquare, Package, Palette, Percent, Receipt, Share2, ShoppingBag, Store, TrendingUp, Truck, Users } from "lucide-react";
+import { BarChart3, CalendarDays, Coins, Contact, CreditCard, Files, Globe, Inbox, LayoutDashboard, ListChecks, Megaphone, MessageCircle, MessagesSquare, Package, Palette, Percent, Receipt, Share2, ShoppingBag, Store, TrendingUp, Truck, Users } from "lucide-react";
 import type { MessageKey } from "../i18n";
 
 /** What decides what a person sees in a workspace: the flags staff set, and their role in its account. */
 export interface NavContext {
   role: "owner" | "admin" | "member" | undefined;
-  flags: { team: boolean; publishing: boolean; brief: boolean; brand: boolean; sites: boolean; messages: boolean };
+  flags: { team: boolean; publishing: boolean; brief: boolean; brand: boolean; sites: boolean; messages: boolean; storePayments: boolean };
 }
 
-/** The side menu's groups, in order: what the team works from first, then the work with the team, social, the store and its sales. */
-export const NAV_GROUPS = ["setup", "work", "social", "store", "selling"] as const;
+/** The side menu's groups, in order: what the team works from first, then the work with the team, social, the store and its sales, and last what is not built yet. */
+export const NAV_GROUPS = ["setup", "work", "social", "store", "selling", "soon"] as const;
 export type NavGroup = (typeof NAV_GROUPS)[number];
 
 export interface PageSection {
@@ -33,8 +33,8 @@ export interface WorkspacePage {
   to: string;
   label: MessageKey;
   icon: LucideIcon;
-  /** Not built yet: the menu marks it "Soon", and its page only says what is coming. */
-  soon?: boolean;
+  /** Not built yet: in the "Coming soon" group, marked "Soon", its page only says what is coming. `about` says it in one line on the Dashboard. */
+  soon?: { about: MessageKey };
   /** Current only on the page itself, not on the pages under it (the chat: every page's path starts with it). */
   exact?: boolean;
   /** What the link always carries (a page whose search has defaults). */
@@ -51,7 +51,7 @@ const managers = (ctx: NavContext) => ctx.role === "owner" || ctx.role === "admi
 const always = () => true;
 
 export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
-  // The workspace opens on the chat with the Team lead (onboarding.md); its summary is the Dashboard.
+  // The workspace opens on the Team chat (onboarding.md); its summary is the Dashboard.
   { id: "chat", to: "/w/$workspaceId", label: "nav.chat", icon: MessagesSquare, exact: true, show: always },
   { id: "dashboard", to: "/w/$workspaceId/dashboard", label: "nav.dashboard", icon: LayoutDashboard, show: always },
 
@@ -121,21 +121,23 @@ export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
     children: [
       { id: "products.settings", to: "/w/$workspaceId/products/settings", label: "nav.search.storeSettings" },
       { id: "products.shipping", to: "/w/$workspaceId/products/shipping", label: "nav.search.shipping" },
-      { id: "products.payments", to: "/w/$workspaceId/products/payments", label: "nav.search.payments" },
+      { id: "products.payments", to: "/w/$workspaceId/products/payments", label: "nav.search.payments", show: (ctx) => ctx.flags.storePayments },
     ],
   },
   { id: "discounts", group: "store", to: "/w/$workspaceId/discounts", label: "nav.discounts", icon: Percent, show: (ctx) => ctx.flags.sites },
-  // Coming (plans/16-marketplaces.md): the store's products on marketplaces too.
-  { id: "marketplaces", group: "store", to: "/w/$workspaceId/marketplaces", label: "nav.marketplaces", icon: ShoppingBag, soon: true, show: (ctx) => ctx.flags.sites },
 
   // Selling: the orders, what shoppers write, who placed the orders, and the money.
   { id: "orders", group: "selling", to: "/w/$workspaceId/orders", label: "nav.orders", icon: Receipt, show: (ctx) => ctx.flags.sites },
-  // Coming: handing an order to a courier from here.
-  { id: "couriers", group: "selling", to: "/w/$workspaceId/couriers", label: "nav.couriers", icon: Truck, soon: true, show: (ctx) => ctx.flags.sites },
   { id: "messages", group: "selling", to: "/w/$workspaceId/messages", label: "nav.messages", icon: Inbox, show: (ctx) => ctx.flags.sites && ctx.flags.messages },
   { id: "shoppers", group: "selling", to: "/w/$workspaceId/shoppers", label: "nav.shoppers", icon: Contact, show: (ctx) => ctx.flags.sites && managers(ctx) },
   { id: "sales", group: "selling", to: "/w/$workspaceId/sales", label: "nav.sales", icon: TrendingUp, show: (ctx) => ctx.flags.sites },
   { id: "revenue", group: "selling", to: "/w/$workspaceId/revenue", label: "nav.revenue", icon: Coins, show: (ctx) => ctx.flags.sites && managers(ctx) },
+
+  // Coming soon (decided 2026-12-26: together, apart from what works today): paying online, until staff open it (then its settings under Products take over), an order handed to a courier from here, the products on marketplaces too (plans/16-marketplaces.md), and the messages people send on social.
+  { id: "social-messages", group: "soon", to: "/w/$workspaceId/social-messages", label: "nav.socialMessages", icon: MessageCircle, soon: { about: "channels.messages.intro" }, show: (ctx) => ctx.flags.team },
+  { id: "online-payment", group: "soon", to: "/w/$workspaceId/online-payment", label: "nav.onlinePayment", icon: CreditCard, soon: { about: "catalog.onlinePayment.intro" }, show: (ctx) => ctx.flags.sites && !ctx.flags.storePayments },
+  { id: "couriers", group: "soon", to: "/w/$workspaceId/couriers", label: "nav.couriers", icon: Truck, soon: { about: "catalog.couriers.intro" }, show: (ctx) => ctx.flags.sites },
+  { id: "marketplaces", group: "soon", to: "/w/$workspaceId/marketplaces", label: "nav.marketplaces", icon: ShoppingBag, soon: { about: "catalog.marketplaces.intro" }, show: (ctx) => ctx.flags.sites },
 ];
 
 /** The pages a person sees in this workspace, in order. */

@@ -17,7 +17,7 @@ const facts: StoreFacts = {
   defaultLanguage: "en",
 };
 
-function render(page: ViewProps<EssentialSettings>["page"], change: { catalog?: CatalogView; custom?: CustomPageView; menu?: ViewProps<EssentialSettings>["menu"]; settings?: unknown; facts?: Partial<StoreFacts>; language?: Language; files?: string[]; alternates?: ViewProps<EssentialSettings>["alternates"] } = {}): string {
+function render(page: ViewProps<EssentialSettings>["page"], change: { catalog?: CatalogView; custom?: CustomPageView; menu?: ViewProps<EssentialSettings>["menu"]; settings?: unknown; facts?: Partial<StoreFacts>; language?: Language; files?: string[]; videos?: string[]; alternates?: ViewProps<EssentialSettings>["alternates"] } = {}): string {
   const settings = change.settings ? readSettings(templates.essential, change.settings, 1)! : defaultSettings(templates.essential);
   const files = new Set(change.files ?? []);
   const props: ViewProps<EssentialSettings> = {
@@ -34,6 +34,7 @@ function render(page: ViewProps<EssentialSettings>["page"], change: { catalog?: 
     href: (to) => (typeof to === "string" ? pagePath(to) : to.kind === "page" ? pagePath(to.page) : to.url),
     picture: (id) => (id && files.has(id) ? { src: `/media/${id}`, width: 1200, height: 900 } : null),
     model: () => null,
+    video: (id) => (id && (change.videos ?? []).includes(id) ? { src: `/media/${id}/video`, poster: { src: `/media/${id}`, width: 480, height: 270 }, width: 1280, height: 720 } : null),
     text: (key: StoreTextKey) => `[${key}]`,
   };
   return renderToStaticMarkup(<views.essential.Page {...props} />);
@@ -76,6 +77,24 @@ describe("Essential", () => {
     const gone = render("home", { settings });
     expect(gone).not.toContain("<img");
     expect(gone).toContain(">Test Business 1</span>");
+  });
+
+  it("plays the opening's video in its picture's place: muted, in its place, nothing asked for before it is near, and playable with no script", () => {
+    const VIDEO = "33333333-3333-4333-8333-333333333333";
+    const settings = { home: { hero: { picture: PHOTO, video: VIDEO } } };
+    const html = render("home", { settings, files: [PHOTO], videos: [VIDEO] });
+    const video = /<video[^>]*>/.exec(html)![0];
+    for (const part of [`src="/media/${VIDEO}/video"`, 'preload="none"', "muted", "playsInline", "loop", '[video.label]']) expect(video.toLowerCase(), part).toContain(part.toLowerCase());
+    // The merchant's own picture is what shows before it plays, and it has no controls of its own: it is part of the look.
+    expect(video).toContain(`poster="/media/${PHOTO}"`);
+    expect(video).not.toContain("controls");
+    // With no script the same video lies over it, with the browser's controls.
+    expect(html).toMatch(/<noscript><video[^>]*controls=""[^>]*><\/video><\/noscript>/);
+    // Its own poster where the store set no picture; the picture alone where the video is gone.
+    expect(render("home", { settings: { home: { hero: { video: VIDEO } } }, videos: [VIDEO] })).toContain(`poster="/media/${VIDEO}"`);
+    const gone = render("home", { settings, files: [PHOTO] });
+    expect(gone).not.toContain("<video");
+    expect(gone).toContain(`<img src="/media/${PHOTO}"`);
   });
 
   it("reads in the page's language, and in the default language where a text is not written", () => {

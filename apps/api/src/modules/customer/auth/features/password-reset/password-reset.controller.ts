@@ -5,11 +5,13 @@
 import { Body, Controller, HttpCode, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiForbiddenResponse, ApiNoContentResponse, ApiOperation, ApiTags, ApiTooManyRequestsResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
-import { IsEmail, MaxLength } from "class-validator";
-import { ApiProperty } from "@nestjs/swagger";
+import { Type } from "class-transformer";
+import { IsEmail, IsOptional, MaxLength, ValidateNested } from "class-validator";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { Public } from "@/common/security/public";
 import { NewPasswordField, TokenField } from "@/modules/core/auth/auth.module";
+import { PlanChoiceDto } from "@/modules/core/packages/packages.module";
 import { PasswordResetService } from "./password-reset.service";
 
 export class RequestPasswordResetDto {
@@ -17,6 +19,12 @@ export class RequestPasswordResetDto {
   @IsEmail()
   @MaxLength(254)
   email: string;
+
+  @ApiPropertyOptional({ type: PlanChoiceDto, description: "The plan the person was signing in to pay for: the link carries it, so they go on with it after. Not checked against what is on sale." })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PlanChoiceDto)
+  plan?: PlanChoiceDto;
 }
 
 export class ResetPasswordDto {
@@ -46,7 +54,7 @@ export class PasswordResetController {
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`csrf_invalid`" })
   @ApiTooManyRequestsResponse({ type: ErrorResponse, description: "`rate_limited`: 10 an hour per IP." })
   request(@Body() body: RequestPasswordResetDto): Promise<void> {
-    return this.service.request(body.email);
+    return this.service.request(body.email, body.plan);
   }
 
   @Post("confirm")

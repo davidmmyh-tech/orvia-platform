@@ -272,6 +272,14 @@ function OrderChatCard({ workspaceId, settings }: { workspaceId: string; setting
               <span dir="ltr" className="tabular-nums">
                 {settings.orderChatPhone}
               </span>
+            ) : settings.orderChatDefault ? (
+              // The store has none of its own: orders go to the business's WhatsApp number (business-details.md).
+              <span className="space-y-0.5">
+                <span dir="ltr" className="block tabular-nums">
+                  {settings.orderChatDefault}
+                </span>
+                <span className="block text-[13px] text-muted-foreground">{t("catalog.shipping.chat.fromBusiness")}</span>
+              </span>
             ) : (
               t("catalog.shipping.chat.none")
             )}

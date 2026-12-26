@@ -3,7 +3,8 @@ import { ApiProperty } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsString, MaxLength, MinLength } from "class-validator";
 
-import { CAMPAIGN_STATES, type CampaignState, MAX_GOAL_LENGTH, MAX_SUMMARY_LENGTH, SUMMARY_MAX_WORDS } from "./campaign-rules";
+import { CAMPAIGN_STATES, type CampaignState, MAX_GOAL_LENGTH } from "./campaign-rules";
+import { MAX_SUMMARY_LENGTH, SUMMARY_MAX_WORDS } from "./chat-rules";
 import { ChatAccessDto } from "./chat.dto";
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);

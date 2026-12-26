@@ -49,12 +49,43 @@ flowchart LR
 
 ## Routes
 
+### Pages
+
+| App | Path | Who | Otherwise |
+| --- | --- | --- | --- |
+| dashboard | `/w/$workspaceId/revenue` | owner and admins | signed out: `/sign-in`, and back after. Another workspace: `/`. `sites` off: the page says the store area is closed. No store address yet: a line saying so, with the way to the website page. A member: the menu does not show them the link, and the address answers `forbidden`, said as a failure |
+
+The admin's store numbers (`/stores`) count the campaigns with a cost.
+
+### API
+
 | Method and path | Operation | Who | What |
 | --- | --- | --- | --- |
 | `GET /v1/workspaces/{workspaceId}/revenue?period=&first=&last=` | `sales_revenue` | owner, admin | the report for a period |
 | `PUT /v1/workspaces/{workspaceId}/revenue/campaigns/{campaignId}/cost` | `sales_setCampaignCost` | owner, admin | what a campaign cost; `null` takes it away |
 
-The dashboard's page is `/w/{workspaceId}/revenue`. The admin's store numbers count the campaigns with a cost.
+## Actions
+
+All on the revenue page, for the owner and admins. Nothing is optimistic.
+
+| Action | Where | Calls | While waiting | Result and errors |
+| --- | --- | --- | --- | --- |
+| Pick a period or a range | the select and the date pickers in the page's header, as on the sales page | `sales_revenue` | the first time, the page's loader; after that the last period's numbers stay until the new ones come | the totals, the sources, each campaign's lines and the lines outside a campaign. Nothing sold and no cost: a line saying so, with the way to the store's links. A failure with Try again |
+| Say what a campaign cost | "Add its cost" or "Change its cost" beside a campaign that still exists, a dialog with one amount | `sales_setCampaignCost` | "Save" loads | the dialog closes and the report is read again, with the return. An amount that is not one is said under the field before anything is sent; `validation_failed` under the field, `not_found` (the campaign deleted since) or `forbidden` above the buttons |
+| Take a cost away | the same dialog, the amount left empty | `sales_setCampaignCost` with `null` | the same | the campaign says it has no cost, and no return |
+| Open a channel's posts | the button on a line whose channel has posts | none | none | that line's posts, and "post not known" |
+| Open a campaign | a campaign's title | none: a link to `/w/$workspaceId/campaigns/$campaignId` | none | the campaign's page; a deleted campaign's title is no link |
+
+```mermaid
+flowchart TD
+    P["/w/id/revenue"] -- a period or a range --> R[sales_revenue]
+    R --> P
+    P -- "Add or change its cost" --> D[Dialog: the amount]
+    D -- sales_setCampaignCost --> P
+    D -- Cancel --> P
+    P -- "a campaign's title" --> C["/w/id/campaigns/campaignId"]
+    P -- "nothing sold: the store's links" --> L["/w/id/channels"]
+```
 
 ## Data
 

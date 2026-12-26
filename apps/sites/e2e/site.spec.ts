@@ -33,7 +33,9 @@ test.describe("a store's site", () => {
     await expect(page).toHaveTitle("About | Test Brand 1");
     await page.getByRole("banner").getByRole("link", { name: "Contact" }).click();
     await expect(page.getByRole("link", { name: "instagram.com/test-brand-1" })).toHaveAttribute("href", "https://www.instagram.com/test-brand-1");
-    await expect(page.getByText("+20 100 000 0000")).toBeVisible();
+    // One WhatsApp: the number in the business's details, not the brief's channel as well.
+    await expect(page.getByRole("link", { name: "+20 111 222 3334" })).toBeVisible();
+    await expect(page.getByText("+20 100 000 0000")).toHaveCount(0);
     await shot(page, "contact-en");
     await page.getByRole("link", { name: "Returns and refunds" }).click();
     await expect(page).toHaveURL(storeUrl(STORE_1.slug, "/policies/returns"));

@@ -5,9 +5,16 @@ import { ProviderErrorCode, ProviderRejected, ProviderUnavailable } from "../../
 import { ProviderEvent } from "../../providers.events";
 import { simulatedWait } from "../../simulations";
 import {
+  AUDIO_MIME,
+  ENDING_SECONDS_MAX,
+  type FileKind,
   GLB_MIME,
   IMAGE_MIME,
   type ImageRequest,
+  JOIN_MAX,
+  JOIN_MIN,
+  type JoinRequest,
+  looksLike,
   MediaErrorCode,
   type MediaKind,
   type MediaModelFacts,
@@ -16,20 +23,60 @@ import {
   type MediaPrice,
   type MediaProvider,
   type MediaResult,
+  type MixRequest,
   type Model3dRequest,
+  type MusicRequest,
+  type SoundKind,
+  type SpeechRequest,
+  VIDEO_MIME,
+  type VideoRequest,
 } from "../media.port";
 
-export const SIMULATED_MEDIA_MODELS: Record<MediaKind, string> = { image: "simulated-image", model3d: "simulated-3d" };
+export const SIMULATED_MEDIA_MODELS: Record<FileKind, string> = { image: "simulated-image", model3d: "simulated-3d", video: "simulated-video" };
+/** The simulated music model and speech model. Not defaults: used only once staff (a test) choose them. */
+export const SIMULATED_SOUND_MODELS: Record<SoundKind, string> = { music: "simulated-music", speech: "simulated-speech" };
+/** The simulated speech model's voices: one for each language, and one for both. */
+export const SIMULATED_VOICES = [
+  { key: "nour", name: "Nour", languages: ["ar"] },
+  { key: "adam", name: "Adam", languages: ["en"] },
+  { key: "sam", name: "Sam", languages: ["ar", "en"] },
+] as const;
+/** The longest text the simulated speech model takes. */
+export const SIMULATED_SPEECH_TEXT_MAX = 2000;
 /** A second image model, priced by quality and size, with a price for each picture sent after the first. */
 export const SIMULATED_TIERED_IMAGE_MODEL = "simulated-image-tiered";
 
-/** What the simulator charges: a cent a picture (four at high quality), 20 cents a 3D model (5 for a preview) and 15 more with materials. */
-export const SIMULATED_MEDIA_COST = { image: 10_000, imageHigh: 40_000, model3d: 200_000, model3dPreview: 50_000, materials: 150_000 } as const;
+/** What the simulator charges: a cent a picture (four at high quality), 20 cents a 3D model (5 for a preview) and 15 more with materials; 4 cents a second of video (2 at its low resolution) and a fifth of a cent to join clips; 3 cents a piece of music, 20 millionths of a dollar a character spoken and a fifth of a cent to mix sound onto a video. */
+export const SIMULATED_MEDIA_COST = { image: 10_000, imageHigh: 40_000, model3d: 200_000, model3dPreview: 50_000, materials: 150_000, videoSecond: 40_000, videoSecondLow: 20_000, join: 2_000, music: 30_000, speechCharacter: 20, mix: 2_000 } as const;
+/** The simulated video model's resolutions, cheapest first. */
+export const SIMULATED_VIDEO_RESOLUTIONS = ["480p", "720p"] as const;
+/** What a simulated clip's `ref` starts with. */
+const CLIP_REF = "simulated-clip:";
+/** What the `ref` of a joined video, a piece of music and a voice starts with. */
+const JOINED_REF = "simulated-joined:";
+const MUSIC_REF = "simulated-music:";
+const VOICE_REF = "simulated-voice:";
 
 const price = (microUsd: number, more: Partial<MediaPrice> = {}): MediaPrice => ({ microUsd, unit: "output", extra: false, measured: false, mode: null, quality: null, maxMegapixels: null, aboveMegapixels: null, megapixels: null, after: null, label: null, ...more });
 
+const NO_VOICE = { voices: [], textMax: null };
+
 const FACTS: Record<string, Omit<MediaModelFacts, "model">> = {
-  [SIMULATED_MEDIA_MODELS.image]: { kind: "image", prices: [price(SIMULATED_MEDIA_COST.image)], qualities: [], size: { min: 64, max: 2048, step: 16 }, maxInputs: 4, takesPrompt: true, materials: false, profile: { kind: "image" } },
+  [SIMULATED_MEDIA_MODELS.image]: { kind: "image", prices: [price(SIMULATED_MEDIA_COST.image)], qualities: [], size: { min: 64, max: 2048, step: 16 }, seconds: null, maxInputs: 4, takesPrompt: true, materials: false, ...NO_VOICE, profile: { kind: "image" } },
+  [SIMULATED_SOUND_MODELS.music]: { kind: "music", prices: [price(SIMULATED_MEDIA_COST.music)], qualities: [], size: null, seconds: { min: 30, max: 300 }, maxInputs: 0, takesPrompt: true, materials: false, ...NO_VOICE, profile: { kind: "music" } },
+  [SIMULATED_SOUND_MODELS.speech]: {
+    kind: "speech",
+    prices: [price(SIMULATED_MEDIA_COST.speechCharacter, { unit: "character" })],
+    qualities: [],
+    size: null,
+    seconds: null,
+    maxInputs: 0,
+    takesPrompt: false,
+    materials: false,
+    voices: SIMULATED_VOICES.map((voice) => ({ key: voice.key, name: voice.name, languages: [...voice.languages] })),
+    textMax: SIMULATED_SPEECH_TEXT_MAX,
+    profile: { kind: "speech" },
+  },
   [SIMULATED_TIERED_IMAGE_MODEL]: {
     kind: "image",
     prices: [
@@ -41,9 +88,11 @@ const FACTS: Record<string, Omit<MediaModelFacts, "model">> = {
     ],
     qualities: ["low", "high"],
     size: { min: 64, max: 4096, step: 16 },
+    seconds: null,
     maxInputs: 4,
     takesPrompt: true,
     materials: false,
+    ...NO_VOICE,
     profile: { kind: "image" },
   },
   [SIMULATED_MEDIA_MODELS.model3d]: {
@@ -51,10 +100,24 @@ const FACTS: Record<string, Omit<MediaModelFacts, "model">> = {
     prices: [price(SIMULATED_MEDIA_COST.model3d), price(SIMULATED_MEDIA_COST.materials, { extra: true, label: "Materials" })],
     qualities: [],
     size: null,
+    seconds: null,
     maxInputs: 8,
     takesPrompt: true,
     materials: true,
+    ...NO_VOICE,
     profile: { kind: "model3d" },
+  },
+  [SIMULATED_MEDIA_MODELS.video]: {
+    kind: "video",
+    prices: [price(SIMULATED_MEDIA_COST.videoSecondLow, { unit: "second", quality: "480p", label: "480p" }), price(SIMULATED_MEDIA_COST.videoSecond, { unit: "second", quality: "720p", label: "720p" })],
+    qualities: [...SIMULATED_VIDEO_RESOLUTIONS],
+    size: null,
+    seconds: { min: 5, max: 15 },
+    maxInputs: 1,
+    takesPrompt: true,
+    materials: false,
+    ...NO_VOICE,
+    profile: { kind: "video" },
   },
 };
 
@@ -72,8 +135,38 @@ function emptyGlb(): Buffer {
 }
 
 /**
+ * The smallest thing that reads as an MP4: its opening `ftyp` box, then a `free` box of padding that
+ * carries the note. Nothing plays it; tests check what kind of file it is and what it was made from.
+ */
+function tinyMp4(note: string): Buffer {
+  const ftyp = Buffer.alloc(24);
+  ftyp.writeUInt32BE(24, 0);
+  ftyp.write("ftypisom", 4, "latin1");
+  ftyp.writeUInt32BE(0x200, 12);
+  ftyp.write("isomiso2", 16, "latin1");
+  const body = Buffer.from(note.padEnd(64, " "), "utf8");
+  const free = Buffer.alloc(8);
+  free.writeUInt32BE(8 + body.length, 0);
+  free.write("free", 4, "latin1");
+  return Buffer.concat([ftyp, free, body]);
+}
+
+/** The smallest thing that reads as an MP3: an empty ID3 tag, then the note. Nothing plays it. */
+function tinyMp3(note: string): Buffer {
+  const header = Buffer.alloc(10);
+  header.write("ID3", 0, "latin1");
+  header.writeUInt8(4, 3);
+  return Buffer.concat([header, Buffer.from(note.padEnd(32, " "), "utf8")]);
+}
+
+/**
  * Makes files without a model, for tests (needs SIMULATIONS_ENABLED). A picture is one flat colour,
- * taken from the prompt, in the size and format asked; a 3D model is an empty GLB. Markers in the
+ * taken from the prompt, in the size and format asked; a 3D model is an empty GLB; a clip and a
+ * joined video are the opening of an MP4 and padding, and a join takes only clips this simulator
+ * made (`joinFailWith` fails it, as a prompt's markers cannot: a join has no prompt). Music and a
+ * voice are the opening of an MP3 and a note (a voice's text takes the same markers as a prompt);
+ * a mix takes only a joined video, music and a voice this simulator made, or a video's own bytes,
+ * and answers an MP4 whose note says what was mixed (`mixFailWith` fails it). Markers in the
  * prompt: `+unavailable` fails before the task is taken; `+nofunds` and `+refused` are refused (an
  * empty balance, the content rules); `+failed` is a task that was taken and could not finish;
  * `+nocost` reports no cost; `+costly` reports 5 US dollars. A request with no prompt fails with
@@ -83,12 +176,25 @@ function emptyGlb(): Buffer {
 export class SimulatedMediaModel implements MediaProvider {
   readonly name = "simulated";
   readonly defaultModels = SIMULATED_MEDIA_MODELS;
+  readonly soundModels = SIMULATED_SOUND_MODELS;
   /** Fails every call with this, as a provider that is down would. */
   failWith: Error | null = null;
   factsFailWith: Error | null = null;
+  /** Fails every join with this. */
+  joinFailWith: Error | null = null;
+  /** Fails every mix with this. */
+  mixFailWith: Error | null = null;
+  /** The clips made, by their `ref`: what a join may be asked for. */
+  private readonly clips = new Set<string>();
+  /** The joined videos, music and voices made, by their `ref`: what a mix may be asked for. */
+  private readonly sounds = new Set<string>();
   /** Replaces what a model's facts say, by model. */
   readonly factsNow = new Map<string, Omit<MediaModelFacts, "model">>();
-  readonly requests: Array<{ kind: MediaKind; model: string; prompt: string | null; width?: number; height?: number; format?: string; quality?: string; inputs: number; materials?: boolean; detail?: string; seed?: number }> = [];
+  readonly requests: Array<{ kind: MediaKind; model: string; prompt: string | null; width?: number; height?: number; format?: string; quality?: string; inputs: number; materials?: boolean; detail?: string; seed?: number; seconds?: number; resolution?: string; text?: string; language?: string; voice?: string }> = [];
+  /** The joins asked for: how many clips, and the size. */
+  readonly joins: Array<{ refs: string[]; width: number; height: number; overlay: Buffer | null; ending: { picture: Buffer; seconds: number } | null }> = [];
+  /** The mixes asked for: whether the video came as its own bytes, and what was put on it. */
+  readonly mixes: Array<{ video: "ref" | "bytes"; music: boolean; voice: boolean; seconds: number }> = [];
 
   /** `callDelayMs`: the wait before any call answers (SIMULATIONS_DELAY_MS). */
   constructor(private readonly options: { log: ProviderLog; callDelayMs?: number }) {}
@@ -108,17 +214,88 @@ export class SimulatedMediaModel implements MediaProvider {
     return this.done(MediaOperation.model3d, { bytes: emptyGlb(), ...GLB_MIME }, request.prompt ?? "", (request.detail === "preview" ? SIMULATED_MEDIA_COST.model3dPreview : SIMULATED_MEDIA_COST.model3d) + (request.materials ? SIMULATED_MEDIA_COST.materials : 0));
   }
 
+  async generateVideo(request: VideoRequest): Promise<MediaResult> {
+    this.requests.push({ kind: "video", model: request.model, prompt: request.prompt, inputs: 1, seconds: request.seconds, resolution: request.resolution });
+    await this.take(MediaOperation.video, request.prompt, request.signal);
+    const ref = `${CLIP_REF}${randomUUID()}`;
+    this.clips.add(ref);
+    const perSecond = request.resolution === SIMULATED_VIDEO_RESOLUTIONS[0] ? SIMULATED_MEDIA_COST.videoSecondLow : SIMULATED_MEDIA_COST.videoSecond;
+    return { ...this.done(MediaOperation.video, { bytes: tinyMp4(`clip ${request.seconds}s`), ...VIDEO_MIME }, request.prompt, perSecond * request.seconds), ref };
+  }
+
+  async joinVideos(request: JoinRequest): Promise<MediaResult> {
+    this.joins.push({ refs: [...request.refs], width: request.width, height: request.height, overlay: request.overlay?.bytes ?? null, ending: request.ending ? { picture: request.ending.picture.bytes, seconds: request.ending.seconds } : null });
+    await this.take(MediaOperation.join, "", request.signal);
+    if (this.joinFailWith) throw this.joinFailWith;
+    const base = { provider: this.name, operation: MediaOperation.join };
+    // One clip alone is joined only to have something put on it.
+    const fewest = request.overlay || request.ending ? 1 : JOIN_MIN;
+    const known = request.refs.length >= fewest && request.refs.length <= JOIN_MAX && request.refs.every((ref) => this.clips.has(ref));
+    const marked = (!request.overlay || looksLike(request.overlay.bytes, "png")) && (!request.ending || (Number.isInteger(request.ending.seconds) && request.ending.seconds >= 1 && request.ending.seconds <= ENDING_SECONDS_MAX));
+    if (!known || !marked || !Number.isInteger(request.width) || !Number.isInteger(request.height) || request.width < 2 || request.height < 2) {
+      this.options.log.warn({ ...base, event: ProviderEvent.callRejected, attempt: 1, durationMs: 0, errorCode: ProviderErrorCode.invalidRequest }, "Provider refused the call");
+      throw new ProviderRejected(ProviderErrorCode.invalidRequest, { ...base, vendorCode: !known ? "refs" : !marked ? "marks" : "size" });
+    }
+    const ref = `${JOINED_REF}${randomUUID()}`;
+    this.sounds.add(ref);
+    return { ...this.done(MediaOperation.join, { bytes: tinyMp4(`joined ${request.refs.length} clips ${request.width}x${request.height}`), ...VIDEO_MIME }, "", SIMULATED_MEDIA_COST.join), ref };
+  }
+
+  async generateMusic(request: MusicRequest): Promise<MediaResult> {
+    this.requests.push({ kind: "music", model: request.model, prompt: request.prompt, inputs: 0, seconds: request.seconds });
+    await this.take(MediaOperation.music, request.prompt, request.signal);
+    if (request.profile.kind !== "music" || !Number.isFinite(request.seconds) || request.seconds < 1) this.refuse(MediaOperation.music, "profile");
+    const ref = `${MUSIC_REF}${randomUUID()}`;
+    this.sounds.add(ref);
+    return { ...this.done(MediaOperation.music, { bytes: tinyMp3(`music ${request.seconds}s`), ...AUDIO_MIME }, request.prompt, SIMULATED_MEDIA_COST.music), ref };
+  }
+
+  async generateSpeech(request: SpeechRequest): Promise<MediaResult> {
+    this.requests.push({ kind: "speech", model: request.model, prompt: null, inputs: 0, text: request.text, language: request.language, voice: request.voice });
+    await this.take(MediaOperation.speech, request.text, request.signal);
+    const voice = SIMULATED_VOICES.find((each) => each.key === request.voice);
+    if (request.profile.kind !== "speech" || request.text.trim() === "" || request.text.length > SIMULATED_SPEECH_TEXT_MAX) this.refuse(MediaOperation.speech, "text");
+    if (!voice || !(voice.languages as readonly string[]).includes(request.language)) this.refuse(MediaOperation.speech, voice ? "language" : "voice");
+    const ref = `${VOICE_REF}${randomUUID()}`;
+    this.sounds.add(ref);
+    return { ...this.done(MediaOperation.speech, { bytes: tinyMp3(`voice ${request.voice} ${request.language}`), ...AUDIO_MIME }, request.text, SIMULATED_MEDIA_COST.speechCharacter * request.text.length), ref };
+  }
+
+  async mixVideo(request: MixRequest): Promise<MediaResult> {
+    const own = "bytes" in request.video;
+    this.mixes.push({ video: own ? "bytes" : "ref", music: request.music !== null, voice: request.voice !== null, seconds: request.seconds });
+    await this.take(MediaOperation.mix, "", request.signal);
+    if (this.mixFailWith) throw this.mixFailWith;
+    if (request.music === null && request.voice === null) this.refuse(MediaOperation.mix, "nothing_to_mix");
+    const video = request.video;
+    const known =
+      // A video of one clip is that clip: its ref is a video's too.
+      ("bytes" in video ? video.bytes.length > 0 : (video.ref.startsWith(JOINED_REF) && this.sounds.has(video.ref)) || this.clips.has(video.ref)) &&
+      (request.music === null || (request.music.startsWith(MUSIC_REF) && this.sounds.has(request.music))) &&
+      (request.voice === null || (request.voice.startsWith(VOICE_REF) && this.sounds.has(request.voice)));
+    if (!known || !Number.isFinite(request.seconds) || request.seconds <= 0) this.refuse(MediaOperation.mix, known ? "seconds" : "refs");
+    const what = [request.music !== null ? "music" : null, request.voice !== null ? "voice" : null].filter(Boolean).join("+");
+    return this.done(MediaOperation.mix, { bytes: tinyMp4(`mixed ${what} ${request.seconds}s`), ...VIDEO_MIME }, "", SIMULATED_MEDIA_COST.mix);
+  }
+
+  private refuse(operation: string, vendorCode: string): never {
+    const base = { provider: this.name, operation };
+    this.options.log.warn({ ...base, event: ProviderEvent.callRejected, attempt: 1, durationMs: 0, errorCode: ProviderErrorCode.invalidRequest }, "Provider refused the call");
+    throw new ProviderRejected(ProviderErrorCode.invalidRequest, { ...base, vendorCode });
+  }
+
   async facts(model: string): Promise<MediaModelFacts> {
     const base = { provider: this.name, operation: MediaOperation.facts };
     await simulatedWait(this.options.callDelayMs);
     if (this.factsFailWith) throw this.factsFailWith;
-    const facts = this.factsNow.get(model) ?? FACTS[model] ?? (model.startsWith("simulated-") && model !== "simulated-missing" ? FACTS[model.includes("3d") ? SIMULATED_MEDIA_MODELS.model3d : SIMULATED_MEDIA_MODELS.image] : undefined);
+    const like = model.includes("3d") ? SIMULATED_MEDIA_MODELS.model3d : model.includes("video") ? SIMULATED_MEDIA_MODELS.video : model.includes("music") ? SIMULATED_SOUND_MODELS.music : model.includes("speech") ? SIMULATED_SOUND_MODELS.speech : SIMULATED_MEDIA_MODELS.image;
+    const facts = this.factsNow.get(model) ?? FACTS[model] ?? (model.startsWith("simulated-") && model !== "simulated-missing" ? FACTS[like] : undefined);
     if (!facts) {
       this.options.log.warn({ ...base, event: ProviderEvent.callRejected, attempt: 1, durationMs: 0, errorCode: MediaErrorCode.modelMissing }, "Provider refused the call");
       throw new ProviderRejected(MediaErrorCode.modelMissing, base);
     }
     this.options.log.info({ ...base, event: ProviderEvent.callSucceeded, attempt: 1, durationMs: 0 }, "Provider call succeeded");
-    return { model, ...facts, prices: facts.prices.map((item) => ({ ...item })), profile: { ...facts.profile } };
+    return { model, ...facts, prices: facts.prices.map((item) => ({ ...item })), seconds: facts.seconds ? { ...facts.seconds } : null, voices: facts.voices.map((voice) => ({ ...voice, languages: [...voice.languages] })), profile: { ...facts.profile } };
   }
 
   async models(kind: MediaKind): Promise<MediaModelOption[]> {
@@ -129,6 +306,9 @@ export class SimulatedMediaModel implements MediaProvider {
       { model: SIMULATED_MEDIA_MODELS.image, name: "Simulated image", creator: "Orvistra tests", kind: "image" },
       { model: SIMULATED_TIERED_IMAGE_MODEL, name: "Simulated image, tiered", creator: null, kind: "image" },
       { model: SIMULATED_MEDIA_MODELS.model3d, name: "Simulated 3D", creator: "Orvistra tests", kind: "model3d" },
+      { model: SIMULATED_MEDIA_MODELS.video, name: "Simulated video", creator: "Orvistra tests", kind: "video" },
+      { model: SIMULATED_SOUND_MODELS.music, name: "Simulated music", creator: "Orvistra tests", kind: "music" },
+      { model: SIMULATED_SOUND_MODELS.speech, name: "Simulated speech", creator: "Orvistra tests", kind: "speech" },
     ];
     return all.filter((option) => option.kind === kind);
   }
@@ -153,6 +333,6 @@ export class SimulatedMediaModel implements MediaProvider {
 
   private done(operation: string, file: MediaResult["file"], prompt: string, costMicroUsd: number): MediaResult {
     this.options.log.info({ provider: this.name, operation, event: ProviderEvent.callSucceeded, attempt: 1, durationMs: 0 }, "Provider call succeeded");
-    return { taskId: randomUUID(), file, costMicroUsd: prompt.includes("+nocost") ? null : prompt.includes("+costly") ? 5_000_000 : costMicroUsd };
+    return { taskId: randomUUID(), file, costMicroUsd: prompt.includes("+nocost") ? null : prompt.includes("+costly") ? 5_000_000 : costMicroUsd, ref: null };
   }
 }

@@ -1,12 +1,12 @@
 # The Store manager
 
-**Status:** built 2026-12-19 (plan 10, stage 12): the API and its worker job, the role in the team room, the asking and review screens on the products pages, and staff's numbers. The landing does not name the role yet (`docs/later-decisions.md`).
+**Status:** built 2026-12-19 (plan 10, stage 12): the API and its worker job, the role in the team room, the asking and review screens on the products pages, and staff's numbers. The landing names the role in its team (`apps/landing/copy/`). Approving by itself was added with plan 15 ([team-roles.md](../team-roles.md)).
 **Apps:** api (and its worker), dashboard, admin
 **Flag:** `sites` (existing). Off: every call is refused (`sites_closed`). The AI switch and the daily cap stop a run like any other AI work ([ai-and-chat.md](../ai-and-chat.md)).
 
 ## What it is
 
-A role of the team ([team-roles.md](../team-roles.md)) that turns what a person says about a product into a product ready for the store, so nobody fills a long form. The person writes a few words, adds photos if they have them, and gets a draft to review. Nothing in the catalog ([catalog.md](catalog.md)) changes until they approve it, and approving never publishes.
+A role of the team ([team-roles.md](../team-roles.md)) that turns what a person says about a product into a product ready for the store, so nobody fills a long form. The person writes a few words, adds photos if they have them, and gets a draft to review. Nothing in the catalog ([catalog.md](catalog.md)) changes until the draft is approved (by them, or by itself where they switched that on for the role), and approving never publishes.
 
 ## Flow
 
@@ -36,7 +36,7 @@ Decided with the owner, 2026-12-19:
 - **Up to 5 products per request.** Each is its own run and its own charge, so a wrong request costs at most five.
 - **A proposed new category or spec is approved with the product.** The draft marks it as new; approving creates it, unless the person leaves it out (`withoutNewCategory`, `withoutNewSpecs`). There is no second queue.
 - **It looks at the first 4 pictures** when the model in use reads pictures. Nothing is estimated beforehand; the real credits are on the draft after each run.
-- **Its line** on the team page: "Turns what you tell it into a product ready for your store: its name, details, options and what is still missing." Pictures are the Product designer's; a campaign's posts are the Social manager's.
+- **Its line** on the team page: "Turns what you tell it into a product ready for your store: its name, details, options and what is still missing." Pictures, a product's shots included, are the Designer's (decided 2026-12-24); a 3D model is the Product designer's; a campaign's posts are the Social manager's.
 - **Its colour and shape are new** (a green, a price tag): the identity file has six roles' colours and this is the seventh. It is in `@orvistra/brand` and not drawn in the identity file yet.
 
 How it works:
@@ -44,13 +44,15 @@ How it works:
 - **Asked directly**, never through a campaign's plan: a new product from words and pictures, or "Prepare" on one of the store's products. A new product needs words or a picture.
 - **One draft at a time per product.** A second asking is refused (`product_draft_open`) while one runs or waits for its answer.
 - **What it drafts:** the name and description in each language the store serves, a category (one of the store's, or a new one), specs (the store's, or up to 5 new ones that are a text or a number), options with their values, an address for a new product, and the pictures' order and descriptions.
-- **A price or a stock number is the person's or nothing.** It is kept only when that very number is in what the person wrote, in Latin, Arabic or Persian digits; anything else is dropped, so a number worked out, rounded, converted or guessed never reaches the draft. A price needs the store's currency and no more decimals than the currency has. The number goes on every variant.
+- **A price or a stock number is the person's or nothing.** It is kept only when that very number is in what the person wrote, in Latin, Arabic or Persian digits; anything else is dropped, so a number worked out, rounded, converted or guessed never reaches the draft. A price takes no more decimals than the store's currency has (EGP: 2). The number goes on every variant that has none.
 - **It never sets** shipping, a discount, a cost, a SKU or whether the product is on the store, whatever the answer says: the reader has no place for them.
 - **The answer is trusted for nothing.** Every part is rebuilt within the catalog's own bounds; an id it names must be one it was given; a text too long for its place is left out, never cut. A new category or spec the store already has by name is that one.
 - **What is missing** (`price`, `stock`, `picture`, `description`) is worked out by the API, counting what the product already has, and shown before the person decides.
 - **Asking for one part again** (`texts`, `details`, `variants`, `pictures`) is its own run and charge, with a note. Only that part of the draft changes; a number in the note counts as one the person wrote. If the run fails the draft stays as it was.
 - **Approving goes through the catalog's own services**, so every rule of the catalog holds and its audit trail is written. On a product that exists, the draft's texts, pictures, category and specs go over what it has; a price, a stock number and options are set only where it has none, and its address stays. If a step is refused the draft is open again, and what was applied stays on the product the draft now names.
 - **Anyone in the workspace** asks, approves and discards, as with every product. Only publishing stays a separate act.
+- **Approved by itself where the role is set to** (plan 15, [team-roles.md](../team-roles.md)): when a run ends with a draft and the workspace has automatic approval on for the Store manager (`AutoApprovals.approver`), the worker approves it at once through the same `ProductDrafts.approve`, in the name of who switched it on, and marks the row `approvedAutomatically`. The product is made as a draft product, never published. An approval that is refused leaves the draft open for a person. The draft then leaves `catalog_listDrafts` like any decided one; the dashboard is not told it was approved by itself (not built yet: no toast and no mark on the product).
+- **The brief must be complete** to ask or to ask a part again (`brief_incomplete`): the role writes in the business's voice.
 - **A run that failed** says why with a key (`credits_exhausted`, `plan_required`, `ai_unavailable`, `workspace_locked`, `nothing_usable`, `failed`). One nobody is working on after 10 minutes reads as failed. A failed one is put away by discarding it.
 - **Never logged:** what the person wrote and what was drafted. Logs carry ids, the credits and whether a price or stock was found.
 - **It fills every part the facts support** (decided 2026-12-23, the owner: a draft that left categories, specs and options empty was too thin). A category is always proposed (an existing one, or a new one: where a product belongs is its call, not a fact), a spec for every fact the person stated or a picture plainly shows (up to `DRAFT_NEW_SPECS` new ones), and options whenever their values were named, never from a count alone. A price and a stock number stay the person's own numbers only. A product's formatted sections and its questions for the shopper are not part of a draft: the person adds those on the product's page.
@@ -104,7 +106,7 @@ stateDiagram-v2
 
 ## Notices
 
-Decided 2026-12-24, with the team's ([plan-and-tasks.md](../plan-and-tasks.md), Notices). On any page of the workspace a toast says when the Store manager started on a product, when a draft is ready ("A product is ready for your review") and when one failed, with **View**, **Review** or **See why** leading to the products page, where drafts are answered. Several at once are one toast with their count. Not told: what was already there, and a part the person asked again. The dashboard reads the drafts (`catalog_listDrafts`) every 3 seconds while one is being made and every 30 otherwise, and compares two readings (`draft-notice-rules.ts`). Behind `sites` and `agents`.
+Decided 2026-12-24, with the team's ([plan-and-tasks.md](../plan-and-tasks.md), Notices). On any page of the workspace a toast says when the Store manager started on a product, when a draft is ready ("A product is ready for your review") and when one failed, with **View**, **Review** or **See why** leading to the products page, where drafts are answered; a draft asked for in a chat leads to its card there, and is not told to a person looking at that chat ([ai-and-chat.md](../ai-and-chat.md), Reviewing in the chat). Several at once are one toast with their count. A "ready" toast goes once its draft is answered or a part of it is asked again. Not told: what was already there, and a part the person asked again. The dashboard reads the drafts (`catalog_listDrafts`) every 3 seconds while one is being made and every 30 otherwise, and compares two readings (`draft-notice-rules.ts`). Behind `sites` and `agents`.
 
 ## Actions
 
@@ -117,12 +119,12 @@ All on the Store manager's card of the products pages; anyone in the workspace. 
 | Review | "Review" on a ready draft | none (the list holds the draft) | price and stock first, what would still be missing, then each part |
 | Ask for a part again | "Ask again" beside a part, with an optional note | `catalog_redoDraft` | the dialog waits while it is made; a failure leaves the draft as it was and says why |
 | Leave out what is new | a box beside a proposed new category or spec | sent with the approval | the product is approved without it |
-| Approve | "Approve and add the product" / "Approve these changes" | `catalog_approveDraft` | a new product opens on its own page as a draft; never published |
+| Approve | "Approve and add the product" / "Approve these changes" | `catalog_approveDraft` | a new product opens on its own page as a draft; never published. A toast says what happened next (2026-12-25): "Added to your products", not published yet, or "Saved to the product" |
 | Discard, or put a failed one away | "Discard" in the review, "Put away" on a failed row | `catalog_discardDraft` | the draft leaves the list; the catalog is untouched |
 
 ## Later
 
-- What a product tells a search engine (its own title and description) comes with the catalog on the store (stage 13); the Store manager drafts them once those fields exist.
+- What a product tells a search engine (its own title and description) is not built ([storefront-catalog.md](storefront-catalog.md), Later); the Store manager drafts them once those fields exist.
 - A product's formatted sections are not drafted: they are the merchant's own.
 
 ## Tests
@@ -192,6 +194,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | File | What it is for |
 | --- | --- |
 | `drafts/ask.dialog.tsx` | Asking the Store manager (commerce/store-manager.md): for new products, up to five entries, each a summary row edited one at a time; for a product that exists, one entry. Each entry is the person's words and pictures. |
+| `drafts/draft-review-card.tsx` | A product the Store manager drafted, as a card in the chat (ai-and-chat.md, Reviewing in the chat; commerce/store-manager.md): its name, price, stock and pictures, what approving does and what it would still lack, and the same answers as on the products page. |
 | `drafts/drafts.card.tsx` | The Store manager on the products pages (commerce/store-manager.md): the way to ask, and what it is working on or has ready for the person's answer. With a product, only that product's draft. |
 | `drafts/drafts.schema.ts` | The rules of asking the Store manager (commerce/store-manager.md). The bounds mirror the API's `DRAFTS_PER_REQUEST`, `DRAFT_WORDS_MAX`, `DRAFT_NOTE_MAX`, `MAX_PICTURES` and `DRAFT_PICTURES_READ`; the API checks again. |
 | `drafts/review.dialog.tsx` | A draft the Store manager made, for the person's answer (commerce/store-manager.md): the price and stock first, then what would still be missing, then each part, which can be asked for again with a note. |
@@ -202,7 +205,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | Module | Why | What |
 | --- | --- | --- |
 | `core/accounts` | who is a member of the workspace | `CurrentMember`, `Membership`, `WorkspaceAccess` |
-| `core/ai` | the text call, its credits and its refusals | `AiRunner`, `AutoApprovals`, `madeBy` |
+| `core/ai` | the text call, its credits and its refusals | `AiRunner`, `AutoApprovals`, `Proposals`, `madeBy` |
 | `core/auth` | who the acting person is | `AuthenticatedUser`, `CurrentUser` |
 | `core/brief` | the brief as the team reads it | `Briefs`, `briefIncomplete`, `firstJsonObject` |
 | `core/files` | which pictures are the workspace's, and their bytes for the model | `Files` |
@@ -215,6 +218,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 - `apps/api/src/modules/core/commerce/domain/product-draft-rules.spec.ts`
 - `apps/api/test/integration/product-drafts.int-spec.ts`
 - `apps/dashboard/e2e/store-manager.spec.ts`
+- `apps/dashboard/src/modules/catalog/features/drafts/draft-review-card.test.tsx`
 - `apps/dashboard/src/modules/catalog/features/drafts/drafts.card.test.tsx`
 - `apps/dashboard/src/modules/catalog/features/drafts/drafts.schema.test.ts`
 <!-- /code-map -->

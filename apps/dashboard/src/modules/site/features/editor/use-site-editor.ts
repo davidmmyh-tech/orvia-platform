@@ -76,6 +76,7 @@ export function useSiteEditor(
   const refused = useRef<Record<string, string>>({});
   const shownPictures = useRef(site.pictures);
   const shownModels = useRef(site.models);
+  const shownVideos = useRef(site.videos);
   /** Lists with an item open: shown in the preview as typed, saved when the item is done with. */
   const held = useRef(new Set<string>());
   const running = useRef(false);
@@ -112,6 +113,7 @@ export function useSiteEditor(
       settings,
       pictures: shownPictures.current,
       models: shownModels.current,
+      videos: shownVideos.current,
     });
   }, [getValues, template, send]);
 
@@ -143,6 +145,7 @@ export function useSiteEditor(
           // A picture just chosen is the store's now: the preview may show it.
           shownPictures.current = answer.pictures;
           shownModels.current = answer.models;
+          shownVideos.current = answer.videos;
           setPictures(answer.pictures);
           setSaveError(null);
           show();

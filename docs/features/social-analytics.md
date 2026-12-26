@@ -33,7 +33,7 @@ flowchart TD
     page --> show[Numbers, charts and posts, from our rows]
 ```
 
-- **Bringing in the history** is a job of the worker, started when a channel is connected (a channel connected before this was built is taken by the worker's sweep). The channels page and the analytics page say it is under way, then done, or failed with **Try again**.
+- **Bringing in the history** is a job of the worker, started when a channel is connected (a channel connected before this was built is taken by the worker's sweep). The analytics page says it is under way, or failed with **Try again**; once it is done the notice goes. The channels page does not say where a history stands (not built yet).
 - **How far back:** the last 90 days, at most 200 posts a channel, newest first, and the channel's own days for the same 90. A LinkedIn personal profile gives no list of its past posts (the provider says so): its history starts on the day it is connected.
 - **What the past holds.** A brought-in post has its totals as they stand on the day it is brought in, not how they grew day by day: the channels do not give that for the past. The channel's own days (followers, reach, interactions by day) come for those 90 days, where the channel gives them. From the day of connection on, we have every day.
 - **One sweep, every minute** (queue `social.analytics`, apart from publishing's so a long history never delays a post), takes what is due: at most 5 histories, 10 channels to read and 5 audiences. One account's failure stays on that account.
@@ -81,7 +81,7 @@ One page, **Analytics**, with a period and a channel filter that every part foll
   - when posts do best: a grid of weekdays by hours, coloured by the average engagement rate of the posts published then (shown once the period holds at least 10 posts);
   - what kind of post does best (picture, video, carousel, text): average reach and rate per kind;
   - the 5 best posts of the period.
-- **Today** has no days to draw: it shows today's numbers so far against yesterday's, and a line of the day's readings (one each time the numbers were read).
+- **Today** has no days to draw: it shows today's numbers so far against yesterday's, and a line of the day's readings (one each time the numbers were read, at most one every 30 minutes).
 - **Posts:** every post published in the period, ours and brought-in, with its picture, channel, day, campaign and numbers; sorted by any number; filtered by channel and campaign.
 - **One post:** its picture and text, its comments (Comments, below), its link on the channel, its numbers, how it grew day by day since we started keeping it, and how it stands against its channel's average over the last 90 days (above or below, by how much).
 - **Audience** (a tab): The audience, below. It shows one channel at a time, with its own field to choose it, starting from the page's channel.
@@ -140,7 +140,7 @@ A channel whose account needs a reconnect keeps its history and stops gaining da
 
 | App | Path | Who can open it | Otherwise |
 | --- | --- | --- | --- |
-| dashboard | `/w/{workspaceId}/analytics` (`?period`, `?from&to`, `?channel`; tabs Overview, Posts, Audience, Campaigns) | members | signed out: `/sign-in`; a workspace they cannot open: home; flag off: a notice in its place |
+| dashboard | `/w/{workspaceId}/analytics` (`?period`, `?from&to`, `?channel`; tabs Overview, Posts, Audience, Campaigns) | members; in the side bar while the flags `agents` and `social_publishing` are both on | signed out: `/sign-in`; a workspace they cannot open: home; flag off: a notice in its place |
 | dashboard | `/w/{workspaceId}/analytics/posts/{channelPostId}` | members | the same |
 | dashboard | `/w/{workspaceId}/analytics/campaigns/{campaignId}` | members | the same |
 | admin | `/ai`, a section "Social analytics" under publishing's | staff admins | |
@@ -176,7 +176,7 @@ Every reading route takes the same period: a name (`today`, `7d`, `14d`, `30d`, 
 | Read a post's comments | the post's page | `analytics_comments` | a loader in the comments' place; the rest of the page is shown | the comments, **Show more** at their end. None: says so. Not given by this channel: says so. Failed: what happened and **Try again** |
 | See the audience | **Audience**; a channel is chosen (the first connected one at the start) | `analytics_audience` | the tab's loader | age, gender, countries and cities as bars, with when they were read. Not read yet, too few followers, or not given by this channel: says which |
 | See campaigns, open one | **Campaigns** | `analytics_campaigns`, `analytics_campaign` | the tab's loader | the campaigns; one with no published post says so |
-| Refresh | **Refresh**; owner, admins | `analytics_refresh` | the button is busy | "Your numbers are being read" and when they were last read. Too soon: says when it can be asked again |
+| Refresh | **Refresh**; owner, admins | `analytics_refresh` | the button is busy | "Your numbers are being read" and when it can be asked again; the button stays off until then. Too soon (`analytics_refreshed_recently`): the error's text under the button |
 | Bring the history in again | the notice of a failed history, **Try again**; owner, admins | `analytics_import` | the button is busy | the notice says it is under way |
 | Staff: see the numbers | admin, **AI**; staff admins | `socialAnalytics_get` | the section's loader | below |
 | Staff: bring an account's history in again | **Import again** on a failed account | `socialAnalytics_import` | the button is busy | the view as it stands after |
@@ -191,7 +191,7 @@ Every reading route takes the same period: a name (`today`, `7d`, `14d`, `30d`, 
 - Comments are not stored.
 - `ChannelReading`: the day's readings behind **Today**, one per read; removed after 8 days.
 - **Pictures:** one picture per brought-in post (a video's cover), copied once, encoded again as WebP (which drops its metadata) and at most 1080 pixels on its longest side, with a thumbnail, as a workspace file of a new kind (`channel_picture`): never listed on the Files page, and nobody can save or delete it there. Its address is never stored: a picture not copied yet is asked for again with the next read. Not counted against the account's storage, since nobody chose to upload it; the 200 posts a channel bound it. A picture the channel no longer serves leaves the post without one. Our own posts keep the picture they have.
-- **Retention:** everything here goes with its workspace. Daily rows and audience readings older than 24 months are removed. Disconnecting a channel removes its analytics and brought-in pictures (the data was read under that sign-in, and Meta's terms ask for it); the confirm window says so. Connecting another account in a channel's place does the same, and starts the history over. Connecting the same account again brings the history in again, without the days in between.
+- **Retention:** everything here goes with its workspace. Daily rows and audience readings older than 24 months are removed. Disconnecting a channel removes its analytics and brought-in pictures (the data was read under that sign-in, and Meta's terms ask for it). The confirm window does not say so yet (not built: it speaks of the planned posts only). Connecting another account in a channel's place does the same, and starts the history over. Connecting the same account again brings the history in again, without the days in between.
 - A post's text and an account's handle are never logged and never in an audit event. The provider is asked by account id only.
 
 ## Admin monitoring and controls
@@ -203,12 +203,12 @@ Every reading route takes the same period: a name (`today`, `7d`, `14d`, `30d`, 
 
 ## Failure handling
 
-- Every read is bounded: a timeout, pages of 100, at most 200 posts a history. The provider's limit (`429`) puts the account back for the time it names.
+- Every read is bounded: a timeout, pages of 100, at most 200 posts a history. The provider's limit (`429`) is a read that failed: the account is tried again in 15 minutes.
 - A history is tried three times, an hour apart, then `failed`; a fetch of past posts the provider has not finished after 30 minutes is a failed try. It can be run twice safely: posts and days are written by their own keys. A channel whose history failed is still read from then on.
 - A read that fails is tried again in 15 minutes, and counted on the account until one works.
 - An account whose sign-in the channel no longer takes is marked `reconnect_needed` and left alone until it is connected again.
 - A picture is fetched by the adapter with a size limit (10 MB), a timeout, no redirect followed, and only over HTTPS to a public address (the name is looked up and refused when it stands for a private one); its type is read from its content and it is re-encoded like any upload. One that fails leaves the post without a picture and is tried again with the next read, three times.
-- The audience is read by the worker once a week per channel; a failed read is tried again the next day, and the last good reading stays shown.
+- The audience is read by the worker once a week per channel; a failed read is tried again the next day, and the last good reading stays shown. A kind of account the channel gives no audience for is asked again after 30 days, in case it changed kind.
 - A webhook heard twice reads twice and writes the same rows.
 - Past days are never rewritten by a later read, except the last 3 days, which the channels still correct.
 - A process holds no state: what is due is found from Postgres by the worker's sweep (queue `social.analytics`).
@@ -244,6 +244,10 @@ files:
   apps/admin/src/modules/ai/features/social-analytics/**
   apps/admin/src/modules/ai/shared/social-analytics.service.ts
   packages/ui/src/components/app/series-chart.tsx
+  apps/api/test/integration/social-analytics.int-spec.ts
+  apps/api/test/integration/social-analytics-routes.int-spec.ts
+  apps/dashboard/e2e/analytics.spec.ts
+  apps/admin/e2e/social-analytics.spec.ts
 uses:
   core/accounts: who may open the workspace
   core/auth: who is asking
@@ -362,9 +366,13 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 **Tests**
 
+- `apps/admin/e2e/social-analytics.spec.ts`
 - `apps/admin/src/modules/ai/features/social-analytics/social-analytics.test.tsx`
 - `apps/api/src/modules/core/social/domain/analytics-numbers.spec.ts`
 - `apps/api/src/modules/core/social/domain/analytics-rules.spec.ts`
+- `apps/api/test/integration/social-analytics-routes.int-spec.ts`
+- `apps/api/test/integration/social-analytics.int-spec.ts`
+- `apps/dashboard/e2e/analytics.spec.ts`
 - `apps/dashboard/src/modules/analytics/features/analytics/analytics.page.test.tsx`
 - `apps/dashboard/src/modules/analytics/features/campaign/campaign.page.test.tsx`
 - `apps/dashboard/src/modules/analytics/features/post/post.page.test.tsx`

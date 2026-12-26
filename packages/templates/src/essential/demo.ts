@@ -1,4 +1,4 @@
-import { demoPictureId, egp, type TemplateDemo } from "../kit/demo.ts";
+import { demoContact, demoPictureId, egp, type TemplateDemo } from "../kit/demo.ts";
 import type { Localized } from "../kit/localized.ts";
 
 const t = (en: string, ar: string): Localized => ({ en, ar });
@@ -22,6 +22,7 @@ export const essentialDemo: TemplateDemo = {
     country: "EG",
     languages: ["en", "ar"],
     defaultLanguage: "en",
+    contact: demoContact({ phone: "+201000000001", email: "hello@sandstone.example", governorate: "CAI", area: "49", street: "12 Sample Street", landmark: "Ground floor" }),
   },
   settings: {
     site: {

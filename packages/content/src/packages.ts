@@ -24,7 +24,7 @@ export const localPackages: PublicPackages = {
     },
     saving: { en: "Save {percent}% · {amount}", ar: "وفّر {percent}٪ · {amount}" },
     storage: {
-      limited: { en: "{mb} MB of storage", ar: "مساحة تخزين {mb} ميجابايت" },
+      limited: { en: "{size} of storage", ar: "مساحة تخزين {size}" },
       unlimited: { en: "Unlimited storage", ar: "مساحة تخزين من غير حد" },
     },
     includes: {
@@ -52,6 +52,7 @@ export const localPackages: PublicPackages = {
         { period: "month_1", amount: 150_000, currency: "EGP" },
         { period: "month_12", amount: 1_500_000, currency: "EGP" },
       ],
+      extras: { workspaces: null, websites: null, aiCredits: null },
       card: {
         features: [
           { en: "Every role on your team", ar: "كل أدوار فريقك" },
@@ -79,10 +80,11 @@ export const localPackages: PublicPackages = {
         { period: "month_3", amount: 1_215_000, currency: "EGP" },
         { period: "month_12", amount: 4_500_000, currency: "EGP" },
       ],
+      extras: { workspaces: null, websites: null, aiCredits: null },
       card: {
         features: [
           { en: "Every role on your team", ar: "كل أدوار فريقك" },
-          { en: "Campaign planning by the Team lead", ar: "قائد الفريق بيخطط حملاتك" },
+          { en: "Campaign planning in the Team chat", ar: "تخطيط حملاتك في شات الفريق" },
           { en: "Approval inbox and team room", ar: "صندوق الموافقات وغرفة الفريق" },
         ],
         cta: { en: "Build your team", ar: "ابني فريقك" },
@@ -105,6 +107,7 @@ export const localPackages: PublicPackages = {
         { period: "month_1", amount: 1_050_000, currency: "EGP" },
         { period: "month_12", amount: 10_500_000, currency: "EGP" },
       ],
+      extras: { workspaces: null, websites: null, aiCredits: null },
       card: {
         features: [
           { en: "Every role on your team", ar: "كل أدوار فريقك" },

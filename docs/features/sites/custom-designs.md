@@ -33,7 +33,7 @@ flowchart TD
 - **Who may choose it is data.** A grant (template key, account) is saved by staff in the admin and audited, so it is given on staging to look at it first and then in production, and it can be taken back or moved without a release. `choosableTemplates` stays the one answer: the public templates and those granted to the store's account. Every store of the account can choose it.
 - **A private template is never shown to others.** No card on the landing, no thumbnail, and its sample store at `demo.<stores domain>/<template>` answers "not found". The owner still sees their own store in it before switching, as with any template.
 - **Private means no one else can choose it**, not that its code is secret: it ships in every release of the sites app, like every template.
-- **The conversation** is the account's support chat, the request named in it, so there is no second chat.
+- **The conversation** is the account's support chat, so there is no second chat. Naming the request in it is not built yet: nothing in the design pages or the support chat links one to the other.
 
 ## The request
 
@@ -49,7 +49,7 @@ flowchart TD
 - **Paying** is a one-time purchase through the payments port, like a credit pack: no renewal and no line, a purchase key per attempt. The merchant has 7 days from acceptance (`PAY_DAYS`); a payment still waiting on the provider's page keeps the request from being cancelled meanwhile. Billing settles it and hands it back through `PaidPurposes` (billing never imports designs). Its receipt says "A custom design for your store", and the provider's page returns to it. A refund cancels a request not delivered yet; a grant already given stays for staff to take back.
 - **Free designs** are a count per account, from two sources:
   - a **gift**: the gift feature `customDesigns`, given and taken back like the others ([gifts.md](../billing/gifts.md)); it is never a plan's limit and cannot be overridden;
-  - a **package**: a package version may include free designs (`customDesigns`, 0 to 10, set in the admin's package editor). They are given once per account (decided 2026-12-23): the first paid period, not refunded, of a package version that includes any counts; not a renewal, and not another package after it. The landing's cards do not say it yet (its pricing words are CMS content, which gets the line when it is wanted).
+  - a **package**: a package version may include free designs (`customDesigns`, 0 to 10, set in the admin's package editor). They are given once per account (decided 2026-12-23): the first paid period, not refunded, of a package version that includes any counts; not a renewal, and not another package after it. A package's card says it on the landing and on the dashboard's plans page (`packageFacts` in `@orvistra/content`; the landing's words are the pricing text's `includes.customDesigns`, edited under Packages).
 - **Spending:** accepting a request spends one free design when the account has one; the merchant pays nothing and is told so. The count is worked out each time (`FreeDesigns.left`), never stored: what was given, less the requests paid with one that were not declined or cancelled, so cancelling gives it back.
 
 ## Changes
@@ -59,7 +59,7 @@ flowchart TD
 
 ## Statuses
 
-`submitted` → `in_review` → `awaiting_payment` (skipped with a free design) → `in_progress` → `ready` → (`changes_requested` → `ready`, once) → `delivered`; or `declined` (staff, with a reason), `cancelled` (the merchant before work starts, or 7 days unpaid).
+`submitted` → `in_review` (staff may accept or decline without it) → `awaiting_payment` (skipped with a free design) → `in_progress` → `ready` → (`changes_requested` → `ready`, once) → `delivered`; or `declined` (staff, with a reason), `cancelled` (the merchant before work starts, 7 days unpaid, or its payment refunded before delivery).
 
 ## Notices
 
@@ -104,16 +104,16 @@ Decided 2026-12-24, with the team's ([plan-and-tasks.md](../plan-and-tasks.md), 
 | --- | --- | --- | --- | --- |
 | Website page, owner and admins | Ask for a design | (link) | | the design page |
 | Design page, form | Add a reference: a link, a picture or both, and what they like; Done or Cancel | none until sent | | one summary row each, one open at a time |
-| Design page, form | Send the request | `designRequests_uploadPicture` per picture, then `designRequests_create` | waits | the request, `submitted`; `design_request_open`, `designs_closed`, `validation_failed`, `file_too_large`, `file_type_unsupported` |
-| Design page, awaiting payment | Pay | `designRequests_pay` | waits | in progress, or the provider's page; `payments_unavailable`, `design_request_moved` |
-| Design page, before work starts | Cancel the request, confirmed in a dialog | `designRequests_cancel` | waits | cancelled, a free design given back; `design_request_moved` |
-| Design page, ready the first time | Ask for changes, in a dialog | `designRequests_requestChanges` | waits | `changes_requested`; `design_changes_used` |
+| Design page, form | Send the request | `designRequests_uploadPicture` per picture, then `designRequests_create` | waits | the request, `submitted`; `design_request_open`, `designs_closed`, `validation_failed`, `file_too_large`, `file_type_unsupported`, `storage_unavailable` |
+| Design page, awaiting payment | Pay | `designRequests_pay` | waits | in progress, or the provider's page (it returns to the payment's receipt, a page of the owner alone); a payment that failed says so and can be tried again; one waiting on the provider's page shows a way back to it in place of Pay; `payments_unavailable`, `design_request_moved` |
+| Design page, before work starts | Cancel the request, confirmed in a dialog | `designRequests_cancel` | waits | cancelled, a free design given back; `design_request_moved` (also while a payment of it waits on the provider's page) |
+| Design page, ready the first time | Ask for changes, in a dialog | `designRequests_requestChanges` | waits | `changes_requested`; `design_changes_used`, `design_request_moved`, `validation_failed` |
 | Design page, ready or delivered | Open your templates | (link) | | the templates, the design among them |
 | Admin `/designs` | Change the default price | `staffDesigns_setPrice` | waits | saved; `conflict` when changed meanwhile |
-| Admin request | Take into review | `staffDesignRequests_review` | waits | `in_review` |
-| Admin request | Accept, at the default or another price with a reason | `staffDesignRequests_accept` | waits | `in_progress` with a free design, else `awaiting_payment`; the owner emailed |
-| Admin request | Decline with a reason the merchant reads | `staffDesignRequests_decline` | waits | `declined`; the owner emailed |
-| Admin request | Release the design (a private template) | `staffDesignRequests_release` | waits | `ready`, the template granted; the owner emailed; `not_private` |
+| Admin request | Take into review | `staffDesignRequests_review` | waits | `in_review`; `design_request_moved` |
+| Admin request | Accept, at the default or another price with a reason | `staffDesignRequests_accept` | waits | `in_progress` with a free design, else `awaiting_payment`; the owner emailed; `validation_failed` (`price`: `required` with no default, `reason`: `required` with another price), `design_request_moved` |
+| Admin request | Decline with a reason the merchant reads | `staffDesignRequests_decline` | waits | `declined`; the owner emailed; `design_request_moved` |
+| Admin request | Release the design (a private template) | `staffDesignRequests_release` | waits | `ready`, the template granted; the owner emailed; `validation_failed` (`templateKey`: `not_private`), `design_request_moved` |
 | Admin account | Grant a private template; take one back with a reason | `staffTemplateGrants_give`, `staffTemplateGrants_revoke` | waits | the grants; a store using one keeps it until it changes |
 
 Which staff action a request allows is the API's answer (`canReview`, `canAccept`, `canDecline`, `canRelease`), as the merchant's are (`canCancel`, `canAskChanges`).
@@ -121,8 +121,8 @@ Which staff action a request allows is the API's answer (`canReview`, `canAccept
 ## Admin controls
 
 - **Flag** `custom_designs`: off, no new request can be sent; requests already sent go on, and staff still work them.
-- **Timers:** an hourly worker job (`design-timers`) cancels a request unpaid for 7 days and delivers a ready one after 14 days. A ready design also counts as delivered as soon as a store of the account uses it.
-- **Numbers:** requests per status, and those in a status for too long (in review over 3 days, in progress or changes requested over 21).
+- **Timers:** an hourly worker job (`design-timers`) cancels a request unpaid for 7 days and delivers a ready one after 14 days. A ready design also counts as delivered as soon as the store it was asked for uses it (checked by the job and whenever that store's requests are read).
+- **Numbers:** requests per status, and those in a status for too long (sent or in review over 3 days, in progress or changes requested over 21: `STUCK_DAYS`).
 - **Every staff action** (accept with a price, decline, grants, the default price) writes an audit event.
 
 ## Data retention
@@ -134,6 +134,13 @@ Which staff action a request allows is the API's answer (`canReview`, `canAccept
 ## Decided
 
 2026-12-23, with the owner: every design is paid, at a default price staff set and may change per request; free designs come from a gift or a package, once per account; one round of changes, no more; a grant per account, kept as data; reference pictures stored apart from the account's files, not counted, deleted 30 days after the request ends.
+
+## Tests
+
+- API unit: `design-rules.spec.ts` (free designs counted, work or payment after accepting, one round of changes, cancelled unpaid after 7 days and delivered after 14, stuck requests).
+- API integration: `custom-designs.int-spec.ts` (a request with references, one per store, owner and admins only; the flag off; accepted, paid, released, changed once and delivered; a gift's free design spent and given back; a package's; cancelled unpaid and its pictures deleted; a private template granted and taken back by staff).
+- Dashboard: `design.page.test.tsx`, `design-request.schema.test.ts`, `design-notice-rules.test.ts`, `design-toasts.test.tsx`; e2e `design.spec.ts` (an owner asks with a reference and cancels before work starts, in English and Arabic).
+- Admin: `designs.test.tsx` (the list with counts and stuck ones, the default price, accepting at another price with a reason, releasing a private template, taking a grant back with a reason).
 
 ## Code map
 

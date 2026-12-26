@@ -2,7 +2,9 @@ import { errorKeyOf } from "@orvistra/api-client/form";
 import { Loader } from "@orvistra/ui/app/loader";
 import { Badge } from "@orvistra/ui/ui/badge";
 import { Button } from "@orvistra/ui/ui/button";
+import { toast } from "@orvistra/ui/ui/sonner";
 import { useState } from "react";
+import { PausedWay } from "@/lib/flow/paused-way";
 import { useT } from "@/lib/i18n";
 import { isDraftRunning } from "../../shared/catalog-queries";
 import type { ProductDraft } from "../../shared/catalog.service";
@@ -15,6 +17,7 @@ import { useDiscardDraft, useDrafts } from "./use-drafts";
 /**
  * The Store manager on the products pages (commerce/store-manager.md): the way to ask, and what it
  * is working on or has ready for the person's answer. With a product, only that product's draft.
+ * Approving one says where it went and that nothing was published.
  * It waits for the page's own read of the store, which says what is wrong when that fails.
  * UI only; see useDrafts.
  */
@@ -67,6 +70,8 @@ export function DraftsCard({ workspaceId, productId, leftBytes, onApproved }: { 
           onClose={() => setReviewing(null)}
           onApproved={(id, created) => {
             setReviewing(null);
+            // Said once it is approved: where it went, and that approving published nothing (the route opens a new product).
+            toast(t(created ? "catalog.draft.approved.new" : "catalog.draft.approved.product"), { id: `draft-approved:${id}`, description: t(created ? "catalog.draft.approved.new.detail" : "catalog.draft.approved.product.detail") });
             onApproved(id, created);
           }}
         />
@@ -94,9 +99,12 @@ function DraftRow({ workspaceId, draft, showKind, onReview }: { workspaceId: str
           ) : ready ? (
             <p className="text-sm text-muted-foreground">{t("catalog.draft.row.ready")}</p>
           ) : (
-            <p role="alert" className="text-sm font-semibold text-error">
-              {t(`catalog.draft.error.${draft.error ?? "failed"}`)}
-            </p>
+            <div className="space-y-2">
+              <p role="alert" className="text-sm font-semibold text-error">
+                {t(`catalog.draft.error.${draft.error ?? "failed"}`)}
+              </p>
+              <PausedWay workspaceId={workspaceId} reason={draft.error} />
+            </div>
           )}
         </div>
         {/* The action keeps its place whatever the state, so the row does not jump when the draft arrives. */}

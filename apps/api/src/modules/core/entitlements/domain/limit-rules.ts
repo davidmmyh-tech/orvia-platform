@@ -129,3 +129,7 @@ export function withAddOns(limits: Limits, extra: Partial<Record<ExtraFeature, n
   };
   return { ...limits, users: add("users"), workspaces: add("workspaces"), storageMb: add("storageMb") };
 }
+
+/** Extra monthly credits paid for with the plan (billing/renewing-lines.md) join its allowance, after any override. Unlimited stays unlimited. */
+export const withExtraCredits = (limits: Limits, extra: number): Limits =>
+  limits.aiCredits.unlimited || extra === 0 ? limits : { ...limits, aiCredits: { unlimited: false, max: limits.aiCredits.max + extra } };

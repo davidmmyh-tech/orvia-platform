@@ -1,6 +1,6 @@
 /**
- * The form rules of a plan task's text. Mirrors the API's EditPlanTaskDto (TASK_WHAT_MAX in
- * plan-rules.ts), which checks again.
+ * The form rules of a plan task's text and of a plan's direction. Mirrors the API's EditPlanTaskDto
+ * (TASK_WHAT_MAX in plan-rules.ts) and EditPlanDirectionDto, which check again.
  */
 import { z } from "zod";
 
@@ -15,3 +15,12 @@ export const planTaskSchema = z.object({
 });
 
 export type PlanTaskValues = z.infer<typeof planTaskSchema>;
+
+/** Mirrors the API's `DIRECTION_MAX` (task-brief-rules.ts), which checks again. An empty direction is allowed: it clears it. */
+export const DIRECTION_MAX = 600;
+
+export const planDirectionSchema = z.object({
+  direction: z.string().trim().max(DIRECTION_MAX, { error: "validation.tooLong" }),
+});
+
+export type PlanDirectionValues = z.infer<typeof planDirectionSchema>;

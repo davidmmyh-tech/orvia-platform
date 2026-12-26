@@ -40,6 +40,7 @@ describe("Pending sign-ups, verified by staff (integration)", () => {
       id: expect.any(String),
       email: "owner-1@example.test",
       name: "Test Owner",
+      phone: null,
       businessName: "Test Business 1",
       locale: "ar",
       createdAt: t.clock.now().toISOString(),

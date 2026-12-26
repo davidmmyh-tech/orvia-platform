@@ -3,7 +3,7 @@ import { PageLoader } from "@orvistra/ui/app/loader";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ListChecks, MessagesSquare } from "lucide-react";
+import { ArrowLeft, CalendarDays, ListChecks, MessagesSquare } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import { CampaignStateBadge } from "../../shared/campaign-state-badge";
@@ -14,18 +14,22 @@ import { useCampaign } from "./use-campaign";
 
 /**
  * A campaign's page (ai-and-chat.md, Campaigns), edge to edge in the shell (`flush`): its name,
- * what it used and its working summary, with the way to its plan and to its chat with the Team
- * lead, where it is talked about (plan 15). UI only; see useCampaign.
+ * what it used and its working summary, with the way to its plan and to its Team
+ * chat, where it is talked about (plan 15); then where its work stands (`work`, the team's part,
+ * handed in by the route) and its posts on the calendar (plan 17, fix 8). UI only; see useCampaign.
  */
 export function CampaignPage({
   workspaceId,
   campaignId,
   planOpen = false,
+  work,
 }: {
   workspaceId: string;
   campaignId: string;
   /** The campaign's plan can be opened (the team is on). */
   planOpen?: boolean;
+  /** Where its work stands: what is being made and what waits for the person, from the team's module. */
+  work?: ReactNode;
 }) {
   const { t, locale } = useT();
   const { campaign, notFound, remove } = useCampaign(workspaceId, campaignId);
@@ -111,7 +115,7 @@ export function CampaignPage({
           </div>
         )}
         <div className="flex flex-wrap gap-2">
-          {/* Its chat is one of the Team lead's chats: it is talked about there. */}
+          {/* Its chat is one of the Team chats: it is talked about there. */}
           <Button asChild>
             <Link to="/w/$workspaceId" params={{ workspaceId }} search={{ c: data.conversationId }}>
               <MessagesSquare aria-hidden />
@@ -119,6 +123,22 @@ export function CampaignPage({
             </Link>
           </Button>
         </div>
+        {work}
+        {/* Its posts are the calendar's: whether they are there yet is the campaign's own state, the API's answer. */}
+        {planOpen && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <h2 className="font-medium">{t("campaigns.calendar.title")}</h2>
+              <p className="text-sm text-muted-foreground">{t(data.state === "created" ? "campaigns.calendar.created" : "campaigns.calendar.waiting")}</p>
+            </div>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/w/$workspaceId/calendar" params={{ workspaceId }}>
+                <CalendarDays aria-hidden />
+                {t("campaigns.calendar.open")}
+              </Link>
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -21,6 +21,7 @@ function render(tree: PageNode[], change: Partial<CustomPageView> = {}): string 
       href={() => "/"}
       picture={(id: string | null) => (id === FILE ? { src: `/media/${FILE}`, width: 800, height: 600 } : null)}
       model={() => null}
+      video={() => null}
       text={(key: string) => `[${key}]`}
     />,
   );
@@ -79,6 +80,24 @@ describe("a custom page in Essential", () => {
     expect(html).not.toContain("WINTER10");
     expect(html).toMatch(/<details.*<iframe[^>]*loading="lazy"/s);
     expect(html).not.toContain("[page.chat]");
+  });
+
+  it("plays one of the store's own videos in a block with the browser's controls, and keeps another host's in its frame", () => {
+    const own = { block: "video", file: FILE } as const satisfies PageNode;
+    const other = { block: "video", host: "vimeo", video: "123456789" } as const satisfies PageNode;
+    expect(pageBlockKey(own)).not.toBe(pageBlockKey(other));
+    const html = render([own, other], {
+      blocks: {
+        [pageBlockKey(own)]: { block: "video", video: { src: `/media/${FILE}/video`, poster: { src: `/media/${FILE}`, width: 270, height: 480 }, width: 720, height: 1280 } },
+        [pageBlockKey(other)]: { block: "video", src: "https://player.vimeo.com/video/123456789?dnt=1" },
+      },
+    });
+    const video = /<video[^>]*>/.exec(html)![0];
+    for (const part of [`src="/media/${FILE}/video"`, `poster="/media/${FILE}"`, 'preload="none"', 'controls=""', 'width="720"', 'height="1280"']) expect(video, part).toContain(part);
+    // It has its own controls, so nothing is doubled for a page with no script.
+    expect(html).not.toContain("<noscript>");
+    expect(html).toContain("aspect-ratio:720 / 1280");
+    expect(html).toMatch(/<details.*<iframe[^>]*src="https:\/\/player\.vimeo\.com/s);
   });
 });
 

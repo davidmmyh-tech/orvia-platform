@@ -45,9 +45,13 @@ export interface ApiCall {
   contentType?: string | null;
   /** For a page's data: how long it is kept and the tags that clear it. Left out: never kept. */
   page?: { tags: string[]; seconds: number };
+  /** The visitor's own `Range` header, passed on as it was sent: a player asking for one part of a video. */
+  range?: string | null;
+  /** The answer is a long stream (a video): only its start is timed, never the sending of it. */
+  stream?: boolean;
 }
 
-export function callApi(path: string, { method = "GET", storeId, shopperIp, cartToken, chatToken, shopperSession, touch, body, contentType, page }: ApiCall = {}): Promise<Response> {
+export function callApi(path: string, { method = "GET", storeId, shopperIp, cartToken, chatToken, shopperSession, touch, body, contentType, page, range, stream }: ApiCall = {}): Promise<Response> {
   const { apiUrl, internalKey } = settings();
   const headers = new Headers({ [INTERNAL_KEY_HEADER]: internalKey, accept: "application/json" });
   if (storeId) headers.set(STORE_ID_HEADER, storeId);
@@ -57,11 +61,16 @@ export function callApi(path: string, { method = "GET", storeId, shopperIp, cart
   if (shopperSession) headers.set(SHOPPER_SESSION_HEADER, shopperSession);
   if (touch) headers.set(TOUCH_HEADER, touch);
   if (contentType) headers.set("content-type", contentType);
-  return fetch(`${apiUrl}/v1/storefront${path}`, {
+  if (range) headers.set("range", range);
+  // A stream is given the same time to start answering, and then as long as the visitor takes to read it.
+  const starting = stream ? new AbortController() : null;
+  const late = starting ? setTimeout(() => starting.abort(), API_TIMEOUT_MS) : null;
+  const asked = fetch(`${apiUrl}/v1/storefront${path}`, {
     method,
     headers,
     body,
-    signal: AbortSignal.timeout(API_TIMEOUT_MS),
+    signal: starting ? starting.signal : AbortSignal.timeout(API_TIMEOUT_MS),
     ...(page ? { next: { tags: page.tags, revalidate: page.seconds } } : { cache: "no-store" as const }),
   });
+  return late ? asked.finally(() => clearTimeout(late)) : asked;
 }

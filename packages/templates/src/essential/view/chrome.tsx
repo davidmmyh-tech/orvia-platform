@@ -1,3 +1,4 @@
+import { ContactLine } from "../../kit/business-parts.tsx";
 import { POLICY_KEYS } from "../../kit/pages.ts";
 import { textIn } from "../../kit/localized.ts";
 import { shopLinks } from "../../kit/shop-links.ts";
@@ -82,6 +83,7 @@ export function Footer({ settings, facts, language, href, text, menu }: Props) {
         <div className="space-y-2">
           <p className="font-s-heading text-lg font-semibold">{facts.name}</p>
           {note && <p className="max-w-sm text-sm text-s-muted">{note}</p>}
+          <ContactLine contact={facts.contact} language={language} text={text} className="space-y-0.5 pt-1 text-sm text-s-muted" link="inline-flex min-h-9 items-center hover:text-s-ink hover:underline" />
           {settings.site.social.length > 0 && (
             <nav aria-label={text("social.label")} className="pt-2">
               <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">

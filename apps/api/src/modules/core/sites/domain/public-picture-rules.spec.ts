@@ -1,4 +1,4 @@
-import { iconName, planSync, publicKey, versionOf, wantedPictures, widthName, widthsFor } from "./public-picture-rules";
+import { iconName, planSync, publicKey, versionOf, VIDEO_COPY, wantedPictures, widthName, widthsFor } from "./public-picture-rules";
 import { assertStorageKey } from "@/infra/providers/storage/file-storage.port";
 
 const A = "00000000-0000-4000-8000-0000000000a1";
@@ -22,6 +22,10 @@ describe("a store's public picture copies (docs/features/sites/pictures.md)", ()
     const key = publicKey(STORE, A, versionOf(true, "#0A7F5B"), "share.jpg");
     expect(key).toBe(`public/stores/${STORE}/${A}/v1-0a7f5b/share.jpg`);
     expect(() => assertStorageKey(key)).not.toThrow();
+    // A video's copy is the file itself, under the same folder as its poster's widths.
+    const video = publicKey(STORE, A, versionOf(false, "#0A7F5B"), VIDEO_COPY);
+    expect(video).toBe(`public/stores/${STORE}/${A}/v1/video.mp4`);
+    expect(() => assertStorageKey(video)).not.toThrow();
   });
 
   it("puts the background in the main logo's version only, and never a text that is no colour", () => {

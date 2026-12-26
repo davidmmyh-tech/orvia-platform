@@ -6,6 +6,7 @@ import { LocalTextDto } from "./catalog.dto";
 import { MAX_PICTURES } from "./catalog-rules";
 import {
   DRAFT_DECISIONS,
+  DRAFT_EFFECTS,
   DRAFT_ERRORS,
   DRAFT_GROUPS,
   DRAFT_MISSING,
@@ -14,6 +15,7 @@ import {
   DRAFT_STATUSES,
   DRAFT_WORDS_MAX,
   type DraftDecision,
+  type DraftEffect,
   type DraftError,
   type DraftGroup,
   type DraftMissing,
@@ -124,6 +126,12 @@ export class ProductDraftDto {
 
   @ApiProperty({ enum: DRAFT_MISSING, enumName: "ProductDraftMissing", isArray: true, description: "What the product would still lack after approving: shown before the person decides." })
   missing!: DraftMissing[];
+
+  @ApiProperty({ enum: DRAFT_EFFECTS, enumName: "ProductDraftEffect", nullable: true, description: "What approving does, while there is a draft to approve: `new_product` adds a draft product; `changes_product` changes a product that is not on the store; `changes_public_product` changes one shoppers see, at once. It never publishes. Null when there is nothing to approve." })
+  approves!: DraftEffect | null;
+
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "The chat whose proposal asked for it, while that chat has it. Null when it was asked for on the products pages." })
+  chatId!: string | null;
 
   @ApiProperty({ description: "The credits its runs took so far." })
   credits!: number;

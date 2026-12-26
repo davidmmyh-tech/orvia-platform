@@ -18,8 +18,8 @@ describe("what the fill action writes", () => {
     expect(paths.some((path) => path.includes("[]"))).toBe(false);
   });
 
-  it("is never a link, a picture, or what is the merchant's to say: the policies, the social links, the menu", () => {
-    for (const path of ["home.hero.button.to", "home.hero.picture", "site.social", "site.menu", "site.policies.returns", "site.policies.terms"]) expect(paths, path).not.toContain(path);
+  it("is never a link, a picture, a video, or what is the merchant's to say: the policies, the social links, the menu", () => {
+    for (const path of ["home.hero.button.to", "home.hero.picture", "home.hero.video", "site.social", "site.menu", "site.policies.returns", "site.policies.terms"]) expect(paths, path).not.toContain(path);
     for (const target of targets) expect(["brief", "designer"], target.path).toContain(essential.notes[target.path]?.source);
   });
 

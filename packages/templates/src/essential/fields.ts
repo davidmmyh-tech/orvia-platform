@@ -44,6 +44,13 @@ export const essentialFields: Field[] = [
   ...button("home.hero.button", "hero"),
   picture("home.hero.picture", "hero"),
   {
+    path: "home.hero.video",
+    kind: "video",
+    group: "hero",
+    label: { en: "Video", ar: "الفيديو" },
+    hint: { en: "Plays in the picture's place, again and again, without sound until the shopper turns it on. The picture shows until it plays.", ar: "بيشتغل مكان الصورة ويتكرر، من غير صوت لحد ما المتسوق يشغّله. الصورة بتظهر لحد ما يشتغل." },
+  },
+  {
     path: "home.hero.layout",
     kind: "choice",
     group: "hero",

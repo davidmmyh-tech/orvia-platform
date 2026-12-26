@@ -1,7 +1,7 @@
 import type { ProviderLog } from "../../call-provider";
 import { recordingLog } from "../../contract/recording-log";
 import { ProviderErrorCode, ProviderRejected, ProviderUnavailable } from "../../provider-error";
-import { describeSocialProviderContract } from "../contract/social.contract";
+import { contractVideo, describeSocialProviderContract } from "../contract/social.contract";
 import { describeSocialWebhookContract, SOCIAL_WEBHOOK_TEST_NOW, TEST_SOCIAL_WEBHOOK_SECRET } from "../contract/social-webhook.contract";
 import { SocialErrorCode, type SocialPost } from "../social.port";
 import { SIMULATED_SOCIAL_MARKERS } from "./simulated-social.adapter";
@@ -59,7 +59,8 @@ function fakeZernio(script: Array<() => Response> = []) {
     const url = new URL(String(input));
     const headers = Object.fromEntries(new Headers(init?.headers).entries());
     const isJson = headers["content-type"] === "application/json";
-    const body = isJson ? (JSON.parse(String(init?.body)) as Json) : init?.body;
+    // A video arrives as a stream: read to its end, as storage would, and kept as its bytes.
+    const body = isJson ? (JSON.parse(String(init?.body)) as Json) : init?.body instanceof ReadableStream ? Buffer.from(await new Response(init.body).arrayBuffer()) : init?.body;
     const method = init?.method ?? "GET";
     const path = url.href.slice(ZERNIO_API_URL.length);
     requests.push({ method, path, headers, body });
@@ -165,9 +166,10 @@ function fakeZernio(script: Array<() => Response> = []) {
       if (action === "publishing-limits") return json(200, { platform: "tiktok", canPostMore: true, creator: { nickname: "Fake", isVerified: false }, privacyLevels: [{ value: "PUBLIC_TO_EVERYONE", label: "Everyone" }, { value: "SELF_ONLY", label: "Only me" }], postingLimits: { maxVideoDurationSec: 600, interactionSettings: {} } });
       return json(200, account);
     }
-    if (resource === "media" && method === "POST" && url.pathname.endsWith("/complete")) return json(200, { id: "upl_1", url: "https://media.example.test/large.jpg", status: "completed" });
+    if (resource === "media" && method === "POST" && url.pathname.endsWith("/complete")) return json(200, { id: action, url: action === "upl_video" ? "https://media.example.test/video.mp4" : "https://media.example.test/large.jpg", status: "completed" });
     if (resource === "media" && method === "POST") {
       if (!headers["idempotency-key"]) return error(400, "idempotency_key_required");
+      if (isJson && sent.contentType === "video/mp4") return json(201, { id: "upl_video", uploadUrl: "https://uploads.example.test/upl_video?signature=test", url: "https://media.example.test/video.mp4", expiresIn: 3600 });
       if (isJson) return json(201, { id: "upl_1", uploadUrl: "https://uploads.example.test/upl_1?signature=test", url: "https://media.example.test/large.jpg", expiresIn: 3600 });
       return json(201, { id: "upl_1", uploadUrl: "", url: `https://media.example.test/${headers["x-filename"]}`, expiresIn: 3600, status: "completed" });
     }
@@ -178,6 +180,7 @@ function fakeZernio(script: Array<() => Response> = []) {
       if (content.includes(SIMULATED_SOCIAL_MARKERS.duplicate)) return error(409, "duplicate_content");
       if (content.includes(SIMULATED_SOCIAL_MARKERS.reconnect)) return error(403, "account_disconnected");
       if (!sent.mediaItems && ["instagram", "tiktok"].includes(String(target.platform))) return error(400, "media_required");
+      if (content.includes(SIMULATED_SOCIAL_MARKERS.noVideo) && (sent.mediaItems as Json[] | undefined)?.[0]?.type === "video") return error(400, "media_empty_or_corrupt");
       const key = headers["idempotency-key"] ?? "";
       const existing = posts.get(byKey.get(key) ?? "");
       if (existing) return json(200, existing);
@@ -226,10 +229,16 @@ describeSocialWebhookContract("zernio", () => ({
 }));
 
 describe("ZernioSocialProvider", () => {
-  const picture = { bytes: Buffer.from("89504e470d0a1a0a", "hex"), mimeType: "image/png" as const };
+  const picture = { bytes: Buffer.from("89504e470d0a1a0a", "hex"), mimeType: "image/png" as const, generated: false };
   const connect = async (provider: ZernioSocialProvider, channel: "instagram" | "tiktok") => {
     const started = await provider.connect({ groupRef: (await provider.group("test-workspace-1")).groupRef, channel, returnUrl: "https://app.example.test/back" });
     return (await provider.connection(started.ref)).accountRef!;
+  };
+  /** Facebook and LinkedIn ask which place to connect: the first one offered. */
+  const connectPlace = async (provider: ZernioSocialProvider, channel: "facebook" | "linkedin") => {
+    const started = await provider.connect({ groupRef: (await provider.group("test-workspace-1")).groupRef, channel, returnUrl: "https://app.example.test/back" });
+    const back = await provider.connection(started.ref);
+    return (await provider.choose(started.ref, back.options[0]!.id)).accountRef!;
   };
 
   it("makes a workspace's group once, named by our key, and finds it again", async () => {
@@ -261,8 +270,8 @@ describe("ZernioSocialProvider", () => {
     const provider = zernio(recordingLog(), fake);
     const accountRef = await connect(provider, "instagram");
     fake.requests.length = 0;
-    const large = { bytes: Buffer.alloc(5 * 1024 * 1024, 1), mimeType: "image/jpeg" as const };
-    await provider.publish({ accountRef, channel: "instagram", text: "Test caption", picture: large, idempotencyKey: "test-post-1:1", reference: "test-post-1" });
+    const large = { bytes: Buffer.alloc(5 * 1024 * 1024, 1), mimeType: "image/jpeg" as const, generated: false };
+    await provider.publish({ accountRef, channel: "instagram", text: "Test caption", picture: large, video: null, idempotencyKey: "test-post-1:1", reference: "test-post-1" });
 
     const [start, put, complete, post] = fake.requests;
     expect(start).toMatchObject({ method: "POST", path: "/media/uploads", headers: { "idempotency-key": "picture:test-post-1:1" }, body: { filename: "picture.jpg", contentType: "image/jpeg", size: large.bytes.length } });
@@ -278,7 +287,7 @@ describe("ZernioSocialProvider", () => {
     const provider = zernio(recordingLog(), fake);
     const accountRef = await connect(provider, "instagram");
     fake.requests.length = 0;
-    await provider.publish({ accountRef, channel: "instagram", text: "Test caption", picture, idempotencyKey: "test-post-1:1", reference: "test-post-1" });
+    await provider.publish({ accountRef, channel: "instagram", text: "Test caption", picture, video: null, idempotencyKey: "test-post-1:1", reference: "test-post-1" });
 
     const [upload, post] = fake.requests;
     expect(upload).toMatchObject({ method: "POST", path: "/media/uploads", headers: { "content-type": "application/octet-stream", "x-filename": "picture.png", "idempotency-key": "picture:test-post-1:1" } });
@@ -293,11 +302,100 @@ describe("ZernioSocialProvider", () => {
     });
   });
 
+  it("puts a video at its signed address as a stream with its length, never our key, and publishes a Reel with the picture as its cover", async () => {
+    const fake = fakeZernio();
+    const provider = zernio(recordingLog(), fake);
+    const accountRef = await connect(provider, "instagram");
+    fake.requests.length = 0;
+    const video = contractVideo();
+    await provider.publish({ accountRef, channel: "instagram", text: "Test caption", picture, video, idempotencyKey: "test-post-1:1", reference: "test-post-1" });
+
+    const [cover, start, put, complete, post] = fake.requests;
+    expect(cover).toMatchObject({ method: "POST", path: "/media/uploads", headers: { "x-filename": "picture.png", "idempotency-key": "picture:test-post-1:1" } });
+    expect(start).toMatchObject({ method: "POST", path: "/media/uploads", headers: { "idempotency-key": "video:test-post-1:1" }, body: { filename: "video.mp4", contentType: "video/mp4", size: video.sizeBytes } });
+    expect(put).toMatchObject({ method: "PUT", headers: { "content-type": "video/mp4", "content-length": String(video.sizeBytes) } });
+    expect(put!.headers.authorization).toBeUndefined();
+    expect((put!.body as Buffer).length).toBe(video.sizeBytes);
+    expect(complete).toMatchObject({ method: "POST", path: "/media/uploads/upl_video/complete" });
+    expect(post!.body).toEqual({
+      content: "Test caption",
+      mediaItems: [{ type: "video", url: "https://media.example.test/video.mp4" }],
+      platforms: [{ platform: "instagram", accountId: accountRef, platformOptions: { thumbnailUrl: "https://media.example.test/picture.png", isAiGenerated: true } }],
+      publishNow: true,
+      metadata: { reference: "test-post-1" },
+    });
+  });
+
+  it("gives Facebook and LinkedIn the cover with the video itself, and says a model made it only where there is a field for it", async () => {
+    const fake = fakeZernio();
+    const provider = zernio(recordingLog(), fake);
+    const sentTo = async (channel: "facebook" | "linkedin", generated: boolean) => {
+      const accountRef = await connectPlace(provider, channel);
+      await provider.publish({ accountRef, channel, text: "Test caption", picture, video: contractVideo({ generated }), idempotencyKey: `test-${channel}-${String(generated)}:1`, reference: "test-post-1" });
+      const body = fake.requests.at(-1)!.body as { mediaItems: unknown; platforms: Array<{ platformOptions?: unknown }> };
+      return { mediaItems: body.mediaItems, platformOptions: body.platforms[0]!.platformOptions };
+    };
+    const withCover = [{ type: "video", url: "https://media.example.test/video.mp4", thumbnail: "https://media.example.test/picture.png" }];
+    expect(await sentTo("facebook", true)).toEqual({ mediaItems: withCover, platformOptions: { isAiGenerated: true } });
+    expect(await sentTo("facebook", false)).toEqual({ mediaItems: withCover, platformOptions: undefined });
+    expect(await sentTo("linkedin", true)).toEqual({ mediaItems: withCover, platformOptions: undefined });
+  });
+
+  it("says a picture is a model's to Instagram and Facebook, never to TikTok or LinkedIn, and nothing for a person's own", async () => {
+    const fake = fakeZernio();
+    const provider = zernio(recordingLog(), fake);
+    const optionsFor = async (channel: "instagram" | "facebook" | "linkedin" | "tiktok", generated: boolean, video: ReturnType<typeof contractVideo> | null = null) => {
+      const accountRef = channel === "facebook" || channel === "linkedin" ? await connectPlace(provider, channel) : await connect(provider, channel);
+      await provider.publish({ accountRef, channel, text: "Test caption", picture: { ...picture, generated }, video, idempotencyKey: `test-${channel}-${String(generated)}:1`, reference: "test-post-1" });
+      const body = fake.requests.at(-1)!.body as { content: string; platforms: Array<{ platformOptions?: unknown }> };
+      // The label is the channel's: nothing is added to the post's words.
+      expect(body.content).toBe("Test caption");
+      return body.platforms[0]!.platformOptions;
+    };
+    expect(await optionsFor("instagram", true)).toEqual({ isAiGenerated: true });
+    expect(await optionsFor("facebook", true)).toEqual({ isAiGenerated: true });
+    expect(await optionsFor("tiktok", true)).toBeUndefined();
+    expect(await optionsFor("linkedin", true)).toBeUndefined();
+    for (const channel of ["instagram", "facebook"] as const) expect(await optionsFor(channel, false)).toBeUndefined();
+    // A cover keeps the video's own rule, whoever made the cover.
+    expect(await optionsFor("facebook", true, contractVideo({ generated: false }))).toBeUndefined();
+    expect(await optionsFor("facebook", false, contractVideo({ generated: true }))).toEqual({ isAiGenerated: true });
+  });
+
+  it("asks what TikTok allows the account for a video first, sends no cover, and allows no duet or stitch", async () => {
+    const fake = fakeZernio();
+    const provider = zernio(recordingLog(), fake);
+    const accountRef = await connect(provider, "tiktok");
+    fake.requests.length = 0;
+    await provider.publish({ accountRef, channel: "tiktok", text: "Test caption", picture, video: contractVideo(), idempotencyKey: "test-post-1:1", reference: "test-post-1", tiktok: { audience: "SELF_ONLY", allowComments: true } });
+
+    expect(fake.requests.map((request) => (request.method === "PUT" ? "PUT" : `${request.method} ${request.path.split("?")[0]!}`))).toEqual([`GET /accounts/${accountRef}/publishing-limits`, "POST /media/uploads", "PUT", "POST /media/uploads/upl_video/complete", "POST /posts"]);
+    expect(fake.requests[0]!.path).toBe(`/accounts/${accountRef}/publishing-limits?mediaType=video`);
+    expect((fake.requests.at(-1)!.body as { mediaItems: unknown; platforms: unknown[] })).toMatchObject({
+      mediaItems: [{ type: "video", url: "https://media.example.test/video.mp4" }],
+      platforms: [{ platform: "tiktok", accountId: accountRef, platformOptions: { privacyLevel: "SELF_ONLY", allowComment: true, contentPreviewConfirmed: true, expressConsentGiven: true, allowDuet: false, allowStitch: false, videoMadeWithAi: true } }],
+    });
+  });
+
+  it("opens the video again for a try of the upload that failed, and refuses one Zernio cannot read", async () => {
+    const started = () => new Response(JSON.stringify({ id: "upl_video", uploadUrl: "https://uploads.example.test/upl_video?signature=test", url: "https://media.example.test/video.mp4", expiresIn: 3600 }), { status: 201 });
+    const again = fakeZernio([started, () => new Response(null, { status: 503 })]);
+    const video = contractVideo();
+    expect((await zernio(recordingLog(), again).publish({ accountRef: "acc_1", channel: "linkedin", text: "Test", picture: null, video, idempotencyKey: "test-post-1:1", reference: "test-post-1" })).state).toBe("published");
+    expect(video.opened()).toBe(2);
+    expect(again.requests.filter((request) => request.method === "PUT").map((request) => (request.body as Buffer).length)).toEqual([video.sizeBytes, video.sizeBytes]);
+
+    const unreadable = fakeZernio([started, () => new Response(null, { status: 200 }), () => new Response(JSON.stringify({ error: { code: "media_empty_or_corrupt" } }), { status: 400 })]);
+    const error = await zernio(recordingLog(), unreadable).publish({ accountRef: "acc_1", channel: "linkedin", text: "Test", picture: null, video: contractVideo(), idempotencyKey: "test-post-2:1", reference: "test-post-2" }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ProviderRejected);
+    expect(error).toMatchObject({ errorCode: SocialErrorCode.videoRefused, vendorCode: "media_empty_or_corrupt" });
+  });
+
   it("sends TikTok's choices and the person's agreement with a TikTok post", async () => {
     const fake = fakeZernio();
     const provider = zernio(recordingLog(), fake);
     const accountRef = await connect(provider, "tiktok");
-    await provider.publish({ accountRef, channel: "tiktok", text: "Test caption", picture: { ...picture, mimeType: "image/jpeg" }, idempotencyKey: "test-post-1:1", reference: "test-post-1", tiktok: { audience: "SELF_ONLY", allowComments: false } });
+    await provider.publish({ accountRef, channel: "tiktok", text: "Test caption", picture: { ...picture, mimeType: "image/jpeg" }, video: null, idempotencyKey: "test-post-1:1", reference: "test-post-1", tiktok: { audience: "SELF_ONLY", allowComments: false } });
     expect((fake.requests.at(-1)!.body as { platforms: unknown[] }).platforms).toEqual([{ platform: "tiktok", accountId: accountRef, platformOptions: { privacyLevel: "SELF_ONLY", allowComment: false, contentPreviewConfirmed: true, expressConsentGiven: true } }]);
     expect(fake.requests.at(-2)!.headers["x-filename"]).toBe("picture.jpg");
     expect(await provider.accountOptions(accountRef, "tiktok")).toEqual({ audiences: ["PUBLIC_TO_EVERYONE", "SELF_ONLY"] });
@@ -342,7 +440,7 @@ describe("ZernioSocialProvider", () => {
   it("tries again while Zernio is busy or still handling the same key, then answers", async () => {
     const busy = (status: number, code: string) => () => new Response(JSON.stringify({ error: { code } }), { status });
     const fake = fakeZernio([busy(429, "rate_limited"), busy(409, "idempotency_conflict"), () => new Response(JSON.stringify(wire(published)), { status: 200 })]);
-    expect(await zernio(recordingLog(), fake).publish({ accountRef: "acc_1", channel: "facebook", text: "Test", picture: null, idempotencyKey: "test-post-1:1", reference: "test-post-1" })).toEqual(published);
+    expect(await zernio(recordingLog(), fake).publish({ accountRef: "acc_1", channel: "facebook", text: "Test", picture: null, video: null, idempotencyKey: "test-post-1:1", reference: "test-post-1" })).toEqual(published);
     expect(fake.requests).toHaveLength(3);
   });
 

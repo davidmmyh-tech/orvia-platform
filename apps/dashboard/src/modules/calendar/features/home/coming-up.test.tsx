@@ -30,6 +30,13 @@ describe("ComingUp", () => {
     expect(screen.getByText("Caption p2").closest("a")).toHaveAttribute("href", "/w/w1/calendar");
   });
 
+  it("says which of them goes out as a video", async () => {
+    mockApi({ [POSTS]: () => ok({ posts: [post("p1", "scheduled", { video: { fileId: "v1", width: 720, height: 1280, durationMs: 10_000 }, videoAvailable: true }), post("p2", "scheduled")] }) });
+    await show();
+    expect((await screen.findByText("Caption p1")).closest("a")).toHaveTextContent("Instagram · Video · Winter launch");
+    expect(screen.getByText("Caption p2").closest("a")).not.toHaveTextContent("Video");
+  });
+
   it("says when nothing is planned", async () => {
     mockApi({ [POSTS]: () => ok({ posts: [] }) });
     await show();

@@ -4,7 +4,20 @@
  * tested alone.
  */
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
-import { instructionsOf, type RoleId } from "./roles";
+import type { TaskMake as StoredMake } from "@/generated/prisma/client";
+import { PRODUCT_MAKES } from "./product-rules";
+import { instructionsOf, type RoleId, type Told } from "./roles";
+import { directionNote } from "./task-brief-rules";
+import { VIDEO_MAKE } from "./video-rules";
+
+/** What a task makes when it is work from pictures and not its role's usual work: product shots, a 3D model, or a video. Null on a task: none of them. */
+export const TASK_MAKES = [...PRODUCT_MAKES, VIDEO_MAKE] as const;
+export type TaskMake = (typeof TASK_MAKES)[number];
+// The database keeps the same list as an enum: these fail to compile when one has a value the other lacks.
+const everyStoredMake: readonly TaskMake[] = [] as StoredMake[];
+const everyMakeStored: readonly StoredMake[] = [] as TaskMake[];
+void everyStoredMake;
+void everyMakeStored;
 
 /** The actions' names in the ledger and the AI call records: a role's writing, and the Designer's picture. */
 export const TASK_ACTION = "team.task";
@@ -29,16 +42,32 @@ export const CHANGE_NOTE_MAX = 1000;
  * Refusals that are not the task's fault and can end by themselves or by the person's doing
  * (credits, a plan, the brief, a switch): the task stays queued with the reason, and is tried again.
  */
-export const PAUSE_CODES = ["credits_exhausted", "plan_required", "ai_unavailable", "ai_media_closed", "brief_incomplete"] as const;
-/** Why a task failed: the product's photo is gone, or the model gave nothing usable. */
-export const FAIL_CODES = ["photo_missing", "photo_mismatch", "failed"] as const;
+export const PAUSE_CODES = ["credits_exhausted", "plan_required", "ai_unavailable", "ai_media_closed", "ai_video_closed", "brief_incomplete"] as const;
+/** Why a task failed: the product's photo is gone (for a video: it has no picture to start from), the photo does not show what was asked for, a picture a video was to be made of shows a person's face (which ones: `campaign_tasks.face_file_ids`), or the model gave nothing usable. */
+export const FAIL_CODES = ["photo_missing", "photo_mismatch", "picture_has_face", "failed"] as const;
 export const TASK_ERRORS = [...PAUSE_CODES, ...FAIL_CODES] as const;
 export type TaskError = (typeof TASK_ERRORS)[number];
 
 export const isPauseCode = (code: string): code is (typeof PAUSE_CODES)[number] => (PAUSE_CODES as readonly string[]).includes(code);
+/**
+ * The pauses a person can end themselves: credits to buy, a plan to choose, a brief to finish. A
+ * task paused for one of these waits for the person, so the tasks list counts it with what needs
+ * them; the others (the service, a switch staff hold) end without them.
+ */
+export const PERSON_ENDS_CODES = ["credits_exhausted", "plan_required", "brief_incomplete"] as const satisfies readonly (typeof PAUSE_CODES)[number][];
+/** Whether a task waits for the person: a draft to review, a failure to run again, or a pause they can end. */
+export const needsPerson = (task: { status: string; error: string | null }): boolean =>
+  task.status === "in_review" || task.status === "failed" || (task.status === "queued" && (PERSON_ENDS_CODES as readonly string[]).includes(task.error ?? ""));
 
-/** The system turn of a task: the role's instructions (for product shots, the shots': `make`), then the brief. Fixed per workspace, role and make, so the provider's cache can hit. */
-export const taskSystemTurn = (role: RoleId, brief: string, make: "shots" | "model3d" | null = null): TextTurn => ({ role: "system", content: `${instructionsOf(role, make)}\n\n${brief}` });
+/**
+ * Whether a person may approve a draft: anyone in the workspace approves a plan's draft and a 3D
+ * model's preview; approving other work asked for directly saves its files to the workspace's,
+ * which only those who manage them may do.
+ */
+export const mayApprove = (task: { campaignId: string | null; preview: boolean }, managesFiles: boolean): boolean => task.campaignId !== null || task.preview || managesFiles;
+
+/** The system turn of a task: the role's instructions (for product shots, the shots'; for a product scene, the scene's: `told`), then the brief. Fixed per workspace, role and what it is told, so the provider's cache can hit. */
+export const taskSystemTurn = (role: RoleId, brief: string, told: Told | null = null): TextTurn => ({ role: "system", content: `${instructionsOf(role, told)}\n\n${brief}` });
 
 /**
  * Said to whoever makes a picture for a business whose store has a template (the Designer, for a
@@ -50,17 +79,19 @@ export const lookNote = (look: string): string =>
 
 /** Said to the Designer of a campaign that was given the product's photo: each picture is drawn from it. */
 export const PRODUCT_FROM_PHOTO =
-  '[The product]\nThe image model is given the person\'s photo of the product with every picture, and draws the product from it, unchanged. So every picture shows the product: write it as "the product in the photo", say only where it stands, how many, the setting, the light and what is around it, and never describe its look, pack, label, colour or size.';
+  '[The product]\nThe image model is given the person\'s photo of the product with every picture, and draws the product from it, unchanged. So every picture shows the product: write it as "the product in the photo", say only where it stands, how many, the setting, the light and what is around it, and never describe its look, pack, label, colour or size. Its colours stay exactly those of the photo: a warm or coloured light belongs to the setting, never to the product.';
 /** Said to the Designer of a campaign whose business has a logo: it is put on each picture afterwards (LOGO_MARK), so the picture leaves its place free and draws none. */
 export const LOGO_PLACED =
   "[The logo]\nThe business's own logo is put on every picture after it is drawn: in the top left corner, the same size and the same place on all of them. So in every picture, say that the top left corner is calm and plain, with no text, no face and nothing of the product there. Never ask for a logo, a wordmark or the business's name drawn as a sign: the real one is added.";
 /** Said to the Designer of a campaign with no photo of the product: nothing is made up in its place. */
 export const PRODUCT_NOT_SHOWN =
-  "[The product]\nNo photo of the product was given, so no picture shows the product, its pack, its bottle or can, or its label: drawing it would make it up. Show what goes with it instead: the moment it is for, the setting, the people it is for (hands and figures, no face of a real person), what it is made from when the brief says, or a design of the brand's colours and the picture's words. Say in a note before the first picture that the pictures do not show the product because no photo of it was sent.";
+  "[The product]\nNo photo of the product was given, so no picture shows the product, its pack, its bottle or can, or its label: drawing it would make it up. Show what goes with it instead: the moment it is for, the setting, the people it is for (hands and figures, no face of a real person), what it is made from when the brief says, or a design of the brand's colours and shapes. Say in a note before the first picture that the pictures do not show the product because no photo of it was sent.";
 
-/** What a role works from: the campaign (none for work asked directly), the task, its products and, when it waited for one, that task's approved draft (for the Designer after the Social manager, its posts, numbered); for product shots, that the product's photos are what every shot shows; and, when changes were asked for, its last draft and the note. */
-export function taskRequest(input: { goal: string | null; summary: string; what: string; products: readonly string[]; startFrom: string | null; posts?: string | null; photo?: boolean | "none"; product?: "photo" | "none" | null; logo?: boolean; look?: string | null; redo?: { draft: string; note: string; picture?: number | null } | null }): TextTurn {
+/** What a role works from: the campaign (none for work asked directly) and its direction, what was decided for the task (its brief, as `briefNote` words it), the task, its products and, when it waited for one, that task's approved draft (for the Designer after the Social manager, its posts, numbered); for product shots, that the product's photos are what every shot shows; and, when changes were asked for, its last draft and the note. */
+export function taskRequest(input: { goal: string | null; summary: string; what: string; products: readonly string[]; startFrom: string | null; posts?: string | null; photo?: boolean | "none"; product?: "photo" | "none" | null; logo?: boolean; look?: string | null; video?: string | null; direction?: string | null; brief?: string | null; redo?: { draft: string; note: string; picture?: number | null } | null }): TextTurn {
   const parts = input.goal === null ? [] : [`[Campaign goal]\n${input.goal}`];
+  // The one place a campaign's direction reaches a role: every task of the campaign is given it.
+  if (input.direction) parts.push(directionNote(input.direction));
   if (input.photo === "none") parts.push("[The product]\nNo photo of the product was given. A picture of it is drawn first from your Product block, and every shot is drawn from that picture.");
   else if (input.photo) parts.push("[The product]\nThe product is the one in the photo, or with several photos, what they show. The image model is given the same photos: every shot shows only this, unchanged.");
   // The Designer in a campaign: a product is shown from its photo or not at all, never from words.
@@ -74,7 +105,12 @@ export function taskRequest(input: { goal: string | null; summary: string; what:
   else if (input.startFrom) parts.push(`[Approved draft to start from]\n${input.startFrom}`);
   // For a role that makes pictures: what the store they may be shown in looks like.
   if (input.look) parts.push(lookNote(input.look));
-  parts.push(`[Your task]\n${input.what}`);
+  // What was decided for this piece before it reached the role: the Designer's pictures, the page's sections.
+  if (input.brief) parts.push(input.brief);
+  // The Videographer: its storyboard, the scenes it carries out and what each starts from (storyboardNote).
+  if (input.video) parts.push(input.video);
+  // A video asked for with no note: the pictures say what it is of.
+  parts.push(`[Your task]\n${input.what || (input.video ? "One video from the pictures." : "")}`);
   // A person read the draft and asked for changes: the role writes it again, whole.
   // For one picture of a set: only that picture, the others are kept as they are.
   if (input.redo?.picture) parts.push(`[Picture ${String(input.redo.picture)} of your set, as you described it]\n${input.redo.draft}`, `[Changes asked for on this one picture: write this picture again with them, as one block, and no other picture]\n${input.redo.note}`);

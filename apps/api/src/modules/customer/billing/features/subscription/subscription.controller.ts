@@ -4,7 +4,7 @@ import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { AccountAccess, CurrentMember, DuringDeletion, type Membership, WhenSuspended } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
-import { ScheduleChangeDto, StartSubscriptionDto, SubscriptionChoiceDto, SubscriptionDto, SubscriptionQuoteDto, Subscriptions, SubscriptionStateDto } from "@/modules/core/billing/billing.module";
+import { ChangeChoiceDto, ChangeQuoteDto, ChangeQuotes, ScheduleChangeDto, StartSubscriptionDto, SubscriptionChoiceDto, SubscriptionDto, SubscriptionQuoteDto, Subscriptions, SubscriptionStateDto } from "@/modules/core/billing/billing.module";
 
 const stateInvalid = "`subscription_state_invalid`: not allowed in the subscription's state.";
 
@@ -14,7 +14,10 @@ const stateInvalid = "`subscription_state_invalid`: not allowed in the subscript
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("accounts/:accountId/subscription")
 export class SubscriptionController {
-  constructor(private readonly subscriptions: Subscriptions) {}
+  constructor(
+    private readonly subscriptions: Subscriptions,
+    private readonly changes: ChangeQuotes,
+  ) {}
 
   @Get()
   @AccountAccess("member")
@@ -40,6 +43,24 @@ export class SubscriptionController {
   @ApiConflictResponse({ type: ErrorResponse, description: "`package_unavailable`; `line_unavailable`: a slot was asked for that is not sold, or that a package with no bound on workspaces has no use for." })
   quote(@CurrentMember() caller: Membership, @Body() body: SubscriptionChoiceDto): Promise<SubscriptionQuoteDto> {
     return this.subscriptions.quote(caller.accountId, body);
+  }
+
+  @Post("change-quote")
+  @HttpCode(HttpStatus.OK)
+  @AccountAccess("member")
+  @WhenSuspended()
+  @ApiOperation({
+    operationId: "subscriptions_quoteChange",
+    summary: "What changing a live plan would come to",
+    description:
+      "Every member; nothing is charged or changed. Extra workspaces and websites are paid today for the days left; the package, the period and the extra credits count from the next period, whose payment is quoted with everything in it. The owner makes the changes with `lines_buy`, `subscriptions_scheduleChange` and `lines_setNextCredits`.",
+  })
+  @ApiDataResponse(ChangeQuoteDto)
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: "`add_ons_closed`, `sites_closed`: more was asked for while they are off." })
+  @ApiConflictResponse({ type: ErrorResponse, description: `${stateInvalid} No paid period, set to end, or the next period's payment is opened. \`package_unavailable\`; \`line_unavailable\`: a slot that cannot be bought now.` })
+  quoteChange(@CurrentMember() caller: Membership, @Body() body: ChangeChoiceDto): Promise<ChangeQuoteDto> {
+    return this.changes.quote(caller.accountId, body);
   }
 
   @Post()

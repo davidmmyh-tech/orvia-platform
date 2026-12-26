@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./test";
-import { openCampaignChat, signUpAndVerify, startCampaign, useArabic } from "./journeys";
+import { openCampaignChat, prepareWorkspace, signUpAndVerify, startCampaign, useArabic } from "./journeys";
 import { uniqueEmail } from "./outbox";
 
 /** A real picture drawn in the page, so thumbnails show something: the API reads the picture, not its name. */
@@ -23,7 +23,36 @@ const expectLoaded = (image: Locator) =>
   expect.poll(() => image.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
 
 test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
-  test("an owner prepares the workspace, starts a campaign, reads the reply as it is written, corrects the summary and deletes the campaign", async ({
+  test("New campaign opens the Team chat with the goal in the composer; nothing is created until the chat's card is confirmed (plans/17, fix 9)", async ({ page }, testInfo) => {
+    await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 46");
+    await prepareWorkspace(page);
+    await page.getByRole("link", { name: "Campaigns", exact: true }).click();
+    await page.getByRole("button", { name: "New campaign" }).click();
+    const dialog = page.getByRole("dialog", { name: "Start a campaign" });
+    // The window says where the goal goes; an empty one goes nowhere.
+    await expect(dialog.getByText(/It opens in the Team chat, ready to send/)).toBeVisible();
+    await dialog.getByRole("button", { name: "Open in the Team chat" }).click();
+    await expect(dialog.getByText("Fill this in.")).toBeVisible();
+    await dialog.getByLabel("The goal").fill("Spring launch for the gift sets");
+    await page.screenshot({ path: testInfo.outputPath("new-campaign.png") });
+    await dialog.getByRole("button", { name: "Open in the Team chat" }).click();
+
+    // A new chat with the goal in its composer: the person reads it and sends it.
+    await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}\?goal=/);
+    const box = page.getByRole("textbox", { name: "Message" });
+    await expect(box).toHaveValue("I want to start a campaign. The goal: Spring launch for the gift sets");
+    await expect(page.getByRole("heading", { name: "What can your team do for you?" })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("goal-in-chat.png") });
+    await box.press("Enter");
+    // The simulated model repeats the message: the Team chat answered the goal, in a chat of its own.
+    await expect(page.getByText("Test reply: I want to start a campaign. The goal: Spring launch for the gift sets")).toBeVisible();
+    await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}\?c=[0-9a-f-]{36}$/);
+    // Only a chat so far: a campaign exists once its card is confirmed (chats.spec.ts).
+    await page.getByRole("link", { name: "Campaigns", exact: true }).click();
+    await expect(page.getByText("No campaigns yet")).toBeVisible();
+  });
+
+  test("an owner prepares the workspace, opens a campaign, reads the reply as it is written, corrects the summary and deletes the campaign", async ({
     page,
   }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 40");
@@ -37,7 +66,12 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
     await startCampaign(page, "Spring launch for the gift sets");
     await expect(page.getByRole("heading", { level: 1, name: "Spring launch for the gift sets" })).toBeVisible();
     await expect(page.getByText("Credits used: 0")).toBeVisible();
-    // The campaign is talked about in its chat with the Team lead.
+    // Where its work stands: no plan yet, with the way to ask for one; its posts reach the calendar later.
+    const work = page.getByRole("region", { name: "The work" });
+    await expect(work.getByText("No plan yet")).toBeVisible();
+    await expect(work.getByRole("link", { name: "Open the plan" })).toHaveAttribute("href", /\/campaigns\/[0-9a-f-]{36}\/plan$/);
+    await expect(page.getByText("The posts made for this campaign reach your calendar once every task of it is approved.")).toBeVisible();
+    // The campaign is talked about in its Team chat.
     await openCampaignChat(page);
     await expect(page.getByRole("heading", { name: "What can your team do for you?" })).toBeVisible();
 
@@ -48,8 +82,8 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
     await expect(page.getByText("Test reply: Ideas for spring")).toBeVisible();
     // The reply says what it used.
     await expect(page.getByText(/^Credits used: [1-9]\d*$/)).toHaveCount(1);
-    // In the side bar only the Team lead is current, not the Dashboard beside it.
-    await expect(page.getByRole("link", { name: "Chat", exact: true })).toHaveAttribute("aria-current", "page");
+    // In the side bar only the Team chat is current, not the Dashboard beside it.
+    await expect(page.getByRole("link", { name: "Team chat", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("link", { name: "Dashboard", exact: true })).not.toHaveAttribute("aria-current", "page");
 
     await box.fill("And for summer");
@@ -250,10 +284,11 @@ test.describe("the chat keeps its newest writing in view (docs/features/ai-and-c
 
   for (const size of [{ width: 1280, height: 720 }, { width: 390, height: 800 }]) {
     test(`a long conversation follows the reply to its end and never pushes the page (${String(size.width)}px)`, async ({ page }, testInfo) => {
-      await page.setViewportSize(size);
+      // Signed up and led to the chat at the usual width (the journeys use the side menu and its search, which a phone folds away), then sized: the chat is what this looks at.
       await signUpAndVerify(page, uniqueEmail(testInfo, `owner-${String(size.width)}`), "Test Business 45");
       await startCampaign(page, "Spring launch for the gift sets");
       await openCampaignChat(page);
+      await page.setViewportSize(size);
       const box = page.getByRole("textbox", { name: "Message" });
       // The simulated model repeats the message a word at a time: a reply several screens long.
       const lines = Array.from({ length: 60 }, (_, index) => `Point ${String(index + 1)} of the plan`);

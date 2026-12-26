@@ -9,7 +9,7 @@ import type { Me } from "@/lib/session";
 import { useProfile } from "./use-profile";
 
 /**
- * Name and language, then sign-in details. The email and password changes and "sign out
+ * Name, mobile and language, then sign-in details. The email and password changes and "sign out
  * everywhere" are their own features, passed in by the route. UI only; see useProfile.
  */
 export function ProfilePage({
@@ -47,6 +47,16 @@ export function ProfilePage({
               error={errors.name}
               autoComplete="name"
               {...form.register("name")}
+            />
+            <TextField
+              id="profile-phone"
+              label={t("auth.field.phone")}
+              hint={t("auth.field.phoneHint")}
+              error={errors.phone}
+              type="tel"
+              autoComplete="tel"
+              dir="ltr"
+              {...form.register("phone")}
             />
             <Controller
               control={form.control}

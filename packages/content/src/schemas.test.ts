@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { localContent } from "./local";
 import { localPackages } from "./packages";
-import { contentKeys, contentSchemas, emptyStringPaths, hrefSchema, isContentKey, publicPackagesSchema, publishedContentSchema } from "./schemas";
+import { contentKeys, contentSchemas, emptyStringPaths, hrefSchema, isContentKey, publicPackageSchema, publicPackagesSchema, publishedContentSchema } from "./schemas";
 
 describe("content schemas", () => {
   it("accept the local content, which seeds the CMS", () => {
@@ -52,6 +52,13 @@ describe("pricing on the packages pages", () => {
   it("accept the placeholder packages and section text", () => {
     expect(publicPackagesSchema.safeParse(localPackages).success).toBe(true);
     expect(emptyStringPaths(localPackages.text)).toEqual([]);
+  });
+
+  it("read a package with no extras as offering none, and refuse a price of 0", () => {
+    const { extras: _, ...before } = localPackages.packages[0]!;
+    expect(publicPackageSchema.parse(before).extras).toEqual({ workspaces: null, websites: null, aiCredits: null });
+    const free = { workspaces: { monthlyPrice: 0, max: 50 }, aiCredits: null };
+    expect(publicPackageSchema.safeParse({ ...before, extras: free }).success).toBe(false);
   });
 
   it("are no longer a CMS entry", () => {

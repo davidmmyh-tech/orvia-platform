@@ -80,6 +80,15 @@ describe("what a store's host tells a search engine (docs/features/sites/seo.md)
       sameAs: ["https://www.instagram.com/testbusiness1"],
     });
     expect(website).toEqual({ "@context": "https://schema.org", "@type": "WebSite", "@id": `${ORIGIN}/#website`, name: "Test Business 1", url: `${ORIGIN}/en`, inLanguage: "en", publisher: { "@id": `${ORIGIN}/#organization` } });
+    // How it is reached, as it lets the public know (business-details.md): the address only when it was handed, in the page's language.
+    const contact = { phone: "+201001234567", whatsapp: "+201112223334", email: "hello@test-shop-1.example", address: null, hours: null };
+    const [reached] = structuredData(site({ contact }), ORIGIN);
+    // The kept form, as a machine reads it: never the groups a person sees. A landline too.
+    expect(reached).toMatchObject({ telephone: "+201001234567", email: "hello@test-shop-1.example" });
+    expect(reached).not.toHaveProperty("address");
+    const address = { governorate: { key: "CAI", name: { en: "Cairo", ar: "القاهرة" } }, area: { key: "3", name: { en: "Maadi", ar: "المعادي" } }, street: "12 Test Street", landmark: null, mapsLink: null };
+    const [placed] = structuredData(inLanguage(site({ contact: { ...contact, address }, languages: ["en", "ar"] }), "ar"), ORIGIN);
+    expect((placed as { address: object }).address).toEqual({ "@type": "PostalAddress", streetAddress: "12 Test Street", addressLocality: "المعادي", addressRegion: "القاهرة", addressCountry: "EG" });
     // Nothing the store does not have: no logo, no description, no social pages, and never a rating or a price.
     const [bare] = structuredData(site({ offer: null }), ORIGIN);
     expect(Object.keys(bare!).sort()).toEqual(["@context", "@id", "@type", "name", "url"]);

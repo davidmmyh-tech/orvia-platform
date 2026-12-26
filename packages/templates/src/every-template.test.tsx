@@ -64,6 +64,7 @@ describe.each(Object.keys(templates).filter(isTemplateKey))("template %s", (key:
         href={(to) => (typeof to === "string" ? pagePath(to) : to.kind === "page" ? pagePath(to.page) : to.url)}
         picture={(id) => (id === LOGO || id === PHOTO ? { src: `/media/${id}`, width: 1200, height: 900 } : null)}
         model={(id) => (id ? { src: `/media/${id}` } : null)}
+        video={(id) => (id ? { src: `/media/${id}/video`, poster: { src: `/media/${id}`, width: 480, height: 270 }, width: 1280, height: 720 } : null)}
         text={(word) => `[${word}]`}
         {...change}
       />,
@@ -204,6 +205,40 @@ describe.each(Object.keys(templates).filter(isTemplateKey))("template %s", (key:
     expect(html).toContain("Within 14 days.");
     expect(render("returns")).toContain("[policy.empty]");
     expect(render("contact")).toContain('href="https://www.instagram.com/test-business-1"');
+  });
+
+  it("draws the business's public contact on the contact page and in its footer, and nothing of an address it was not handed (business-details.md)", () => {
+    const address = { governorate: { key: "CAI", name: { en: "Cairo", ar: "القاهرة" } }, area: { key: "3", name: { en: "Maadi", ar: "المعادي" } }, street: "12 Test Street", landmark: "Beside the test pharmacy", mapsLink: "https://maps.app.goo.gl/test1" };
+    const hours = { days: { "0": [{ from: "10:00", to: "18:00" }], "1": [], "2": [], "3": [], "4": [], "5": [], "6": [] } };
+    const contact = { phone: "+201001234567", whatsapp: "+201112223334", email: "hello@test-shop-1.example", address, hours };
+    const html = render("contact", { facts: { ...facts, contact } });
+    // Each as a real link, with the platform's words; the address whole, with its map; the hours as rows.
+    for (const part of ['href="tel:+201001234567"', 'href="https://wa.me/201112223334"', 'href="mailto:hello@test-shop-1.example"', 'href="https://maps.app.goo.gl/test1"', "12 Test Street, Beside the test pharmacy, Maadi, Cairo", "[contact.phone]", "[contact.whatsapp]", "[contact.email]", "[contact.address]", "[contact.map]", "[contact.hours]", "[contact.closed]", "10:00 – 18:00"]) expect(html, part).toContain(part);
+    expect(render("contact", { language: "ar", facts: { ...facts, contact } })).toContain("12 Test Street، Beside the test pharmacy، المعادي، القاهرة");
+    // The footer of every page: the phone, the email and where it is, never the street.
+    const footer = (page: string) => page.slice(page.lastIndexOf("<footer"));
+    const home = footer(render("home", { facts: { ...facts, contact } }));
+    for (const part of ['href="tel:+201001234567"', 'href="mailto:hello@test-shop-1.example"', "Maadi, Cairo"]) expect(home, part).toContain(part);
+    expect(home).not.toContain("12 Test Street");
+
+    // A private address is not handed: the rest is drawn, and nothing of where the business is.
+    const kept = render("contact", { facts: { ...facts, contact: { ...contact, address: null } } });
+    expect(kept).toContain('href="tel:+201001234567"');
+    for (const part of ["Maadi", "Test Street", "maps.app", "[contact.address]", "[contact.map]"]) expect(kept, part).not.toContain(part);
+    // With no contact at all the page is what it was, for a store from before this and for one with nothing typed.
+    expect(render("contact", { facts: { ...facts, contact: { phone: null, whatsapp: null, email: null, address: null, hours: null } } })).toBe(render("contact"));
+    expect(render("contact")).not.toContain("data-contact");
+    // The brief's channels are said to be missing only when the page shows no way to reach the store at all.
+    expect(render("contact", { facts: { ...facts, channels: [] } })).toContain("[contact.empty]");
+    expect(render("contact", { facts: { ...facts, channels: [], contact } })).not.toContain("[contact.empty]");
+    // WhatsApp is said once: the details' number, and the brief's channel only while the details have none.
+    const channels = [{ channel: "instagram", handle: "https://www.instagram.com/test-business-1" }, { channel: "whatsapp_business", handle: "+20 100 000 0000" }, { channel: "other", handle: "https://wa.me/201000000000" }];
+    const once = render("contact", { facts: { ...facts, channels, contact } });
+    expect(once.match(/whatsapp|wa\.me/gi)).toHaveLength(2); // its label and its link
+    expect(once).toContain("test-business-1");
+    expect(render("contact", { facts: { ...facts, channels, contact: { ...contact, whatsapp: null } } })).toContain("+20 100 000 0000");
+    // Its sample store shows a whole contact, its address public.
+    expect(template.demo.facts.contact).toMatchObject({ phone: expect.stringMatching(/^\+20100000000\d$/), email: expect.stringMatching(/\.example$/), address: { street: expect.any(String), mapsLink: null }, hours: expect.any(Object) });
   });
 
   it("places the platform's message form on the contact page, under the ways to reach the store, and nowhere else (messages.md)", () => {

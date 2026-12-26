@@ -6,8 +6,8 @@ import { useAskOwner } from "./use-ask-owner";
 
 /**
  * The ways on from an account with no plan (billing/free-account.md): the owner's way to the
- * plans, and anyone else's way to ask the owner. Used by the top bar's usage menu and the
- * marketing notice. UI only.
+ * plans, and anyone else's way to ask the owner. Used by the top bar's usage menu, the
+ * marketing notice and the calendar's posts that wait for a plan. UI only.
  */
 
 /** The owner's way to the plans. */
@@ -20,6 +20,18 @@ export function ChoosePlan({ accountId, label = "billing.banner.choose" }: { acc
       </Link>
     </Button>
   );
+}
+
+/**
+ * The way to a plan that lets the account go live, for whoever is looking (billing/free-account.md):
+ * the owner chooses one, or changes the one they have; with no plan anyone else can ask the owner;
+ * on a plan without it they are told who chooses.
+ */
+export function PlanWay({ account }: { account: { id: string; role: string; plan: string } }) {
+  const { t } = useT();
+  const noPlan = account.plan === "none";
+  if (account.role === "owner") return <ChoosePlan accountId={account.id} label={noPlan ? "billing.banner.choose" : "billing.change"} />;
+  return noPlan ? <AskOwner accountId={account.id} /> : <span>{t("billing.banner.ownerChooses")}</span>;
 }
 
 /** "Ask the owner": one email a day to the owner; then it says it is done. Only while the account has no plan. */

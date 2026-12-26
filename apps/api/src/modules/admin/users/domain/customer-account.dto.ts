@@ -36,6 +36,7 @@ export class CustomerMemberDto {
   @ApiProperty({ format: "uuid" }) userId: string;
   @ApiProperty({ example: "Test Member" }) name: string;
   @ApiProperty({ example: "member-1@example.test" }) email: string;
+  @ApiProperty({ type: String, nullable: true, description: "Their own mobile, if they gave one.", example: "+201012345678" }) phone: string | null;
   @ApiProperty({ enum: AccountRole, enumName: "AccountRole", example: "member" }) role: AccountRole;
   @ApiProperty({ format: "date-time" }) joinedAt: string;
   @ApiProperty({ type: String, format: "date-time", nullable: true }) lastSignInAt: string | null;

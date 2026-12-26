@@ -14,32 +14,42 @@ export const navLinkClassName =
 export const sideNavLinkClassName =
   "flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:bg-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary [&_svg]:size-[18px] [&_svg]:shrink-0 [&.active]:bg-nav-active [&.active]:text-nav-active-foreground";
 
+const navHeadingClassName = "hidden min-h-8 items-center gap-2 rounded-lg px-3 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase lg:flex";
+
 /**
  * A set of side nav links under a heading that opens and closes it, so a long menu reads as a few
  * short sets. The heading reads as the set's name, not as a page: a small label in
  * capitals under a dividing line, with no icon. Its links keep the menu's full width, so a name is
  * not cut. `hint` shows beside a closed heading (a count waiting inside). The app keeps whether
- * it is open. When the side bar folds into a top bar (below 1024px) the links always run on in its
+ * it is open; with no `onOpenChange` it is always open and its heading is plain text. When the side bar folds into a top bar (below 1024px) the links always run on in its
  * one row and the heading is not shown. Hand-built rather than shadcn's Collapsible, whose closed
  * content is `hidden` on every screen size and would take the links out of that row.
  */
-export function SideNavGroup({ label, open, onOpenChange, hint, children }: { label: string; open: boolean; onOpenChange: (open: boolean) => void; hint?: ReactNode; children: ReactNode }) {
+export function SideNavGroup({ label, onOpenChange, open: chosenOpen = true, hint, children }: { label: string; open?: boolean; onOpenChange?: (open: boolean) => void; hint?: ReactNode; children: ReactNode }) {
   const id = useId();
+  const open = !onOpenChange || chosenOpen;
   return (
     <div className="contents lg:mt-2 lg:flex lg:flex-col lg:gap-0.5 lg:border-t lg:border-border lg:pt-2">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => onOpenChange(!open)}
-        className="hidden min-h-8 items-center gap-2 rounded-lg px-3 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase outline-none hover:bg-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary lg:flex"
-      >
-        <span className="truncate">{label}</span>
-        <span className="ms-auto flex items-center gap-2">
-          {!open && hint}
-          <ChevronDown aria-hidden className={`size-3.5 shrink-0 transition-transform motion-reduce:transition-none ${open ? "" : "-rotate-90 rtl:rotate-90"}`} />
-        </span>
-      </button>
+      {onOpenChange ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => onOpenChange(!open)}
+          className={`${navHeadingClassName} outline-none hover:bg-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary`}
+        >
+          <span className="truncate">{label}</span>
+          <span className="ms-auto flex items-center gap-2">
+            {!open && hint}
+            <ChevronDown aria-hidden className={`size-3.5 shrink-0 transition-transform motion-reduce:transition-none ${open ? "" : "-rotate-90 rtl:rotate-90"}`} />
+          </span>
+        </button>
+      ) : (
+        // The set below carries the name for a screen reader.
+        <div aria-hidden className={navHeadingClassName}>
+          <span className="truncate">{label}</span>
+        </div>
+      )}
       <div id={id} role="group" aria-label={label} className={open ? "contents lg:flex lg:flex-col lg:gap-0.5 lg:[&>a]:min-h-10" : "contents lg:hidden"}>
         {children}
       </div>

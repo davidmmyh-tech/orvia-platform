@@ -8,6 +8,7 @@ import { RoleHistoryPage } from "./features/history/role-history.page";
 import { PlanPage } from "./features/plan/plan.page";
 import { RoomPage } from "./features/room/room.page";
 import { ProductPage } from "./features/product/product.page";
+import { VideoPage } from "./features/video/video.page";
 import { workspaceLeftBytes } from "@/lib/limits";
 
 /**
@@ -50,6 +51,24 @@ const productRoute = createRoute({
     return (
       <FlagClosed flag="agents">
         <ProductPage key={workspaceId} workspaceId={workspaceId} leftBytes={workspaceLeftBytes(me, workspaceId)} />
+      </FlagClosed>
+    );
+  },
+});
+
+/** The video studio (videos.md, Pages): asking the Videographer for a video and reviewing what it made, behind the same flag; with `ai_video` off the form says so and the videos made stay. */
+const videoRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/team/video",
+  beforeLoad: ({ context, params }) => {
+    if (!context.me.workspaces.some((w) => w.id === params.workspaceId)) throw redirect({ to: "/" });
+  },
+  component: function VideoRoute() {
+    const { workspaceId } = videoRoute.useParams();
+    const me = useMe();
+    return (
+      <FlagClosed flag="agents">
+        <VideoPage key={workspaceId} workspaceId={workspaceId} leftBytes={workspaceLeftBytes(me, workspaceId)} />
       </FlagClosed>
     );
   },
@@ -105,12 +124,14 @@ const planRoute = createRoute({
   },
   component: function PlanRoute() {
     const { workspaceId, campaignId } = planRoute.useParams();
+    const me = useMe();
+    const account = me.accounts.find((a) => a.id === me.workspaces.find((w) => w.id === workspaceId)?.accountId);
     return (
       <FlagClosed flag="agents">
-        <PlanPage key={campaignId} workspaceId={workspaceId} campaignId={campaignId} />
+        <PlanPage key={campaignId} workspaceId={workspaceId} campaignId={campaignId} account={account} leftBytes={workspaceLeftBytes(me, workspaceId)} />
       </FlagClosed>
     );
   },
 });
 
-export const teamRoutes = [teamRoute, productRoute, tasksRoute, historyRoute, planRoute] as const;
+export const teamRoutes = [teamRoute, productRoute, videoRoute, tasksRoute, historyRoute, planRoute] as const;

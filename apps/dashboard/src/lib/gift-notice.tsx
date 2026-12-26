@@ -1,4 +1,5 @@
 import { formatNumber } from "@orvistra/content";
+import { formatFileSize } from "@orvistra/ui/lib/file-rules";
 import { Button } from "@orvistra/ui/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -7,6 +8,7 @@ import { Gift as GiftIcon } from "lucide-react";
 import { queryClient } from "./api";
 import { type Gift, giftNoticesQuery, markGiftNoticesSeen } from "./gift-notices";
 import { useT } from "./i18n";
+import { MB } from "./limits";
 
 /**
  * A gift from Orvistra, told once to the account's owner and admins when they open the account
@@ -25,7 +27,7 @@ export function GiftNotice({ accountId }: { accountId: string }) {
     queryClient.setQueryData(giftNoticesQuery(accountId).queryKey, []);
     seen.mutate();
   };
-  const line = (gift: Gift) => t(`billing.gift.${gift.feature}`, { count: formatNumber(gift.quantity, locale) });
+  const line = (gift: Gift) => t(`billing.gift.${gift.feature}`, { count: gift.feature === "storageMb" ? formatFileSize(gift.quantity * MB, locale) : formatNumber(gift.quantity, locale) });
 
   return (
     <Dialog open onOpenChange={(next) => !next && close()}>

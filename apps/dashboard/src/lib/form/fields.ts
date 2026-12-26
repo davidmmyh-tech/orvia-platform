@@ -1,4 +1,6 @@
+import { COUNTRY } from "@orvistra/content";
 import type { ValidationKey } from "@orvistra/i18n";
+import { phoneOf } from "@orvistra/templates";
 import { z } from "zod";
 
 /**
@@ -31,6 +33,12 @@ export const newPassword = z
   .max(MAX_PASSWORD_LENGTH, message("validation.passwordLength"));
 
 export const personName = requiredText(80);
+
+/** The person's own Egyptian mobile, or nothing. Read as the API does (`readPersonPhone`). */
+export const personPhone = z
+  .string()
+  .trim()
+  .refine((typed) => typed === "" || phoneOf(COUNTRY, typed) !== null, { error: "auth.field.phoneInvalid" });
 
 /** A workspace name: 1 to 80 characters, trimmed. */
 export const workspaceName = requiredText(80);

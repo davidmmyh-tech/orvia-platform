@@ -14,6 +14,9 @@ export class PendingSignupDto {
   @ApiProperty({ description: "The name typed at sign-up.", example: "Test Owner" })
   name: string;
 
+  @ApiProperty({ type: String, nullable: true, description: "Their own mobile, if they gave one.", example: "+201012345678" })
+  phone: string | null;
+
   @ApiProperty({ description: "The first workspace's name.", example: "Test Business 1" })
   businessName: string;
 
@@ -31,6 +34,7 @@ export const toPendingSignup = (row: PendingSignup): PendingSignupDto => ({
   id: row.id,
   email: row.email,
   name: row.name,
+  phone: row.phone,
   businessName: row.businessName,
   locale: row.locale,
   createdAt: row.createdAt.toISOString(),

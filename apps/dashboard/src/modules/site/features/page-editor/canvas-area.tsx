@@ -3,7 +3,9 @@ import { Button } from "@orvistra/ui/ui/button";
 import { Monitor, Redo2, Smartphone, Undo2 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { FileLibraryDialog } from "@/lib/files/file-library.dialog";
+import { useFlag } from "@/lib/flags";
 import { useT } from "@/lib/i18n";
+import { AskVideoDialog, useVideoPlace } from "@/modules/team";
 import type { StoreSite } from "../../shared/site.service";
 import { AddPanel } from "./add-panel";
 import type { Device } from "./canvas";
@@ -73,6 +75,16 @@ export function CanvasArea({
     </Button>
   );
   const file = element?.attributes["data-file"];
+  /**
+   * Asking the Videographer for the chosen video block (videos.md, "On the store"). The ask is the
+   * block's while this canvas stands: the window can be closed, another element chosen, and the
+   * block still says a video is being made for it. A page read again starts a new canvas, and the
+   * video is then chosen from the files.
+   */
+  const videoBlock = element?.attributes["data-block"] === "video" ? element.id : null;
+  const videosOpen = useFlag("ai_video");
+  const videoPlace = useVideoPlace(workspaceId, videoBlock && `page:${videoBlock}`, "page");
+  const [askingVideo, setAskingVideo] = useState<string | null>(null);
   return (
     <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-1">
       <section
@@ -89,6 +101,9 @@ export function CanvasArea({
               typing={typing}
               language={editor.language}
               onAskPicture={() => setPicking(true)}
+              onAskVideo={() => setAskingVideo(element.id)}
+              videoPending={videoPlace.pending}
+              videoAskClosed={!videosOpen}
             />
           ) : (
             <AddPanel
@@ -155,6 +170,22 @@ export function CanvasArea({
         leftBytes={leftBytes}
         onAdd={(files) => files[0] && canvas?.setAttribute("data-file", files[0].id)}
       />
+      {/* Only while the block it was opened for is the one chosen: approving sets that block. */}
+      {canvas && videoBlock !== null && askingVideo === videoBlock && (
+        <AskVideoDialog
+          workspaceId={workspaceId}
+          leftBytes={leftBytes}
+          place={videoPlace}
+          approveNote={t("pages.video.approve")}
+          onUse={(fileId) => {
+            // The block shows the file now: the address it had is not kept beside it.
+            canvas.setAttribute("data-host", null);
+            canvas.setAttribute("data-video", null);
+            canvas.setAttribute("data-file", fileId);
+          }}
+          onClose={() => setAskingVideo(null)}
+        />
+      )}
     </div>
   );
 }

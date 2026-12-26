@@ -36,7 +36,12 @@ export function useMovePost(workspaceId: string, month: Month, weekStart: number
   };
 }
 
-/** One post's form: its channel, its parts, its day and time; saving it, removing it, and sending it again when it did not go out. Each refreshes every month read. No markup. */
+/**
+ * One post's form: its channel, its parts, its day and time; saving it, removing it, sending it
+ * again when it did not go out, and taking its video off or putting it back (at once, with the
+ * post as it is stored, so what is typed in the form is neither sent nor lost). Each refreshes
+ * every month read. No markup.
+ */
 export function usePostForm(workspaceId: string, post: Post, onDone: () => void) {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
@@ -66,7 +71,13 @@ export function usePostForm(workspaceId: string, post: Post, onDone: () => void)
   });
   // The post stays open: it shows what became of the send.
   const send = useMutation({ mutationFn: () => publishPost(workspaceId, post.id), onSettled: refresh });
+  // The post stays open here too: it then shows the picture that goes out, or the video again.
+  const video = useMutation({ mutationFn: (on: boolean) => savePost(workspaceId, post.id, { channel: post.channel, caption: post.caption, callToAction: post.callToAction, hashtags: post.hashtags, scheduledAt: post.scheduledAt, video: on }), onSuccess: refresh });
   return {
+    setVideo: (on: boolean) => video.mutate(on),
+    settingVideo: video.isPending,
+    /** An errorCode to show, when the video was not taken off or put back. */
+    videoError: video.error ? (video.error instanceof ApiError ? video.error.errorCode : "unknown") : null,
     sendAgain: () => send.mutate(),
     sending: send.isPending,
     /** An errorCode to show, when sending again was refused. */

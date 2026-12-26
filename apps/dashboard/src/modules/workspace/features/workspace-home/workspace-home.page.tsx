@@ -14,6 +14,8 @@ export interface HomeParts {
   store?: ReactNode;
   social?: ReactNode;
   comingUp?: ReactNode;
+  /** What is not built yet, last: it asks nothing of the person. */
+  comingSoon?: ReactNode;
 }
 
 /**
@@ -44,6 +46,7 @@ export function WorkspaceHomePage({ name, userName, parts }: { name: string; use
       <Row main={parts.needsYou} side={parts.team} />
       {parts.store}
       <Row main={parts.social} side={parts.comingUp} />
+      {parts.comingSoon}
     </div>
   );
 }

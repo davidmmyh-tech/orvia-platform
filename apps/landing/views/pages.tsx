@@ -6,13 +6,14 @@ import { copyFor } from "@/copy";
 import { HomePage } from "@/components/home/home-page";
 import { LegalPage as LegalDocumentView } from "@/components/legal-page";
 import { ContactPageView } from "@/components/contact-page";
+import { PlanPage } from "@/components/plan/plan-page";
 
 /**
  * Page views shared by the English (root) and Arabic (/ar) route trees.
  * The route files only pick the locale and the slug.
  */
 
-export type PageSlug = "" | LegalSlug | "contact";
+export type PageSlug = "" | LegalSlug | "contact" | "plan";
 
 /** Metadata for a page in a locale, with links to the same page in the other language. */
 export async function pageMetadata(locale: Locale, slug: PageSlug): Promise<Metadata> {
@@ -28,6 +29,8 @@ export async function pageMetadata(locale: Locale, slug: PageSlug): Promise<Meta
     const page = await getContactPage();
     return { title: t(page.title, locale), alternates };
   }
+  // One visitor's choice, read from the address: nothing for a search engine.
+  if (slug === "plan") return { title: copyFor(locale).planPage.title, alternates, robots: { index: false } };
   const doc = await getLegalDocument(slug);
   return { title: t(doc.title, locale), alternates };
 }
@@ -52,4 +55,10 @@ export async function LegalView({
 export async function ContactView({ locale }: { locale: Locale }) {
   const page = await getContactPage();
   return <ContactPageView page={page} locale={locale} />;
+}
+
+/** Customising a plan before the account; the choice is in the address. */
+export async function PlanView({ locale, search }: { locale: Locale; search: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = new URLSearchParams(Object.entries(await search).flatMap(([name, value]) => (typeof value === "string" ? [[name, value]] : [])));
+  return <PlanPage locale={locale} params={params} />;
 }

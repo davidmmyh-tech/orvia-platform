@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ContactLine } from "../../kit/business-parts.tsx";
 import { textIn } from "../../kit/localized.ts";
 import { POLICY_KEYS } from "../../kit/pages.ts";
 import { shopLinks } from "../../kit/shop-links.ts";
@@ -77,6 +78,7 @@ export function Footer({ settings, facts, language, href, text }: Props) {
         <div className="max-w-sm space-y-2">
           <p className="font-s-heading text-base font-semibold text-s-ink">{facts.name}</p>
           {note && <p>{note}</p>}
+          <ContactLine contact={facts.contact} language={language} text={text} className="flex flex-wrap gap-x-5" link={link} item="inline-flex min-h-9 items-center" />
         </div>
         <div className="flex flex-col gap-3 sm:items-end">
           {settings.site.social.length > 0 && (

@@ -1,7 +1,7 @@
 import { LOCALE_STORAGE_KEY } from "@orvistra/i18n";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { meAccount, meUsage } from "@/test/me-fixtures";
+import { meAccount, meAddOns, meLines, meUsage } from "@/test/me-fixtures";
 import { apiError, mockApi, ok, renderWithRouter, sse } from "@/test/render";
 import { type ChatAccess, ChatPage } from "./chat.page";
 
@@ -33,7 +33,7 @@ const reply = message({
   credits: 3,
 });
 
-const open: ChatAccess = { replies: "open", lead: "lead", briefReady: true, pictures: false, maxPictures: 4 };
+const open: ChatAccess = { replies: "open", role: "chat", briefReady: true, pictures: false, maxPictures: 4 };
 const withPictures: ChatAccess = { ...open, pictures: true };
 const empty = () => ok({ conversation, messages: [] });
 
@@ -150,17 +150,17 @@ describe("ChatPage", () => {
     expect(await screen.findByText("ideas")).toBeInTheDocument();
     expect(screen.getByText("Credits used: 3")).toBeInTheDocument();
     // The replies are the role's that leads the chat, as the API names it.
-    expect(screen.getByText("Team lead")).toBeInTheDocument();
+    expect(screen.getByText("Team chat")).toBeInTheDocument();
     expect(screen.queryByText("Your team")).not.toBeInTheDocument();
   });
 
-  it("the replies are your team's until the API has said who leads the chat", async () => {
+  it("the replies are your team's until the API has said which role answers", async () => {
     mockApi({
       [`GET ${base}/c1`]: () => ok({ conversation, messages: [message({}), reply] }),
     });
-    await page({ ...open, lead: undefined });
+    await page({ ...open, role: undefined });
     expect(await screen.findByText("Your team")).toBeInTheDocument();
-    expect(screen.queryByText("Team lead")).not.toBeInTheDocument();
+    expect(screen.queryByText("Team chat")).not.toBeInTheDocument();
   });
 
   it("a reply that asks for a choice offers its answers; picking one sends it, and what was being typed stays", async () => {
@@ -301,6 +301,61 @@ describe("ChatPage", () => {
     expect(box).toHaveValue("");
   });
 
+  it("says what the reply is at: looking at the picture, reading, then preparing the work under the words", async () => {
+    let write: (...events: Array<[string, unknown]>) => void = () => undefined;
+    let open: () => void = () => undefined;
+    let end: () => void = () => undefined;
+    const opened = new Promise<void>((resolve) => (open = resolve));
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        end = () => controller.close();
+        write = (...events) => controller.enqueue(new TextEncoder().encode(events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join("")));
+      },
+    });
+    const picture = { fileId: "f1", name: "f1.jpg" };
+    const saved = message({ id: "m3", content: "A reel", pictures: [picture] });
+    let messages: object[] = [];
+    mockApi({
+      [`GET ${base}/c1`]: () => ok({ conversation, messages }),
+      "GET /v1/workspaces/w1/files": () => library("f1"),
+      [`POST ${base}/c1/messages`]: () => ok(saved, 201),
+      [`POST ${base}/c1/reply`]: async () => {
+        await opened;
+        return { status: 200, raw: body };
+      },
+      "GET /v1/auth/me": () => ok({}),
+    });
+    await page(withPictures);
+    fireEvent.click(await screen.findByRole("button", { name: "Add pictures" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "f1.jpg" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add 1 picture" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: "A reel" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    // The API reads the picture before the reply begins.
+    expect(await screen.findByText("Looking at your picture…")).toBeInTheDocument();
+    open();
+    expect(await screen.findByText("Thinking…")).toBeInTheDocument();
+    write(["reading", { readers: ["putOn"] }]);
+    expect(await screen.findByText("Looking at your prices and details…")).toBeInTheDocument();
+    write(["text", { text: "A reel of the tote." }]);
+    expect(await screen.findByText("A reel of the tote.")).toBeInTheDocument();
+    expect(screen.queryByText("Looking at your prices and details…")).not.toBeInTheDocument();
+    write(["preparing", { what: "work" }]);
+    expect(await screen.findByText("Preparing the work…")).toBeInTheDocument();
+    expect(screen.getByText("A reel of the tote.")).toBeInTheDocument();
+    messages = [saved, { ...reply, id: "m4", content: "A reel of the tote." }];
+    write(["done", messages[1]]);
+    end();
+    await waitFor(() => expect(screen.queryByText("Preparing the work…")).not.toBeInTheDocument());
+  });
+
+  it("a reply that failed after some of it was charged does not say that nothing was", async () => {
+    mockApi({ [`GET ${base}/c1`]: () => ok({ conversation, messages: [message({}), { ...reply, content: "", status: "failed", credits: 12 }] }) });
+    await page();
+    expect(await screen.findByText(/did not come through, after some of the work/)).toBeInTheDocument();
+    expect(screen.queryByText(/Nothing was charged/)).not.toBeInTheDocument();
+  });
+
   it("tells the page after an exchange, so what it shows beside the chat is read again", async () => {
     const onExchange = vi.fn();
     mockApi({
@@ -336,13 +391,13 @@ describe("ChatPage", () => {
   });
 
   it("says when credits are used up, offering the owner more", async () => {
-    mockApi({ [`GET ${base}/c1`]: empty });
+    mockApi({ [`GET ${base}/c1`]: empty, "GET /v1/accounts/a1/add-ons": () => ok(meAddOns()), "GET /v1/accounts/a1/lines": () => ok(meLines()) });
     const usedUp = meUsage({
-      credits: { unlimited: false, allowance: 100, monthly: 0, packs: 0, nextResetAt: null },
+      credits: { unlimited: false, allowance: 100, monthly: 0, packs: 0, low: true, nextResetAt: null },
     });
     await page(open, meAccount({ usage: usedUp }));
     expect(await screen.findByText("Your AI credits are used up.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Buy more" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Top up once" })).toHaveAttribute(
       "href",
       "/accounts/a1/billing?buy=aiCredits",
     );
@@ -367,5 +422,11 @@ describe("ChatPage", () => {
     await page();
     expect(await screen.findByText("فريقك يعملك إيه؟")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "رسالة" })).toBeInTheDocument();
+  });
+
+  it("shows above the composer what another part of the workspace hands it", async () => {
+    mockApi({ [`GET ${base}/c1`]: empty });
+    await renderWithRouter(<ChatPage workspaceId="w1" conversationId="c1" account={meAccount()} access={open} aboveComposer={<a href="/tasks">2 tasks wait for you</a>} />, "/w/w1/chat");
+    expect(await screen.findByRole("link", { name: "2 tasks wait for you" })).toBeInTheDocument();
   });
 });

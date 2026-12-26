@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, ok, renderWithApp } from "@/test/render";
 import { PreparePage } from "./brief.page";
 
+// The business details are their own section with their own read and test (business-details.section.test.tsx).
+vi.mock("./business-details.section", () => ({ BusinessDetailsSection: () => <section aria-label="Business details" /> }));
+
 const BRIEF = "/v1/workspaces/w1/brief";
 const none = { business: false, products: false, audience: false, voice: false, goals: false, channels: false, rules: false };
 const empty = {

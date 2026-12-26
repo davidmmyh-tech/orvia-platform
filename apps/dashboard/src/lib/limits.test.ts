@@ -47,6 +47,7 @@ describe("creditsLeft", () => {
               allowance: null,
               monthly: 0,
               packs: 0,
+              low: false,
               nextResetAt: null,
             },
           }),

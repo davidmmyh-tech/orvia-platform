@@ -7,7 +7,7 @@ import { MenuSettingsDialog } from "./menu-settings.dialog";
 import { useHiddenGroups } from "./use-hidden-groups";
 import { navGroupsFor, type NavContext } from "./workspace-pages";
 
-const everything: NavContext = { role: "owner", flags: { team: true, publishing: true, brief: true, brand: true, sites: true, messages: true } };
+const everything: NavContext = { role: "owner", flags: { team: true, publishing: true, brief: true, brand: true, sites: true, messages: true, storePayments: false } };
 
 /** The dialog with the menu it decides for, as the shell holds them. */
 function Menu({ workspaceId = "w1", ctx = everything }: { workspaceId?: string; ctx?: NavContext }) {
@@ -37,24 +37,24 @@ describe("MenuSettingsDialog", () => {
     const dialog = await screen.findByRole("dialog", { name: "Show only what you use" });
     expect(dialog).toHaveTextContent("Nothing is switched off or deleted");
     // Each group says which pages it holds, and all start on, whatever the plan.
-    expect(screen.getByText("Your website, Products, Discounts, Marketplaces")).toBeInTheDocument();
+    expect(screen.getByText("Your website, Products, Discounts")).toBeInTheDocument();
     expect(screen.getAllByRole("switch").every((each) => each.getAttribute("aria-checked") === "true")).toBe(true);
-    expect(shown()).toEqual(["setup", "work", "social", "store", "selling"]);
+    expect(shown()).toEqual(["setup", "work", "social", "store", "selling", "soon"]);
 
     fireEvent.click(screen.getByRole("switch", { name: /^Store/ }));
     fireEvent.click(screen.getByRole("switch", { name: /^Selling/ }));
-    expect(shown()).toEqual(["setup", "work", "social"]);
+    expect(shown()).toEqual(["setup", "work", "social", "soon"]);
     expect(JSON.parse(window.localStorage.getItem("orvistra.nav.hidden")!)).toEqual({ w1: ["store", "selling"] });
 
     fireEvent.click(screen.getByRole("switch", { name: /^Store/ }));
-    expect(shown()).toEqual(["setup", "work", "social", "store"]);
+    expect(shown()).toEqual(["setup", "work", "social", "store", "soon"]);
   });
 
   it("offers only the groups the person has", async () => {
     await renderWithRouter(<Menu ctx={{ ...everything, flags: { ...everything.flags, sites: false } }} />);
     await screen.findByRole("dialog", { name: "Show only what you use" });
     expect(screen.queryByRole("switch", { name: /^Store/ })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("switch")).toHaveLength(3);
+    expect(screen.getAllByRole("switch")).toHaveLength(4);
   });
 
   it("works in Arabic", async () => {

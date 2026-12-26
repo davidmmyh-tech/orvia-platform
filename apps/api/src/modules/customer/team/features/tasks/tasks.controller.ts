@@ -1,10 +1,10 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, manages, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
-import { ApproveTaskDto, AskChangesDto, PreviewAgainDto, Tasks, TaskWorkDto, Team } from "@/modules/core/team/team.module";
+import { ApproveTaskDto, AskChangesDto, PreviewAgainDto, TaskApprovalDto, TaskApprovalQueryDto, TaskApprovals, Tasks, TaskWorkDto, Team } from "@/modules/core/team/team.module";
 
 const refusals = "`team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.";
 const notInReview = "`task_not_in_review`: its draft is not waiting for review (someone decided already, or it is being made).";
@@ -23,6 +23,7 @@ export class TasksController {
   constructor(
     private readonly team: Team,
     private readonly tasks: Tasks,
+    private readonly approvals: TaskApprovals,
   ) {}
 
   @Get()
@@ -32,6 +33,16 @@ export class TasksController {
   async get(@CurrentMember() caller: Membership, @Param("taskId", ParseUUIDPipe) taskId: string): Promise<TaskWorkDto> {
     await this.team.assertOpen();
     return this.tasks.work(caller.workspaceId!, taskId);
+  }
+
+  @Get("approval")
+  @WorkspaceAccess("member")
+  @ApiOperation({ operationId: "task_approval", summary: "What approving a draft would do", description: "Read before approving, by the rules `task_approve` follows: whether the caller may, what it starts or keeps, and when it is the campaign's last work, the posts it puts on the calendar with their days and times. Changes nothing." })
+  @ApiDataResponse(TaskApprovalDto)
+  @ApiConflictResponse({ type: ErrorResponse, description: notInReview })
+  async approval(@CurrentMember() caller: Membership, @Param("taskId", ParseUUIDPipe) taskId: string, @Query() query: TaskApprovalQueryDto): Promise<TaskApprovalDto> {
+    await this.team.assertOpen();
+    return this.approvals.of({ workspaceId: caller.workspaceId!, managesFiles: manages(caller.role) }, taskId, query.utcOffsetMinutes);
   }
 
   @Post("approve")

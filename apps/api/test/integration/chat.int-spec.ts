@@ -1,22 +1,35 @@
 import sharp from "sharp";
 import { SIMULATED_RATES, type SimulatedTextModel } from "@/infra/providers/ai/adapters/simulated-text-model.adapter";
 import { TEXT_MODEL } from "@/infra/providers/ai/text-model.port";
-import { ChatCompaction, Chats } from "@/modules/core/ai/ai.module";
+import { ChatCompaction, Chats, todayNote } from "@/modules/core/ai/ai.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { prepareWorkspace, startCampaign, startChat } from "./chat-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 type Browser = Awaited<ReturnType<typeof newBrowser>>;
 
-/** $1 per million tokens both ways; one credit covers $0.0001. A reply holds at most ~11 credits (1,024 tokens it may write, and its input). */
+/** $1 per million tokens both ways; one credit covers $0.0001. A reply holds at most ~21 credits (2,048 tokens it may write, and its input). */
 /** The simulated model costs a micro-dollar a token both ways; one credit covers $0.0001. */
 const SETTINGS = { textModel: null, creditMicroUsd: 100, dailyCapMicroUsd: 50_000_000, balanceAlertMicroUsd: null };
-const CREDITS = 300;
+const CREDITS = 400;
+/** A video's sound when nothing says otherwise (videos.md, Sound): light music, no voiceover. */
+const SOUND_BY_DEFAULT = { music: { on: true, mood: "" }, voice: { on: false, script: null, language: "ar", voice: null } };
+/** What goes on a video when nothing is said of it: the logo, and no end card; a loop carries neither (videos.md, What goes on a video). */
+const NO_END = { on: false, items: [], productId: null, discountId: null, text: "", language: null };
+const ON_BY_DEFAULT = { logo: true, end: NO_END };
 
 interface StreamEvent {
   event: string;
   data: Record<string, unknown>;
 }
+
+/** What a chat is told of what waits for the person, when nothing does (chat-review.int-spec.ts has the rest). */
+const NOTHING_WAITS = "[Waiting for the person's answer now, in the whole workspace]\nNothing.";
+
+/** A turn as the person wrote it: without what the model is told of the language to reply in (chat-rules.ts). */
+const written = (turn: { content: string } | undefined): string | undefined => turn?.content.replace(/(?:\n+\[(?:If this asks for work|Reply to this in) [^\]]*\])+$/, "");
+/** What a work of which nothing could be read is kept as: the person is told, with nothing to confirm (ai-and-chat.md, Proposals). */
+const nothingOf = (...dropped: string[]) => ({ id: expect.any(String) as string, items: [], status: "dismissed", notes: [], dropped, canConfirm: false });
 
 /** The server-sent events of a reply. */
 const eventsOf = (text: string): StreamEvent[] =>
@@ -71,7 +84,7 @@ describe("AI and chat (integration)", () => {
   const refused = async (browser: Browser, path: string, status: number) => (await browser.post(`${path}/reply`).expect(status)).body as { errorCode: string };
 
   /** docs/features/ai-and-chat.md, Reading */
-  describe("the Team lead reading the workspace", () => {
+  describe("the Team chat reading the workspace", () => {
     it("reads what the answer needs first, says so in the stream, then answers from it; every call is charged and none shows its read lines", async () => {
       await saveSettings();
       const a = await account();
@@ -87,7 +100,7 @@ describe("AI and chat (integration)", () => {
       const done = events.at(-1)!;
       expect(done).toMatchObject({ event: "done", data: { status: "complete", content: texts } });
       const calls = await t.prisma.aiCall.findMany({ where: { action: "chat.reply" }, orderBy: { createdAt: "asc" } });
-      expect(calls.map((call) => call.role)).toEqual(["lead", "lead"]);
+      expect(calls.map((call) => call.role)).toEqual(["chat", "chat"]);
       const charged = calls.reduce((sum, call) => sum + call.credits, 0);
       expect(done.data.credits).toBe(charged);
       expect((await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).monthly).toBe(CREDITS - charged);
@@ -99,7 +112,7 @@ describe("AI and chat (integration)", () => {
       const member = await fx.member(a.accountId, [a.workspaceId]);
       const asked = await startChat(member.browser, a.workspaceId, { content: "Sales? +read:sales=30d" });
       const byMember = (await reply(member.browser, `${a.chat}/${asked.id}`)).at(-1)!;
-      expect(byMember.data.content).toContain("### sales: 30d (not available)");
+      expect(byMember.data.content).toContain("### sales: 30d (not available; what you can read: campaigns,");
       // The owner may read them; this workspace has no store yet.
       const byOwner = await startChat(a.browser, a.workspaceId, { content: "Sales? +read:sales=30d" });
       expect((await reply(a.browser, `${a.chat}/${byOwner.id}`)).at(-1)!.data.content).toContain("### sales: 30d (could not be read: store_not_set_up)");
@@ -184,11 +197,17 @@ describe("AI and chat (integration)", () => {
     });
   });
 
-  /** docs/features/ai-and-chat.md, Proposals (plan 15, stage 4) */
+  /** docs/features/ai-and-chat.md, Proposals (plan 15, stage 4; the work of items, decided 2026-12-25) */
   describe("proposals", () => {
     const base = (a: { workspaceId: string }) => `/v1/workspaces/${a.workspaceId}/chat`;
+    const campaign = { goal: "Spring sale", tasks: [{ role: "social", what: "A page for the sale" }, { role: "social", what: "Three posts", waitsFor: 1 }] };
+    const page = { title: "Gifts", note: "A page for our gift sets" };
     // The simulated model repeats what it is asked, so a message that holds a block comes back with it.
-    const campaignBlock = '```proposal campaign {"goal": "Spring sale", "tasks": [{"role": "social", "what": "A page for the sale"}, {"role": "social", "what": "Three posts", "waitsFor": 1}]} ```';
+    const work = (...items: Array<Record<string, unknown>>) => "```proposal work " + JSON.stringify({ items }) + " ```";
+    const campaignWork = work({ kind: "campaign", ...campaign });
+    const waiting = { state: "waiting", target: null, targetId: null, targetIds: [], errorCode: null };
+    type Item = { kind: string; role: string | null; payload: Record<string, unknown>; state: string; target: string | null; targetId: string | null; errorCode: string | null };
+    type Card = { id: string; status: string; items: Item[]; notes: string[]; canConfirm: boolean };
 
     beforeEach(async () => {
       for (const flag of ["agents", "sites", "site_pages"]) await t.setFlag(flag, true);
@@ -197,48 +216,148 @@ describe("AI and chat (integration)", () => {
     async function proposed(a: Awaited<ReturnType<typeof account>>, block: string, browser = a.browser) {
       const chat = (await browser.post(`${base(a)}/conversations`, { content: `Plan it ${block}` }).expect(201)).body.data.conversation;
       const done = (await reply(browser, `${base(a)}/conversations/${chat.id}`)).at(-1)!;
-      return { chat, done, events: done };
+      return { chat, done, cards: done.data.proposals as Card[] };
     }
+    const confirm = async (a: { workspaceId: string; browser: Browser }, id: string) => (await a.browser.post(`${base(a)}/proposals/${id}/confirm`).expect(200)).body.data as Card;
 
-    it("keeps the work a reply proposes as a card, off what is shown, and drops what its kind does not read", async () => {
+    it("keeps the work a reply proposes as one card of items, off what is shown, and drops alone an item its kind does not read", async () => {
       await saveSettings();
       const a = await account();
-      const { done } = await proposed(a, `${campaignBlock} \`\`\`proposal campaign {"goal": ""} \`\`\` \`\`\`proposal poem {"lines": 3} \`\`\``);
+      const { done } = await proposed(a, work({ kind: "campaign", ...campaign }, { kind: "campaign", goal: "" }, { kind: "poem", lines: 3 }, { kind: "page", ...page }));
       expect(done.data.content).toBe("Test reply: Plan it");
       expect(done.data.proposals).toEqual([
-        { id: expect.any(String), kind: "campaign", payload: { goal: "Spring sale", tasks: [{ role: "social", what: "A page for the sale" }, { role: "social", what: "Three posts", waitsFor: 1 }] }, status: "open", errorCode: null, result: null, notes: ["no_social_account"], canConfirm: true },
+        {
+          id: expect.any(String),
+          items: [
+            // A campaign always has a direction, empty when the Team chat wrote none.
+            { kind: "campaign", role: "chat", payload: { ...campaign, direction: "" }, ...waiting },
+            { kind: "page", role: "web", payload: page, ...waiting },
+          ],
+          status: "open",
+          notes: ["no_social_account"],
+          // The second campaign and the poem: the person is told that a part is missing.
+          dropped: ["part"],
+          canConfirm: true,
+        },
       ]);
-      expect(await t.prisma.chatProposal.count()).toBe(1);
+      expect(await t.prisma.chatProposal.findMany({ select: { kind: true, payload: true } })).toEqual([{ kind: "work", payload: { items: [{ ...campaign, direction: "", kind: "campaign" }, { ...page, kind: "page" }], dropped: ["part"] } }]);
       // Nothing is made before it is confirmed.
       expect(await t.prisma.campaign.count()).toBe(0);
     });
 
-    it("reads a block opened with the kind alone as its card, in a new reply and in one saved before", async () => {
+    it("a work holds one campaign; a work left with no item is told as one that could not be prepared", async () => {
       await saveSettings();
       const a = await account();
-      const bare = campaignBlock.replace("```proposal campaign", "```campaign");
-      const { chat, done } = await proposed(a, bare);
+      const { cards } = await proposed(a, work({ kind: "campaign", ...campaign }, { kind: "campaign", ...campaign, goal: "Another" }));
+      expect(cards.map((card) => card.items.map((item) => item.payload.goal))).toEqual([["Spring sale"]]);
+      expect((await proposed(a, work({ kind: "poem", lines: 3 }, { kind: "campaign", goal: "" }))).cards).toEqual([nothingOf("part")]);
+      expect(await t.prisma.chatProposal.count({ where: { status: "open" } })).toBe(1);
+    });
+
+    it("reads blocks of one kind, also opened with the kind alone, as one work, in a new reply and in one saved before", async () => {
+      await saveSettings();
+      const a = await account();
+      const bare = "```campaign " + JSON.stringify(campaign) + " ```";
+      const { chat, done, cards } = await proposed(a, bare + " ```proposal page " + JSON.stringify(page) + " ```");
       expect(done.data.content).toBe("Test reply: Plan it");
-      expect(done.data.proposals).toMatchObject([{ kind: "campaign", status: "open" }]);
+      expect(cards).toMatchObject([{ status: "open", items: [{ kind: "campaign" }, { kind: "page" }] }]);
 
       // A reply saved with its block still in the text: opening the chat makes it the card, once.
       const old = await t.prisma.chatMessage.create({ data: { conversationId: chat.id, role: "assistant", content: `Here it is:\n\n${bare}\n\nConfirm when ready.`, status: "complete", createdAt: new Date() }, select: { id: true } });
-      const read = async () => ((await a.browser.get(`${base(a)}/conversations/${chat.id}`).expect(200)).body.data.messages as Array<{ id: string; content: string; proposals: Array<{ kind: string }> }>).find((m) => m.id === old.id)!;
-      expect(await read()).toMatchObject({ content: "Here it is:\n\nConfirm when ready.", proposals: [{ kind: "campaign", status: "open" }] });
+      const read = async () => ((await a.browser.get(`${base(a)}/conversations/${chat.id}`).expect(200)).body.data.messages as Array<{ id: string; content: string; proposals: Card[] }>).find((m) => m.id === old.id)!;
+      expect(await read()).toMatchObject({ content: "Here it is:\n\nConfirm when ready.", proposals: [{ status: "open", items: [{ kind: "campaign" }] }] });
       expect((await read()).proposals).toHaveLength(1);
       expect(await t.prisma.chatProposal.count({ where: { messageId: old.id } })).toBe(1);
     });
 
-    it("a campaign proposed again takes the place of the one still open: the chat holds one plan to decide on", async () => {
+    /** What the model answers next, one answer a call; it repeats what it is asked after them. */
+    const answers = (...texts: string[]) => {
+      const spy = jest.spyOn(t.app.get<SimulatedTextModel>(TEXT_MODEL), "stream");
+      const asked: string[] = [];
+      for (const text of texts)
+        spy.mockImplementationOnce(async function* (request) {
+          asked.push(request.turns.at(-1)!.content);
+          yield { type: "start", taskId: "task-1" };
+          for (const piece of text.split(/(?<=\s)/)) yield { type: "text", text: piece };
+          yield { type: "done", finish: "stop", usage: { inputTokens: 100, outputTokens: 100, cachedTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0, costMicroUsd: 2_000 } };
+        });
+      return { asked, spy };
+    };
+    const block = (items: object[]) => `\n\n\`\`\`proposal work\n${JSON.stringify({ items })}\n\`\`\``;
+    /** A campaign's parts written as items of their own, as both real models did (2026-12-26). */
+    const parts = [{ kind: "social", what: "Two posts" }, { kind: "designer", what: "Two pictures" }];
+
+    it("a work that could not be read is written again once, told exactly what was wrong: the card is the second one, the words stay, and both calls are this reply's (stage 12)", async () => {
       await saveSettings();
       const a = await account();
-      const { chat, done } = await proposed(a, campaignBlock);
-      type Card = { id: string; status: string; payload: { goal: string } };
-      const first = (done.data.proposals as Card[])[0]!.id;
-      const again = '```proposal campaign {"goal": "Spring sale, posts only", "tasks": [{"role": "social", "what": "Three posts"}]} ```';
+      const { asked, spy } = answers(`Two posts and their pictures.${block(parts)}`, `Here it is again.${block([{ kind: "campaign", ...campaign }])}`);
+      const chat = (await a.browser.post(`${base(a)}/conversations`, { content: "Plan it" }).expect(201)).body.data.conversation;
+      const events = await reply(a.browser, `${base(a)}/conversations/${chat.id}`);
+      expect(spy).toHaveBeenCalledTimes(2);
+      spy.mockRestore();
+      expect(events.map((each) => each.event).filter((event) => event !== "text")).toEqual(["preparing", "done"]);
+      // The person reads the first answer's words, and nothing of either block or of the second answer.
+      expect(events.filter((each) => each.event === "text").map((each) => each.data.text).join("").trim()).toBe("Two posts and their pictures.");
+      const done = events.at(-1)!.data;
+      expect(done).toMatchObject({ content: "Two posts and their pictures.", status: "complete", credits: 40, proposals: [{ status: "open", items: [{ kind: "campaign" }], dropped: [], canConfirm: true }] });
+      expect(asked[1]).toContain('- items.0: there is no such kind: this is one role\'s work inside a "campaign" item');
+      expect(asked[1]).toContain('with "role": "designer" in place of "kind"');
+      expect(asked[1]).toContain('as one block opened with "```proposal work"');
+      expect((await t.prisma.chatMessage.findFirstOrThrow({ where: { role: "assistant" } })).costMicroUsd).toBe(4_000);
+      expect((await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).monthly).toBe(CREDITS - 40);
+    });
+
+    it("a second work that holds more is the card, also when something of it is lost", async () => {
+      await saveSettings();
+      const a = await account();
+      const { spy } = answers(`One picture.${block([parts[1]!])}`, `Again.${block([{ kind: "campaign", ...campaign }, parts[1]!])}`);
+      const chat = (await a.browser.post(`${base(a)}/conversations`, { content: "A picture" }).expect(201)).body.data.conversation;
+      const done = (await reply(a.browser, `${base(a)}/conversations/${chat.id}`)).at(-1)!.data;
+      spy.mockRestore();
+      expect(done.proposals).toMatchObject([{ status: "open", items: [{ kind: "campaign" }], dropped: ["part"] }]);
+    });
+
+    it("still unread after that, the person is told and can ask again: no third call, and the work before it stays open", async () => {
+      await saveSettings();
+      const a = await account();
+      const { chat, cards } = await proposed(a, campaignWork);
+      t.clock.advance(1_000);
+      const { spy } = answers(`Two posts.${block(parts)}`, `Again.${block(parts)}`);
+      await a.browser.post(`${base(a)}/conversations/${chat.id}/messages`, { content: "And another" }).expect(201);
+      const done = (await reply(a.browser, `${base(a)}/conversations/${chat.id}`)).at(-1)!.data;
+      expect(spy).toHaveBeenCalledTimes(2);
+      spy.mockRestore();
+      expect(done).toMatchObject({ content: "Two posts.", proposals: [nothingOf("part")] });
+      expect((await t.prisma.chatProposal.findUniqueOrThrow({ where: { id: cards[0]!.id } })).status).toBe("open");
+      const model = t.app.get<SimulatedTextModel>(TEXT_MODEL);
+      // Told what became of it, so it neither says the work started nor that it stands.
+      await a.browser.post(`${base(a)}/conversations/${chat.id}/messages`, { content: "Did it start?" }).expect(201);
+      await reply(a.browser, `${base(a)}/conversations/${chat.id}`);
+      expect(model.requests.at(-1)!.turns.some((turn) => turn.content.includes("The last work you wrote could not be prepared"))).toBe(true);
+    });
+
+    it("a read line is never the person's to see, however the model writes it", async () => {
+      await saveSettings();
+      const a = await account();
+      const { asked, spy } = answers("- READ: putOn\n**READ posts**", "You have nothing planned.");
+      const chat = (await a.browser.post(`${base(a)}/conversations`, { content: "What do I have?" }).expect(201)).body.data.conversation;
+      const events = await reply(a.browser, `${base(a)}/conversations/${chat.id}`);
+      spy.mockRestore();
+      expect(events[0]).toEqual({ event: "reading", data: { readers: ["putOn", "posts"] } });
+      expect(asked[1]).toContain("### putOn\n{");
+      expect(events.filter((each) => each.event === "text").map((each) => each.data.text).join("")).toBe("You have nothing planned.");
+      expect(events.at(-1)!.data.content).toBe("You have nothing planned.");
+    });
+
+    it("the work proposed again takes the place of the one still open: the chat holds one work to decide on", async () => {
+      await saveSettings();
+      const a = await account();
+      const { chat, cards } = await proposed(a, work({ kind: "campaign", ...campaign }, { kind: "page", ...page }));
+      const first = cards[0]!.id;
+      const again = work({ kind: "campaign", goal: "Spring sale, posts only", tasks: [{ role: "social", what: "Three posts" }] });
       await a.browser.post(`${base(a)}/conversations/${chat.id}/messages`, { content: `No page ${again}` }).expect(201);
       const second = ((await reply(a.browser, `${base(a)}/conversations/${chat.id}`)).at(-1)!.data.proposals as Card[])[0]!;
-      expect(second).toMatchObject({ status: "open", payload: { goal: "Spring sale, posts only" } });
+      expect(second).toMatchObject({ status: "open", items: [{ payload: { goal: "Spring sale, posts only" } }] });
       const kept = await t.prisma.chatProposal.findMany({ select: { id: true, status: true, decidedById: true } });
       expect(kept).toHaveLength(2);
       expect(kept).toEqual(expect.arrayContaining([{ id: first, status: "dismissed", decidedById: null }, { id: second.id, status: "open", decidedById: null }]));
@@ -246,67 +365,139 @@ describe("AI and chat (integration)", () => {
       expect((await a.browser.post(`${base(a)}/proposals/${first}/confirm`).expect(409)).body.errorCode).toBe("proposal_decided");
     });
 
-    it("confirming a campaign starts it from this chat with the proposed tasks, approved; it cannot be confirmed twice", async () => {
+    it("confirming starts each item through its own module: a campaign from this chat with the proposed tasks, approved; it cannot be confirmed twice", async () => {
       await saveSettings();
       const a = await account();
-      const { chat, done } = await proposed(a, campaignBlock);
-      const id = (done.data.proposals as Array<{ id: string }>)[0]!.id;
-      const confirmed = (await a.browser.post(`${base(a)}/proposals/${id}/confirm`).expect(200)).body.data;
-      expect(confirmed).toMatchObject({ status: "confirmed", result: { target: "campaign", id: expect.any(String) } });
-      const campaign = await t.prisma.campaign.findUniqueOrThrow({ where: { id: confirmed.result.id }, select: { goal: true, conversation: { select: { id: true } }, plan: { select: { status: true } }, tasks: { orderBy: { position: "asc" }, select: { role: true, what: true, status: true } } } });
-      expect(campaign).toEqual({ goal: "Spring sale", conversation: { id: chat.id }, plan: { status: "approved" }, tasks: [{ role: "social", what: "A page for the sale", status: "queued" }, { role: "social", what: "Three posts", status: "waiting" }] });
+      const { chat, cards } = await proposed(a, campaignWork);
+      const id = cards[0]!.id;
+      const confirmed = await confirm(a, id);
+      // Its posts still have nowhere to go out: said after confirming too, until a channel is connected.
+      expect(confirmed).toMatchObject({ status: "confirmed", notes: ["no_social_account"], items: [{ kind: "campaign", state: "started", target: "campaign", targetId: expect.any(String), errorCode: null }] });
+      const campaignId = confirmed.items[0]!.targetId!;
+      const made = await t.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId }, select: { goal: true, conversation: { select: { id: true } }, plan: { select: { status: true } }, tasks: { orderBy: { position: "asc" }, select: { role: true, what: true, status: true } } } });
+      expect(made).toEqual({ goal: "Spring sale", conversation: { id: chat.id }, plan: { status: "approved" }, tasks: [{ role: "social", what: "A page for the sale", status: "queued" }, { role: "social", what: "Three posts", status: "waiting" }] });
       expect((await a.browser.post(`${base(a)}/proposals/${id}/confirm`).expect(409)).body.errorCode).toBe("proposal_decided");
       expect((await a.browser.post(`${base(a)}/proposals/${id}/dismiss`).expect(409)).body.errorCode).toBe("proposal_decided");
+      expect(await t.prisma.campaign.count()).toBe(1);
       // The chat shows the card as it ended.
       const read = (await a.browser.get(`${base(a)}/conversations/${chat.id}`).expect(200)).body.data;
-      expect(read.conversation.campaignId).toBe(confirmed.result.id);
-      expect(read.messages[1].proposals[0]).toMatchObject({ status: "confirmed" });
+      expect(read.conversation.campaignId).toBe(campaignId);
+      expect(read.messages[1].proposals[0]).toMatchObject({ status: "confirmed", items: [{ state: "started", targetId: campaignId }] });
     });
 
-    it("is dismissed by anyone; the site and pages are confirmed only by the owner and admins; a refusal is kept and can be tried again", async () => {
+    it("an item that is refused does not stop the others: the work is partial, confirming again tries only what did not start, and Not now leaves the rest", async () => {
+      await saveSettings();
+      const a = await account();
+      // The workspace has no store yet: the page's own refusal. The campaign after it still starts.
+      const { cards } = await proposed(a, work({ kind: "page", ...page }, { kind: "campaign", ...campaign }));
+      const id = cards[0]!.id;
+      const first = await confirm(a, id);
+      expect(first).toMatchObject({
+        status: "partial",
+        canConfirm: true,
+        items: [
+          { kind: "page", state: "refused", errorCode: "store_not_set_up", target: null, targetId: null },
+          { kind: "campaign", state: "started", target: "campaign", errorCode: null },
+        ],
+      });
+      expect(await t.prisma.chatProposal.findUniqueOrThrow({ where: { id }, select: { status: true, decidedAt: true } })).toEqual({ status: "partial", decidedAt: null });
+      // Again: the campaign is not started a second time.
+      const second = await confirm(a, id);
+      expect(second).toMatchObject({ status: "partial", items: [{ state: "refused", errorCode: "store_not_set_up" }, { state: "started", targetId: first.items[1]!.targetId }] });
+      expect(await t.prisma.campaign.count()).toBe(1);
+      expect(await t.prisma.storePage.count()).toBe(0);
+      // Not now: what started stays, the rest is left, and the work is decided.
+      expect((await a.browser.post(`${base(a)}/proposals/${id}/dismiss`).expect(200)).body.data).toMatchObject({ status: "confirmed", items: [{ state: "refused" }, { state: "started" }] });
+      expect((await a.browser.post(`${base(a)}/proposals/${id}/confirm`).expect(409)).body.errorCode).toBe("proposal_decided");
+    });
+
+    it("is dismissed by anyone; a work that holds the site's or a page's item is confirmed only by the owner and admins; a work no item of which started is failed and can be tried again", async () => {
       await saveSettings();
       const a = await account();
       const member = await fx.member(a.accountId, [a.workspaceId]);
-      const { done } = await proposed(a, '```proposal page {"title": "Gifts", "note": "A page for our gift sets"} ```');
-      const id = (done.data.proposals as Array<{ id: string }>)[0]!.id;
-      const seen = (await member.browser.get(`${base(a)}/conversations/${(await t.prisma.chatProposal.findUniqueOrThrow({ where: { id }, select: { message: { select: { conversationId: true } } } })).message.conversationId}`).expect(200)).body.data;
-      expect(seen.messages[1].proposals[0]).toMatchObject({ kind: "page", canConfirm: false });
-      expect((await member.browser.post(`${base(a)}/proposals/${id}/confirm`).expect(403)).body.errorCode).toBe("forbidden");
-      // The workspace has no store yet: the page's own refusal, kept on the card.
-      expect((await a.browser.post(`${base(a)}/proposals/${id}/confirm`).expect(409)).body.errorCode).toBe("store_not_set_up");
-      expect(await t.prisma.chatProposal.findUniqueOrThrow({ where: { id } })).toMatchObject({ status: "failed", errorCode: "store_not_set_up" });
+      const { chat, cards } = await proposed(a, work({ kind: "campaign", ...campaign }, { kind: "page", ...page }));
+      const seen = (await member.browser.get(`${base(a)}/conversations/${chat.id}`).expect(200)).body.data;
+      expect(seen.messages[1].proposals[0]).toMatchObject({ canConfirm: false, items: [{ kind: "campaign" }, { kind: "page" }] });
+      // Refused whole: the campaign beside the page does not start for a member either.
+      expect((await member.browser.post(`${base(a)}/proposals/${cards[0]!.id}/confirm`).expect(403)).body.errorCode).toBe("forbidden");
+      expect((await member.browser.put(`${base(a)}/proposals/${cards[0]!.id}/items/0`, { payload: campaign }).expect(403)).body.errorCode).toBe("forbidden");
+      expect(await t.prisma.campaign.count()).toBe(0);
+      // A work with no such item is anyone's to confirm.
+      const own = await proposed(a, campaignWork, member.browser);
+      expect(own.cards[0]).toMatchObject({ canConfirm: true });
+
+      // The page alone: its own refusal, kept on its item.
+      const alone = (await proposed(a, work({ kind: "page", ...page }))).cards[0]!.id;
+      expect(await confirm(a, alone)).toMatchObject({ status: "failed", items: [{ state: "refused", errorCode: "store_not_set_up" }] });
+      expect(await confirm(a, alone)).toMatchObject({ status: "failed" });
       // Not now: nothing is made.
-      expect((await member.browser.post(`${base(a)}/proposals/${id}/dismiss`).expect(200)).body.data).toMatchObject({ status: "dismissed" });
+      expect((await member.browser.post(`${base(a)}/proposals/${alone}/dismiss`).expect(200)).body.data).toMatchObject({ status: "dismissed" });
       expect(await t.prisma.storePage.count()).toBe(0);
       // Another workspace's proposal is not found.
       const other = await fx.account("owner-2@example.test");
-      await other.browser.post(`/v1/workspaces/${other.workspaces[0]!.id}/chat/proposals/${id}/confirm`).expect(404);
+      await other.browser.post(`/v1/workspaces/${other.workspaces[0]!.id}/chat/proposals/${alone}/confirm`).expect(404);
     });
 
-    it("is changed before it is confirmed, checked by its kind; a decided one cannot be changed", async () => {
+    it("an item is changed before it starts, checked by its kind; one that started, and a decided work, cannot be changed", async () => {
       await saveSettings();
       const a = await account();
-      const { done } = await proposed(a, campaignBlock);
-      const id = (done.data.proposals as Array<{ id: string }>)[0]!.id;
-      const changed = (await a.browser.put(`${base(a)}/proposals/${id}`, { payload: { goal: "Summer sale", tasks: [{ role: "social", what: "Five posts" }] } }).expect(200)).body.data;
-      expect(changed).toMatchObject({ status: "open", payload: { goal: "Summer sale", tasks: [{ role: "social", what: "Five posts" }] } });
-      expect((await a.browser.put(`${base(a)}/proposals/${id}`, { payload: { goal: "", tasks: [] } }).expect(400)).body.errorCode).toBe("validation_failed");
-      await a.browser.put(`${base(a)}/proposals/${id}`, { payload: { goal: "x", tasks: [{ role: "lead", what: "Plan" }] } }).expect(400);
-      const confirmed = (await a.browser.post(`${base(a)}/proposals/${id}/confirm`).expect(200)).body.data;
-      expect(await t.prisma.campaign.findUniqueOrThrow({ where: { id: confirmed.result.id }, select: { goal: true } })).toEqual({ goal: "Summer sale" });
-      expect((await a.browser.put(`${base(a)}/proposals/${id}`, { payload: { goal: "Late", tasks: [{ role: "social", what: "x" }] } }).expect(409)).body.errorCode).toBe("proposal_decided");
+      const { cards } = await proposed(a, work({ kind: "page", ...page }, { kind: "campaign", ...campaign }));
+      const id = cards[0]!.id;
+      const item = (at: number) => `${base(a)}/proposals/${id}/items/${at}`;
+      const changed = (await a.browser.put(item(1), { payload: { goal: "Summer sale", tasks: [{ role: "social", what: "Five posts" }] } }).expect(200)).body.data;
+      expect(changed).toMatchObject({ status: "open", items: [{ kind: "page", payload: page }, { kind: "campaign", payload: { goal: "Summer sale", tasks: [{ role: "social", what: "Five posts" }] } }] });
+      expect((await a.browser.put(item(1), { payload: { goal: "", tasks: [] } }).expect(400)).body.errorCode).toBe("validation_failed");
+      await a.browser.put(item(1), { payload: { goal: "x", tasks: [{ role: "chat", what: "Plan" }] } }).expect(400);
+      await a.browser.put(item(2), { payload: page }).expect(404);
+      const confirmed = await confirm(a, id);
+      expect(await t.prisma.campaign.findUniqueOrThrow({ where: { id: confirmed.items[1]!.targetId! }, select: { goal: true } })).toEqual({ goal: "Summer sale" });
+      // The page was refused (no store yet): it can still be changed, and waits again. The campaign started: it cannot.
+      expect(confirmed.status).toBe("partial");
+      expect((await a.browser.put(item(0), { payload: { ...page, title: "Gift sets" } }).expect(200)).body.data).toMatchObject({ status: "partial", items: [{ state: "waiting", payload: { title: "Gift sets" } }, { state: "started" }] });
+      expect((await a.browser.put(item(1), { payload: campaign }).expect(409)).body.errorCode).toBe("proposal_decided");
+      await a.browser.post(`${base(a)}/proposals/${id}/dismiss`).expect(200);
+      expect((await a.browser.put(item(0), { payload: page }).expect(409)).body.errorCode).toBe("proposal_decided");
     });
 
-    it("tells the model only the kinds that are on", async () => {
+    it("a proposal kept before the work held items still reads, as its one item, and still confirms", async () => {
+      await saveSettings();
+      const a = await account();
+      const { chat } = await proposed(a, "");
+      const now = new Date();
+      const message = await t.prisma.chatMessage.create({ data: { conversationId: chat.id, role: "assistant", content: "Here is the plan.", status: "complete", createdAt: now }, select: { id: true } });
+      const stored = { messageId: message.id, workspaceId: a.workspaceId, createdAt: now };
+      const open = await t.prisma.chatProposal.create({ data: { ...stored, kind: "campaign", payload: campaign }, select: { id: true } });
+      await t.prisma.chatProposal.create({ data: { ...stored, kind: "page", payload: page, status: "failed", errorCode: "store_not_set_up" } });
+      await t.prisma.chatProposal.create({ data: { ...stored, kind: "product_work", payload: { make: "shots", fileIds: ["0e000000-0000-4000-8000-000000000001"], note: "" }, status: "confirmed", result: { target: "product_work", id: "0e000000-0000-4000-8000-000000000002" } } });
+      const read = (await a.browser.get(`${base(a)}/conversations/${chat.id}`).expect(200)).body.data.messages.at(-1).proposals as Card[];
+      expect(read).toMatchObject([
+        { id: open.id, status: "open", canConfirm: true, items: [{ kind: "campaign", role: "chat", payload: campaign, ...waiting }] },
+        { status: "failed", items: [{ kind: "page", role: "web", state: "refused", errorCode: "store_not_set_up" }] },
+        { status: "confirmed", items: [{ kind: "product_work", role: "designer", state: "started", target: "product_work", targetId: "0e000000-0000-4000-8000-000000000002" }] },
+      ]);
+      const confirmed = await confirm(a, open.id);
+      expect(confirmed).toMatchObject({ status: "confirmed", items: [{ kind: "campaign", state: "started", target: "campaign" }] });
+      expect(await t.prisma.campaign.count()).toBe(1);
+      expect((await a.browser.post(`${base(a)}/proposals/${open.id}/confirm`).expect(409)).body.errorCode).toBe("proposal_decided");
+    });
+
+    it("tells the model how to hand work over, and only the kinds that are on", async () => {
       await saveSettings();
       const a = await account();
       await t.setFlag("site_pages", false);
       const model = t.app.get<SimulatedTextModel>(TEXT_MODEL);
-      await proposed(a, "");
+      const { cards } = await proposed(a, work({ kind: "page", ...page }, { kind: "video_work", fileIds: ["0e000000-0000-4000-8000-000000000001"] }));
       const system = model.requests.at(-1)!.turns[0]!.content;
+      expect(system).toContain("```proposal work");
       expect(system).toContain("- campaign:");
       expect(system).toContain("- site_fill:");
       expect(system).not.toContain("- page:");
+      // Videos are behind their own switch: off, the model is not told of them, and an item of one is not kept.
+      expect(system).not.toContain("- video_work:");
+      expect(cards).toEqual([nothingOf("part")]);
+      await t.setFlag("ai_video", true);
+      await proposed(a, "");
+      expect(model.requests.at(-1)!.turns[0]!.content).toContain("- video_work:");
     });
   });
 
@@ -314,7 +505,7 @@ describe("AI and chat (integration)", () => {
     it("takes a message, streams the reply, saves both and charges what the reply cost", async () => {
       await saveSettings();
       const a = await account();
-      expect((await a.browser.get(a.campaigns).expect(200)).body.data).toEqual({ replies: "open", lead: "lead", briefReady: true, pictures: true, maxPictures: 4, campaigns: [] });
+      expect((await a.browser.get(a.campaigns).expect(200)).body.data).toEqual({ replies: "open", role: "chat", briefReady: true, pictures: true, maxPictures: 4, campaigns: [] });
 
       const started = await startChat(a.browser, a.workspaceId, { content: "  Ideas for spring?  " });
       expect(started.title).toBe("Ideas for spring?");
@@ -473,14 +664,18 @@ describe("AI and chat (integration)", () => {
       expect(first.turns[0]!.content).toContain(`BRAND BRIEF\nBrand name: ${a.workspaces[0]!.name}\n`);
       expect(first.turns[0]!.content).toContain("Handmade leather bags");
       expect(first.turns[0]!.content).toContain("Classic tote");
-      expect(first.turns[1]!.content).toBe("[Campaign goal]\nSell the gift sets");
-      expect(first.turns[2]!.content).toBe("Ideas?");
+      // The day it is comes with every reply, after the system turn, so that one stays the same (and in the provider's cache).
+      expect(first.turns[1]!.content).toBe(`${todayNote(t.clock.now())}\n\n${NOTHING_WAITS}\n\n[Campaign goal]\nSell the gift sets`);
+      expect(first.turns[0]!.content).not.toContain("[Today]");
+      expect(written(first.turns[2])).toBe("Ideas?");
+      // Told with the message, so the system turn stays the same: the reply is in the message's language.
+      expect(first.turns[2]!.content).toContain("[Reply to this in English: this message is in English");
 
 
       await said(a, id, "More?");
       const second = model().requests.at(-1)!;
       expect(second.turns[0]).toEqual(first.turns[0]);
-      expect(second.turns.slice(2).map((turn) => turn.content)).toEqual(["Ideas?", "Test reply: Ideas?", "More?"]);
+      expect(second.turns.slice(2).map(written)).toEqual(["Ideas?", "Test reply: Ideas?", "More?"]);
     });
 
     it("messages past the last eight are carried by the working summary, written once they leave and charged", async () => {
@@ -495,7 +690,7 @@ describe("AI and chat (integration)", () => {
       await said(a, id, "Message 5");
       // The reply read the last eight, from one the person wrote; the first exchange left the window.
       const replyAsk = model().requests.at(-2)!;
-      expect(replyAsk.turns.slice(2).map((turn) => turn.content)).toEqual(["Message 2", "Test reply: Message 2", "Message 3", "Test reply: Message 3", "Message 4", "Test reply: Message 4", "Message 5"]);
+      expect(replyAsk.turns.slice(2).map(written)).toEqual(["Message 2", "Test reply: Message 2", "Message 3", "Test reply: Message 3", "Message 4", "Test reply: Message 4", "Message 5"]);
       const summaryAsk = model().requests.at(-1)!;
       expect(summaryAsk.turns[1]!.content).toContain("[Current summary]\n(none yet)");
       expect(summaryAsk.turns[1]!.content).toContain("Business: Message 1\n\nTeam: Test reply: Message 1");
@@ -515,7 +710,7 @@ describe("AI and chat (integration)", () => {
 
       // The next reply reads the summary with the goal; the summary then takes only the exchange that left since.
       await said(a, id, "Message 6");
-      expect(model().requests.at(-2)!.turns[1]!.content).toBe(`[Campaign goal]\nSell the gift sets\n\n[Summary of the conversation so far]\n${chat.summary}`);
+      expect(model().requests.at(-2)!.turns[1]!.content).toBe(`${todayNote(t.clock.now())}\n\n${NOTHING_WAITS}\n\n[Campaign goal]\nSell the gift sets\n\n[Summary of the conversation so far]\n${chat.summary}`);
       // The simulated summary repeats what it was asked, so the new messages are what follows the last heading.
       const asked = model().requests.at(-1)!.turns[1]!.content;
       const [current, added] = [asked.slice(0, asked.lastIndexOf("[New messages]")), asked.slice(asked.lastIndexOf("[New messages]"))];
@@ -585,24 +780,163 @@ describe("AI and chat (integration)", () => {
       return { ...a, files, ids };
     }
 
-    it("a proposal names only pictures the person sent in its chat: any other id is left out, and product work left with no photo is no card", async () => {
-      for (const flag of ["agents", "sites", "ai_media"]) await t.setFlag(flag, true);
+    const work = (...items: Array<Record<string, unknown>>) => "```proposal work " + JSON.stringify({ items }) + " ```";
+    type Item = { kind: string; role: string | null; payload: Record<string, unknown>; state: string; target: string | null; targetId: string | null; errorCode: string | null };
+    type Card = { id: string; status: string; items: Item[] };
+
+    it("a work names only pictures the person sent in its chat: any other id is left out, an item left with no picture is dropped, and a work of only such items is no card", async () => {
+      for (const flag of ["agents", "sites", "ai_media", "ai_video"]) await t.setFlag(flag, true);
       const a = await withFiles();
       const [sent, elsewhere] = a.ids as [string, string];
       const madeUp = "0e000000-0000-4000-8000-000000000000";
-      const drafts = `\`\`\`proposal product_drafts {"items": [{"words": "A tote, 450 EGP", "fileIds": ["${sent}", "${elsewhere}", "${madeUp}"]}]} \`\`\``;
-      const shots = (fileIds: string[]) => `\`\`\`proposal product_work {"make": "shots", "fileIds": ${JSON.stringify(fileIds)}, "note": "On a shelf"} \`\`\``;
+      const drafts = { kind: "product_drafts", items: [{ words: "A tote, 450 EGP", fileIds: [sent, elsewhere, madeUp] }] };
+      const shots = (fileIds: string[]) => ({ kind: "product_work", make: "shots", fileIds, note: "On a shelf" });
+      const video = (fileIds: string[]) => ({ kind: "video_work", fileIds, note: "Slow and calm" });
       // One picture is sent here; the other is the workspace's, but was never sent in this chat.
-      const { id } = await startChat(a.browser, a.workspaceId, { content: `Add it ${drafts} ${shots([elsewhere])} ${shots([sent, madeUp])}`, fileIds: [sent] });
+      // A chat of its own: the message is longer than a campaign's goal may be.
+      const { id } = (await a.browser.post(a.chat, { content: `Add it ${work(drafts, shots([elsewhere]), shots([sent, madeUp]), video([elsewhere]), video([madeUp, sent]))}`, fileIds: [sent] }).expect(201)).body.data.conversation as { id: string };
       const done = (await reply(a.browser, `${a.chat}/${id}`)).at(-1)!;
-      expect((done.data.proposals as Array<{ kind: string; payload: unknown }>).map((proposal) => [proposal.kind, proposal.payload])).toEqual([
-        ["product_drafts", { items: [{ words: "A tote, 450 EGP", fileIds: [sent] }] }],
-        ["product_work", { make: "shots", fileIds: [sent], note: "On a shelf" }],
+      expect((done.data.proposals as Card[]).map((card) => card.items.map((item) => [item.kind, item.role, item.payload]))).toEqual([
+        [
+          ["product_drafts", "store", { items: [{ words: "A tote, 450 EGP", fileIds: [sent] }] }],
+          ["product_work", "designer", { make: "shots", fileIds: [sent], note: "On a shelf" }],
+          // A video written the way it was before storyboards (its pictures in "fileIds") is read as one: a scene per picture.
+          ["video_work", "video", { shape: "tall", loop: false, note: "Slow and calm", scenes: [{ kind: "picture", fileId: sent, picture: null, line: "" }], sound: SOUND_BY_DEFAULT, on: ON_BY_DEFAULT }],
+        ],
       ]);
 
-      // With no photo at all, product work is not a proposal: a product's picture is never drawn from words.
-      await a.browser.post(`${a.chat}/${id}/messages`, { content: `And this ${shots([])}` }).expect(201);
-      expect((await reply(a.browser, `${a.chat}/${id}`)).at(-1)!.data.proposals).toEqual([]);
+      // With no picture of this chat at all, neither is an item, and a work of nothing is not kept: a picture is never drawn from words or taken from elsewhere.
+      await a.browser.post(`${a.chat}/${id}/messages`, { content: `And this ${work(shots([]), shots([elsewhere]), video([madeUp]))}` }).expect(201);
+      expect((await reply(a.browser, `${a.chat}/${id}`)).at(-1)!.data.proposals).toEqual([nothingOf("part")]);
+      expect(await t.prisma.chatProposal.count({ where: { status: "open" } })).toBe(1);
+    });
+
+    it("a work of two roles starts both, each through its own service; a video refused while its switch is off starts when the work is confirmed again, and nothing starts twice", async () => {
+      for (const flag of ["agents", "ai_media", "ai_video"]) await t.setFlag(flag, true);
+      const a = await withFiles();
+      const [first, second] = a.ids as [string, string];
+      const proposals = `/v1/workspaces/${a.workspaceId}/chat/proposals`;
+      const items = [{ kind: "product_work", make: "shots", fileIds: [first], note: "On a shelf" }, { kind: "video_work", fileIds: [second, first], shape: "square" }];
+      const { id } = await startChat(a.browser, a.workspaceId, { content: `Shots and a video ${work(...items)}`, fileIds: [first, second] });
+      const card = ((await reply(a.browser, `${a.chat}/${id}`)).at(-1)!.data.proposals as Card[])[0]!;
+      expect(card.items.map((item) => [item.kind, item.role, item.state])).toEqual([["product_work", "designer", "waiting"], ["video_work", "video", "waiting"]]);
+
+      // The switch goes off between the proposal and the confirmation: the video's own refusal, and the shots still start.
+      await t.setFlag("ai_video", false);
+      const partly = (await a.browser.post(`${proposals}/${card.id}/confirm`).expect(200)).body.data as Card;
+      expect(partly).toMatchObject({ status: "partial", items: [{ state: "started", target: "product_work", targetId: expect.any(String) }, { state: "refused", errorCode: "ai_video_closed" }] });
+      expect(await t.prisma.campaignTask.findMany({ select: { role: true, make: true } })).toEqual([{ role: "designer", make: "shots" }]);
+
+      await t.setFlag("ai_video", true);
+      const whole = (await a.browser.post(`${proposals}/${card.id}/confirm`).expect(200)).body.data as Card;
+      expect(whole).toMatchObject({ status: "confirmed", items: [{ state: "started", targetId: partly.items[0]!.targetId }, { state: "started", target: "video_work", targetId: expect.any(String), errorCode: null }] });
+      const tasks = await t.prisma.campaignTask.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, role: true, make: true, format: true, sourceFileIds: true, campaignId: true } });
+      expect(tasks).toEqual([
+        { id: whole.items[0]!.targetId, role: "designer", make: "shots", format: null, sourceFileIds: [first], campaignId: null },
+        { id: whole.items[1]!.targetId, role: "video", make: "video", format: "square", sourceFileIds: [second, first], campaignId: null },
+      ]);
+      expect((await a.browser.post(`${proposals}/${card.id}/confirm`).expect(409)).body.errorCode).toBe("proposal_decided");
+      expect(await t.prisma.campaignTask.count()).toBe(2);
+    });
+
+    it("a campaign carries its direction and what was decided for each task: shown on the card, changed there, and confirmed into a plan whose tasks hold them; work for a role that cannot work here is refused with why", async () => {
+      for (const flag of ["agents", "ai_media", "ai_video"]) await t.setFlag(flag, true);
+      const a = await withFiles(2);
+      const [photo, elsewhere] = a.ids as [string, string];
+      const proposals = `/v1/workspaces/${a.workspaceId}/chat/proposals`;
+      const direction = "A warm winter evening at home.";
+      const tasks = [
+        { role: "social", what: "Three posts" },
+        { role: "designer", what: "Pictures for the posts", brief: { pictures: [{ shows: "The tote under the tree", photos: [photo, elsewhere], format: "tall", on: ["price"] }] } },
+        { role: "video", what: "A reel", brief: { video: { shape: "tall", scenes: [{ kind: "product", photos: [photo, elsewhere], line: "By the tree" }, { kind: "picture", picture: 1, line: "The lights blink" }] } } },
+      ];
+      const { id } = (await a.browser.post(a.chat, { content: `Plan it ${work({ kind: "campaign", goal: "Winter gifts", direction, photos: [photo, elsewhere], tasks })}`, fileIds: [photo] }).expect(201)).body.data.conversation as { id: string };
+      const done = (await reply(a.browser, `${a.chat}/${id}`)).at(-1)!;
+      // The Team chat is told who can work in this workspace now, by the answer a plan uses: no store address, so no landing page.
+      const system = t.app.get<SimulatedTextModel>(TEXT_MODEL).requests.at(-1)!.turns[0]!.content;
+      expect(system).toContain("Give work only to these roles: social, designer, video.");
+      expect(system).toContain("No landing page can be made here now, since the business's store has no address a page could open at: plan no page");
+      expect(system).toContain("You decide the direction and every brief, and never leave one to a role");
+
+      const card = (done.data.proposals as Card[])[0]!;
+      const decided = {
+        pictures: { pictures: [{ shows: "The tote under the tree", product: null, photos: [photo], format: "tall", on: null }] },
+        video: { video: { shape: "tall", loop: false, note: "", scenes: [{ kind: "product", photos: [photo], line: "By the tree", example: null }, { kind: "picture", fileId: null, picture: 1, line: "The lights blink" }], sound: SOUND_BY_DEFAULT, on: ON_BY_DEFAULT } },
+      };
+      // The card holds what the plan will: the direction, and each brief read by the one reader, naming only the photo sent in this chat.
+      expect(card.items[0]!.payload).toEqual({ goal: "Winter gifts", direction, photos: [photo], tasks: [{ role: "social", what: "Three posts" }, { role: "designer", what: "Pictures for the posts", brief: decided.pictures }, { role: "video", what: "A reel", brief: decided.video }] });
+
+      // Changed on the card before confirming: the direction, and a picture's line.
+      const changed = (await a.browser.put(`${proposals}/${card.id}/items/0`, { payload: { ...card.items[0]!.payload, direction: "Bright and playful.", tasks: [tasks[0], { ...tasks[1], brief: { pictures: [{ shows: "The tote on a table", photos: [photo], format: "square" }] } }, { role: "video", what: "A reel", brief: decided.video }] } }).expect(200)).body.data as Card;
+      expect(changed.items[0]!.payload).toMatchObject({ direction: "Bright and playful.", tasks: [{}, { brief: { pictures: [{ shows: "The tote on a table", format: "square" }] } }, { brief: decided.video }] });
+
+      const confirmed = (await a.browser.post(`${proposals}/${card.id}/confirm`).expect(200)).body.data as Card;
+      expect(confirmed).toMatchObject({ status: "confirmed", items: [{ state: "started", target: "campaign" }] });
+      const plan = await t.prisma.campaignPlan.findFirstOrThrow({ select: { status: true, direction: true, tasks: { orderBy: { position: "asc" }, select: { id: true, role: true, status: true, waitsForId: true, format: true, brief: true, sourceFileIds: true } } } });
+      expect(plan).toMatchObject({ status: "approved", direction: "Bright and playful." });
+      const [posts, designer, video] = plan.tasks as [(typeof plan.tasks)[number], (typeof plan.tasks)[number], (typeof plan.tasks)[number]];
+      expect([posts.role, designer.role, video.role]).toEqual(["social", "designer", "video"]);
+      expect(designer).toMatchObject({ brief: { pictures: [{ shows: "The tote on a table", product: null, photos: [photo], format: "square" }] }, sourceFileIds: [photo] });
+      // A scene is the Designer's first picture: the video waits for that task. Its own photo is its product scene's.
+      expect(video).toMatchObject({ status: "waiting", waitsForId: designer.id, format: "tall", brief: decided.video, sourceFileIds: [photo] });
+
+      // A page where the store has no address, and a video while videos are off: the item is refused with the reason, and no campaign is started for it.
+      const campaigns = await t.prisma.campaign.count();
+      // Two more replies in a long chat: topped up, so this is about the refusals and not the balance.
+      await t.prisma.creditBalance.update({ where: { accountId: a.accountId }, data: { monthly: CREDITS } });
+      const refusal = async (task: object) => {
+        await a.browser.post(`${a.chat}/${id}/messages`, { content: `And ${work({ kind: "campaign", goal: "One more", tasks: [task] })}` }).expect(201);
+        const next = ((await reply(a.browser, `${a.chat}/${id}`)).at(-1)!.data.proposals as Card[])[0]!;
+        return ((await a.browser.post(`${proposals}/${next.id}/confirm`).expect(200)).body.data as Card).items[0]!;
+      };
+      expect(await refusal({ role: "web", what: "A landing page" })).toMatchObject({ state: "refused", errorCode: "plan_page_unavailable" });
+      await t.setFlag("ai_video", false);
+      expect(await refusal({ role: "video", what: "A reel" })).toMatchObject({ state: "refused", errorCode: "plan_video_unavailable" });
+      expect(await t.prisma.campaign.count()).toBe(campaigns);
+    });
+
+    it("a product scene is a video item that carries every choice the Team chat made: its scene, its scenes, its shape and the person's scene example; an example not sent in this chat is left out, and one with no scene written is no item", async () => {
+      for (const flag of ["agents", "ai_media", "ai_video"]) await t.setFlag(flag, true);
+      const a = await withFiles(3);
+      const [photo, elsewhere, example] = a.ids as [string, string, string];
+      const proposals = `/v1/workspaces/${a.workspaceId}/chat/proposals`;
+      const scene = (more: object) => ({ kind: "video_work", from: "product", fileIds: [photo], note: "On a marble counter, morning light", shape: "wide", scenes: 2, ...more });
+      // The Team chat is told that every choice is its own.
+      const { id } = (await a.browser.post(a.chat, { content: `A video of it ${work(scene({ sceneFileId: example }), scene({ sceneFileId: elsewhere, scenes: 1 }), scene({ note: "" }), scene({ scenes: 4 }))}`, fileIds: [photo, example] }).expect(201)).body.data.conversation as { id: string };
+      const done = (await reply(a.browser, `${a.chat}/${id}`)).at(-1)!;
+      const system = t.app.get<SimulatedTextModel>(TEXT_MODEL).requests.at(-1)!.turns[0]!.content;
+      expect(system).toContain("You decide everything about the video, and never leave a choice to the role");
+      expect(system).toContain('what happens in each, which you write in its "line" every time');
+      expect(system).toContain(`You write every scene's "line", under 200 characters (for a product scene the setting, never empty)`);
+      expect(system).toContain(`{"kind": "product", "photos": [ids of the person's photos of the product]`);
+      // A campaign's brief and the chat's own video name one storyboard, its sound and what is put on a piece: each is said once.
+      for (const once of ["A video is written as its storyboard:", 'Videos have no sound now, so a storyboard says', '"on" is what is put on a piece after it is made', "A storyboard is built for what the piece must do.", "A product's photos are its references, and you check every one before you propose", "Every video follows four rules"]) expect(system.split(once).length - 1).toBe(1);
+      const card = (done.data.proposals as Card[])[0]!;
+      // Written the way a product scene was before storyboards, each is read as one: a product scene per scene asked for (three at most), each with the scene's words. The example sent here is kept; one of the workspace's that was not sent here is left out and its video still stands; no scene written is no item.
+      const scenes = (count: number, kept: string | null) => Array.from({ length: count }, () => ({ kind: "product", photos: [photo], line: "On a marble counter, morning light", example: kept }));
+      const board = (count: number, kept: string | null) => ({ shape: "wide", loop: false, note: "On a marble counter, morning light", scenes: scenes(count, kept), sound: SOUND_BY_DEFAULT, on: ON_BY_DEFAULT });
+      expect(card.items.map((item) => [item.kind, item.role, item.payload])).toEqual([
+        ["video_work", "video", board(2, example)],
+        ["video_work", "video", board(1, null)],
+        ["video_work", "video", board(3, null)],
+      ]);
+
+      // The storyboard is changed on the card before confirming: a scene removed, another's setting reworded, and a loop asked for, which starts with no music when its sound is not said.
+      const changed = (await a.browser.put(`${proposals}/${card.id}/items/2`, { payload: { shape: "square", loop: true, scenes: [{ kind: "product", photos: [photo], line: "On dark stone" }] } }).expect(200)).body.data as Card;
+      expect(changed.items[2]!.payload).toEqual({ shape: "square", loop: true, note: "", scenes: [{ kind: "product", photos: [photo], line: "On dark stone", example: null }], sound: { ...SOUND_BY_DEFAULT, music: { on: false, mood: "" } }, on: { logo: false, end: NO_END } });
+      // A product scene with nothing said of its setting, or with a photo that was not sent in this chat, is not a storyboard.
+      expect((await a.browser.put(`${proposals}/${card.id}/items/2`, { payload: { scenes: [{ kind: "product", photos: [photo] }] } }).expect(400)).body.errorCode).toBe("validation_failed");
+
+      const confirmed = (await a.browser.post(`${proposals}/${card.id}/confirm`).expect(200)).body.data as Card;
+      expect(confirmed).toMatchObject({ status: "confirmed", items: [{ state: "started", target: "video_work" }, { state: "started", target: "video_work" }, { state: "started", target: "video_work" }] });
+      const tasks = await t.prisma.campaignTask.findMany({ orderBy: { createdAt: "asc" }, select: { role: true, make: true, format: true, sourceFileIds: true, what: true, brief: true } });
+      expect(tasks.map((task) => ({ role: task.role, make: task.make, format: task.format, sourceFileIds: task.sourceFileIds, what: task.what }))).toEqual([
+        { role: "video", make: "video", format: "wide", sourceFileIds: [photo, example], what: "On a marble counter, morning light" },
+        { role: "video", make: "video", format: "wide", sourceFileIds: [photo], what: "On a marble counter, morning light" },
+        { role: "video", make: "video", format: "square", sourceFileIds: [photo], what: "" },
+      ]);
+      // Each task holds the storyboard confirmed, in today's shape.
+      expect(tasks.map((task) => (task.brief as { video: { loop: boolean; scenes: unknown[] } }).video)).toMatchObject([{ loop: false, scenes: scenes(2, example) }, { loop: false, scenes: scenes(1, null) }, { loop: true, scenes: [{ kind: "product", photos: [photo], line: "On dark stone", example: null }] }]);
     });
 
     it("a message points to files of the workspace; each picture is read once into words, a smaller copy of it, and the reply reads the words", async () => {
@@ -647,7 +981,7 @@ describe("AI and chat (integration)", () => {
       // The follow-up reads the picture's kept words; the picture is not read again.
       const followUp = model().requests.at(-1)!;
       expect(followUp.images ?? []).toHaveLength(0);
-      expect(followUp.turns.at(-1)?.content).toBe("And the colour?");
+      expect(written(followUp.turns.at(-1))).toBe("And the colour?");
       expect(followUp.turns.some((turn) => turn.content.startsWith("Look\n\n[Pictures sent with this message, as words; a proposal names a picture by its file id]"))).toBe(true);
       expect(await t.prisma.aiCall.count({ where: { action: "chat.picture" } })).toBe(1);
 
@@ -669,7 +1003,7 @@ describe("AI and chat (integration)", () => {
       t.clock.advance(60_000);
       await a.browser.post(`${a.chat}/${id}/messages`, { content: "Now shots of it on a shelf" }).expect(201);
       await reply(a.browser, `${a.chat}/${id}`);
-      const asked = model().requests.find((request) => request.turns.at(-1)?.content === "Now shots of it on a shelf")!;
+      const asked = model().requests.find((request) => written(request.turns.at(-1)) === "Now shots of it on a shelf")!;
       expect(asked.turns.some((turn) => turn.content.startsWith("This is the product"))).toBe(false);
       expect(asked.turns[1]!.content).toContain(`[Pictures the person sent earlier in this chat, as words; they are still theirs to work from, and a proposal names one by its file id]\n1. (file id ${a.ids[0]}) Test reply: Describe this picture.`);
       // Nothing is read again for it.
@@ -688,7 +1022,7 @@ describe("AI and chat (integration)", () => {
       await reply(a.browser, `${a.chat}/${id}`);
       // Only the picture still there is read; the one deleted before is said to be gone.
       expect(await t.prisma.aiCall.count({ where: { action: "chat.picture" } })).toBe(1);
-      expect(model().requests.at(-1)!.turns.at(-1)?.content).toBe(`Compare\n\n[Pictures sent with this message, as words; a proposal names a picture by its file id]\n1. (the picture is no longer there)\n2. (file id ${a.ids[1]}) Test reply: Describe this picture.`);
+      expect(written(model().requests.at(-1)!.turns.at(-1))).toBe(`Compare\n\n[Pictures sent with this message, as words; a proposal names a picture by its file id]\n1. (the picture is no longer there)\n2. (file id ${a.ids[1]}) Test reply: Describe this picture.`);
 
       // Deleted after it was read, its words stay with the message.
       await a.browser.delete(`${a.files}/${a.ids[1]}`).expect(204);

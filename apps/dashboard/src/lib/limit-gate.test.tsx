@@ -60,7 +60,7 @@ describe("LimitGate", () => {
     expect(screen.queryByRole("button", { name: "Invite someone" })).not.toBeInTheDocument();
   });
 
-  it("at the workspace limit, Buy more opens the slot on the billing page when one is on sale", async () => {
+  it("at the workspace limit, Buy more leads to customising the plan when one is on sale", async () => {
     mockApi({ "GET /v1/accounts/a1/lines": () => ok(meLines()) });
     const full = meUsage({
       features: [
@@ -77,7 +77,7 @@ describe("LimitGate", () => {
     await renderWithRouter(gate(meAccount({ usage: full }), "workspaces"), "/");
     expect(await screen.findByRole("link", { name: "Buy more" })).toHaveAttribute(
       "href",
-      "/accounts/a1/billing?buy=workspaces",
+      "/accounts/a1/billing/customize",
     );
   });
 

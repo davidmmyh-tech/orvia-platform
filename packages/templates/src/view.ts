@@ -16,10 +16,11 @@ export { RichTextView } from "./kit/rich-text-view.tsx";
 export { CONTACT_BOUNDS, CONTACT_KINDS, type ContactFormView, type ContactKind, type ContactProblem, type ContactSource, type ContactWords, problemsFromApi, reachProblems } from "./kit/contact.ts";
 export { ContactForm } from "./kit/contact-form.tsx";
 export { ProductModel } from "./kit/motion/product-model.tsx";
+export { StoreVideo } from "./kit/motion/store-video.tsx";
 export { CartCount } from "./kit/motion/cart-count.tsx";
 export { SmoothScroll } from "./kit/motion/smooth-scroll.tsx";
 export { ScrollScene } from "./kit/motion/scroll-scene.tsx";
-export { type CustomPageView, type MenuItem, type PageBlockView, STORE_TEXT_KEYS, type ShownModel, type ShownPicture, type StoreTextKey, type TemplateView, type ViewProps } from "./kit/view-types.ts";
+export { type CustomPageView, type MenuItem, type PageBlockView, STORE_TEXT_KEYS, type ShownModel, type ShownPicture, type ShownVideo, type StoreTextKey, type TemplateView, type ViewProps } from "./kit/view-types.ts";
 
 // Each template's settings are its own shape; whoever picks a view by key has read that template's settings.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the one place two templates' shapes meet

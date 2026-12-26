@@ -1,6 +1,7 @@
+import { ContactDetails } from "../../kit/business-parts.tsx";
 import type { PolicyKey } from "../../kit/pages.ts";
 import { Channels, Paragraphs, Picture } from "../../kit/parts.tsx";
-import { Container, Glow, HorizonArc, HorizonButton, NightBand, numbered, type Props, sayIn, skyOf, Stars } from "./parts.tsx";
+import { Container, Glow, HorizonArc, HorizonButton, label, NightBand, numbered, type Props, sayIn, skyOf, Stars } from "./parts.tsx";
 
 /**
  * The About page: the night band with its title, the story set large in one reading column, a wide
@@ -59,7 +60,13 @@ export function Contact(props: Props) {
       </NightBand>
       <Container className="py-12 sm:py-20">
         <div className="mx-auto max-w-2xl space-y-8">
-          <Channels channels={facts.channels} text={text} />
+          <ContactDetails
+            contact={facts.contact}
+            language={props.language}
+            text={text}
+            look={{ className: "divide-y divide-s-line border-y border-s-line", row: "grid gap-2 py-6 sm:grid-cols-[11rem_1fr] sm:gap-8", label: `text-s-ink/55 ${label}`, value: "text-lg text-s-ink/85", link: "text-s-link transition-colors hover:text-s-ink" }}
+          />
+          <Channels facts={facts} text={text} />
           {props.contact}
         </div>
       </Container>

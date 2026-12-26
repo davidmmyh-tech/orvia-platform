@@ -16,7 +16,9 @@ import {
   type Price,
 } from "@orvistra/content/billing";
 import type { Locale } from "@orvistra/content";
-import { withChosenPlan } from "@/lib/chosen-plan";
+import type { LandingCopy } from "@/copy/types";
+import { chosenPlanParams } from "@/lib/chosen-plan";
+import { Switcher } from "./switcher";
 
 /** What a package is, as the API answers it. */
 type Kind = "marketing" | "website" | "bundle" | "none";
@@ -29,6 +31,7 @@ export type PricingCard = {
   description: string;
   features: string[];
   cta: string;
+  /** The plan page; the button adds the package and the period on show. */
   href: string;
   highlighted: boolean;
   prices: Price[];
@@ -39,7 +42,7 @@ export type FreeCard = { name: string; description: string; priceSuffix: string;
 
 type Labels = {
   badge: string;
-  view: { kinds: { label: string; all: string } & Record<(typeof KINDS)[number], string>; more: string; less: string };
+  view: LandingCopy["pricingView"];
   periodSwitch: string;
   periods: Record<BillingPeriod, { label: string; suffix: string }>;
   /** `{percent}` and `{amount}` are replaced. */
@@ -173,7 +176,7 @@ export function PricingCards({ locale, cards, free, labels, closed }: Props) {
                     variant={card.highlighted ? "default" : "outline"}
                     className={`h-11 w-full rounded-[10px] font-semibold ${card.highlighted ? "bg-brand text-white hover:bg-brand/90" : ""}`}
                   >
-                    <Link href={price ? withChosenPlan(card.href, card.key, price.period) : card.href}>{card.cta}</Link>
+                    <Link href={price ? `${card.href}?${chosenPlanParams({ packageKey: card.key, period: price.period, workspaces: 0, websites: 0, creditBlocks: 0 })}` : card.href}>{card.cta}</Link>
                   </Button>
                 </CardFooter>
               )}
@@ -238,23 +241,3 @@ function Features({ items, more, less, locale }: { items: string[]; more: string
   );
 }
 
-/** A small segmented control: one choice of a few, each a pressed or unpressed button. */
-function Switcher<T extends string>({ label, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (value: T) => void }) {
-  return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-3xl border border-border p-1">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={option.value === value}
-          onClick={() => onChange(option.value)}
-          className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-            option.value === value ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}

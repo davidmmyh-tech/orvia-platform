@@ -1,4 +1,4 @@
-import { monthlyAfterReset, nextResetAfter, packTakenBack, spend } from "./credit-rules";
+import { monthlyAfterRenewal, monthlyAfterReset, nextResetAfter, packTakenBack, spend } from "./credit-rules";
 
 const at = (iso: string) => new Date(iso);
 
@@ -34,6 +34,20 @@ describe("monthlyAfterReset", () => {
 
   it("keeps no monthly count when unlimited", () => {
     expect(monthlyAfterReset(null, 40, { enabled: true, cap: 10 })).toEqual({ monthly: 0, carried: 0 });
+  });
+});
+
+describe("monthlyAfterRenewal", () => {
+  it("brings a month granted under the period before to the new period's allowance, keeping what was carried and spent", () => {
+    // 500 granted with 50 carried, 100 spent; the new period has 1,500.
+    expect(monthlyAfterRenewal(450, 500, 1_500)).toBe(1_450);
+    expect(monthlyAfterRenewal(1_400, 1_500, 500)).toBe(400);
+  });
+
+  it("never goes below zero, and unlimited keeps no count", () => {
+    expect(monthlyAfterRenewal(100, 1_500, 500)).toBe(0);
+    expect(monthlyAfterRenewal(400, 500, null)).toBe(0);
+    expect(monthlyAfterRenewal(0, null, 500)).toBe(500);
   });
 });
 

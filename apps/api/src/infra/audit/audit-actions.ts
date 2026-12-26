@@ -21,6 +21,8 @@ export const AuditAction = {
   workspaceCreated: "workspace.created",
   workspaceRenamed: "workspace.renamed",
   workspaceDeleted: "workspace.deleted",
+  /** A workspace's business details changed (business-details.md): which fields and the "show the address" switch, never a value. */
+  businessDetailsChanged: "workspace.business_details_changed",
   accountStarted: "account.started",
   accountDeletionRequested: "account.deletion_requested",
   accountDeletionCanceled: "account.deletion_canceled",

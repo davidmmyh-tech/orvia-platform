@@ -12,7 +12,7 @@ import { useT } from "@/lib/i18n";
 import { roleOutputsQuery } from "../../shared/role-queries";
 import { isMoving } from "../../shared/task-queries";
 import { TaskReviewDialog } from "../../shared/task-review.dialog";
-import { TASK_TONE } from "../../shared/task-work";
+import { useTaskStatus } from "../../shared/task-status";
 import type { TaskWork } from "../../shared/task.service";
 import { ProductAsk } from "./product-ask";
 
@@ -43,6 +43,7 @@ function Thumb({ workspaceId, work }: { workspaceId: string; work: TaskWork }) {
  */
 export function ProductPage({ workspaceId, leftBytes }: { workspaceId: string; leftBytes: number | null }) {
   const { t } = useT();
+  const statusOf = useTaskStatus();
   const work = useQuery(roleOutputsQuery(workspaceId, "product"));
   const [open, setOpen] = useState<string | null>(null);
   const [asked, setAsked] = useState(false);
@@ -102,7 +103,8 @@ export function ProductPage({ workspaceId, leftBytes }: { workspaceId: string; l
               {work.data.outputs.map((each) => {
                 const title = t("team.product.make.model3d");
                 const stands = standing(each);
-                const status = stands ? t(`team.product.standing.${stands}`) : t(`team.task.status.${each.status}`);
+                const state = statusOf(each);
+                const status = stands ? t(`team.product.standing.${stands}`) : state.text;
                 return (
                   <li key={each.taskId}>
                     <button
@@ -118,7 +120,7 @@ export function ProductPage({ workspaceId, leftBytes }: { workspaceId: string; l
                           {t("team.product.from", { count: String(each.sourceFileIds.length) })}
                         </span>
                       </span>
-                      <Badge variant={stands === "makingFull" ? "info" : TASK_TONE[each.status]}>{status}</Badge>
+                      <Badge variant={stands === "makingFull" ? "info" : state.tone}>{status}</Badge>
                     </button>
                   </li>
                 );

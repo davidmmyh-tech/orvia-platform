@@ -23,6 +23,9 @@ export type OrderState = "received" | "approved" | "shipped" | "delivered";
 
 type Item = { title: string; body: string };
 
+/** A wording per count: English has two, Arabic four. */
+type Counted = Record<"one" | "two" | "few" | "other", string>;
+
 export type LandingCopy = {
   siteName: string;
   /** The page's description for search engines and link previews. */
@@ -83,11 +86,6 @@ export type LandingCopy = {
     mock: { title: string; payment: string; states: Record<OrderState, string>; sales: string; period: string };
   };
 
-  /**
-   * The free account's card, first in the pricing section (billing/free-account.md). Its numbers
-   * come from the API (`packages_listPublic`'s `free`); `{count}`, `{mb}`, `{users}` and
-   * `{workspaces}` are replaced by them, never typed here.
-   */
   /** The pricing section's own controls (the packages' words are the CMS's). */
   pricingView: {
     /** The filter shown when there are many packages of more than one kind. */
@@ -97,6 +95,58 @@ export type LandingCopy = {
     less: string;
   };
 
+  /**
+   * The page after a package's card: what is added to the plan and what it comes to, before the
+   * account (billing/customize-a-plan.md). Every number is the API's, in the `{…}` slots.
+   */
+  planPage: {
+    title: string;
+    intro: string;
+    steps: { label: string; plan: string; account: string; pay: string; done: string };
+    another: string;
+    whatsIncluded: string;
+    items: { workspaces: string; websites: string; credits: string };
+    each: string;
+    eachCredits: string;
+    /** What the plan has of a thing before anything is added. */
+    included: string;
+    /** What was added, a wording per count (`countForm`). */
+    added: { workspaces: Counted; websites: Counted; credits: string };
+    /** The stepper's buttons, to a screen reader. */
+    oneLess: string;
+    oneMore: string;
+    summary: string;
+    firstPayment: string;
+    /** The plan's own line in the payment. */
+    planLine: string;
+    toPay: string;
+    payLater: string;
+    noRenewal: string;
+    signUp: string;
+    signIn: string;
+    failed: string;
+    retry: string;
+    /** The page opened with no plan in its address. */
+    chooseFirst: string;
+    /** The address asks for what is not on sale. */
+    refused: string;
+    seePlans: string;
+    /** Another package that gives at least the same for less, when the API finds one. */
+    deal: {
+      title: string;
+      price: string;
+      gain: string;
+      take: string;
+      unlimited: string;
+      features: Record<"websites" | "customDesigns" | "users" | "workspaces" | "aiCredits" | "rollover" | "storageMb", string>;
+    };
+  };
+
+  /**
+   * The free account's card, first in the pricing section (billing/free-account.md). Its numbers
+   * come from the API (`packages_listPublic`'s `free`); `{count}`, `{size}`, `{users}` and
+   * `{workspaces}` are replaced by them, never typed here.
+   */
   freeCard: {
     name: string;
     description: string;

@@ -5,7 +5,7 @@ import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
-import { SiteFillDto, SiteFills, SiteFillStateDto, StartSiteFillDto, Stores } from "@/modules/core/sites/sites.module";
+import { SiteFillAgainDto, SiteFillDto, SiteFills, SiteFillStateDto, StartSiteFillDto, Stores } from "@/modules/core/sites/sites.module";
 
 const closed = "`sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.";
 
@@ -34,6 +34,17 @@ export class SiteFillController {
     return { latest: await this.fills.latest(caller.workspaceId!) };
   }
 
+  @Get(":fillId")
+  @WorkspaceAccess("member")
+  @ApiOperation({ operationId: "store_getSiteFill", summary: "One run of the fill action", description: "By its id, for the chat that asked for it: the store may have had others since." })
+  @ApiDataResponse(SiteFillDto)
+  @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no run with this id in this workspace." })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: closed })
+  async get(@CurrentMember() caller: Membership, @Param("fillId", ParseUUIDPipe) fillId: string): Promise<SiteFillDto> {
+    await this.stores.assertOpen();
+    return this.fills.byId(caller.workspaceId!, fillId);
+  }
+
   @Post()
   @WorkspaceAccess("admin")
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -54,6 +65,26 @@ export class SiteFillController {
   async start(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: StartSiteFillDto): Promise<SiteFillDto> {
     await this.stores.assertOpen();
     return this.fills.start(caller.workspaceId!, user.id, body);
+  }
+
+  @Post(":fillId/again")
+  @HttpCode(200)
+  @WorkspaceAccess("admin")
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({
+    operationId: "store_fillAgain",
+    summary: "Ask for changes to a proposal",
+    description: "A new run takes the open proposal's place, with what to change: it starts from what was proposed, so what the note does not touch stays, and it ends as a proposal again. Its own charge. If it fails, the last proposal is open again as it was.",
+  })
+  @ApiDataResponse(SiteFillDto)
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: the note." })
+  @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no open proposal with this id in this workspace (already answered)." })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`site_out_of_date`: the store's template changed since; `brief_incomplete`; `site_fill_running`." })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: "`sites_closed`, `forbidden` (a member), `workspace_locked`, or the workspace refusals, `csrf_invalid`." })
+  @ApiTooManyRequestsResponse({ type: ErrorResponse, description: "`rate_limited`" })
+  async again(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("fillId", ParseUUIDPipe) fillId: string, @Body() body: SiteFillAgainDto): Promise<SiteFillDto> {
+    await this.stores.assertOpen();
+    return this.fills.again(caller.workspaceId!, user.id, fillId, body);
   }
 
   @Post(":fillId/approve")

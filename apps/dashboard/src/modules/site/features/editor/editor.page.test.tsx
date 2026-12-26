@@ -3,7 +3,7 @@ import { defaultSettings, essential, PREVIEW_SOURCE } from "@orvistra/templates"
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryClient } from "@/lib/api";
-import { apiError, mockApi, ok, renderWithApp } from "@/test/render";
+import { apiError, mockApi, ok, renderWithApp, renderWithRouter } from "@/test/render";
 import { storeKey } from "../../shared/site-queries";
 import type { StoreSite } from "../../shared/site.service";
 import { EditorPage } from "./editor.page";
@@ -266,6 +266,30 @@ describe("EditorPage", () => {
     // Saving said nothing, and what was typed is still there.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Title")).toHaveValue("Bags that last longer");
+  });
+
+  it("takes a video the team made for a video setting: saved as its id, and told to the preview once it is the store's", async () => {
+    const VIDEO = "00000000-0000-4000-8000-0000000000a1";
+    const facts = { width: 720, height: 1280, durationMs: 10_000, sound: false, poster: { width: 270, height: 480 } };
+    const clip = { id: VIDEO, kind: "generated_video", name: "Tote in the rain", description: null, mimeType: "video/mp4", sizeBytes: 1024, width: 720, height: 1280, durationMs: 10_000, hasThumbnail: true, createdAt: "2026-12-20T10:00:00.000Z", expiresAt: null, uploadedByName: null };
+    const requests = mock({
+      [`GET ${SITE}`]: () => ok(site({ videos: {} })),
+      [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }),
+      "GET /v1/workspaces/w1/files": () => ok({ items: [clip], total: 1, page: 1, pageSize: 24, workspaceBytes: 0, canManage: true }),
+      [`PATCH ${SITE}`]: () => ok(site({ videos: { [VIDEO]: facts } })),
+    });
+    await renderWithRouter(<EditorPage workspaceId="w1" leftBytes={null} back={(label) => <a href="/website">{label}</a>} />);
+    const preview = await frame();
+    fireEvent.click(await screen.findByRole("button", { name: "Home: opening" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Tote in the rain, 0:10" }));
+
+    // Saved at once, as the file's id and nothing else.
+    await waitFor(() => expect(requests.some((request) => request.method === "PATCH")).toBe(true));
+    const sent = (await requests.find((request) => request.method === "PATCH")!.json()) as { changes: Record<string, unknown> };
+    expect(sent.changes).toEqual({ "home.hero.video": VIDEO });
+    // The preview is told what the video is once the API has said it is the store's.
+    await waitFor(() => expect((preview.last() as unknown as { videos: object }).videos).toEqual({ [VIDEO]: facts }));
+    expect((preview.last().settings.home.hero as { video: string }).video).toBe(VIDEO);
   });
 
   it("sends the settings to a page of the preview when it says it is ready, and to no other window", async () => {

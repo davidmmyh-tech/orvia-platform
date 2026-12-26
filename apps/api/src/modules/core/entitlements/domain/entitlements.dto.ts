@@ -63,6 +63,9 @@ export class CreditsDto {
   @ApiProperty({ description: "Left of the credits that never expire: packs bought, and credits given by Orvistra. Spent after the monthly balance.", example: 1000 })
   packs: number;
 
+  @ApiProperty({ description: "Little is left, this month's and the lasting ones together: a fifth of the monthly allowance or less; with no allowance, none. Show how to get more.", example: false })
+  low: boolean;
+
   @ApiProperty({ type: String, format: "date-time", nullable: true, description: "When the monthly balance resets; null while there is no plan." })
   nextResetAt: Date | null;
 

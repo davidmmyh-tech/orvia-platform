@@ -12,7 +12,8 @@ import { AiRunner } from "./ai-runner";
 import { ChatEvent } from "./ai.events";
 import type { CampaignDto, CampaignListDto } from "./campaign.dto";
 import type { ChatAccessDto } from "./chat.dto";
-import { campaignStateOf, CHAT_ROLE, CHAT_WINDOW_MESSAGES, mayDelete, SUMMARY_MAX_WORDS, titleOf, wordCount } from "./campaign-rules";
+import { campaignStateOf } from "./campaign-rules";
+import { CHAT_ROLE, CHAT_WINDOW_MESSAGES, mayDelete, SUMMARY_MAX_WORDS, titleOf, wordCount } from "./chat-rules";
 
 const LIST_LIMIT = 100;
 
@@ -95,7 +96,7 @@ export class Campaigns {
   async access(workspaceId: string): Promise<ChatAccessDto> {
     const [open, available, readsImages, briefReady] = await Promise.all([this.flags.isEnabled("ai_chat"), this.runner.available(), this.runner.readsImages(), this.briefs.ready(workspaceId)]);
     const replies = !open ? "closed" : available ? "open" : "unavailable";
-    return { replies, lead: CHAT_ROLE, briefReady, pictures: replies === "open" && readsImages === true, maxPictures: AI_IMAGE_MAX_COUNT };
+    return { replies, role: CHAT_ROLE, briefReady, pictures: replies === "open" && readsImages === true, maxPictures: AI_IMAGE_MAX_COUNT };
   }
 
   async get(reader: Reader, campaignId: string): Promise<CampaignDto> {

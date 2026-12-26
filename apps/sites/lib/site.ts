@@ -34,11 +34,12 @@ import {
   templates,
   type TemplateUses,
   textIn,
+  type VideoFacts,
 } from "@orvistra/templates";
 import type { CatalogView, CustomPageView, MenuItem, StoreTextKey, ViewProps } from "@orvistra/templates/view";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { type LogoPictures, logoPictures, shownPicture } from "./picture-addresses";
+import { type LogoPictures, logoPictures, shownPicture, shownVideo } from "./picture-addresses";
 import { ACCOUNT_PATH, ACCOUNT_PRIVACY_PATH, CART_PATH, CHECKOUT_PATH, MEDIA_PREFIX, REPORT_PATH } from "./store-routes";
 
 /** What the API answers for a store's site (`StoreSiteDto`). The facts' shape is the templates package's own. */
@@ -50,6 +51,8 @@ export interface SiteData {
   pictures: Record<string, PictureFacts>;
   /** The 3D models its pages may show (a template's model settings): ready GLB files of the workspace. An older API does not say. */
   models?: string[];
+  /** The videos its pages may show (a template's video settings): ready videos of the workspace. An older API does not say. */
+  videos?: Record<string, VideoFacts>;
   /** When the store or its settings last changed. */
   updatedAt?: string;
 }
@@ -71,6 +74,8 @@ export interface Site {
   pictures: Record<string, PictureFacts>;
   /** The 3D models its pages may show, by file id. */
   models: string[];
+  /** The videos its pages may show, by file id. */
+  videos: Record<string, VideoFacts>;
   /** A preview: a model setting left empty shows the template's sample model, labelled (editor.md, "A 3D model"). Never on a public page. */
   sampleModels?: boolean;
   /** The language this page is in: the store's default one at the root of its address, another under its code. */
@@ -98,8 +103,12 @@ export function siteOf(data: SiteData, copies = false, pages: PageRef[] = []): S
   const settings = (template === data.template ? readSettings(definition, data.settings, data.version) : null) ?? defaultSettings(definition);
   // Without the public folder (or in a preview, where nothing is kept) no copy is named: every picture is asked for through the API.
   const pictures = copies ? data.pictures : Object.fromEntries(Object.entries(data.pictures).map(([id, { width, height }]) => [id, { width, height }]));
-  return { template, settings, facts: data.facts, pictures, models: data.models ?? [], language: data.facts.defaultLanguage, updatedAt: data.updatedAt ?? null, pages };
+  const videos = copies ? (data.videos ?? {}) : withoutCopies(data.videos ?? {});
+  return { template, settings, facts: data.facts, pictures, models: data.models ?? [], videos, language: data.facts.defaultLanguage, updatedAt: data.updatedAt ?? null, pages };
 }
+
+/** Videos with no copy named: each is then asked for through the API (a preview, a server with no public folder). */
+export const withoutCopies = (videos: Record<string, VideoFacts>): Record<string, VideoFacts> => Object.fromEntries(Object.entries(videos).map(([id, { width, height, durationMs, sound, poster }]) => [id, { width, height, durationMs, ...(sound ? { sound } : {}), poster }]));
 
 /**
  * The same site in the language a path asks for (the segment the proxy wrote). Anything that is
@@ -191,6 +200,8 @@ export function viewProps(site: Site, page: ShownPage, base: string, extra: Page
       const sample = !fileId && site.sampleModels ? sampleModelOf(site.template) : null;
       return sample ? { src: `${base}${MEDIA_PREFIX}${sample}`, sample: true } : null;
     },
+    // A video the settings name that is still one of the workspace's: its public copy, or through the API by its id.
+    video: (fileId) => (fileId && Object.hasOwn(site.videos, fileId) ? shownVideo(base, fileId, site.videos[fileId]!) : null),
     // Every key a template may ask for has its text: the catalog's type refuses a missing one.
     text: (key: StoreTextKey) => t(`storefront.${key}`),
   };

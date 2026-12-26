@@ -1,13 +1,25 @@
 import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import type { Payment, Prisma } from "@/generated/prisma/client";
+import type { Payment, PaymentLine, Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { PAYING_STATUSES } from "@/modules/core/entitlements/entitlements.module";
 import { BillingMail } from "../billing-mail";
 import { LinesEvent } from "../billing.events";
-import { LINE_FEATURES } from "./line-rules";
+import { LINE_FEATURES, type SlotFeature } from "./line-rules";
 import { LineUses } from "./line-uses";
+
+/** A line that starts with a paid period, at what the payment charged for it. */
+const startedLine = (subscriptionId: string, line: PaymentLine, payment: Payment, startedAt: Date, paidUntil: Date) => ({
+  subscriptionId,
+  feature: line.feature!,
+  monthlyPrice: line.monthlyPrice ?? 0,
+  credits: line.credits,
+  currency: payment.currency,
+  startedAt,
+  paidUntil,
+  paymentId: payment.id,
+});
 
 /**
  * Applies the payment of a line bought inside a period (renewing-lines.md): a confirmed one adds
@@ -58,15 +70,17 @@ export class LinePurchases {
       else this.logger.warn({ event: LinesEvent.ended, ...fields, feature: line.feature, reason: "subscription_ended" }, "Line paid for a subscription that had ended");
     }
     const first = added.charged[0];
-    if (!first?.feature || !added.live) return;
-    const feature = first.feature;
+    if (!first || !added.live) return;
+    // Credit blocks are never bought inside a period (renewing-lines.md, Extra credits).
+    const count = (feature: SlotFeature) => added.charged.filter((line) => line.feature === feature).length;
     await this.mail.toOwner(accountId, `line-bought-${payment.id}`, (owner) => ({
       template: "line_bought",
       to: owner.email,
       locale: owner.locale,
       params: {
         name: owner.name,
-        feature,
+        workspaces: count("workspaces"),
+        websites: count("websites"),
         days: first.days ?? 0,
         endsOn: added.paidUntil.toISOString(),
         amount: payment.amount,
@@ -86,7 +100,7 @@ export class LinePurchases {
     const charged = await tx.paymentLine.findMany({ where: { paymentId: payment.id, feature: { not: null } }, orderBy: { id: "asc" } });
     const now = this.clock.now();
     await tx.subscriptionLine.createMany({
-      data: charged.map((line) => ({ subscriptionId, feature: line.feature!, monthlyPrice: line.monthlyPrice ?? 0, currency: payment.currency, startedAt: now, paidUntil: endsAt, paymentId: payment.id })),
+      data: charged.map((line) => startedLine(subscriptionId, line, payment, now, endsAt)),
     });
     return charged.length;
   }
@@ -95,7 +109,8 @@ export class LinePurchases {
    * A paid renewal carries the slots it charged for into the new period, at the monthly price
    * charged; every other slot ends (stopped by the owner, made unnecessary by a bigger package, or
    * no longer sold). Called inside the transaction that starts the period. The slots the owner
-   * ticked are the ones kept, oldest first.
+   * ticked are the ones kept, oldest first. Credit blocks are the one line a renewal can also add:
+   * the owner chooses how many the next period has, and that number was charged.
    */
   async renew(tx: Prisma.TransactionClient, subscriptionId: string, payment: Payment, endsAt: Date): Promise<{ renewed: number; ended: number }> {
     const charged = await tx.paymentLine.findMany({ where: { paymentId: payment.id, feature: { not: null } }, orderBy: { id: "asc" } });
@@ -106,11 +121,13 @@ export class LinePurchases {
       const slots = await tx.subscriptionLine.findMany({ where: { subscriptionId, feature, endedAt: null }, orderBy: [{ renews: "desc" }, { startedAt: "asc" }, { id: "asc" }], select: { id: true } });
       const kept = slots.slice(0, paid.length);
       if (kept.length) {
-        await tx.subscriptionLine.updateMany({ where: { id: { in: kept.map((slot) => slot.id) } }, data: { paidUntil: endsAt, monthlyPrice: paid[0]!.monthlyPrice ?? 0, renews: true } });
+        await tx.subscriptionLine.updateMany({ where: { id: { in: kept.map((slot) => slot.id) } }, data: { paidUntil: endsAt, monthlyPrice: paid[0]!.monthlyPrice ?? 0, credits: paid[0]!.credits, renews: true } });
       }
+      const more = feature === "aiCredits" ? paid.slice(slots.length) : [];
+      if (more.length) await tx.subscriptionLine.createMany({ data: more.map((line) => startedLine(subscriptionId, line, payment, now, endsAt)) });
       const rest = slots.slice(paid.length).map((slot) => slot.id);
       if (rest.length) await tx.subscriptionLine.updateMany({ where: { id: { in: rest } }, data: { endedAt: now, renews: false } });
-      summary.renewed += kept.length;
+      summary.renewed += kept.length + more.length;
       summary.ended += rest.length;
     }
     return summary;

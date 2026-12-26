@@ -7,7 +7,11 @@ import { POST_CHANNELS, type PostChannel, UTC_OFFSET_MAX, UTC_OFFSET_MIN } from 
 import { TASK_STATUSES, type TaskStatusName } from "./plan.dto";
 import { PRODUCT_MAKES, PRODUCT_NOTE_MAX, PRODUCT_PHOTOS_MAX, type ProductMake } from "./product-rules";
 import { ROLE_IDS, type RoleId } from "./roles";
-import { CHANGE_NOTE_MAX, TASK_ERRORS, type TaskError } from "./task-rules";
+import { CHANGE_NOTE_MAX, TASK_ERRORS, TASK_MAKES, type TaskError, type TaskMake } from "./task-rules";
+import { TaskBriefDto } from "./task-brief.dto";
+import { LeftOffDto } from "./put-on.dto";
+import { VIDEO_SHAPE_IDS, type VideoShape } from "./video-rules";
+import { SOUND_STATES, type SoundState, VOICE_LANGUAGES, type VoiceLanguage } from "./video-sound-rules";
 
 export class TaskPictureDto {
   @ApiProperty({ format: "uuid", description: "This picture of the set, to rate it (`feedback_rate`, kind `draft_picture`)." })
@@ -44,6 +48,26 @@ export class DraftPostDto {
   time: string | null;
 }
 
+export class DraftSoundDto {
+  @ApiProperty({ enum: SOUND_STATES, enumName: "SoundState", description: "The video's music. `on`: it has music. `off`: none was asked for. `unavailable`: asked for, and no music model is chosen, so the video was made without it. `failed`: it could not be made this time, and the video was kept without it; the sound can be made again alone (`videoWork_changeSound`)." })
+  music: SoundState;
+
+  @ApiProperty({ type: String, nullable: true, description: "The mood the music was made in. Null: no music was made.", example: "calm, warm and light" })
+  mood: string | null;
+
+  @ApiProperty({ enum: SOUND_STATES, enumName: "SoundState", description: "The video's voiceover, as `music`." })
+  voice: SoundState;
+
+  @ApiProperty({ type: String, nullable: true, description: "What the voice says: the person's script as they wrote it, or the one the Videographer wrote. Null: no voice was made." })
+  script: string | null;
+
+  @ApiProperty({ enum: VOICE_LANGUAGES, enumName: "VoiceLanguage", nullable: true, description: "The language it is spoken in. Null: no voice was made." })
+  language: VoiceLanguage | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "The voice that speaks, by its key. Null: no voice was made." })
+  voiceKey: string | null;
+}
+
 export class TaskDraftDto {
   @ApiProperty({ format: "uuid", description: "This draft, to rate it (`feedback_rate`, kind `task_draft`)." })
   id: string;
@@ -51,10 +75,10 @@ export class TaskDraftDto {
   @ApiProperty({ description: "1 for the first draft; each time changes are asked for, the next.", example: 1 })
   version: number;
 
-  @ApiProperty({ description: "The text written; for a picture, what the picture was made from. Empty for a 3D model." })
+  @ApiProperty({ description: "The text written; for a picture, what the picture was made from; for a video, the line of movement written for each picture, each under a `### Clip n` heading, or for a product scene, each scene under a `### Scene n` heading with its `Still:` (what the opening picture was drawn from) and its `Movement:`. Empty for a 3D model." })
   text: string;
 
-  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "The first picture of the set made, or the 3D model made (`make` is `model3d`). Null for text, and once the file is gone." })
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "The first picture of the set made, the 3D model made (`make` is `model3d`), or the video made (`make` is `video`: a workspace file of kind `generated_video`, with its poster as its thumbnail). Null for text, and once the file is gone." })
   fileId: string | null;
 
   @ApiProperty({ type: [TaskPictureDto], description: "Every picture the draft made, in order. Empty for text." })
@@ -68,6 +92,15 @@ export class TaskDraftDto {
 
   @ApiProperty({ type: String, format: "uuid", nullable: true, description: "The Web designer's landing page: a custom page of the store, a draft until a person publishes it. `text` is its words. Null for everything else, and once the page is deleted." })
   pageId: string | null;
+
+  @ApiProperty({ type: DraftSoundDto, nullable: true, description: "A video: the sound it has. Null for a video made before videos had sound (it is silent), and for everything that is not a video." })
+  sound: DraftSoundDto | null;
+
+  @ApiProperty({ type: [LeftOffDto], description: "What was decided to be put on it (the brief's `on`) and is not, each with why: a value the business does not have is left off and said, never made up. Empty: everything decided is on it, or nothing was." })
+  leftOff: LeftOffDto[];
+
+  @ApiProperty({ description: "The AI credits making this draft used: its text and whatever was made with it (pictures, a 3D model, a video), as charged. This version alone: an earlier draft and a try that failed are not in it. Said after it is made, never estimated before.", example: 4 })
+  credits: number;
 
   @ApiProperty({ type: String, format: "date-time" })
   createdAt: Date;
@@ -86,16 +119,28 @@ export class TaskWorkDto {
   @ApiProperty({ type: String, nullable: true, description: "The campaign's name in lists. Null for work asked for directly.", example: "Sell the winter gift sets" })
   campaignTitle: string | null;
 
-  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "The chat the campaign was started from, or is talked about in. Null for work asked for directly." })
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "The chat it came from: its campaign's, or for work asked for directly the chat whose proposal started it. Null when it was asked for on a page, and once that chat no longer holds the proposal." })
   chatId: string | null;
 
   @ApiProperty({ description: "Approved by its role's auto-approve, not by a person (team-roles.md, Auto-approve)." })
   approvedAutomatically: boolean;
 
-  @ApiProperty({ enum: PRODUCT_MAKES, enumName: "ProductMake", nullable: true, description: "Asked for from a product's photos: product shots (the Designer's task) or a 3D model (the Product designer's). Null for a plan's task." })
-  make: ProductMake | null;
+  @ApiProperty({ enum: TASK_MAKES, enumName: "TaskMake", nullable: true, description: "Work made from pictures: product shots (the Designer's task), a 3D model (the Product designer's) or a video (the Videographer's, whether asked in its studio or given by a plan). Null for any other task of a plan." })
+  make: TaskMake | null;
 
-  @ApiProperty({ type: [String], format: "uuid", description: "The photos of the product the work starts from, workspace files, the main one first: for product shots and a 3D model, the photos asked with; for a campaign's pictures, the photos the person sent in its chat. Empty when none was given. A file may have been deleted since." })
+  @ApiProperty({ enum: VIDEO_SHAPE_IDS, enumName: "VideoShape", nullable: true, description: "A video's shape: tall (9:16), square (1:1) or wide (16:9). Null for a plan's video that names none (it is made tall), and for everything that is not a video." })
+  shape: VideoShape | null;
+
+  @ApiProperty({ type: TaskBriefDto, nullable: true, description: "What was decided for the task before it was made (plan-and-tasks.md, Briefs), read-only here: the Designer's pictures, the Web designer's page, or for a video its storyboard (`video`: the scenes in order, each a picture brought to life or the product placed in a setting, the shape and whether it loops). Every video has one: a video asked for before 2026-12-25 is read as the storyboard it was (a picture scene for each picture, or as many product scenes as it asked for). Null for a task planned with none." })
+  brief: TaskBriefDto | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "The direction of the campaign the task is part of, which its role was given with the task. Null for work asked for directly, and for a campaign with none.", example: "A warm winter evening at home: gifts being wrapped at a table, soft lamp light." })
+  direction: string | null;
+
+  @ApiProperty({ type: [String], format: "uuid", description: "A video that failed as `picture_has_face`: the pictures that show a person's face, among the ones it was to be made of. A video is never made from a picture of a person's face. Empty for every other state, and when the pictures could not be told apart." })
+  faceFileIds: string[];
+
+  @ApiProperty({ type: [String], format: "uuid", description: "The pictures the work starts from, workspace files, the main one first: for product shots and a 3D model, the photos asked with; for a video, every file its storyboard names (`brief.video` says which scene starts from which; empty for a plan's video that uses only the pictures of the task it waits for); for a campaign's pictures, the photos the person sent in its chat. Empty when none was given. A file may have been deleted since." })
   sourceFileIds: string[];
 
   @ApiProperty({ type: [String], format: "uuid", description: "A 3D model: the product alone on a plain ground, as it was drawn from each photo or from the words; what the model is made from. Empty until drawn." })
@@ -106,6 +151,12 @@ export class TaskWorkDto {
 
   @ApiProperty({ type: Number, nullable: true, description: "While changes are asked for on one picture of a set: its place in the set, from 1. Null otherwise.", example: 2 })
   changePicture: number | null;
+
+  @ApiProperty({ description: "A video in review whose sound can be made again without making its clips again (`videoWork_changeSound`): the video without its sound is still kept. False once that working file is deleted with the temporary files, and for everything that is not a video.", example: false })
+  soundChangeable: boolean;
+
+  @ApiProperty({ description: "While a video's sound alone is being made again: its clips are kept. False otherwise.", example: false })
+  changeSound: boolean;
 
   @ApiProperty({ description: "What the task asked for. For work asked for directly, the person's note: empty when a 3D model was asked for without one." })
   what: string;
@@ -209,7 +260,7 @@ export const TASK_GROUPS = ["needs_you", "working", "done"] as const;
 export type TaskGroup = (typeof TASK_GROUPS)[number];
 
 export class TaskListQueryDto {
-  @ApiPropertyOptional({ enum: TASK_GROUPS, enumName: "TaskGroup", description: "`needs_you`: a draft to review, or failed. `working`: queued, being made, waiting or sent back. `done`: approved. Left out: all three." })
+  @ApiPropertyOptional({ enum: TASK_GROUPS, enumName: "TaskGroup", description: "`needs_you`: a draft to review, failed, or paused for something the person can end (`error` is `credits_exhausted`, `plan_required` or `brief_incomplete`). `working`: queued, being made, waiting or sent back, and paused for anything else. `done`: approved. Left out: all three." })
   @IsOptional()
   @IsIn(TASK_GROUPS)
   group?: TaskGroup;
@@ -231,7 +282,7 @@ export class TaskListQueryDto {
 }
 
 export class TaskListDto {
-  @ApiProperty({ type: [TaskWorkDto], description: "What needs you first (a draft to review, then failed), then what is being made, then the latest done; up to 50 each." })
+  @ApiProperty({ type: [TaskWorkDto], description: "What needs you first (a draft to review, then failed, then paused for what you can end), then what is being made, then the latest done; up to 50 each." })
   items: TaskWorkDto[];
 
   @ApiProperty({ description: "How many need you, in all the filters' tasks." })

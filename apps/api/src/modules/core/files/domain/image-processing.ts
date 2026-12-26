@@ -89,6 +89,53 @@ export async function asJpeg(input: Buffer, quality: number): Promise<Buffer> {
   }
 }
 
+/** How much of a picture may be cut off to fill a shape, as a share of its side: a shape this close is filled, as no edge would be seen to go. */
+const CUT_AT_MOST = 0.02;
+/** How even an edge of a picture is to be carried on as one colour: the spread of each channel along it (0 to 255). A studio ground is within it, a room or a table is not. */
+const EVEN_EDGE = 9;
+
+/**
+ * A picture placed whole in a shape, as a JPEG of exactly `width` by `height` (a video's clips must
+ * all have the video's size): nothing of it is stretched or cut off, since cutting around the
+ * centre took a product's sides out of its own video (seen 2026-12-26). The room left at two sides
+ * is plain image work, and shows nothing that was not in the picture: its own edge's colour where
+ * that edge is even (a product on a plain ground), else the same picture enlarged and blurred
+ * behind it. A picture whose shape is nearly the one asked for fills it. Turned the way its camera
+ * held it; anything see-through is laid on white.
+ */
+export async function fitToShape(input: Buffer, width: number, height: number): Promise<Buffer> {
+  try {
+    const source = await sharp(input, { limitInputPixels: MAX_IMAGE_PIXELS, failOn: "error" }).rotate().flatten({ background: "#ffffff" }).toColourspace("srgb").png({ compressionLevel: 1 }).toBuffer({ resolveWithObject: true });
+    const jpeg = (picture: ReturnType<typeof sharp>) => picture.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+    const ratio = source.info.width / source.info.height / (width / height);
+    if (1 - Math.min(ratio, 1 / ratio) <= CUT_AT_MOST) return await jpeg(sharp(source.data).resize({ width, height, fit: "cover", position: "centre" }));
+
+    const { data: whole, info } = await sharp(source.data).resize({ width, height, fit: "inside" }).png({ compressionLevel: 1 }).toBuffer({ resolveWithObject: true });
+    const left = Math.floor((width - info.width) / 2);
+    const top = Math.floor((height - info.height) / 2);
+    // The two edges the room is left at: above and below, or at the sides.
+    const sides = info.width < width;
+    const strip = Math.max(2, Math.round((sides ? info.width : info.height) * 0.01));
+    const edge = async (last: boolean) => {
+      const at = sides ? { left: last ? info.width - strip : 0, top: 0, width: strip, height: info.height } : { left: 0, top: last ? info.height - strip : 0, width: info.width, height: strip };
+      const { channels } = await sharp(await sharp(whole).extract(at).png().toBuffer()).stats();
+      return { even: channels.slice(0, 3).every((channel) => channel.stdev <= EVEN_EDGE), colour: { r: Math.round(channels[0]!.mean), g: Math.round((channels[1] ?? channels[0]!).mean), b: Math.round((channels[2] ?? channels[0]!).mean) } };
+    };
+    const [first, second] = [await edge(false), await edge(true)];
+    const over = { input: whole, left, top };
+    if (first.even && second.even) {
+      // Each side goes on in its own edge's colour.
+      const half = sides ? { width: width - Math.floor(width / 2), height, left: Math.floor(width / 2), top: 0 } : { width, height: height - Math.floor(height / 2), left: 0, top: Math.floor(height / 2) };
+      const other = await sharp({ create: { width: half.width, height: half.height, channels: 3, background: second.colour } }).png().toBuffer();
+      return await jpeg(sharp({ create: { width, height, channels: 3, background: first.colour } }).composite([{ input: other, left: half.left, top: half.top }, over]));
+    }
+    const behind = await sharp(source.data).resize({ width, height, fit: "cover", position: "centre" }).blur(Math.max(8, Math.round(Math.min(width, height) / 18))).png({ compressionLevel: 1 }).toBuffer();
+    return await jpeg(sharp(behind).composite([over]));
+  } catch (error) {
+    throw new UnreadableImage(error);
+  }
+}
+
 /** One copy made for a public page: its bytes and the size it came out at. */
 export interface PublicCopy {
   bytes: Buffer;

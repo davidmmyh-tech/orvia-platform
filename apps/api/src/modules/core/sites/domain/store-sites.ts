@@ -1,13 +1,13 @@
 import { COUNTRY } from "@orvistra/content";
 import { Injectable } from "@nestjs/common";
-import { applyChanges, modelsIn, NEUTRAL, picturesIn, resolveTheme, SITE_KEY, type StoreFacts, themeSchema, withValue } from "@orvistra/templates";
+import { type BusinessContact, applyChanges, modelsIn, NEUTRAL, picturesIn, resolveTheme, SITE_KEY, type StoreFacts, themeSchema, videosIn, withValue } from "@orvistra/templates";
 import { Prisma } from "@/generated/prisma/client";
 import { PinoLogger } from "nestjs-pino";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { Clock } from "@/infra/clock/clock";
 import { BrandKits, FONT_CHOICES } from "@/modules/core/brand/brand.module";
-import { Briefs } from "@/modules/core/brief/brief.module";
-import { Files, logoToShow } from "@/modules/core/files/files.module";
+import { Briefs, BusinessDetails } from "@/modules/core/brief/brief.module";
+import { Files, logoToShow, type OpenedFile } from "@/modules/core/files/files.module";
 import { settingsRefused, siteOutOfDate, storeNotFound, storeNotSetUp } from "./errors";
 import type { StoreSiteDto } from "./site.dto";
 import type { SaveStoreSiteDto, StoreSiteEditorDto } from "./site-editor.dto";
@@ -19,13 +19,14 @@ import { type StoreLanguage, STORE_LANGUAGES } from "./sites.dto";
 import type { StoreScope } from "./store-scope";
 import { planSync, RECIPE, wantedPictures } from "./public-picture-rules";
 import { StorePictureSources } from "./store-picture-sources";
-import type { StorePictureDto } from "./site.dto";
+import type { StorePictureDto, StoreVideoDto } from "./site.dto";
 import { StorePictureRequests } from "./store-picture-requests";
 
 const storeSelect = { id: true, workspaceId: true, slug: true, languages: true, defaultLanguage: true, templateKey: true, siteContent: true, updatedAt: true } as const;
 
 type StoreRow = Prisma.StoreGetPayload<{ select: typeof storeSelect }>;
 
+const FILE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isLanguage = (value: string): value is StoreLanguage => (STORE_LANGUAGES as readonly string[]).includes(value);
 
 /**
@@ -38,6 +39,7 @@ export class StoreSites {
   constructor(
     private readonly prisma: PrismaService,
     private readonly briefs: Briefs,
+    private readonly details: BusinessDetails,
     private readonly brands: BrandKits,
     private readonly files: Files,
     private readonly changes: StoreChanges,
@@ -65,8 +67,15 @@ export class StoreSites {
     // Only copies of the version wanted now: a logo on yesterday's background is not offered.
     const stale = new Set(plan.make.map((picture) => picture.fileId));
     const pictures = { ...site.pictures };
-    for (const row of rows) if (Object.hasOwn(pictures, row.fileId) && !stale.has(row.fileId)) pictures[row.fileId] = { ...pictures[row.fileId]!, copies: { version: row.version, names: row.names } };
-    return { ...site, pictures };
+    const videos = { ...site.videos };
+    for (const row of rows) {
+      if (stale.has(row.fileId)) continue;
+      const copies = { version: row.version, names: row.names };
+      if (Object.hasOwn(pictures, row.fileId)) pictures[row.fileId] = { ...pictures[row.fileId]!, copies };
+      // A video's copies are the file itself and its poster's widths (sites/pictures.md, "Videos").
+      if (Object.hasOwn(videos, row.fileId)) videos[row.fileId] = { ...videos[row.fileId]!, copies };
+    }
+    return { ...site, pictures, videos };
   }
 
   /** What a store shows now, for the worker that makes its public copies. */
@@ -94,10 +103,26 @@ export class StoreSites {
     return Object.fromEntries([...sizes].map(([id, size]) => [id, { ...size, ...(copies.has(id) ? { copies: copies.get(id)! } : {}) }]));
   }
 
+  /**
+   * The same for the videos another module shows on the request's store (a custom page's): each
+   * one's size, length and poster, and its public copies. A file that is no ready video of the
+   * workspace is left out. A public store's video with no copies yet is asked for.
+   */
+  async videoFacts(scope: StoreScope, fileIds: readonly string[]): Promise<Record<string, StoreVideoDto>> {
+    const ids = [...new Set(fileIds)];
+    if (ids.length === 0) return {};
+    const store = await this.prisma.store.findUnique({ where: { id: scope.storeId }, select: { id: true, workspaceId: true, publishedAt: true, suspendedAt: true } });
+    if (!store) return {};
+    const [facts, rows] = await Promise.all([this.files.videoFacts(store.workspaceId, ids), this.prisma.storePublicPicture.findMany({ where: { storeId: store.id, fileId: { in: ids }, version: RECIPE }, select: { fileId: true, version: true, names: true } })]);
+    const copies = new Map(rows.map((row) => [row.fileId, { version: row.version, names: row.names }]));
+    if (store.publishedAt && !store.suspendedAt && [...facts.keys()].some((id) => !copies.has(id))) void this.pictureRequests.sync(store.id);
+    return Object.fromEntries([...facts].map(([id, video]) => [id, { ...video, ...(copies.has(id) ? { copies: copies.get(id)! } : {}) }]));
+  }
+
   private shown(store: { publishedAt: Date | null; suspendedAt: Date | null; templateKey: string }, site: StoreSiteDto): { public: boolean; shown: string[]; mainLogo: string | null; background: string } {
     const theme = themeSchema.safeParse((site.settings as { theme?: unknown }).theme);
     const background = resolveTheme(theme.success ? theme.data : themeSchema.parse({}), site.facts).colors.background;
-    return { public: store.publishedAt !== null && store.suspendedAt === null, shown: Object.keys(site.pictures), mainLogo: site.facts.logo.main, background };
+    return { public: store.publishedAt !== null && store.suspendedAt === null, shown: [...Object.keys(site.pictures), ...Object.keys(site.videos)], mainLogo: site.facts.logo.main, background };
   }
 
   /** The same, for the dashboard's editor (docs/features/sites/editor.md), with the fonts a font setting offers. */
@@ -129,9 +154,14 @@ export class StoreSites {
     const namedModels = Object.entries(input.changes).map(([path, value]) => ({ path, ids: modelsIn(template, withValue({}, path, value)) }));
     const models = await this.files.modelsAmong(workspaceId, [...new Set(namedModels.flatMap((change) => change.ids))]);
     const notModels = namedModels.filter((change) => change.ids.some((id) => !models.has(id)));
-    const refused = [...notPictures.map(({ path }) => ({ path, rule: "not_a_picture" })), ...notModels.map(({ path }) => ({ path, rule: "not_a_model" }))];
+    // A video setting names a ready video of this workspace (one the team made), now.
+    const namedVideos = Object.entries(input.changes).map(([path, value]) => ({ path, ids: videosIn(template, withValue({}, path, value)) }));
+    // What is no id at all (an address) is asked of nothing: it is no video.
+    const videos = await this.files.videosAmong(workspaceId, [...new Set(namedVideos.flatMap((change) => change.ids))].filter((id) => FILE_ID.test(id)));
+    const notVideos = namedVideos.filter((change) => change.ids.some((id) => !videos.has(id)));
+    const refused = [...notPictures.map(({ path }) => ({ path, rule: "not_a_picture" })), ...notModels.map(({ path }) => ({ path, rule: "not_a_model" })), ...notVideos.map(({ path }) => ({ path, rule: "not_a_video" }))];
     if (refused.length > 0) throw settingsRefused(refused);
-    await this.files.keepAmong(workspaceId, [...ready, ...models], actorId);
+    await this.files.keepAmong(workspaceId, [...ready, ...models, ...videos], actorId);
 
     const now = this.clock.now();
     const owed = await this.prisma.$transaction(async (tx) => {
@@ -164,9 +194,9 @@ export class StoreSites {
     // The page still shows (the defaults); this says which store's settings need a look. No content in the log.
     if (unreadable) this.logger.warn({ event: SitesEvent.settingsUnreadable, storeId: store.id, template: template.key, version: saved?.version }, "A store's saved settings could not be read");
 
-    const [brief, brand, logos] = await Promise.all([this.briefs.get(store.workspaceId), this.brands.facts(store.workspaceId), this.files.logos(store.workspaceId)]);
+    const [brief, brand, logos, contact] = await Promise.all([this.briefs.get(store.workspaceId), this.brands.facts(store.workspaceId), this.files.logos(store.workspaceId), this.details.public(store.workspaceId)]);
     const languages = store.languages.filter(isLanguage);
-    const facts: StoreFacts = {
+    const facts: StoreFacts & { contact: BusinessContact } = {
       name: brief.brandName,
       offer: brief.business?.offer.trim() || null,
       // Until the brand has its main logo, the uploaded one is shown in its place.
@@ -177,39 +207,61 @@ export class StoreSites {
       country: COUNTRY,
       languages: languages.length > 0 ? languages : ["en"],
       defaultLanguage: store.defaultLanguage && isLanguage(store.defaultLanguage) ? store.defaultLanguage : (languages[0] ?? "en"),
+      // Only what the business lets the public know (business-details.md): no address while it is private.
+      contact,
     };
     // A proposal waiting for its answer (sites/fill.md) may name pictures the settings do not yet: listed too, so the preview can show it.
     const open = await this.prisma.storeSiteFill.findFirst({ where: { storeId: store.id, proposal: "open" }, select: { changes: true } });
     const proposed = open?.changes && typeof open.changes === "object" && !Array.isArray(open.changes) ? Object.entries(open.changes).flatMap(([path, value]) => picturesIn(template, withValue({}, path, value))) : [];
     const named = [...picturesIn(template, settings), ...proposed, facts.logo.main, facts.logo.dark].filter((id): id is string => id !== null);
-    const [sizes, models] = await Promise.all([this.files.pictureSizes(store.workspaceId, named), this.files.modelsAmong(store.workspaceId, modelsIn(template, settings))]);
+    const [sizes, models, videos] = await Promise.all([this.files.pictureSizes(store.workspaceId, named), this.files.modelsAmong(store.workspaceId, modelsIn(template, settings)), this.files.videoFacts(store.workspaceId, videosIn(template, settings))]);
     const pictures = Object.fromEntries(sizes);
     const updatedAt = saved && saved.updatedAt > store.updatedAt ? saved.updatedAt : store.updatedAt;
-    return { template: template.key, version: template.version, settings, facts, pictures, models: [...models], updatedAt: updatedAt.toISOString() };
+    return { template: template.key, version: template.version, settings, facts, pictures, models: [...models], videos: Object.fromEntries(videos), updatedAt: updatedAt.toISOString() };
   }
 
   /**
    * One picture of the request's store, or null. Only a picture the store's pages show (its logos
    * and what its settings name, and what another module shows on its pages, such as a product's
    * pictures), or showed in a template it used before, which its owner can look at again: a
-   * workspace's other files are never reached from a store.
+   * workspace's other files are never reached from a store. A video the store shows answers here
+   * with its poster, the picture shown before it plays.
    */
   async picture(scope: StoreScope, fileId: string): Promise<{ bytes: Buffer; mimeType: string } | null> {
     const store = await this.prisma.store.findUnique({ where: { id: scope.storeId }, select: { workspaceId: true } });
     if (!store) return null;
-    const { pictures, models } = await this.site(scope);
+    const { pictures, models, videos } = await this.site(scope);
     // A 3D model its settings name is served the same way, as what it is.
     if (models.includes(fileId)) return this.files.modelBytes(store.workspaceId, fileId);
-    if (!Object.hasOwn(pictures, fileId) && !(await this.sources.shows(scope.storeId, fileId)) && !(await this.inSavedTemplate(scope.storeId, fileId))) return null;
-    return this.files.pictureBytes(store.workspaceId, fileId);
+    if (!Object.hasOwn(pictures, fileId) && !Object.hasOwn(videos, fileId) && !(await this.sources.shows(scope.storeId, fileId)) && !(await this.inSavedTemplate(scope.storeId, fileId))) return null;
+    return (await this.files.pictureBytes(store.workspaceId, fileId)) ?? this.files.videoPoster(store.workspaceId, fileId);
   }
 
-  /** Whether the settings the store saved in any template name this picture (sites/templates.md, "Changing template"). */
-  private async inSavedTemplate(storeId: string, fileId: string): Promise<boolean> {
+  /**
+   * One video of the request's store, to send as a stream, or null. Only a video the store shows:
+   * one its settings name (in the template it uses, or in one it used before) or one another
+   * module shows on its pages (a custom page's block). `range`: the request's `Range` header as it
+   * was sent, read as the files' own route reads it; a part that is not in the file throws
+   * RangeNotSatisfiable. A player asks for many parts of one video, so the site is not built for
+   * each: only what names a video is read.
+   */
+  async video(scope: StoreScope, fileId: string, range?: string): Promise<OpenedFile | null> {
+    const store = await this.prisma.store.findUnique({ where: { id: scope.storeId }, select: { workspaceId: true } });
+    if (!store) return null;
+    if (!(await this.inSavedTemplate(scope.storeId, fileId, "videos")) && !(await this.sources.shows(scope.storeId, fileId))) return null;
+    // What a page names may be a picture, or a file that is gone: only a ready video is opened.
+    if (!(await this.files.videosAmong(store.workspaceId, [fileId])).has(fileId)) return null;
+    return this.files.open(store.workspaceId, fileId, undefined, range);
+  }
+
+  /** Whether the settings the store saved in any template name this file as a picture or a video's poster, or as a video (sites/templates.md, "Changing template"). */
+  private async inSavedTemplate(storeId: string, fileId: string, as: "pictures" | "videos" = "pictures"): Promise<boolean> {
     const saved = await this.prisma.storeTemplateSettings.findMany({ where: { storeId }, select: { templateKey: true, settings: true, version: true } });
     return saved.some((row) => {
       const template = templateOf(row.templateKey);
-      return template.key === row.templateKey && picturesIn(template, settingsOf(template, row).settings).includes(fileId);
+      if (template.key !== row.templateKey) return false;
+      const { settings } = settingsOf(template, row);
+      return videosIn(template, settings).includes(fileId) || (as === "pictures" && picturesIn(template, settings).includes(fileId));
     });
   }
 }

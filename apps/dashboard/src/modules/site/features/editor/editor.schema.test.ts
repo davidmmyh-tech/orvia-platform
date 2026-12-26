@@ -194,6 +194,7 @@ describe("what is saved and what is shown", () => {
   it("has a text for every refusal, and a general one for a rule it does not know", () => {
     expect(problemKey("too_long")).toBe("site.editor.problem.too_long");
     expect(problemKey("not_a_picture")).toBe("site.editor.problem.not_a_picture");
+    expect(problemKey("not_a_video")).toBe("site.editor.problem.not_a_video");
     expect(problemKey("something_new")).toBe("site.editor.problem.invalid");
     expect(problemKey("constructor")).toBe("site.editor.problem.invalid");
   });

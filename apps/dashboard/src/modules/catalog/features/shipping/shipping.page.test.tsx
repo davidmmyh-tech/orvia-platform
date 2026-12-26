@@ -7,7 +7,7 @@ import { catalog, text } from "../../shared/test-fixtures";
 import { ShippingPage } from "./shipping.page";
 
 const BASE = "/v1/workspaces/w1/catalog";
-const settings: CheckoutSettings = { country: "EG", currency: "EGP", minorUnits: 2, ways: [], orderChatPhone: null, canManage: true };
+const settings: CheckoutSettings = { country: "EG", currency: "EGP", minorUnits: 2, ways: [], orderChatPhone: null, orderChatDefault: null, canManage: true };
 const courier: ShippingWay = { id: "w1", kind: "delivery", name: text("Courier", "مندوب"), price: 5000, freeOver: 50000, zones: [], deliveryTime: text("2 to 4 days", "من يومين إلى ٤ أيام"), pickupAddress: null };
 const show = () => renderWithApp(<ShippingPage workspaceId="w1" back={(label) => <a href="/products">{label}</a>} websiteLink={(label) => <a href="/website">{label}</a>} />);
 const part = (name: string) => within(screen.getByRole("region", { name }));
@@ -27,6 +27,15 @@ describe("ShippingPage", () => {
     reply = () => apiError(409, "store_not_set_up");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("link", { name: "Set up your website" })).toBeInTheDocument();
+  });
+
+  it("says orders go to the business's WhatsApp number while the store has none of its own", async () => {
+    mockApi({ [`GET ${BASE}/shipping`]: () => ok({ ...settings, orderChatDefault: "+201112223334" }), [`GET ${BASE}`]: () => ok(catalog) });
+    show();
+    const chat = part(await screen.findByRole("heading", { name: "Orders through chat" }).then(() => "Orders through chat"));
+    expect(chat.getByText("+201112223334")).toBeInTheDocument();
+    expect(chat.getByText(/Your business's WhatsApp number, from your business details\./)).toBeInTheDocument();
+    expect(chat.queryByText("None")).not.toBeInTheDocument();
   });
 
   it("says a store with no way takes no orders, and offers a way at once: there is no currency to choose", async () => {

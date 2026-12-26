@@ -38,6 +38,7 @@ export const state = (subscription: unknown = activeSubscription, extra: object 
   subscriptionsOpen: true,
   paymentsOpen: true,
   simulated: true,
+  endsSoon: false,
   ...extra,
 });
 
@@ -56,6 +57,7 @@ const pkg = (n: number, key: string, monthly: number, yearly: number) => ({
     { period: "month_1", amount: monthly, currency: "EGP" },
     { period: "month_12", amount: yearly, currency: "EGP" },
   ],
+  extras: { workspaces: null, websites: null, aiCredits: null },
   card: {},
 });
 
@@ -122,6 +124,7 @@ export const usage = (extra: object = {}) => ({
     allowance: null,
     monthly: 0,
     packs: 0,
+    low: false,
     nextResetAt: null,
   },
   gifts: [],
@@ -196,6 +199,7 @@ export const renewal = (extra: object = {}) => ({
       feature: "workspaces",
       amount: 9_900,
       monthlyPrice: 9_900,
+      credits: null,
       days: null,
       workspaceName: "Second shop",
     },
@@ -226,6 +230,8 @@ export const renewal = (extra: object = {}) => ({
 
 /** What `subscriptions_quote` answers for the first package, a month: the plan alone, both workspaces covered. */
 export const quote = (extra: object = {}) => ({
+  name: { en: "Test starter", ar: "اختبار starter" },
+  betterDeal: null,
   period: "month_1",
   planAmount: 34_900,
   currency: "EGP",
@@ -233,11 +239,40 @@ export const quote = (extra: object = {}) => ({
   lines: [],
   linesOpen: true,
   offers: [
-    { feature: "workspaces", monthlyPrice: 9_900, amount: 9_900, unavailable: null },
-    { feature: "websites", monthlyPrice: 4_900, amount: 4_900, unavailable: null },
+    { feature: "workspaces", monthlyPrice: 9_900, amount: 9_900, credits: null, max: 50, unavailable: null },
+    { feature: "websites", monthlyPrice: 4_900, amount: 4_900, credits: null, max: 50, unavailable: null },
+    { feature: "aiCredits", monthlyPrice: null, amount: null, credits: null, max: 50, unavailable: "not_sold" },
   ],
   covered: { workspaces: 1, websites: 0 },
   slotsToKeepAll: 0,
   workspaces: [{ id: "w1", name: "Test Business 1", stays: true }],
   ...extra,
 });
+
+/** What `subscriptions_quoteChange` answers with nothing changed: nothing today, the renewal as it stands. */
+export const changeQuote = (extra: object = {}) => ({
+  packageId: activeSubscription.package.id,
+  name: { en: "Test starter", ar: "اختبار starter" },
+  currency: "EGP",
+  today: { total: 0, days: null, lines: [] },
+  next: renewal(),
+  covered: { workspaces: 1, websites: 0 },
+  credits: { blocks: 0, offer: null, unavailable: "not_sold" },
+  betterDeal: null,
+  ...extra,
+});
+
+/** Another package that gives more for less, as the API found it. */
+export const betterDeal = {
+  packageId: packages.packages[1]!.id,
+  packageKey: "team",
+  name: { en: "Test team", ar: "اختبار team" },
+  amount: 69_900,
+  saving: 24_600,
+  more: [
+    { feature: "users", has: 3, gives: 5 },
+    { feature: "storageMb", has: 1024, gives: 5120 },
+    { feature: "ownDomain", has: 0, gives: 1 },
+    { feature: "aiCredits", has: 1500, gives: null },
+  ],
+};

@@ -85,7 +85,7 @@ export function AddressFields<Values extends FieldValues & { address: AddressVal
       ) : (
         <TextField id={`${idPrefix}-city`} label={t("orders.address.city")} error={errors?.city} {...register(at("city"))} />
       )}
-      <TextField id={`${idPrefix}-line`} label={t("orders.address.line")} error={errors?.line} {...register(at("line"))} />
+      <TextField id={`${idPrefix}-line`} dir="auto" label={t("orders.address.line")} error={errors?.line} {...register(at("line"))} />
     </div>
   );
 }

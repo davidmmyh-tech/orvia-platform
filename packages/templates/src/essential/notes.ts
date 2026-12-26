@@ -22,6 +22,7 @@ export const essentialNotes: Record<string, SettingNote> = {
   "home.hero.button.label": buttonLabel("the opening"),
   "home.hero.button.to": buttonTo("the opening"),
   "home.hero.picture": { purpose: "The picture beside the opening words.", source: "brand", style: "A lifestyle or product photo: the product in use, in the brand's colours and light. Never the logo." },
+  "home.hero.video": { purpose: "A short video that plays in the place of the opening's picture, muted and again and again.", source: "merchant", style: "Chosen by the merchant from the videos the team made. Never set it." },
   "home.hero.layout": { purpose: "Whether the opening's text sits beside the picture or above it.", source: "designer", style: "Centered when there is no picture." },
 
   "home.products.show": { purpose: "Whether the first of the store's products are on the home page.", source: "designer", style: "On: what the store sells is what its home page is for. Off only when the brief says the store sells nothing online." },

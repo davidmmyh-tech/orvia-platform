@@ -48,7 +48,7 @@ flowchart TD
 - **Limits** (`withoutPlan`): never paid, the owner alone (`FREE_USERS`, 1) and one workspace (`NO_PLAN_WORKSPACES`); a plan that ended keeps the people its last paid period stated and one workspace (decided 2026-12-15 and 2026-12-18). No monthly AI credits and no plan storage. Overrides of people and workspaces apply; overrides of credits and storage wait for a plan.
 - **Everything but going live** (decided 2026-12-21): the AI team (campaigns, chat, roles, plans, tasks), posts kept as drafts on the calendar, the brief and brand, files, the store (built, edited and previewed), products, discounts and custom pages work with no plan, spending AI credits where AI works.
 - **Going live** needs a plan: publishing the store needs a paying subscription and a website place (`plan_required`, `website_not_paid`, sites/store.md); connecting a social account needs a paying plan that includes marketing (`Entitlements.requireMarketing`: `plan_required`, or `feature_not_in_plan` with `details` `feature: marketing`). A post due while the plan does not include marketing (none, ended, or a plan without it) is not sent: it fails with the publish reason `plan_required`, and the calendar shows that reason on scheduled posts beforehand. A plan without marketing still uses the AI team: only social stays shut.
-- **Free AI credits** (`FreeCredits`): staff set one number (`FreeAccountSetting.aiCredits`, 0 to 1,000,000; none until first saved). An account gets them **once, when it is activated** (`accounts.activated_at`: the owner's first sign-in, or staff verifying the sign-up), into the balance that never expires (ledger `free_given`). Never renewed, never expiring, kept when a plan starts or ends. A later change of the setting gives nobody more. **Once per owner email:** a one-way hash of the owner's email is kept (`free_credit_claims`) and stays after the user or account is deleted, only to refuse the credits a second time; nothing else of them is kept. The one exception is an account staff delete by hand, which clears the mark (deleting-accounts-and-users.md). When they are spent, AI work with no plan is refused `plan_required` (credit packs and gifts still count).
+- **Free AI credits** (`FreeCredits`): staff set one number (`FreeAccountSetting.aiCredits`, 0 to 1,000,000; none until first saved). An account gets them **once, when it is activated** (`accounts.activated_at`: the owner's first sign-in, or staff verifying the sign-up), into the balance that never expires (ledger `free_given`). Never renewed, never expiring, kept when a plan starts or ends. A later change of the setting gives nobody more. **Once per owner email:** a one-way hash of the owner's email is kept (`free_credit_claims`) and stays after the user or account is deleted, only to refuse the credits a second time; nothing else of them is kept. The one exception is an account staff delete by hand, which clears the mark (deleting-accounts-and-users.md). When they are spent (with any packs bought earlier and gifts, which share the balance), new AI work is refused `credits_exhausted`, as with a plan (decided 2026-12-23, add-ons-and-credits.md); a pack is bought only with a plan.
 - **Free storage** is the base storage every account has, plan or not (100 MB unless staff set another number, [files-and-storage.md](../files-and-storage.md)). A file past it with no plan is refused `plan_required`.
 - **On the landing** (decided 2026-12-21): the pricing section opens with the free start's card, before the packages. Its numbers come from `packages_listPublic`'s `free` (people, workspaces, AI credits, storage), its words from the landing's code copy (English and Arabic). Saving the free credits or the base storage refreshes the landing.
 
@@ -83,9 +83,9 @@ flowchart TD
 | --- | --- | --- | --- | --- |
 | Invite someone | members page (existing); owner, admins | `invites_create` | waits | sent; `limit_reached` (users), `plan_required` (the free account has the owner alone) |
 | Add a workspace | workspaces page (existing), or the workspace menu; owner, admins | `workspaces_create` | waits | added; `limit_reached` (workspaces), `plan_required` |
-| Buy more | at the people limit, in place of Invite someone; owner. At the workspace limit it opens the workspace slot's dialog on the billing page (renewing-lines.md), or says "not on sale" while a slot cannot be bought. Admins see it disabled, with who can buy. With no plan: "Choose a plan" | none: opens billing with that add-on's dialog (`?buy=`) | none | see Add more (add-ons-and-credits.md) |
+| Buy more | at the people limit, in place of Invite someone; owner. At the workspace limit it opens the customise page ([customize-a-plan.md](customize-a-plan.md)), or says "not on sale" while a slot cannot be bought. Admins see it disabled, with who can buy. With no plan: "Choose a plan" | none: opens billing with that add-on's dialog (`?buy=`) | none | see Add more (add-ons-and-credits.md) |
 | See usage | `…/billing`; members | `usage_get` | loading rows | "1 of 1 people", "Unlimited" |
-| Choose a plan | the top bar's usage panel, the billing page, and where going live is refused; owner | none: the plans page | none | as subscribing (subscriptions-and-payments.md) |
+| Choose a plan | the top bar's usage panel, the billing page, and where going live is refused; owner | none: the plans page, then customise and pay ([customize-a-plan.md](customize-a-plan.md)) | none | as subscribing (subscriptions-and-payments.md) |
 | Ask the owner | the same places; admins and members | `planRequest_send` | waits | "We emailed the owner" (`plan_requested`); asked already today shows as done (`rate_limited`); `conflict` once there is a plan |
 | Set the free credits | admin `/packages/free`, a locked summary that opens to edit; `admin` | `freeAccount_update` (with its revision) | waits | saved, the landing refreshes; `validation_failed`, `conflict` (saved by someone else) |
 | Set or clear an override | admin account page, dialog: feature, limit or unlimited, reason; `admin` | `customerAccounts_setOverride` / `_clearOverride` | waits | saved, audited |
@@ -99,19 +99,19 @@ The app knows each account's limits from `auth_me` (its `usage`, the same as `us
 - **Work in progress pauses** when the plan ends and resumes after payment: nothing is lost. Posts are checked before each send.
 - **Per account:** someone in two accounts goes live in the one with a plan.
 - **Suspension** (plan 01, part D) is separate: a suspended account is blocked whatever its plan.
-- **Overrides** replace one feature's limit for one account (a number or unlimited), until staff clear it, whatever the plan; they do not create a plan where there is none.
+- **Overrides** replace one feature's limit for one account (a number or unlimited), until staff clear it, whatever the plan; they do not create a plan where there is none. With no plan only the overrides of people and workspaces apply; those of credits and storage wait for a plan.
 - **Arabic:** banners, usage, refusals and the landing card in English and (Egyptian) Arabic.
 
 ## Admin controls
 
 - **No flag:** limits are always enforced (decided 2026-12-13). Staff overrides change one account's limit when enforcement is wrong for it; gifts add on top (gifts.md).
 - **The free credits:** one number on `/packages/free`; 0 gives none.
-- **Monitoring** (on `/packages/free`): free accounts now, accounts given free credits in the last 30 days, and refusals in the last 30 days for each of: the users limit, the workspaces limit, no plan.
+- **Monitoring** (on `/packages/free`): free accounts now (activated, with no paying subscription), accounts given free credits in the last 30 days, and refusals in the last 30 days for each of: the users limit, the workspaces limit, no plan. A file refused for a full storage is counted too (`limit_refused_storage`) and shown with the storage settings (files-and-storage.md).
 
 ## Audit and log events
 
 - **Audit:** `free_account_settings.updated` (before, after), `account.limit_override_set` and `account.limit_override_cleared` (feature, limit, reason).
-- **Log:** `entitlements.refused` (account, feature or `marketing`, reason), `plan_requests.asked` (account, requester), `entitlements.override_set` / `_cleared`, `free_account.credits_given`, `free_account.credits_not_given` (with why: none set, no owner, the email had them), `credits.free_given`, `packages.free_account_saved`.
+- **Log:** `entitlements.refused` (account, feature or `marketing`, reason), `plan_requests.asked` (account, requester), `entitlements.override_set` / `_cleared`, `free_account.credits_given`, `free_account.credits_not_given` (with why: none set, no owner, the email had them), `free_account.claim_forgotten` (staff deleted the account by hand), `credits.free_given`, `packages.free_account_saved`; `entitlements.website_given` / `_removed` when staff give one workspace a website (sites/store.md).
 
 ## Decided
 
@@ -235,7 +235,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | --- | --- |
 | `limit-gate.tsx` | The add button (`children`) while the account can add one more `feature`. |
 | `limits.ts` | Why adding one more `feature` would be refused, from `me` (free-account.md): what is in use has reached the limit, add-ons and gifts included. |
-| `plan-banner.tsx` | The ways on from an account with no plan (billing/free-account.md): the owner's way to the plans, and anyone else's way to ask the owner. Used by the top bar's usage menu and the marketing notice. |
+| `plan-banner.tsx` | The ways on from an account with no plan (billing/free-account.md): the owner's way to the plans, and anyone else's way to ask the owner. |
 | `usage-menu.tsx` | The account's plan and what it has left, as one item of the top bar (decided 2026-12-23: the bar had a chip, a credits link and a storage bar side by side). |
 | `use-ask-owner.ts` | "Ask the owner" (free-account.md): only while the account has no plan; waits for the API. Already asked today counts as done. |
 
@@ -243,7 +243,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 | File | What it is for |
 | --- | --- |
-| `overview/usage-list.tsx` | Each limit with what is in use: "2 of 3", "Unlimited", what add-ons added; then the AI credits left. UI only. |
+| `overview/usage-list.tsx` | Each limit with what is in use: "2 of 3", "Unlimited", what add-ons added; then the AI credits left, with help when they are low. UI only. |
 
 **Uses**
 

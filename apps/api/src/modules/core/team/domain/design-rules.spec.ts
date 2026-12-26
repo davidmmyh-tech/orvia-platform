@@ -1,6 +1,17 @@
 import { DESIGN_FORMATS, DESIGN_PICTURES_MAX, joinPictures, pictureForPost, postsForDesign, redonePicture, splitPictures } from "./design-rules";
 import { PLAN_MAX_TASKS } from "./plan-rules";
-import { ROLES } from "./roles";
+import { instructionsOf, ROLES } from "./roles";
+import { WRITES_NO_WORDS } from "@/modules/core/ai/ai.module";
+
+describe("pictures of a set that all name the same posts", () => {
+  it("go one to a post, in order (both posts went out with the first picture, 2026-12-26)", () => {
+    const set = (first: string, second: string) => splitPictures(`### Picture: posts ${first} | square\nA bag on a desk.\n\n### Picture: posts ${second} | square\nA bag by a door.`).map((picture) => picture.forPosts);
+    expect(set("1, 2", "1, 2")).toEqual([[1], [2]]);
+    // Decided otherwise by who wrote them: left as it is.
+    expect(set("1, 2", "3")).toEqual([[1, 2], [3]]);
+    expect(set("1", "1")).toEqual([[1], [1]]);
+  });
+});
 
 describe("design rules", () => {
   it("splits the Designer's draft into its pictures: the posts each goes with, its format and its description", () => {
@@ -64,9 +75,13 @@ describe("design rules", () => {
     expect(redonePicture(old, "  ")).toBeNull();
   });
 
-  it("the Designer is told the picture brief, and the Team lead how to ask for pictures", () => {
+  it("the Designer is told the picture brief, and the Team chat how to ask for pictures", () => {
     expect(ROLES.designer.instructions).toContain("### Picture: posts <numbers> | <format>");
-    expect(ROLES.designer.instructions).toContain("Never leave the model to choose words.");
+    // No writer of pictures asks a model for words: a campaign's, product shots', a scene's still.
+    for (const told of [ROLES.designer.instructions, instructionsOf("designer", "shots"), instructionsOf("video", "scene")]) {
+      expect(told).toContain(WRITES_NO_WORDS);
+      expect(told).not.toMatch(/in quotes|six words/);
+    }
     expect(ROLES.social.instructions).not.toContain("### Picture:");
     expect(PLAN_MAX_TASKS).toBeGreaterThan(0);
   });

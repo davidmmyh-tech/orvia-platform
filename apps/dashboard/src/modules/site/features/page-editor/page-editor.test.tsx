@@ -1,7 +1,8 @@
 import { defaultSettings, essential } from "@orvistra/templates";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiError, mockApi, ok, renderWithApp } from "@/test/render";
+import { queryClient } from "@/lib/api";
+import { apiError, mockApi, ok, renderWithApp, renderWithRouter } from "@/test/render";
 import type { StorePage } from "../../shared/pages.service";
 import type { StoreSite } from "../../shared/site.service";
 import type { CanvasOptions } from "./canvas";
@@ -490,6 +491,82 @@ describe("the page editor", () => {
       slug: "sale-2",
       inMenu: true,
       listed: true,
+    });
+  });
+
+  /** docs/features/sites/custom-pages.md, "A video block"; docs/features/videos.md, "On the store" */
+  describe("asking the Videographer for a video block", () => {
+    const TEAM = "/v1/workspaces/w1/team";
+    const VIDEO = "00000000-0000-4000-8000-0000000000a1";
+    const photo = { id: "tote", kind: "photo", name: "tote.jpg", mimeType: "image/jpeg", sizeBytes: 1000, width: 800, height: 600, durationMs: null, hasThumbnail: true, uploadedByName: "Test Owner", createdAt: "2026-01-10T09:00:00.000Z", expiresAt: null, logoSlot: null, photoLabel: null, productId: null };
+    const DRAFT = { id: "d1", version: 1, text: "### Clip 1\nRain runs down the tote.", fileId: VIDEO, pageId: null, preview: false, pictures: [], posts: [], credits: 180, createdAt: "2026-01-12T09:00:00.000Z" };
+    const task = (extra: object = {}) => ({ taskId: "t1", role: "video", campaignId: null, campaignTitle: null, chatId: null, approvedAutomatically: false, what: "", status: "queued", error: null, changeNote: null, changePicture: null, make: "video", shape: "tall", sourceFileIds: ["tote"], cleanFileIds: [], videoFrom: "pictures", scenes: null, sceneFileId: null, faceFileIds: [], full: false, draft: null, updatedAt: "2026-01-12T09:00:00.000Z", ...extra });
+    const withVideos = (over: Parameters<typeof mockApi>[0] = {}, ai_video = true) =>
+      mock({
+        "GET /v1/flags": () => ok({ agents: true, ai_video, site_pages: true }),
+        "GET /v1/workspaces/w1/files": (request) => {
+          const items = new URL(request.url).searchParams.get("kind") === "generated_video" ? [] : [photo];
+          return ok({ items, total: items.length, page: 1, pageSize: 50, workspaceBytes: 0, canManage: true });
+        },
+        [`GET ${TEAM}/video-work/options`]: () => ok({ available: true, picturesMax: 6, secondsPerPicture: 5, product: { available: true, maxPhotos: 4, recommendedPhotos: 4, scenesDefault: 1, scenesMax: 3, secondsPerScene: 5 }, shapes: [{ id: "tall", width: 720, height: 1280 }, { id: "wide", width: 1280, height: 720 }] }),
+        ...over,
+      });
+    const inRouter = () => renderWithRouter(<PageEditorPage workspaceId="w1" pageId="p1" leftBytes={null} back={(label) => <a href="/pages">{label}</a>} />);
+    const block = (id: string, attributes: Record<string, string> = {}) => select({ id, kind: "block", attributes: { "data-block": "video", ...attributes } });
+
+    it("asks from the block's panel, remembers it for that block, and approving sets the block to the video", async () => {
+      let now: object = task();
+      withVideos({
+        [`POST ${TEAM}/video-work`]: () => ok(now, 201),
+        [`GET ${TEAM}/tasks/t1`]: () => ok(now),
+        [`POST ${TEAM}/tasks/t1/approve`]: () => {
+          now = task({ status: "approved", draft: DRAFT });
+          return ok(now);
+        },
+      });
+      await inRouter();
+      await ready();
+      await block("v1", { "data-host": "youtube", "data-video": "abcDEF12345" });
+      fireEvent.click(await screen.findByRole("button", { name: "Ask the Videographer" }));
+      const asking = await screen.findByRole("dialog", { name: "Ask your Videographer" });
+      fireEvent.click(await within(asking).findByRole("button", { name: "Add pictures" }));
+      const library = (await screen.findAllByRole("dialog")).at(-1)!;
+      fireEvent.click(await within(library).findByRole("checkbox", { name: "tote.jpg" }));
+      fireEvent.click(within(library).getByRole("button", { name: /^Add 1 picture/ }));
+      fireEvent.click(within(asking).getByRole("button", { name: "Ask the Videographer" }));
+      expect(await within(asking).findByText(/^Your team is making it/)).toBeInTheDocument();
+      fireEvent.keyDown(asking, { key: "Escape" });
+
+      // The block says a video is on its way; another video block has asked for nothing.
+      expect(await screen.findByText("Your team is making a video for this place.")).toBeInTheDocument();
+      await block("v2");
+      expect(await screen.findByRole("button", { name: "Ask the Videographer" })).toBeInTheDocument();
+      expect(screen.queryByText("Your team is making a video for this place.")).not.toBeInTheDocument();
+      await block("v1", { "data-host": "youtube", "data-video": "abcDEF12345" });
+      expect(await screen.findByText("Your team is making a video for this place.")).toBeInTheDocument();
+      // Kept for this canvas only: an element's name means nothing once the page is read again.
+      expect(window.sessionStorage.length).toBe(0);
+
+      now = task({ status: "in_review", draft: DRAFT });
+      await act(() => queryClient.invalidateQueries({ queryKey: ["workspaces", "w1", "team"] }));
+      fireEvent.click(await screen.findByRole("button", { name: "Review the video" }));
+      const review = await screen.findByRole("dialog", { name: "Ask your Videographer" });
+      expect(within(review).getByText("Approving puts this video here. Visitors see it once you publish the page.")).toBeInTheDocument();
+      expect(canvas.asked.filter(([name]) => name === "setAttribute")).toEqual([]);
+      fireEvent.click(await within(review).findByRole("button", { name: "Approve: Video" }));
+      // The block shows the file, and the address it had is not kept beside it.
+      await waitFor(() => expect(canvas.asked.filter(([name]) => name === "setAttribute")).toEqual([["setAttribute", "data-host", null], ["setAttribute", "data-video", null], ["setAttribute", "data-file", VIDEO]]));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(screen.getByRole("button", { name: "Ask the Videographer" })).toBeInTheDocument();
+    });
+
+    it("with videos switched off the block's panel says so and offers no ask", async () => {
+      withVideos({}, false);
+      await inRouter();
+      await ready();
+      await block("v1");
+      expect(await screen.findByText("Your team can't make videos yet.")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Ask the Videographer" })).not.toBeInTheDocument();
     });
   });
 });

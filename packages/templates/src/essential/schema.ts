@@ -18,6 +18,8 @@ export const BOUNDS = { title: 80, line: 160, text: 600, long: 2000, button: 30,
 
 /** A workspace file's id, or null for no picture. Never an address. */
 const picture = z.uuid().nullable().default(null);
+/** A video the team made, by its file's id, or null for none. Never an address. */
+const video = z.uuid().nullable().default(null);
 
 const button = (label: { en: string; ar: string }, page: "about" | "contact") =>
   z.object({ label: localized(BOUNDS.button, label), to: linkSchema.default(toPage(page)) }).prefault({});
@@ -46,6 +48,8 @@ export const essentialSchema = z.object({
           text: localized(BOUNDS.text),
           button: button({ en: "Get in touch", ar: "كلمنا" }, "contact"),
           picture,
+          /** Plays in the picture's place, by itself and muted (the visitor turns on the sound of one that has any); the picture is what shows before it plays. */
+          video,
           layout: z.enum(["split", "centered"]).default("split"),
         })
         .prefault({}),

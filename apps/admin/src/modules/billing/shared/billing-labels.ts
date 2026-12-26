@@ -15,6 +15,7 @@ export const day = (iso: string) => date.format(new Date(iso));
 export const LINE_LABELS: Record<components["schemas"]["LineFeature"], string> = {
   workspaces: "Extra workspace",
   websites: "Website",
+  aiCredits: "Extra monthly credits",
 };
 
 export const PAYMENT_STATUS: Record<

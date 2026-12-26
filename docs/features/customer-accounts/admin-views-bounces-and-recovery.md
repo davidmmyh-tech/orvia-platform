@@ -9,7 +9,7 @@ Four things that let staff support customers once parts A to C are live:
 
 - **Owner recovery.** An owner who lost both the email address and the password has no way back in: a reset needs the mailbox. Often they do not even remember which address they used. They fill a recovery request, staff read the answers, find the account and compare by hand, and an admin moves the owner's sign-in to a new address. Ownership never moves; only the address changes. A deleted account cannot be recovered; the person signs up again.
 - **Email bounces.** When an address bounces or marks our email as spam, Resend tells the API, and Orvistra stops sending to it. A signed-in user whose address stopped working is told, so they can change it.
-- **Admin views.** Staff see the customer accounts, their members, workspaces, deletion status and recent actions, and the numbers that show whether sign-up, sign-in and email work. Read-only, except recovery, lifting a suppression and suspending.
+- **Admin views.** Staff see the customer accounts, their members, workspaces, deletion status and recent actions, and the numbers that show whether sign-up, sign-in and email work. Read-only, except recovery, lifting a suppression, suspending and deleting an account at once.
 - **Suspension.** A staff admin stops an account by hand, with a reason its people see. Nobody works in it until the suspension is lifted; they can still take their data out or leave. Manual for now: nothing suspends an account by itself.
 
 Members and admins of an account who lose their email do not need recovery: the owner invites their new address.
@@ -56,7 +56,7 @@ Every question must be answered. Each takes free text (dates too: a person rarel
 | Billing | last payment (date and amount); last invoice number |
 | Recent activity | last sign-in (when, from where); last change to a workspace; last invite sent; last change to the team; last export; last change to billing |
 
-Until billing exists (plan 05) the person answers "I don't remember" or "none" to the subscription and payment questions, and staff compare with what the account holds. The form follows the long-form rule: one group at a time, from a locked summary with Done and Cancel; Send is one action. It keeps no draft: answers about an account stay off the device.
+The request's page shows the linked account's owner, members, workspaces and recent actions, not its plan or payments: an admin compares the subscription and payment answers on the account's own page (`/accounts/{accountId}`, its billing sections), which editors cannot open. The form follows the long-form rule: one group at a time, from a locked summary with Done and Cancel; Send is one action. It keeps no draft: answers about an account stay off the device.
 
 ### States
 
@@ -115,7 +115,7 @@ erDiagram
 ```
 
 - **`account_recovery_requests`:** status (`unconfirmed`, `waiting`, `linked`, `approved`, `rejected`, `canceled`, `expired`), account and user ids (null until linked), old email (null when not remembered), new email, name, answers (JSON, as written), confirm token hash, requested, confirmed, linked and decided dates, linked and decided by (staff ids), reason, staff note. No foreign keys, like `account_deletions`, so the record outlives the account.
-- **Requests are kept**, answers included, as the record of why an owner's address changed. When the account is deleted (part C), the purge deletes its recovery requests with it.
+- **Requests are kept for 90 days**, answers included (retention rules `recovery.decided` and `recovery.unconfirmed`, data-retention.md): one that was approved, rejected or canceled goes 90 days after that; one whose link was never opened, 90 days after it was sent; one waiting for staff stays until decided. The audit event keeps the record of why an owner's address changed. When the account is deleted (part C), the purge deletes its recovery requests with it.
 - **`account_suspensions`:** account, reason (`payment_issue`, `terms_violation`, `security_review`, `other`), an optional message to the customer, suspended at and by, lifted at and by. At most one active (not lifted) per account, enforced by a partial unique index. Lifted rows stay as the history, and go with the account when it is deleted.
 - **`email_suppressions`:** the SHA-256 of the lower-cased address (never the address), reason (`bounced`, `complained`), the provider's event id and date. Unique by hash. Matching a send or a staff search hashes the address the same way.
 
@@ -133,9 +133,9 @@ erDiagram
 | Path | Who can open it | Otherwise |
 | --- | --- | --- |
 | `/accounts?q=` (numbers, then the list) | staff, `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
-| `/accounts/{accountId}` (Suspend or Lift suspension) | staff, `admin` | as above; unknown id: an error on the page |
-| `/recovery?status=` | staff, any role | signed out: `/login?redirect=…` |
-| `/recovery/{requestId}` (answers beside the linked account's records; Link, Unlink, Approve and Reject for admins) | staff, any role | unknown id: an error on the page |
+| `/accounts/{accountId}` (Suspend or Lift suspension, Delete account) | staff, `admin` | as above; unknown id: an error on the page |
+| `/recovery?status=` | staff, `admin` and `editor` | signed out: `/login?redirect=…`; `support`: `/support` |
+| `/recovery/{requestId}` (answers beside the linked account's records; Link, Unlink, Approve and Reject for admins) | staff, `admin` and `editor` | unknown id: an error on the page; `support`: `/support` |
 | `/emails/suppressions?email=` | staff, `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
 
 While an account is suspended, the dashboard shows a full-page notice in place of its pages (workspaces, members): the translated reason, staff's message as written, and links to the account settings (owner: export, delete) and the user's own accounts (leave). `/settings/*`, `/accounts/{id}/settings` and `/accounts/{id}/deletion` stay open.
@@ -156,8 +156,8 @@ Editors gain only the recovery pages, read-only. A linked request shows the reco
 | `PUT /v1/admin/customer-accounts/{accountId}/suspension` | `customerAccounts_suspend` | staff, `admin` |
 | `DELETE /v1/admin/customer-accounts/{accountId}/suspension` | `customerAccounts_liftSuspension` | staff, `admin` |
 | `DELETE /v1/admin/customer-accounts/{accountId}` | `customerAccounts_delete` ([deleting-accounts-and-users.md](deleting-accounts-and-users.md)) | staff, `admin` |
-| `GET /v1/admin/recovery-requests?status=&cursor=` | `recoveryRequests_list` | staff, any role |
-| `GET /v1/admin/recovery-requests/{requestId}` | `recoveryRequests_get` | staff, any role |
+| `GET /v1/admin/recovery-requests?status=&cursor=` | `recoveryRequests_list` | staff, `admin` and `editor` (a route that names no role: not `support`, staff-login.md) |
+| `GET /v1/admin/recovery-requests/{requestId}` | `recoveryRequests_get` | staff, `admin` and `editor` |
 | `PUT /v1/admin/recovery-requests/{requestId}/account` | `recoveryRequests_link` | staff, `admin` |
 | `DELETE /v1/admin/recovery-requests/{requestId}/account` | `recoveryRequests_unlink` | staff, `admin` |
 | `POST /v1/admin/recovery-requests/{requestId}/approve` | `recoveryRequests_approve` | staff, `admin` |
@@ -191,7 +191,7 @@ flowchart LR
 | Change email (bounced) | dashboard banner, signed in: link to the profile | part A's Change email | as part A | as part A |
 | Find an account | admin `/accounts`, search by an owner's exact email, or part of an owner or workspace name; Show more for older | `customerAccounts_list` | loading rows | the matching accounts |
 | Open an account | admin `/accounts`, row | `customerAccounts_get` | loading rows | members, workspaces, deletion, recent actions; `not_found` |
-| Read a request | admin `/recovery/{id}`; staff any role | `recoveryRequests_get` | loading rows | the answers as written, beside the linked account's records |
+| Read a request | admin `/recovery/{id}`; staff `admin` and `editor` | `recoveryRequests_get` | loading rows | the answers as written, beside the linked account's records |
 | Link an account | admin `/recovery/{id}`, dialog: search accounts, pick one; `admin` | `customerAccounts_list`, then `recoveryRequests_link` | waits; dialog cannot close | `linked`, the owner's address warned, cooldown starts; `recovery_unconfirmed`, `recovery_limit`, `account_pending_deletion`, `not_found` |
 | Unlink | the same page; `admin` | `recoveryRequests_unlink` | waits | back to `waiting`; `not_found` |
 | Approve | admin `/recovery/{id}`, confirm dialog with a note; `admin` | `recoveryRequests_approve` | waits; dialog cannot close | `approved`; emails sent; `recovery_cooldown` (shows when), `recovery_stale`, `email_taken`, `not_found` |
@@ -204,14 +204,14 @@ flowchart LR
 
 ## Rules and edge cases
 
-- **Rate limits:** recovery requests, 5 per IP a day (answered the same as success once over). 3 per account a week: an admin cannot link a fourth request to an account within a week (`recovery_limit`), and the request page shows how many the account had.
+- **Rate limits:** recovery requests, 5 per IP a day (`rate_limited` once over); the confirm email, 3 an hour per new address (the part A quota; over it the request is stored and answers the same, with no email). 3 per account a week: an admin cannot link a fourth request to an account within a week (`recovery_limit`), and the request page shows how many the account had.
 - **Owners only, live accounts only.** A request is linked to an account its owner can recover. A deleted account is gone; the person signs up again.
 - **Approval needs a cooldown and a person.** Nothing approves or rejects itself; the 24 hours count from linking, so the owner's address and a signed-in owner have time to cancel.
 - **A recovered owner** signs in with the new address and the password they set. The account, its workspaces and its members do not change.
 - **Webhook security:** the route is public but refuses any request whose signature does not match the provider's signing secret (`EMAIL_WEBHOOK_SECRET`, required with Resend outside local). Requests older than 5 minutes are refused, so a captured one cannot be replayed.
 - **Logs** hold ids, statuses and counts; never an address, a name or an answer (backend-logging rules). A suppression is logged with its hash prefix only.
-- **Suspension** blocks every account route (`account_suspended`) except export, the deletion page and request, and leaving. Invites into a suspended account are refused. The account's workspaces stay listed in the menu, so people can switch to their other accounts. A scheduled deletion still runs.
-- **Staff views are read-only** except recovery, lifting a suppression and suspending. Staff never sign in as a customer.
+- **Suspension** blocks every account route (`account_suspended`) except export, reading and canceling a deletion (`accounts_deletion`, `accounts_cancelDeletion`), leaving, and billing (`@WhenSuspended`, [subscriptions-and-payments.md](../billing/subscriptions-and-payments.md)). Asking for the account's deletion while suspended is not built yet: `accounts_requestDeletion` answers `account_suspended`, though the notice says the data can be deleted ("Delete my user" on the profile still schedules it for an owner). The dashboard's notice also stands in place of the billing pages, which the API keeps open. Invites into a suspended account are refused. The account's workspaces stay listed in the menu, so people can switch to their other accounts. A scheduled deletion still runs.
+- **Staff views are read-only** except recovery, lifting a suppression, suspending and deleting an account at once ([deleting-accounts-and-users.md](deleting-accounts-and-users.md), Admin controls). Staff never sign in as a customer.
 - **Arabic:** the recovery pages, banners, errors and every email exist in English and Arabic, in the reader's language (for a request, the page's language). The admin is English only.
 
 ## Admin controls
@@ -258,7 +258,7 @@ Agreed 2026-12-12:
 4. Limits: 3 requests per account a week; 24 hours before approval.
 5. The system never judges an answer: a plain questionnaire, read by staff. "I don't remember" is a valid answer.
 6. The old email is optional, since the main case is an owner who does not remember it; staff find the account from the answers. The owner's current address is warned when a request is linked.
-7. Recovery requests are kept, not deleted after a time. Deleted accounts are not recoverable; the person signs up again.
+7. Recovery requests are kept, not deleted after a time (changed with data retention: they go 90 days after they are decided, see Data). Deleted accounts are not recoverable; the person signs up again.
 8. The account views and suppressions are admin-only; editors see only the recovery pages, with the linked account's basic details (owner, members, workspaces, recent actions).
 9. A request is linked only once its new address is confirmed.
 10. Staff admins can suspend an account by hand, with a reason (and an optional message) the dashboard shows in place of the account's pages. Manual for now. Added during the build, 2026-12-12.

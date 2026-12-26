@@ -1,10 +1,10 @@
 /** The templates a store may choose, as the dashboard shows them (docs/features/sites/templates.md, "Changing template"). */
 import { ApiExtraModels, ApiProperty, getSchemaPath } from "@nestjs/swagger";
 import { IsIn } from "class-validator";
-import { StorePictureDto } from "./site.dto";
+import { StorePictureDto, StoreVideoDto } from "./site.dto";
 import { TEMPLATE_KEYS } from "./site-rules";
 
-@ApiExtraModels(StorePictureDto)
+@ApiExtraModels(StorePictureDto, StoreVideoDto)
 export class SiteTemplateDto {
   @ApiProperty({ example: "showcase", description: "The template's key in `@orvistra/templates`, where its name is." })
   key!: string;
@@ -20,6 +20,9 @@ export class SiteTemplateDto {
 
   @ApiProperty({ type: [String], format: "uuid", description: "The 3D models its pages would show, by file id." })
   models!: string[];
+
+  @ApiProperty({ type: Object, additionalProperties: { $ref: getSchemaPath(StoreVideoDto) }, description: "The videos its pages would show, by file id." })
+  videos!: Record<string, StoreVideoDto>;
 
   @ApiProperty({ type: String, nullable: true, example: "https://demo.stores.example/showcase", description: "Its sample store (docs/features/sites/demo.md), in its default language; add `/ar` for Arabic. Null where the stores' address is not set, and for a design made for this account, which has no public sample store." })
   demo!: string | null;

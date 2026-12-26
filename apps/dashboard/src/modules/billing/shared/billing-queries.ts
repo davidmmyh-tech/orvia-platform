@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
 import { meQuery } from "@/lib/session";
 import {
+  getChosenPlan,
   getReceipt,
   getSubscription,
   getUsage,
@@ -20,6 +21,13 @@ export const usageQuery = (accountId: string) =>
   queryOptions({
     queryKey: ["accounts", accountId, "usage"],
     queryFn: ({ signal }) => getUsage(accountId, signal),
+  });
+
+/** The owner's alone: the API refuses anyone else. */
+export const chosenPlanQuery = (accountId: string) =>
+  queryOptions({
+    queryKey: ["accounts", accountId, "chosen-plan"],
+    queryFn: ({ signal }) => getChosenPlan(accountId, signal),
   });
 
 export { addOnsQuery } from "@/lib/add-ons-query";
@@ -56,13 +64,14 @@ export async function refreshBilling(accountId: string): Promise<void> {
     queryClient.invalidateQueries({ queryKey: ["accounts", accountId, "usage"] }),
     queryClient.invalidateQueries({ queryKey: ["accounts", accountId, "add-ons"] }),
     queryClient.invalidateQueries({ queryKey: ["accounts", accountId, "lines"] }),
+    queryClient.invalidateQueries({ queryKey: ["accounts", accountId, "chosen-plan"] }),
     queryClient.invalidateQueries({ queryKey: meQuery.queryKey }),
   ]);
   void queryClient.invalidateQueries({ predicate: (query) => !isBillingRead(query.queryKey, accountId) });
   await billing;
 }
 
-const BILLING_READS = new Set(["subscription", "payments", "usage", "add-ons", "lines"]);
+const BILLING_READS = new Set(["subscription", "payments", "usage", "add-ons", "lines", "chosen-plan"]);
 
 /** A read refreshBilling waits for itself, so it is not asked twice. */
 function isBillingRead(key: readonly unknown[], accountId: string): boolean {

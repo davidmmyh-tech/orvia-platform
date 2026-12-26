@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultSettings, FIELD_KINDS, isTemplateKey, LANGUAGES, modelsIn, pageOfPath, pagePath, PAGE_KEYS, picturesIn, readSettings, settingPaths, type TemplateDefinition, templates, textIn } from "./index.ts";
+import { defaultSettings, FIELD_KINDS, isTemplateKey, LANGUAGES, modelsIn, pageOfPath, pagePath, PAGE_KEYS, picturesIn, readSettings, settingPaths, type TemplateDefinition, templates, textIn, videosIn } from "./index.ts";
 import { missingPolicies, readSiteContent, siteSchema, socialOffers } from "./kit/site-content.ts";
 import { languagePrefix, splitLanguage } from "./kit/localized.ts";
 import { contrast, readableOn, resolveTheme, themeChecks, themeSchema, themeVars } from "./kit/theme.ts";
@@ -77,6 +77,21 @@ describe("essential", () => {
     expect(read?.home.hero.title).toEqual({ en: "Linen, made slowly", ar: "" });
     expect(read?.home.hero.button.to).toEqual({ kind: "page", page: "contact" });
     expect(picturesIn(templates.essential, read)).toEqual([FILE]);
+  });
+
+  it("names its video apart from its pictures and models, so each is checked as what it is", () => {
+    const VIDEO = "33333333-3333-4333-8333-333333333333";
+    const read = readSettings(templates.essential, { home: { hero: { picture: FILE, video: VIDEO } } }, 1);
+    expect(picturesIn(templates.essential, read)).toEqual([FILE]);
+    expect(videosIn(templates.essential, read)).toEqual([VIDEO]);
+    expect(modelsIn(templates.essential, read)).toEqual([]);
+    expect(videosIn(templates.essential, defaultSettings(templates.essential))).toEqual([]);
+    expect(videosIn(templates.showcase, defaultSettings(templates.showcase))).toEqual([]);
+  });
+
+  it("takes a file's id for its video, never an address", () => {
+    expect(readSettings(templates.essential, { home: { hero: { video: "https://example.test/video.mp4" } } }, 1)).toBeNull();
+    expect(readSettings(templates.essential, { home: { hero: { video: "/media/33333333-3333-4333-8333-333333333333/video" } } }, 1)).toBeNull();
   });
 
   it("takes a link only to one of the store's pages or a safe address", () => {

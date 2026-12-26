@@ -27,8 +27,8 @@ export const privacy: LegalDocument = {
       heading: { en: "What we collect", ar: "ما الذي نجمعه" },
       paragraphs: [
         {
-          en: "Account details: your name, work email address and company name.",
-          ar: "بيانات الحساب: اسمك، وبريدك الإلكتروني للعمل، واسم شركتك.",
+          en: "Account details: your name, work email address, company name, and your mobile number if you choose to give it.",
+          ar: "بيانات الحساب: اسمك، وبريدك الإلكتروني للعمل، واسم شركتك، ورقم هاتفك المحمول إذا اخترت تقديمه.",
         },
         {
           en: "Your business brief: the brand, product and goal information you write for your agents.",
@@ -149,8 +149,8 @@ export const terms: LegalDocument = {
       heading: { en: "The service", ar: "الخدمة" },
       paragraphs: [
         {
-          en: "Orvistra lets you hire marketing agents, such as a team lead, social media managers and designers. Agents create drafts and work plans. Nothing is published or sent on your behalf until you approve it.",
-          ar: "تتيح لك أورفيسترا توظيف وكلاء تسويق، مثل قائد الفريق ومديري وسائل التواصل الاجتماعي والمصممين. يُنشئ الوكلاء المسودات وخطط العمل. لا يُنشر أو يُرسل شيء نيابةً عنك قبل موافقتك عليه.",
+          en: "Orvistra lets you hire marketing agents, such as social media managers and designers. Agents create drafts and work plans. Nothing is published or sent on your behalf until you approve it.",
+          ar: "تتيح لك أورفيسترا توظيف وكلاء تسويق، مثل مديري وسائل التواصل الاجتماعي والمصممين. يُنشئ الوكلاء المسودات وخطط العمل. لا يُنشر أو يُرسل شيء نيابةً عنك قبل موافقتك عليه.",
         },
       ],
     },

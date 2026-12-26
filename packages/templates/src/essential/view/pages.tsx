@@ -1,3 +1,4 @@
+import { ContactDetails } from "../../kit/business-parts.tsx";
 import { textIn } from "../../kit/localized.ts";
 import type { PolicyKey } from "../../kit/pages.ts";
 import type { ViewProps } from "../../kit/view-types.ts";
@@ -49,7 +50,8 @@ export function Contact({ settings, facts, language, text, contact }: Props) {
         <h1 className={titleClass}>{say(settings.contact.title) || text("nav.contact")}</h1>
         {say(settings.contact.text) && <Paragraphs text={say(settings.contact.text)} className="text-lg text-s-muted" />}
       </div>
-      <Channels channels={facts.channels} text={text} />
+      <ContactDetails contact={facts.contact} language={language} text={text} />
+      <Channels facts={facts} text={text} />
       {contact}
     </Container>
   );

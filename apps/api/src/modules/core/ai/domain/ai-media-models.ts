@@ -4,17 +4,18 @@ import type { AiMediaModel, Prisma } from "@/generated/prisma/client";
 import { StaffAlerts } from "@/infra/alerts/alerts.module";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { MEDIA_MODEL, type MediaKind, type MediaModelFacts, type MediaPrice, type MediaSlot } from "@/infra/providers/media/media.port";
+import { isSoundKind, MEDIA_MODEL, type MediaKind, type MediaModelFacts, type MediaPrice, type MediaSlot, type MediaVoice } from "@/infra/providers/media/media.port";
 import { ProviderError } from "@/infra/providers/provider-error";
 import { AI_SETTING_ID, utcDay } from "./ai-gate";
 import { AiEvent } from "./ai.events";
 
-export const MEDIA_KINDS = ["image", "model3d"] as const satisfies readonly MediaKind[];
+/** Every kind a media model makes: the files, then a video's sound (music, a voice). */
+export const MEDIA_KINDS = ["image", "model3d", "video", "music", "speech"] as const satisfies readonly MediaKind[];
 export type MediaFactsRead = { status: "skipped" } | { status: "read"; facts: AiMediaModel; changed: boolean } | { status: "failed"; errorCode: string };
 
 /** After a failed first reading of a model, the next try waits this long. */
 const RETRY_AFTER_MS = 60_000;
-const SETTING_FIELD = { image: "imageModel", model3d: "model3dModel" } as const;
+const SETTING_FIELD = { image: "imageModel", model3d: "model3dModel", video: "videoModel", music: "musicModel", speech: "speechModel" } as const satisfies Record<MediaKind, string>;
 
 /**
  * The prices as they are compared from one reading to the next: the amounts and what narrows them,
@@ -32,9 +33,12 @@ export function factsOf(row: AiMediaModel): MediaModelFacts {
     prices: row.prices as unknown as MediaPrice[],
     qualities: row.qualities,
     size: row.sizeMin !== null && row.sizeMax !== null ? { min: row.sizeMin, max: row.sizeMax, step: row.sizeStep ?? 1 } : null,
+    seconds: row.secondsMin !== null && row.secondsMax !== null ? { min: row.secondsMin, max: row.secondsMax } : null,
     maxInputs: row.maxInputs,
     takesPrompt: row.takesPrompt,
     materials: row.materials,
+    voices: row.voices as unknown as MediaVoice[],
+    textMax: row.textMax,
     profile: row.profile as Record<string, unknown>,
   };
 }
@@ -58,11 +62,21 @@ export class AiMediaModels {
     this.logger.setContext(AiMediaModels.name);
   }
 
-  /** The model that makes this kind: the one staff chose, else the provider's default. Null with no provider. */
+  /**
+   * The model that makes this kind: the one staff chose, else the provider's default. A sound kind
+   * (music, a voice) has no default: null until staff choose one. Null with no provider.
+   */
   async model(kind: MediaKind): Promise<string | null> {
     if (!this.provider) return null;
-    const setting = await this.prisma.aiSetting.findUnique({ where: { id: AI_SETTING_ID }, select: { imageModel: true, model3dModel: true } });
-    return setting?.[SETTING_FIELD[kind]] ?? this.provider.defaultModels[kind];
+    const setting = await this.prisma.aiSetting.findUnique({ where: { id: AI_SETTING_ID }, select: { imageModel: true, model3dModel: true, videoModel: true, musicModel: true, speechModel: true } });
+    return setting?.[SETTING_FIELD[kind]] ?? (isSoundKind(kind) ? null : this.provider.defaultModels[kind]);
+  }
+
+  /** The facts of the model that makes this kind, when one is chosen and can be read. Null otherwise. */
+  async factsFor(kind: MediaKind): Promise<MediaModelFacts | null> {
+    const model = await this.model(kind);
+    const row = model ? await this.ensure(model) : null;
+    return row && row.kind === kind ? factsOf(row) : null;
   }
 
   current(model: string): Promise<AiMediaModel | null> {
@@ -91,7 +105,7 @@ export class AiMediaModels {
       const model = await this.model(kind);
       return model ? this.read(model, { alert: true }) : { status: "skipped" };
     };
-    return { image: await read("image"), model3d: await read("model3d") };
+    return { image: await read("image"), model3d: await read("model3d"), video: await read("video"), music: await read("music"), speech: await read("speech") };
   }
 
   /**
@@ -123,9 +137,13 @@ export class AiMediaModels {
       sizeMin: read.size?.min ?? null,
       sizeMax: read.size?.max ?? null,
       sizeStep: read.size?.step ?? null,
+      secondsMin: read.seconds?.min ?? null,
+      secondsMax: read.seconds?.max ?? null,
       maxInputs: read.maxInputs,
       takesPrompt: read.takesPrompt,
       materials: read.materials,
+      voices: read.voices as unknown as Prisma.InputJsonValue,
+      textMax: read.textMax,
       profile: read.profile as Prisma.InputJsonValue,
       fetchedAt: now,
     };

@@ -87,6 +87,8 @@ export const ErrorCode = {
   ai_unavailable: "ai_unavailable",
   ai_chat_closed: "ai_chat_closed",
   ai_media_closed: "ai_media_closed",
+  ai_video_closed: "ai_video_closed",
+  video_sound_unchangeable: "video_sound_unchangeable",
   chat_reply_running: "chat_reply_running",
   chat_nothing_to_answer: "chat_nothing_to_answer",
   /** A proposal in a chat was already confirmed or dismissed (plan 15). */
@@ -103,6 +105,8 @@ export const ErrorCode = {
   plan_running: "plan_running",
   plan_approved: "plan_approved",
   plan_failed: "plan_failed",
+  plan_page_unavailable: "plan_page_unavailable",
+  plan_video_unavailable: "plan_video_unavailable",
   task_not_retryable: "task_not_retryable",
   task_not_cancellable: "task_not_cancellable",
   task_not_in_review: "task_not_in_review",

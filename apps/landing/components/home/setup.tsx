@@ -9,7 +9,7 @@ import { IconTile, Section, SectionHeading, type SectionProps } from "./shared";
  */
 const actions: { key: SetupAction; roles: LandingRole[]; icon?: typeof Sparkles }[] = [
   { key: "brief", roles: [], icon: FileText },
-  { key: "campaign", roles: ["lead"] },
+  { key: "campaign", roles: ["chat"] },
   { key: "site", roles: ["web", "designer"] },
   { key: "products", roles: ["store"] },
   { key: "shots", roles: ["product"] },

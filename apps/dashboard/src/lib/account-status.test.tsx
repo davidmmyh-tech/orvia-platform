@@ -10,6 +10,7 @@ const me: Me = {
     id: "u1",
     email: "owner@example.test",
     name: "Test Owner",
+    phone: null,
     locale: "en",
     emailSuppressed: false,
     recoveryRequestWaiting: false,

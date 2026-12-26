@@ -25,9 +25,11 @@ sequenceDiagram
 
 - **The key makes an alert happen once.** The raiser builds it from the kind and what it is about, for example `ai_daily_cap_reached:2026-12-13`. Raising the same key again does nothing.
 - **Detail is numbers and codes only:** amounts, a provider name, an error code. Never customer content or personal data. The admin turns the kind and the detail into words.
-- **The email** goes to `ALERT_EMAIL`, in English, straight through the email port, not through customer notifications. Unset, there is no email and the banner is the only notice. An email that fails is tried again every hour.
+- **The email** goes to `ALERT_EMAIL`, in English, straight through the email port, not through customer notifications. Unset, there is no email and the banner is the only notice. An email that fails is tried again every hour by the worker (with the hourly balance reading), for 24 hours and only while the alert is not dismissed; after that the banner is the only notice.
 - **Dismissing is for everyone:** one admin dismisses, and the alert leaves every admin's banner. It does not fix the cause; the same condition alerts again under its next key.
-- Editors do not see alerts.
+- Editors do not see alerts: the banner is drawn only for an `admin`, and the API refuses them.
+- The list is the open alerts, newest first, 50 at most. The admin asks again every minute; a list that cannot be read shows nothing, so the banner never blocks a page.
+- **The kinds** (`STAFF_ALERT_KINDS`): `ai_daily_cap_reached`, `ai_balance_low`, `ai_balance_empty`, `ai_balance_check_failed`, `ai_rate_changed`, `ai_media_price_changed`, `ai_rates_unreadable`, `ai_cost_above_hold`, `ai_call_refused`, `ai_spend_mismatch`.
 
 To add a kind: add it to `STAFF_ALERT_KINDS`, give it an email subject and text in `alert-email.ts`, and its words in the admin's `alert-text.ts`.
 
@@ -44,7 +46,7 @@ No page of its own: the banner sits in the admin layout.
 
 | Action | Where, who | Calls | While waiting | Result, errors |
 | --- | --- | --- | --- | --- |
-| Dismiss an alert | banner, **Dismiss**; `admin` | `alerts_dismiss` | leaves at once | audited; comes back with the error if refused. `not_found`, `forbidden` |
+| Dismiss an alert | banner, **Dismiss**; `admin` | `alerts_dismiss` | optimistic: leaves at once | audited; comes back with the error if refused. `not_found`, `forbidden`. Dismissing one already dismissed changes and records nothing |
 
 ## Data
 

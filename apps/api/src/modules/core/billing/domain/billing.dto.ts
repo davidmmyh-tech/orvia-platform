@@ -4,7 +4,8 @@ import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Is
 import { BillingPeriod, Currency, type LineFeature, PaymentKind, PaymentPurpose, PaymentStatus, RefundRequestStatus, SubscriptionEndReason, SubscriptionStatus } from "@/generated/prisma/enums";
 import { AccountAddOnDto, BOUGHT_ADD_ON_FEATURES, type BoughtAddOnFeature } from "@/modules/core/entitlements/entitlements.module";
 import { ADD_ON_FEATURES, type AddOnFeature, MAX_ADD_ON_QUANTITY } from "./add-ons/add-on-rules";
-import { LINE_FEATURES, LINE_REFUSALS, type LineRefusal, MAX_FIRST_SLOTS } from "./lines/line-rules";
+import { DEAL_FEATURES, type DealFeature } from "./better-deal-rules";
+import { CREDIT_REFUSALS, type CreditRefusal, LINE_FEATURES, LINE_REFUSALS, type LineRefusal, MAX_CREDIT_BLOCKS, MAX_FIRST_SLOTS, SLOT_FEATURES, type SlotFeature } from "./lines/line-rules";
 
 const PERIODS = Object.values(BillingPeriod);
 
@@ -15,7 +16,7 @@ export class LocalizedTextDto {
 
 // ---- Requests ----
 
-/** Slots bought with the plan in a first purchase (renewing-lines.md). */
+/** Slots and credit blocks bought with the plan in a first purchase (renewing-lines.md). */
 export class FirstSlotsDto {
   @ApiProperty({ description: "Extra workspace slots, on top of what the package covers.", minimum: 0, maximum: MAX_FIRST_SLOTS, example: 1 })
   @IsInt()
@@ -28,6 +29,13 @@ export class FirstSlotsDto {
   @Min(0)
   @Max(MAX_FIRST_SLOTS)
   websites: number;
+
+  @ApiProperty({ required: false, description: "Blocks of extra AI credits every month, on top of the package's own. Left out: none.", minimum: 0, maximum: MAX_CREDIT_BLOCKS, example: 0 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_CREDIT_BLOCKS)
+  aiCredits?: number;
 }
 
 /** What a first purchase is of: the package and period, and the slots bought with it. */
@@ -40,7 +48,7 @@ export class SubscriptionChoiceDto {
   @IsIn(PERIODS)
   period: BillingPeriod;
 
-  @ApiProperty({ type: FirstSlotsDto, required: false, description: "Slots paid for with the plan, in the same payment, for the same period. Left out: none." })
+  @ApiProperty({ type: FirstSlotsDto, required: false, description: "Slots and credit blocks paid for with the plan, in the same payment, for the same period. Left out: none." })
   @IsOptional()
   @ValidateNested()
   @Type(() => FirstSlotsDto)
@@ -164,6 +172,7 @@ export class SubscriptionStateDto {
   @ApiProperty({ description: "New subscriptions are open (flag customer_subscriptions)." }) subscriptionsOpen: boolean;
   @ApiProperty({ description: "Payments are running (not disabled): paying is possible." }) paymentsOpen: boolean;
   @ApiProperty({ description: "Payments run on the simulator: a payment now is a test, and no money moves." }) simulated: boolean;
+  @ApiProperty({ description: "The paid period ends within the days the first reminder goes out on, and the next one is not paid: say so. False before that, and with no plan." }) endsSoon: boolean;
 }
 
 /** One add-on as this account can buy it now. */
@@ -199,11 +208,24 @@ export class AddOnPurchaseDto {
 
 // ---- Renewing lines (renewing-lines.md) ----
 
-export class BuyLineDto {
-  @ApiProperty({ enum: LINE_FEATURES, enumName: "LineFeature", description: "workspaces: room for one more workspace. websites: one more workspace's website." })
-  @IsIn(LINE_FEATURES)
-  feature: LineFeature;
+export class AddedSlotsDto {
+  @ApiProperty({ required: false, description: "Room for that many more workspaces.", minimum: 0, maximum: MAX_FIRST_SLOTS, example: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_FIRST_SLOTS)
+  workspaces?: number;
 
+  @ApiProperty({ required: false, description: "That many more workspaces' websites.", minimum: 0, maximum: MAX_FIRST_SLOTS, example: 0 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_FIRST_SLOTS)
+  websites?: number;
+}
+
+/** Slots bought in one payment. At least one. Extra credits are not bought inside a period (`lines_setNextCredits`). */
+export class BuyLinesDto extends AddedSlotsDto {
   @ApiProperty({ format: "uuid", description: "Made by the client once per attempt: the same key again answers the same purchase instead of charging twice." })
   @IsUUID()
   purchaseKey: string;
@@ -251,6 +273,14 @@ export class SetRenewalListDto {
   freeSlots?: FreeSlotsDto;
 }
 
+export class SetNextCreditsDto {
+  @ApiProperty({ description: "Blocks of extra monthly credits the plan has from its next period: the whole number, not a change to it. 0: none.", minimum: 0, maximum: MAX_CREDIT_BLOCKS, example: 2 })
+  @IsInt()
+  @Min(0)
+  @Max(MAX_CREDIT_BLOCKS)
+  blocks: number;
+}
+
 export class SetWebsiteDto {
   @ApiProperty({ description: "True: switch the workspace's website on, into a free website place. False: off, which frees the place at once." })
   @IsBoolean()
@@ -264,9 +294,9 @@ export class LineChargeDto {
   @ApiProperty({ description: "The days in the whole period.", example: 30 }) ofDays: number;
 }
 
-/** One kind of line as this account can buy it now. */
+/** One kind of slot as this account can buy it now. */
 export class LineOfferDto {
-  @ApiProperty({ enum: LINE_FEATURES, enumName: "LineFeature" }) feature: LineFeature;
+  @ApiProperty({ enum: SLOT_FEATURES, enumName: "SlotFeature" }) feature: SlotFeature;
   @ApiProperty({ type: Number, nullable: true, description: "One month, in piastres. A period costs it times its months. Null: not sold.", example: 19_900 }) monthlyPrice: number | null;
   @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
   @ApiProperty({ type: LineChargeDto, nullable: true, description: "What buying one now charges. Null while it cannot be bought." }) charge: LineChargeDto | null;
@@ -283,12 +313,38 @@ export class LineOfferDto {
 /** One paid slot. */
 export class LineSlotDto {
   @ApiProperty({ format: "uuid" }) id: string;
-  @ApiProperty({ enum: LINE_FEATURES, enumName: "LineFeature" }) feature: LineFeature;
+  @ApiProperty({ enum: SLOT_FEATURES, enumName: "SlotFeature" }) feature: SlotFeature;
   @ApiProperty({ description: "The monthly price it was last charged at.", example: 19_900 }) monthlyPrice: number;
   @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
   @ApiProperty({ format: "date-time" }) paidUntil: string;
   @ApiProperty({ description: "It renews with the plan at `paidUntil`. False: it ends then." }) renews: boolean;
   @ApiProperty({ type: String, nullable: true, description: "The workspace using it, by name. Null: free, for the next workspace created (or website switched on) at no charge.", example: "Second shop" }) usedBy: string | null;
+}
+
+export class CreditBlocksNowDto {
+  @ApiProperty({ example: 2 }) blocks: number;
+  @ApiProperty({ description: "The credits they add every month.", example: 1000 }) credits: number;
+}
+
+export class CreditBlockOfferDto {
+  @ApiProperty({ description: "One block, for one month.", example: 9_900 }) monthlyPrice: number;
+  @ApiProperty({ description: "One block for the next period.", example: 9_900 }) amount: number;
+  @ApiProperty({ description: "The credits one block adds every month.", example: 500 }) credits: number;
+}
+
+/** The plan's extra monthly credits (renewing-lines.md, Extra credits). */
+export class CreditBlocksDto {
+  @ApiProperty({ type: CreditBlocksNowDto, description: "Paid for in the current period." }) now: CreditBlocksNowDto;
+  @ApiProperty({ description: "Blocks in the next period: the owner's choice, else as many as now. Once that period's payment is opened, the number it charges.", example: 3 }) next: number;
+  @ApiProperty({ type: CreditBlockOfferDto, nullable: true, description: "What one block is sold at from the next period. Null: not sold, the plan has no bound on credits, or no renewal is coming." }) offer: CreditBlockOfferDto | null;
+  @ApiProperty({ description: "The most blocks a plan may have.", example: MAX_CREDIT_BLOCKS }) max: number;
+  @ApiProperty({
+    enum: CREDIT_REFUSALS,
+    enumName: "CreditBlocksUnavailableReason",
+    nullable: true,
+    description: "Why the next period's number cannot be changed. `next_period_paid`: that period is paid, so its terms are fixed until it starts. `next_period_pending`: its payment waits for its provider. The rest as for a slot. Null: it can.",
+  })
+  unavailable: CreditRefusal | null;
 }
 
 export class LinesCoveredDto {
@@ -300,7 +356,8 @@ export class LinesCoveredDto {
 export class PaymentLineDto {
   @ApiProperty({ enum: LINE_FEATURES, enumName: "LineFeature", nullable: true, description: "Null: the plan itself." }) feature: LineFeature | null;
   @ApiProperty({ example: 9950 }) amount: number;
-  @ApiProperty({ type: Number, nullable: true, description: "Slots: the monthly price used." }) monthlyPrice: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: "Slots and credit blocks: the monthly price used." }) monthlyPrice: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: "A credit block: the credits it adds every month. One line per block." }) credits: number | null;
   @ApiProperty({ type: Number, nullable: true, description: "Slots bought inside a period: the days charged. Null: a whole period." }) days: number | null;
   @ApiProperty({ type: String, nullable: true, description: "The workspace that used the slot when it was charged, as named then. Null: a free slot, or the plan." }) workspaceName: string | null;
 }
@@ -334,8 +391,8 @@ export class RenewalDto {
   @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod" }) period: BillingPeriod;
   @ApiProperty({ description: "The plan's own price.", example: 34_900 }) planAmount: number;
   @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
-  @ApiProperty({ description: "The plan and every slot that renews.", example: 54_800 }) total: number;
-  @ApiProperty({ type: [PaymentLineDto], description: "The slots charged, each with the workspace it is for, at the monthly prices in force now." }) lines: PaymentLineDto[];
+  @ApiProperty({ description: "The plan, every slot that renews and every credit block.", example: 54_800 }) total: number;
+  @ApiProperty({ type: [PaymentLineDto], description: "The slots charged, each with the workspace it is for, then the credit blocks, at the monthly prices in force now." }) lines: PaymentLineDto[];
   @ApiProperty({ type: [RenewalWorkspaceDto], description: "Workspaces in use, oldest first." }) workspaces: RenewalWorkspaceDto[];
   @ApiProperty({ type: RenewalSlotsDto }) slots: RenewalSlotsDto;
 }
@@ -344,6 +401,23 @@ export class QuoteWorkspaceDto {
   @ApiProperty({ format: "uuid" }) id: string;
   @ApiProperty({ example: "Second shop" }) name: string;
   @ApiProperty({ description: "It keeps its place with this purchase. False: it is locked when the payment is confirmed." }) stays: boolean;
+}
+
+/** One thing the other package has more of than what was chosen. */
+export class DealGainDto {
+  @ApiProperty({ enum: DEAL_FEATURES, enumName: "DealFeature" }) feature: DealFeature;
+  @ApiProperty({ type: Number, nullable: true, description: "With what was chosen. Null: unlimited. `marketing` and `ownDomain` are 0 or 1.", example: 2 }) has: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: "With the other package. Null: unlimited.", example: 5 }) gives: number | null;
+}
+
+/** Another package on sale that gives at least the same of everything chosen, for less in the same period (customize-a-plan.md). */
+export class BetterDealDto {
+  @ApiProperty({ format: "uuid" }) packageId: string;
+  @ApiProperty({ example: "growth" }) packageKey: string;
+  @ApiProperty({ type: LocalizedTextDto }) name: LocalizedTextDto;
+  @ApiProperty({ description: "What it costs for the period, with nothing added.", example: 89_900 }) amount: number;
+  @ApiProperty({ description: "How much less that is than what was chosen.", example: 7_700 }) saving: number;
+  @ApiProperty({ type: [DealGainDto], description: "What it has more of. Empty: the same, for less." }) more: DealGainDto[];
 }
 
 export class QuoteCoveredDto {
@@ -355,22 +429,94 @@ export class QuoteCoveredDto {
 export class QuoteLineOfferDto {
   @ApiProperty({ enum: LINE_FEATURES, enumName: "LineFeature" }) feature: LineFeature;
   @ApiProperty({ type: Number, nullable: true, description: "The monthly price. Null: not sold." }) monthlyPrice: number | null;
-  @ApiProperty({ type: Number, nullable: true, description: "What one slot costs for the chosen period. Null: not sold." }) amount: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: "What one costs for the chosen period. Null: not sold." }) amount: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: "`aiCredits`: the credits one block adds every month." }) credits: number | null;
+  @ApiProperty({ description: "The most of it one first purchase may include.", example: MAX_FIRST_SLOTS }) max: number;
   @ApiProperty({ enum: ["unlimited", "not_sold"], nullable: true, description: "Why it cannot be included. Null: it can." }) unavailable: "unlimited" | "not_sold" | null;
 }
 
 /** What a first purchase would charge, in one payment, and who keeps their place (renewing-lines.md). */
 export class SubscriptionQuoteDto {
+  @ApiProperty({ type: LocalizedTextDto, description: "The package's name." }) name: LocalizedTextDto;
   @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod" }) period: BillingPeriod;
   @ApiProperty({ description: "The plan's own price.", example: 34_900 }) planAmount: number;
   @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
-  @ApiProperty({ description: "The plan and every slot asked for.", example: 54_800 }) total: number;
-  @ApiProperty({ type: [PaymentLineDto], description: "The slots charged, workspaces first, each with the workspace it is for." }) lines: PaymentLineDto[];
+  @ApiProperty({ description: "The plan, every slot and every credit block asked for.", example: 54_800 }) total: number;
+  @ApiProperty({ type: [PaymentLineDto], description: "The slots charged, workspaces first, each with the workspace it is for, then the credit blocks." }) lines: PaymentLineDto[];
   @ApiProperty({ description: "False: lines are closed (flag `add_ons`), so the purchase is the plan alone." }) linesOpen: boolean;
   @ApiProperty({ type: [QuoteLineOfferDto] }) offers: QuoteLineOfferDto[];
   @ApiProperty({ type: QuoteCoveredDto }) covered: QuoteCoveredDto;
   @ApiProperty({ description: "Workspace slots it takes to keep every workspace in use.", example: 1 }) slotsToKeepAll: number;
   @ApiProperty({ type: [QuoteWorkspaceDto], description: "Workspaces in use, oldest first." }) workspaces: QuoteWorkspaceDto[];
+  @ApiProperty({ type: BetterDealDto, nullable: true, description: "Null: no other package gives at least the same for less." }) betterDeal: BetterDealDto | null;
+}
+
+/** The plan an owner chose and has not paid for, as it can be bought now (customize-a-plan.md, Finish your plan). */
+export class ChosenPlanDto {
+  @ApiProperty({ format: "uuid" }) packageId: string;
+  @ApiProperty({ example: "starter" }) packageKey: string;
+  @ApiProperty({ type: LocalizedTextDto }) name: LocalizedTextDto;
+  @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod" }) period: BillingPeriod;
+  @ApiProperty({ description: "Extra workspaces.", example: 1 }) workspaces: number;
+  @ApiProperty({ description: "Extra websites.", example: 0 }) websites: number;
+  @ApiProperty({ description: "Blocks of extra monthly credits.", example: 2 }) creditBlocks: number;
+  @ApiProperty({ description: "What it costs now, worked out for this answer.", example: 84_600 }) total: number;
+  @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
+}
+
+export class ChosenPlanStateDto {
+  @ApiProperty({ type: ChosenPlanDto, nullable: true, description: "Null: none was chosen, the account has a plan, or it cannot be bought any more." }) chosen: ChosenPlanDto | null;
+}
+
+/** What the owner is thinking of changing on a live plan. Whatever is left out stays as it is. */
+export class ChangeChoiceDto extends AddedSlotsDto {
+  @ApiProperty({ required: false, format: "uuid", description: "The package from the next period. With `period`; both left out: the one it renews into." })
+  @IsOptional()
+  @IsUUID()
+  packageId?: string;
+
+  @ApiProperty({ required: false, enum: BillingPeriod, enumName: "BillingPeriod" })
+  @IsOptional()
+  @IsIn(PERIODS)
+  period?: BillingPeriod;
+
+  @ApiProperty({ required: false, description: "Blocks of extra monthly credits from the next period: the whole number.", minimum: 0, maximum: MAX_CREDIT_BLOCKS, example: 2 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_CREDIT_BLOCKS)
+  aiCredits?: number;
+}
+
+export class AddedTodayDto {
+  @ApiProperty({ enum: SLOT_FEATURES, enumName: "SlotFeature" }) feature: SlotFeature;
+  @ApiProperty({ example: 1 }) count: number;
+  @ApiProperty({ description: "All of them, for the days left.", example: 9_950 }) amount: number;
+}
+
+/** What is paid now: the slots added, for the days left of the paid period. */
+export class DueTodayDto {
+  @ApiProperty({ description: "0: nothing is paid now.", example: 9_950 }) total: number;
+  @ApiProperty({ type: [AddedTodayDto] }) lines: AddedTodayDto[];
+  @ApiProperty({ type: Number, nullable: true, description: "The days charged; today counts whole. Null: nothing is charged.", example: 15 }) days: number | null;
+}
+
+export class ChangeCreditsDto {
+  @ApiProperty({ description: "Blocks in the next period.", example: 2 }) blocks: number;
+  @ApiProperty({ type: CreditBlockOfferDto, nullable: true, description: "Null: not sold, or the package has no bound on credits." }) offer: CreditBlockOfferDto | null;
+  @ApiProperty({ enum: CREDIT_REFUSALS, enumName: "CreditBlocksUnavailableReason", nullable: true, description: "Why the number cannot be changed. Null: it can." }) unavailable: CreditRefusal | null;
+}
+
+/** What changes to a live plan come to: what is paid today, apart from the next payment (customize-a-plan.md). */
+export class ChangeQuoteDto {
+  @ApiProperty({ format: "uuid", description: "The package of the next period." }) packageId: string;
+  @ApiProperty({ type: LocalizedTextDto }) name: LocalizedTextDto;
+  @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
+  @ApiProperty({ type: DueTodayDto }) today: DueTodayDto;
+  @ApiProperty({ type: RenewalDto, description: "The next payment with the changes in it: what `subscriptions_payNext` would charge once they are made." }) next: RenewalDto;
+  @ApiProperty({ type: QuoteCoveredDto, description: "What the next period's package covers with no slot." }) covered: QuoteCoveredDto;
+  @ApiProperty({ type: ChangeCreditsDto }) credits: ChangeCreditsDto;
+  @ApiProperty({ type: BetterDealDto, nullable: true, description: "Against the next payment. Null: no other package gives at least the same for less." }) betterDeal: BetterDealDto | null;
 }
 
 export class LockedWorkspaceDto {
@@ -386,6 +532,7 @@ export class LinesDto {
   @ApiProperty({ description: "Payments run on the simulator: a payment now is a test." }) simulated: boolean;
   @ApiProperty({ type: LinesCoveredDto }) covered: LinesCoveredDto;
   @ApiProperty({ type: [LineOfferDto] }) offers: LineOfferDto[];
+  @ApiProperty({ type: CreditBlocksDto, nullable: true, description: "Extra monthly credits. Null: no paying plan, so none are offered." }) credits: CreditBlocksDto | null;
   @ApiProperty({ type: [LineSlotDto], description: "Slots that count now: workspaces first, each kind oldest first." }) slots: LineSlotDto[];
   @ApiProperty({ type: RenewalDto, nullable: true, description: "The next renewal as it stands. Null when none is coming: no active subscription, one set to end, or a package that ended." }) renewal: RenewalDto | null;
   @ApiProperty({ type: [LockedWorkspaceDto], description: "Locked workspaces: beyond what the plan and its slots cover. Read-only until unlocked into a free place." }) locked: LockedWorkspaceDto[];
@@ -394,7 +541,7 @@ export class LinesDto {
 export class LinePurchaseDto {
   @ApiProperty({ enum: PaymentStatus, enumName: "PaymentStatus", description: "succeeded: the slot counts now. pending: it counts once the provider confirms." }) status: PaymentStatus;
   @ApiProperty({ format: "uuid" }) paymentId: string;
-  @ApiProperty({ type: LineSlotDto, nullable: true, description: "Once paid." }) slot: LineSlotDto | null;
+  @ApiProperty({ type: [LineSlotDto], description: "The slots bought, once paid. Empty until then." }) slots: LineSlotDto[];
   @ApiProperty({ type: String, nullable: true, description: "A real provider's page to pay on; null with the simulator." }) checkoutUrl: string | null;
 }
 

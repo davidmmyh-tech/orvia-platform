@@ -9,7 +9,7 @@ import { LIVE_STATUSES } from "../billing-rules";
 import { workspaceLocked } from "@/modules/core/accounts/accounts.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { notFound, sitesClosed } from "../errors";
-import { freeSlots, LINE_FEATURES, whoStays } from "./line-rules";
+import { freeSlots, SLOT_FEATURES, whoStays } from "./line-rules";
 
 /**
  * Which workspaces use what the account pays for (renewing-lines.md): locking the ones beyond the
@@ -160,7 +160,7 @@ export class LineUses {
         workspaces: { holders: workspaces.length, kept: workspaces.filter((w) => w.keepAtRenewal).length, covered: limit.unlimited ? Number.POSITIVE_INFINITY : limit.max - plan.slots.workspaces },
         websites: { holders: sites.length, kept: sites.filter((w) => w.keepAtRenewal && w.websiteKeepAtRenewal).length, covered: plan.websitesCovered },
       };
-      for (const feature of LINE_FEATURES) {
+      for (const feature of SLOT_FEATURES) {
         const mine = lines.filter((line) => line.feature === feature);
         const free = freeSlots(mine.length, use[feature].holders, use[feature].covered);
         const freeKept = Math.min(free, body.freeSlots?.[feature] ?? free);

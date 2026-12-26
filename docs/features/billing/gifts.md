@@ -76,7 +76,7 @@ flowchart TD
 ## Rules and edge cases
 
 - **Amount** is a whole number from 1 to 1,000,000. **Reason** is required (3 to 500 characters) and is staff's own; **message** is optional (up to 500), shown to the customer as written, in the email and the dashboard.
-- **The notice** lists gifts given since the person joined the account that they have not seen, oldest first; several gifts show in one dialog. It does not show over a suspended account.
+- **The notice** lists gifts given since the person joined the account that they have not seen, oldest first, at most 20; several gifts show in one dialog. It does not show over a suspended account.
 - **The email** goes to the owner only, in the owner's language, once per gift.
 - **Arabic:** the notice, the billing page and the email in English and Arabic; a staff message shows in its own direction.
 

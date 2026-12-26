@@ -4,13 +4,16 @@ import { recordingLog } from "../../contract/recording-log";
 import { ProviderErrorCode, ProviderRejected, ProviderUnavailable } from "../../provider-error";
 import { describeMediaContract } from "../contract/media.contract";
 import { type ImageRequest, looksLike, MediaErrorCode, type MediaInput } from "../media.port";
-import { RUNWARE_DEFAULT_MEDIA_MODELS, RUNWARE_MEDIA_API_URL, RUNWARE_MEDIA_CATALOG_URL, RunwareMediaModel } from "./runware-media.adapter";
+import { joinFilter, MIX, mixFilter, RUNWARE_DEFAULT_MEDIA_MODELS, RUNWARE_JOIN_MODEL, RUNWARE_MEDIA_API_URL, RUNWARE_MEDIA_CATALOG_URL, RUNWARE_SOUND_MODELS, RunwareMediaModel } from "./runware-media.adapter";
 
 const KEY = "test-runware-key-0123456789";
 const IMAGE_SCHEMA = "https://runware.ai/docs/models/ideogram-4-6/schema.json";
 const MODEL3D_SCHEMA = "https://runware.ai/docs/models/microsoft-trellis-2/schema.json";
+const VIDEO_SCHEMA = "https://runware.ai/docs/models/minimax-h3-max-turbo/schema.json";
+const MUSIC_SCHEMA = "https://runware.ai/docs/models/ace-step-v1-5-turbo/schema.json";
+const SPEECH_SCHEMA = "https://runware.ai/docs/models/xai-tts/schema.json";
 
-type Task = { taskType: string; taskUUID: string; model?: string; positivePrompt?: string; outputFormat?: string } & Record<string, unknown>;
+type Task = { taskType: string; taskUUID: string; model?: string; positivePrompt?: string; outputFormat?: string; speech?: { text?: string } } & Record<string, unknown>;
 
 /** The catalog and schemas as Runware publishes them, cut down to what is read. */
 const catalog = () => [
@@ -19,6 +22,10 @@ const catalog = () => [
   { air: "b:image@1", name: "B Image Model", status: "live", capabilities: ["image-to-image"], schema: IMAGE_SCHEMA },
   { air: RUNWARE_DEFAULT_MEDIA_MODELS.image, name: "Ideogram 4.6", creator: "Ideogram", status: "live", capabilities: ["text-to-image", "image-to-image", "edit"], schema: IMAGE_SCHEMA },
   { air: RUNWARE_DEFAULT_MEDIA_MODELS.model3d, name: "TRELLIS.2", creator: "Microsoft", status: "live", capabilities: ["image-to-3d"], schema: MODEL3D_SCHEMA },
+  { air: RUNWARE_DEFAULT_MEDIA_MODELS.video, name: "Hailuo 3 Max Turbo", creator: "MiniMax", status: "live", capabilities: ["text-to-video", "image-to-video", "checkpoint"], schema: VIDEO_SCHEMA },
+  { air: "words:video@1", name: "A Words-Only Video Model", status: "live", capabilities: ["text-to-video"], schema: VIDEO_SCHEMA },
+  { air: RUNWARE_SOUND_MODELS.music, name: "ACE-Step v1.5 Turbo", creator: "ACE Studio", status: "live", capabilities: ["text-to-audio", "audio-to-audio"], schema: MUSIC_SCHEMA },
+  { air: RUNWARE_SOUND_MODELS.speech, name: "xAI TTS", creator: "xAI", status: "live", capabilities: ["text-to-audio"], schema: SPEECH_SCHEMA },
   { air: "other:upscale@1", name: "An Upscaler", status: "live", capabilities: ["image-to-image", "upscale"], schema: "https://runware.ai/docs/models/an-upscaler/schema.json" },
 ];
 const side = { type: "integer", minimum: 256, maximum: 4096, multipleOf: 32 };
@@ -59,8 +66,79 @@ const model3dSchema = (pricing: object = {}, fields: object = {}) => ({
   components: { schemas: { RequestBody: { items: { properties: { taskType: { const: "3dInference" }, outputFormat: { enum: ["GLB"] }, inputs: { properties: { image: {}, meshFile: {} } }, settings: { properties: { resolution: {} } }, ...fields } } } } },
 });
 
+/** A video model as Runware publishes one: a first frame, a length in whole seconds, resolutions, prices by the second. */
+const videoSchema = (info: object = {}, fields: object = {}) => ({
+  info: {
+    "x-modes": [{ id: "text", inputs: [] }, { id: "first-frame", inputs: ["frameImages"], frames: ["first"] }, { id: "first-last-frames", inputs: ["frameImages"], frames: ["first", "last"] }],
+    "x-pricing": { currency: "USD", rates: [{ amount: 0.04, unit: "durationSecond", label: "768p" }, { amount: 0.025, unit: "durationSecond", label: "480p" }] },
+    ...info,
+  },
+  components: {
+    schemas: {
+      RequestBody: {
+        items: {
+          properties: {
+            taskType: { const: "videoInference" },
+            positivePrompt: {},
+            width: { type: "integer" },
+            height: { type: "integer" },
+            resolution: { type: "string", enum: ["768p", "480p"] },
+            duration: { type: "integer", default: 5, minimum: 5, maximum: 15 },
+            outputFormat: { enum: ["MP4", "WEBM", "MOV"] },
+            inputs: { properties: { frameImages: { type: "array", maxItems: 2 } } },
+            settings: { properties: { promptExpansion: {} } },
+            ...fields,
+          },
+        },
+      },
+    },
+  },
+});
+
+/** A music model as Runware publishes one: asked in words for a length, told its vocals' language, priced by what measured runs cost. */
+const musicSchema = (info: object = {}, fields: object = {}) => ({
+  info: { "x-pricing": { currency: "USD", measured: [{ configuration: "duration 60 · steps 10", price: 0.00225 }, { configuration: "duration 300 · steps 10", price: 0.0045 }] }, ...info },
+  components: {
+    schemas: {
+      RequestBody: {
+        items: {
+          properties: {
+            taskType: { const: "audioInference" },
+            positivePrompt: {},
+            duration: { type: "number", default: 60, minimum: 30, maximum: 300, multipleOf: 0.1 },
+            outputFormat: { enum: ["MP3", "WAV", "FLAC", "OGG"] },
+            settings: { properties: { bpm: {}, lyrics: {}, vocalLanguage: { type: "string", enum: ["en", "ar", "unknown"] } } },
+            ...fields,
+          },
+        },
+      },
+    },
+  },
+});
+/** A speech model as Runware publishes one: a text, a voice of its list and a language, priced by the character. */
+const speechSchema = (info: object = {}, speech: object = {}, fields: object = {}) => ({
+  info: { "x-pricing": { currency: "USD", rates: [{ amount: 0.000015, unit: "character", display: "$0.000015 per character" }] }, ...info },
+  components: {
+    schemas: {
+      RequestBody: {
+        items: {
+          properties: {
+            taskType: { const: "audioInference" },
+            speech: { properties: { text: { type: "string" }, voice: { type: "string", enum: ["carina", "orion"] }, language: { type: "string", enum: ["en", "ar-EG", "ar-SA", "fr"] }, ...speech } },
+            outputFormat: { enum: ["MP3", "WAV", "FLAC", "OGG"] },
+            ...fields,
+          },
+        },
+      },
+    },
+  },
+});
+
 interface Fake {
   catalog?: unknown;
+  videoSchema?: unknown;
+  musicSchema?: unknown;
+  speechSchema?: unknown;
   imageSchema?: unknown;
   model3dSchema?: unknown;
   /** Answers a new task with this instead of taking it. Called once per try. */
@@ -77,6 +155,8 @@ interface Fake {
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const glb = () => Buffer.concat([Buffer.from("glTF"), Buffer.alloc(16)]);
+const mp4 = () => Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), Buffer.alloc(12)]);
+const mp3 = () => Buffer.concat([Buffer.from("ID3"), Buffer.alloc(16)]);
 
 /**
  * An in-memory stand-in for Runware: tasks are taken and looked up by id as its documentation
@@ -96,6 +176,9 @@ function fakeRunware(fake: Fake = {}) {
     if (url === RUNWARE_MEDIA_CATALOG_URL) return calls.push({ url, headers }), json(fake.catalog ?? catalog());
     if (url === IMAGE_SCHEMA) return calls.push({ url, headers }), json(fake.imageSchema ?? imageSchema());
     if (url === MODEL3D_SCHEMA) return calls.push({ url, headers }), json(fake.model3dSchema ?? model3dSchema());
+    if (url === VIDEO_SCHEMA) return calls.push({ url, headers }), json(fake.videoSchema ?? videoSchema());
+    if (url === MUSIC_SCHEMA) return calls.push({ url, headers }), json(fake.musicSchema ?? musicSchema());
+    if (url === SPEECH_SCHEMA) return calls.push({ url, headers }), json(fake.speechSchema ?? speechSchema());
     if (url.startsWith("https://runware.ai/docs/")) return json({}, 404);
 
     if (url !== RUNWARE_MEDIA_API_URL) {
@@ -103,6 +186,8 @@ function fakeRunware(fake: Fake = {}) {
       const task = [...tasks.values()].find((item) => url.includes(item.taskUUID));
       if (fake.file) return fake.file(task);
       if (task?.taskType === "3dInference") return new Response(new Uint8Array(glb()));
+      if (task?.taskType === "videoInference" || task?.taskType === "tools") return new Response(new Uint8Array(mp4()));
+      if (task?.taskType === "audioInference") return new Response(new Uint8Array(mp3()));
       const picture = sharp({ create: { width: 8, height: 8, channels: 3, background: "#336699" } });
       const format = task?.outputFormat;
       return new Response(new Uint8Array(await (format === "JPG" ? picture.jpeg() : format === "WEBP" ? picture.webp() : picture.png()).toBuffer()));
@@ -121,7 +206,10 @@ function fakeRunware(fake: Fake = {}) {
       if (asked.positivePrompt?.includes("+failed")) return json({ data: [], errors: [{ code: "failedGeneration", status: "error", retryable: true, taskUUID: asked.taskUUID }] });
       if (count <= (fake.processing ?? 1)) return json({ data: [{ taskType: asked.taskType, taskUUID: asked.taskUUID, status: "processing", progress: 40 }] });
       const address = `https://im.runware.ai/image/os/a1/ws/2/ii/${asked.taskUUID}`;
-      const row = fake.row?.(asked) ?? (asked.taskType === "3dInference" ? { outputs: { files: [{ role: "lowPoly", uuid: "u1", url: `${address}-low.glb` }, { uuid: "u2", url: `${address}.glb` }] }, cost: 0.0298 } : { imageUUID: "u3", imageURL: `${address}.png`, cost: 0.03 });
+      const sound = asked.taskType === "audioInference" ? { audioUUID: "u6", audioURL: `https://am.runware.ai/audio/os/a1/ws/2/ai/${asked.taskUUID}.mp3`, cost: asked.speech ? 0.00045 : 0.00225 } : null;
+      const video =
+        sound ?? (asked.taskType === "videoInference" ? { videoUUID: "u4", videoURL: `https://vm.runware.ai/video/os/a1/ws/2/vi/${asked.taskUUID}.mp4`, cost: 0.125 } : asked.taskType === "tools" ? { outputs: { files: [{ uuid: "u5", url: `https://vm.runware.ai/video/os/a1/ws/2/vi/${asked.taskUUID}.mp4` }] }, cost: 0.00335 } : null);
+      const row = fake.row?.(asked) ?? video ?? (asked.taskType === "3dInference" ? { outputs: { files: [{ role: "lowPoly", uuid: "u1", url: `${address}-low.glb` }, { uuid: "u2", url: `${address}.glb` }] }, cost: 0.0298 } : { imageUUID: "u3", imageURL: `${address}.png`, cost: 0.03 });
       return json({ data: [{ taskType: asked.taskType, taskUUID: asked.taskUUID, status: "success", ...row }] });
     }
 
@@ -133,7 +221,11 @@ function fakeRunware(fake: Fake = {}) {
       throw own;
     }
     if (own) return own;
-    const prompt = task!.positivePrompt ?? "";
+    // A file handed over, or taken away: answered at once, as the documentation shows.
+    if (task!.taskType === "mediaStorage") {
+      return json({ data: [task!.operation === "upload" ? { taskType: "mediaStorage", taskUUID: task!.taskUUID, mediaUUID: `stored-${task!.taskUUID}`, mediaURL: `https://mm.runware.ai/media-storage/${task!.taskUUID}.mp4` } : { taskType: "mediaStorage", taskUUID: task!.taskUUID }] });
+    }
+    const prompt = task!.positivePrompt ?? task!.speech?.text ?? "";
     if (prompt.includes("+unavailable")) return json({ errors: [{ code: "serviceOverloaded", retryAfter: 1 }] }, 503);
     if (prompt.includes("+nofunds")) return json({ errors: [{ code: "insufficientCredits" }] }, 402);
     if (prompt.includes("+refused")) return json({ errors: [{ code: "rejectedContent", retryable: false, taskUUID: task!.taskUUID }] }, 400);
@@ -151,7 +243,7 @@ function fakeRunware(fake: Fake = {}) {
       sleep: async (ms) => {
         now += ms;
       },
-      ...(waitMs ? { waitMs: { image: waitMs, model3d: waitMs } } : {}),
+      ...(waitMs ? { waitMs: { image: waitMs, model3d: waitMs, video: waitMs, join: waitMs, mix: waitMs, music: waitMs, speech: waitMs } } : {}),
     });
   return { build, submitted, calls, looks, tasks };
 }
@@ -461,5 +553,424 @@ describe("RunwareMediaModel: a model's prices and what it takes", () => {
       { model: RUNWARE_DEFAULT_MEDIA_MODELS.image, name: "Ideogram 4.6", creator: "Ideogram", kind: "image" },
     ]);
     expect(await media.models("model3d")).toEqual([{ model: RUNWARE_DEFAULT_MEDIA_MODELS.model3d, name: "TRELLIS.2", creator: "Microsoft", kind: "model3d" }]);
+  });
+});
+
+describe("RunwareMediaModel: a video", () => {
+  const frame: MediaInput = { bytes: Buffer.from([1, 2, 3]), mimeType: "image/jpeg" };
+  const VIDEO = RUNWARE_DEFAULT_MEDIA_MODELS.video;
+
+  it("sends a clip's first frame, its seconds and its resolution, with no size, and keeps its address open for the join", async () => {
+    const runware = fakeRunware();
+    const media = runware.build();
+    const facts = await media.facts(VIDEO);
+    const result = await media.generateVideo({ model: VIDEO, profile: facts.profile, prompt: "the cup turns slowly", input: frame, seconds: 5, resolution: "768p" });
+
+    expect(runware.submitted).toEqual([
+      {
+        taskType: "videoInference",
+        taskUUID: result.taskId,
+        model: VIDEO,
+        positivePrompt: "the cup turns slowly",
+        duration: 5,
+        resolution: "768p",
+        inputs: { frameImages: [{ image: "data:image/jpeg;base64,AQID", frame: "first" }] },
+        outputFormat: "MP4",
+        outputType: "URL",
+        numberResults: 1,
+        includeCost: true,
+        deliveryMethod: "async",
+        ttl: 7200,
+      },
+    ]);
+    expect(looksLike(result.file.bytes, "mp4")).toBe(true);
+    expect(result.costMicroUsd).toBe(125_000);
+    expect(result.ref).toBe(`https://vm.runware.ai/video/os/a1/ws/2/vi/${result.taskId}.mp4`);
+  });
+
+  it("tells a model that can add sound not to, and leaves the resolution to a model that names none", async () => {
+    const runware = fakeRunware({ videoSchema: videoSchema({}, { resolution: undefined, settings: { properties: { audio: { type: "boolean", default: true } } } }) });
+    const media = runware.build();
+    const facts = await media.facts(VIDEO);
+    expect(facts.qualities).toEqual([]);
+    await media.generateVideo({ model: VIDEO, profile: facts.profile, prompt: "the cup turns", input: frame, seconds: 5, resolution: "768p" });
+    expect(runware.submitted[0]).toMatchObject({ settings: { audio: false } });
+    expect(runware.submitted[0]).not.toHaveProperty("resolution");
+    expect(runware.submitted[0]).not.toHaveProperty("width");
+  });
+
+  it("refuses a clip it cannot build: another kind's profile, or seconds that are not whole", async () => {
+    const media = fakeRunware().build();
+    const facts = await media.facts(VIDEO);
+    const ask = { model: VIDEO, profile: facts.profile, prompt: "the cup turns", input: frame, seconds: 5 };
+    await expect(media.generateVideo({ ...ask, profile: { kind: "image", inputs: null, formats: ["PNG"] } })).rejects.toMatchObject({ errorCode: ProviderErrorCode.invalidRequest, vendorCode: "profile" });
+    await expect(media.generateVideo({ ...ask, seconds: 2.5 })).rejects.toMatchObject({ errorCode: ProviderErrorCode.invalidRequest, vendorCode: "seconds" });
+  });
+
+  it("joins clips with Runware's own tool: each scaled to the size, in order, silent, ready to play as it loads", async () => {
+    const runware = fakeRunware();
+    const media = runware.build();
+    const refs = ["https://vm.runware.ai/video/a.mp4", "https://vm.runware.ai/video/b.mp4", "https://vm.runware.ai/video/c.mp4"];
+    const result = await media.joinVideos({ refs, width: 721, height: 1280 });
+
+    expect(runware.submitted).toEqual([
+      {
+        taskType: "tools",
+        taskUUID: result.taskId,
+        model: RUNWARE_JOIN_MODEL,
+        inputs: { media: refs.map((url) => ({ url })) },
+        settings: {
+          // An odd side is brought down to the even one below it.
+          filterComplex: "[0:v]scale=720:1280,setsar=1,fps=24[v0];[1:v]scale=720:1280,setsar=1,fps=24[v1];[2:v]scale=720:1280,setsar=1,fps=24[v2];[v0][v1][v2]concat=n=3:v=1:a=0[v]",
+          maps: ["[v]"],
+          outputOptions: ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an"],
+        },
+        outputFormat: "MP4",
+        includeCost: true,
+        deliveryMethod: "async",
+        // Kept open as long as a clip: sound is mixed onto it from this address.
+        ttl: 7200,
+      },
+    ]);
+    expect(looksLike(result.file.bytes, "mp4")).toBe(true);
+    expect(result.file).toMatchObject({ mimeType: "video/mp4", extension: "mp4" });
+    // 0.00335 US dollars, rounded up to whole micro-dollars.
+    expect(result.costMicroUsd).toBe(3_350);
+    expect(result.ref).toBe(`https://vm.runware.ai/video/os/a1/ws/2/vi/${result.taskId}.mp4`);
+  });
+
+  it("puts a picture over the clips and a still after them in the same join: both handed to Runware's storage, and taken away after", async () => {
+    const runware = fakeRunware();
+    const media = runware.build();
+    const refs = ["https://vm.runware.ai/video/a.mp4", "https://vm.runware.ai/video/b.mp4"];
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from([1])]);
+    await media.joinVideos({ refs, width: 720, height: 1280, overlay: { bytes: png, mimeType: "image/png" }, ending: { picture: { bytes: png, mimeType: "image/png" }, seconds: 3 } });
+
+    const [over, card, join, ...after] = runware.submitted;
+    expect(over).toMatchObject({ taskType: "mediaStorage", operation: "upload", media: `data:image/png;base64,${png.toString("base64")}` });
+    expect(card).toMatchObject({ taskType: "mediaStorage", operation: "upload" });
+    expect(join).toMatchObject({
+      taskType: "tools",
+      inputs: { media: [...refs.map((url) => ({ url })), { url: `https://mm.runware.ai/media-storage/${over!.taskUUID}.mp4` }, { url: `https://mm.runware.ai/media-storage/${card!.taskUUID}.mp4`, options: ["-loop", "1", "-t", "3"] }] },
+      settings: {
+        filterComplex: "[0:v]scale=720:1280,setsar=1,fps=24[v0];[1:v]scale=720:1280,setsar=1,fps=24[v1];[v0][v1]concat=n=2:v=1:a=0[j];[j][2:v]overlay=0:0[o];[3:v]scale=720:1280,setsar=1,fps=24[e];[o][e]concat=n=2:v=1:a=0[v]",
+        maps: ["[v]"],
+        outputOptions: ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an"],
+      },
+    });
+    expect(after.map((task) => task.operation)).toEqual(["delete", "delete"]);
+
+    // Refused before anything is sent: an overlay that is no PNG, an ending of no whole length.
+    const none = fakeRunware();
+    await expect(none.build().joinVideos({ refs, width: 720, height: 1280, overlay: { bytes: Buffer.from("words"), mimeType: "image/png" } })).rejects.toMatchObject({ errorCode: ProviderErrorCode.invalidRequest, vendorCode: "marks" });
+    await expect(none.build().joinVideos({ refs, width: 720, height: 1280, ending: { picture: { bytes: png, mimeType: "image/png" }, seconds: 2.5 } })).rejects.toMatchObject({ vendorCode: "marks" });
+    expect(none.submitted).toHaveLength(0);
+  });
+
+  it("joins first and marks after when the clips and the marks are more than the tool's ten inputs", async () => {
+    const runware = fakeRunware();
+    const media = runware.build();
+    const refs = Array.from({ length: 9 }, (_, index) => `https://vm.runware.ai/video/${String(index)}.mp4`);
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from([1])]);
+    const result = await media.joinVideos({ refs, width: 720, height: 1280, overlay: { bytes: png, mimeType: "image/png" }, ending: { picture: { bytes: png, mimeType: "image/png" }, seconds: 3 } });
+    const tools = runware.submitted.filter((task) => task.taskType === "tools");
+    expect(tools).toHaveLength(2);
+    expect((tools[0]!.inputs as { media: unknown[] }).media).toHaveLength(9);
+    expect((tools[1]!.inputs as { media: Array<{ url: string }> }).media).toHaveLength(3);
+    expect((tools[1]!.inputs as { media: Array<{ url: string }> }).media[0]!.url).toBe(`https://vm.runware.ai/video/os/a1/ws/2/vi/${String(tools[0]!.taskUUID)}.mp4`);
+    // Both calls are paid for.
+    expect(result.costMicroUsd).toBe(6_700);
+  });
+
+  it("hands its tool only addresses of Runware's own, and sends nothing otherwise", async () => {
+    const runware = fakeRunware();
+    const media = runware.build();
+    const own = "https://vm.runware.ai/video/a.mp4";
+    for (const other of ["https://example.com/a.mp4", "http://vm.runware.ai/video/a.mp4", "https://runware.ai.example.com/a.mp4", "simulated-clip:1"]) {
+      await expect(media.joinVideos({ refs: [own, other], width: 720, height: 1280 })).rejects.toMatchObject({ errorCode: ProviderErrorCode.invalidRequest, vendorCode: "ref" });
+    }
+    await expect(media.joinVideos({ refs: [own], width: 720, height: 1280 })).rejects.toMatchObject({ vendorCode: "refs" });
+    await expect(media.joinVideos({ refs: [own, own], width: 0, height: 1280 })).rejects.toMatchObject({ vendorCode: "size" });
+    expect(runware.submitted).toHaveLength(0);
+  });
+
+  it("waits twenty minutes for a clip and ten for a join, unless told otherwise", async () => {
+    const stuck: Fake = { look: (task) => (task ? json({ data: [{ taskType: task.taskType, taskUUID: task.taskUUID, status: "processing" }] }) : null) };
+    const slow = fakeRunware(stuck);
+    const media = slow.build();
+    const facts = await media.facts(VIDEO);
+    await expect(media.generateVideo({ model: VIDEO, profile: facts.profile, prompt: "the cup turns", input: frame, seconds: 5 })).rejects.toMatchObject({ errorCode: MediaErrorCode.generationTimedOut });
+    const clipLooks = slow.calls.filter((call) => call.task?.taskType === "getResponse").length;
+    await expect(media.joinVideos({ refs: ["https://vm.runware.ai/a.mp4", "https://vm.runware.ai/b.mp4"], width: 720, height: 1280 })).rejects.toMatchObject({ errorCode: MediaErrorCode.generationTimedOut });
+    const joinLooks = slow.calls.filter((call) => call.task?.taskType === "getResponse").length - clipLooks;
+    // A look every five seconds once the first few have passed.
+    expect(clipLooks).toBeGreaterThan(230);
+    expect(clipLooks).toBeLessThanOrEqual(245);
+    expect(joinLooks).toBeGreaterThan(110);
+    expect(joinLooks).toBeLessThanOrEqual(125);
+  });
+
+  it("reads a video model: its seconds, its resolutions cheapest first, a price a second for each, one picture", async () => {
+    const facts = await fakeRunware().build().facts(VIDEO);
+    expect(facts).toMatchObject({ kind: "video", qualities: ["480p", "768p"], seconds: { min: 5, max: 15 }, size: null, maxInputs: 1, takesPrompt: true, materials: false });
+    expect(facts.prices.map(({ microUsd, unit, quality, extra }) => ({ microUsd, unit, quality, extra }))).toEqual([
+      { microUsd: 40_000, unit: "second", quality: "768p", extra: false },
+      { microUsd: 25_000, unit: "second", quality: "480p", extra: false },
+    ]);
+    expect(facts.profile).toMatchObject({ kind: "video", inputs: "frameImages", resolution: true, audio: false });
+    expect((await fakeRunware().build().facts(RUNWARE_DEFAULT_MEDIA_MODELS.image)).seconds).toBeNull();
+  });
+
+  it("leaves out a price with sound where the resolution has one without, and the prices for changing a video", async () => {
+    const rates = [
+      { amount: 0.04, unit: "durationSecond", label: "720p without audio" },
+      { amount: 0.053, unit: "durationSecond", label: "720p with audio" },
+      { amount: 0.08, unit: "durationSecond", label: "1080p with audio" },
+      { amount: 0.06781, unit: "durationSecond", label: "Text/Image to Video · 480p" },
+      { amount: 0.08331, unit: "durationSecond", label: "Video-to-Video · 480p" },
+    ];
+    const schema = videoSchema({ "x-pricing": { currency: "USD", rates } }, { resolution: { enum: ["480p", "720p", "1080p"] }, duration: { type: ["integer", "string"], oneOf: [{ type: "integer", minimum: 4, maximum: 30 }, { const: "auto" }] } });
+    const facts = await fakeRunware({ videoSchema: schema }).build().facts(VIDEO);
+    expect(facts.prices.map(({ microUsd, quality }) => ({ microUsd, quality }))).toEqual([
+      { microUsd: 40_000, quality: "720p" },
+      { microUsd: 80_000, quality: "1080p" },
+      { microUsd: 67_810, quality: "480p" },
+    ]);
+    expect(facts.qualities).toEqual(["720p", "480p", "1080p"]);
+    expect(facts.seconds).toEqual({ min: 4, max: 30 });
+  });
+
+  it("refuses a video model that takes no first frame, makes no MP4, or says no length", async () => {
+    const missing = (fake: Fake, model = VIDEO) => expect(fakeRunware(fake).build().facts(model)).rejects.toMatchObject({ errorCode: MediaErrorCode.modelMissing });
+    await missing({ videoSchema: videoSchema({ "x-modes": [{ id: "text", inputs: [] }, { id: "reference-images", inputs: ["referenceImages"] }] }) });
+    await missing({ videoSchema: videoSchema({ "x-modes": [{ id: "first-last-frames", inputs: ["frameImages"], frames: ["first", "last"] }] }) });
+    await missing({ videoSchema: videoSchema({}, { inputs: { properties: { referenceImages: {} } } }) });
+    await missing({ videoSchema: videoSchema({}, { outputFormat: { enum: ["WEBM"] } }) });
+    await missing({ videoSchema: videoSchema({}, { duration: { type: "string", enum: ["auto"] } }) });
+    await missing({ videoSchema: videoSchema({ "x-pricing": { rates: [{ amount: 0.0001, unit: "outputToken" }] } }) });
+    // A model that makes videos from words only is not one of ours.
+    await missing({}, "words:video@1");
+    expect((await fakeRunware().build().models("video")).map((option) => option.model)).toEqual([VIDEO]);
+  });
+});
+
+describe("joinFilter", () => {
+  const size = "720:1280";
+  it("is the clips alone when nothing is put on them", () => {
+    expect(joinFilter({ clips: 2, size, overlay: false, ending: false })).toBe("[0:v]scale=720:1280,setsar=1,fps=24[v0];[1:v]scale=720:1280,setsar=1,fps=24[v1];[v0][v1]concat=n=2:v=1:a=0[v]");
+  });
+
+  it("lays the overlay over one clip alone, or follows it with the ending, with no join of one", () => {
+    expect(joinFilter({ clips: 1, size, overlay: true, ending: false })).toBe("[0:v]scale=720:1280,setsar=1,fps=24[j];[j][1:v]overlay=0:0[v]");
+    expect(joinFilter({ clips: 1, size, overlay: false, ending: true })).toBe("[0:v]scale=720:1280,setsar=1,fps=24[o];[1:v]scale=720:1280,setsar=1,fps=24[e];[o][e]concat=n=2:v=1:a=0[v]");
+  });
+
+  it("uses no filter but scale, setsar, fps, concat and overlay", () => {
+    const names = joinFilter({ clips: 3, size, overlay: true, ending: true }).split(/[;,]/).map((part) => /\]?([a-z]+)=/.exec(part.replace(/^(\[[^\]]+\])+/, ""))![1]);
+    expect([...new Set(names)].sort()).toEqual(["concat", "fps", "overlay", "scale", "setsar"]);
+  });
+});
+
+describe("mixFilter", () => {
+  it("lays music alone low under the video, cut to its length and faded out at the end", () => {
+    expect(mixFilter({ music: true, voice: false, seconds: 15 })).toBe("[1:a]atrim=0:15,asetpts=PTS-STARTPTS,volume=0.25,afade=t=out:st=13.5:d=1.5[a]");
+  });
+
+  it("cuts a voice alone at the video's end and pads it to it", () => {
+    expect(mixFilter({ music: false, voice: true, seconds: 10 })).toBe("[1:a]atrim=0:10,asetpts=PTS-STARTPTS,apad=whole_dur=10[a]");
+  });
+
+  it("presses the music down while the voice speaks, and adds the two without turning either down again", () => {
+    expect(mixFilter({ music: true, voice: true, seconds: 10 })).toBe(
+      [
+        "[2:a]atrim=0:10,asetpts=PTS-STARTPTS,apad=whole_dur=10,asplit=2[voice][key]",
+        "[1:a]atrim=0:10,asetpts=PTS-STARTPTS,volume=0.25[bed]",
+        "[bed][key]sidechaincompress=threshold=0.05:ratio=8:attack=20:release=500,afade=t=out:st=8.5:d=1.5[low]",
+        "[low][voice]amix=inputs=2:duration=first:normalize=0[a]",
+      ].join(";"),
+    );
+  });
+
+  it("never starts a fade before the video does", () => {
+    expect(mixFilter({ music: true, voice: false, seconds: 1 })).toContain("afade=t=out:st=0:d=1.5");
+    expect(MIX.musicLevel).toBeLessThan(0.5);
+  });
+});
+
+describe("RunwareMediaModel: a video's sound", () => {
+  const { music: MUSIC, speech: SPEECH } = RUNWARE_SOUND_MODELS;
+  const delivery = { outputFormat: "MP3", outputType: "URL", numberResults: 1, includeCost: true, deliveryMethod: "async", ttl: 7200 };
+
+  it("asks for music with no voice, at the nearest length the model makes, and keeps its address open for the mix", async () => {
+    const runware = fakeRunware();
+    const media = runware.build();
+    const facts = await media.facts(MUSIC);
+    const result = await media.generateMusic({ model: MUSIC, profile: facts.profile, prompt: "calm and warm", seconds: 15 });
+    await media.generateMusic({ model: MUSIC, profile: facts.profile, prompt: "calm and warm", seconds: 44.2 });
+
+    // A video of 15 seconds: the model's shortest piece, which the mix cuts. No lyrics are sent.
+    expect(runware.submitted[0]).toEqual({ taskType: "audioInference", taskUUID: result.taskId, model: MUSIC, positivePrompt: "calm and warm", duration: 30, settings: { vocalLanguage: "unknown" }, ...delivery });
+    expect(runware.submitted[1]).toMatchObject({ duration: 45 });
+    expect(looksLike(result.file.bytes, "mp3")).toBe(true);
+    expect(result.file).toMatchObject({ mimeType: "audio/mpeg", extension: "mp3" });
+    expect(result.costMicroUsd).toBe(2_250);
+    expect(result.ref).toBe(`https://am.runware.ai/audio/os/a1/ws/2/ai/${result.taskId}.mp3`);
+  });
+
+  it("tells a model with an instrumental switch to use it, and sends no length to one that takes none", async () => {
+    const schema = musicSchema({ "x-pricing": { rates: [{ amount: 0.15, unit: "output" }] } }, { duration: undefined, settings: { properties: { instrumental: { type: "boolean" }, lyrics: {} } } });
+    const runware = fakeRunware({ musicSchema: schema });
+    const media = runware.build();
+    const facts = await media.facts(MUSIC);
+    expect(facts).toMatchObject({ kind: "music", seconds: null, prices: [{ microUsd: 150_000, unit: "output" }] });
+    await media.generateMusic({ model: MUSIC, profile: facts.profile, prompt: "calm", seconds: 15 });
+    expect(runware.submitted[0]).toMatchObject({ settings: { instrumental: true } });
+    expect(runware.submitted[0]).not.toHaveProperty("duration");
+  });
+
+  it("reads a music model: its lengths and what measured runs cost; and refuses one that cannot leave voices out", async () => {
+    const facts = await fakeRunware().build().facts(MUSIC);
+    expect(facts).toMatchObject({ kind: "music", seconds: { min: 30, max: 300 }, takesPrompt: true, maxInputs: 0, voices: [], textMax: null });
+    expect(facts.prices.map((price) => [price.microUsd, price.unit, price.measured])).toEqual([[2_250, "output", true], [4_500, "output", true]]);
+    expect(facts.profile).toMatchObject({ kind: "music", instrumental: "language", duration: { min: 30, max: 300 } });
+
+    const missing = (schema: unknown) => expect(fakeRunware({ musicSchema: schema }).build().facts(MUSIC)).rejects.toMatchObject({ errorCode: MediaErrorCode.modelMissing });
+    // Vocals by the prompt alone, with nothing that turns them off.
+    await missing(musicSchema({}, { settings: { properties: { lyrics: {} } } }));
+    await missing(musicSchema({}, { settings: { properties: { vocalLanguage: { enum: ["en", "ar"] } } } }));
+    await missing(musicSchema({}, { outputFormat: { enum: ["WAV"] } }));
+    await missing(musicSchema({ "x-pricing": { basis: "token", rates: [{ amount: 0.01, unit: "outputToken" }] } }));
+  });
+
+  it("speaks a text in the voice and the language asked: Arabic as Egyptian Arabic where the model names it", async () => {
+    const runware = fakeRunware();
+    const media = runware.build();
+    const facts = await media.facts(SPEECH);
+    const result = await media.generateSpeech({ model: SPEECH, profile: facts.profile, text: "أهلاً بيكم", language: "ar", voice: "orion" });
+    await media.generateSpeech({ model: SPEECH, profile: facts.profile, text: "Welcome", language: "en", voice: "carina" });
+
+    expect(runware.submitted[0]).toEqual({ taskType: "audioInference", taskUUID: result.taskId, model: SPEECH, speech: { text: "أهلاً بيكم", voice: "orion", language: "ar-EG" }, ...delivery });
+    expect(runware.submitted[1]).toMatchObject({ speech: { text: "Welcome", voice: "carina", language: "en" } });
+    expect(looksLike(result.file.bytes, "mp3")).toBe(true);
+    expect(result.costMicroUsd).toBe(450);
+    expect(result.ref).toBe(`https://am.runware.ai/audio/os/a1/ws/2/ai/${result.taskId}.mp3`);
+  });
+
+  it("reads a speech model: a price a character, its voices, and the languages it lists among ours", async () => {
+    const facts = await fakeRunware().build().facts(SPEECH);
+    expect(facts).toMatchObject({ kind: "speech", seconds: null, takesPrompt: false, textMax: null, prices: [{ microUsd: 15, unit: "character" }] });
+    expect(facts.voices).toEqual([{ key: "carina", name: "carina", languages: ["ar", "en"] }, { key: "orion", name: "orion", languages: ["ar", "en"] }]);
+    expect(facts.profile).toMatchObject({ kind: "speech", language: { field: "speech", codes: { ar: "ar-EG", en: "en" } }, voices: ["carina", "orion"] });
+  });
+
+  it("reads voices named after a language as that language's alone, a language set under the settings, and the longest text", async () => {
+    const voices = { type: "string", enum: ["English_CalmWoman", "Arabic_FriendlyGuy", "Japanese_Whisper", "narrator"] };
+    const schema = speechSchema({ "x-pricing": { rates: [{ amount: 0.0001, unit: "character", label: "HD" }] } }, { voice: voices, language: undefined, text: { type: "string", maxLength: 50000 } }, { settings: { properties: { languageBoost: { enum: ["auto", "Arabic", "English", "French"] } } } });
+    const runware = fakeRunware({ speechSchema: schema });
+    const media = runware.build();
+    const facts = await media.facts(SPEECH);
+    expect(facts.textMax).toBe(50000);
+    expect(facts.voices).toEqual([
+      { key: "English_CalmWoman", name: "English_CalmWoman", languages: ["en"] },
+      { key: "Arabic_FriendlyGuy", name: "Arabic_FriendlyGuy", languages: ["ar"] },
+      { key: "narrator", name: "narrator", languages: ["ar", "en"] },
+    ]);
+    await media.generateSpeech({ model: SPEECH, profile: facts.profile, text: "أهلاً", language: "ar", voice: "Arabic_FriendlyGuy" });
+    expect(runware.submitted[0]).toMatchObject({ speech: { text: "أهلاً", voice: "Arabic_FriendlyGuy" }, settings: { languageBoost: "Arabic" } });
+    expect((runware.submitted[0]!.speech as Record<string, unknown>).language).toBeUndefined();
+  });
+
+  it("reads a voice's own words as its name, and a model that names no language as speaking both", async () => {
+    const voices = { anyOf: [{ const: "v-1", description: "Warm, calm narrator" }, { const: "v-2" }] };
+    const facts = await fakeRunware({ speechSchema: speechSchema({ "x-pricing": { rates: [{ amount: 0.00002, unit: "utf8Byte" }] } }, { voice: voices, language: undefined }) }).build().facts(SPEECH);
+    expect(facts.voices).toEqual([{ key: "v-1", name: "Warm, calm narrator", languages: ["ar", "en"] }, { key: "v-2", name: "v-2", languages: ["ar", "en"] }]);
+    expect(facts.prices).toMatchObject([{ microUsd: 20, unit: "byte" }]);
+    expect(facts.profile).toMatchObject({ language: null });
+  });
+
+  it("refuses a speech model with no voices, none of our languages, or a price by the token; and a request for a voice or a language it lacks", async () => {
+    const missing = (schema: unknown) => expect(fakeRunware({ speechSchema: schema }).build().facts(SPEECH)).rejects.toMatchObject({ errorCode: MediaErrorCode.modelMissing });
+    await missing(speechSchema({}, { voice: { type: "string" } }));
+    await missing(speechSchema({}, { language: { enum: ["fr", "de"] } }));
+    await missing(speechSchema({ "x-pricing": { basis: "token", rates: [] } }));
+
+    const runware = fakeRunware({ speechSchema: speechSchema({}, { language: { enum: ["en", "fr"] } }) });
+    const media = runware.build();
+    const facts = await media.facts(SPEECH);
+    expect(facts.voices.every((voice) => voice.languages.join() === "en")).toBe(true);
+    const ask = { model: SPEECH, profile: facts.profile, text: "Welcome", language: "en" as const, voice: "carina" };
+    await expect(media.generateSpeech({ ...ask, language: "ar" })).rejects.toMatchObject({ errorCode: ProviderErrorCode.invalidRequest, vendorCode: "language" });
+    await expect(media.generateSpeech({ ...ask, voice: "someone" })).rejects.toMatchObject({ vendorCode: "voice" });
+    await expect(media.generateSpeech({ ...ask, profile: (await media.facts(MUSIC)).profile })).rejects.toMatchObject({ vendorCode: "profile" });
+    expect(runware.submitted).toHaveLength(0);
+  });
+
+  it("lists every live model that makes sound from words for music and for speech alike", async () => {
+    const media = fakeRunware().build();
+    expect((await media.models("music")).map((option) => [option.model, option.kind])).toEqual([[MUSIC, "music"], [SPEECH, "music"]]);
+    expect((await media.models("speech")).map((option) => [option.model, option.kind])).toEqual([[MUSIC, "speech"], [SPEECH, "speech"]]);
+    // Which it is shows when it is chosen.
+    expect((await media.facts(MUSIC)).kind).toBe("music");
+    expect((await media.facts(SPEECH)).kind).toBe("speech");
+  });
+
+  it("mixes with Runware's own tool: the picture copied, the music repeated to cover the video, the sound as AAC", async () => {
+    const runware = fakeRunware();
+    const media = runware.build();
+    const [video, music, voice] = ["https://vm.runware.ai/video/joined.mp4", "https://am.runware.ai/audio/bed.mp3", "https://am.runware.ai/audio/voice.mp3"];
+    const result = await media.mixVideo({ video: { ref: video }, music, voice, seconds: 15 });
+
+    expect(runware.submitted).toEqual([
+      {
+        taskType: "tools",
+        taskUUID: result.taskId,
+        model: RUNWARE_JOIN_MODEL,
+        inputs: { media: [{ url: video }, { url: music, options: ["-stream_loop", "-1"] }, { url: voice }] },
+        settings: {
+          filterComplex: mixFilter({ music: true, voice: true, seconds: 15 }),
+          maps: ["0:v", "[a]"],
+          outputOptions: ["-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", "15", "-movflags", "+faststart"],
+        },
+        outputFormat: "MP4",
+        includeCost: true,
+        deliveryMethod: "async",
+        ttl: 600,
+      },
+    ]);
+    expect(looksLike(result.file.bytes, "mp4")).toBe(true);
+    expect(result.costMicroUsd).toBe(3_350);
+    expect(result.ref).toBeNull();
+
+    await media.mixVideo({ video: { ref: video }, music: null, voice, seconds: 15 });
+    expect(runware.submitted[1]).toMatchObject({ inputs: { media: [{ url: video }, { url: voice }] }, settings: { filterComplex: mixFilter({ music: false, voice: true, seconds: 15 }) } });
+  });
+
+  it("hands a video of ours to Runware's storage for the mix, and takes it away after, also when the mix fails", async () => {
+    const runware = fakeRunware();
+    const media = runware.build();
+    const music = "https://am.runware.ai/audio/bed.mp3";
+    await media.mixVideo({ video: { bytes: Buffer.from([1, 2, 3]) }, music, voice: null, seconds: 10 });
+
+    const [upload, mix] = runware.submitted;
+    expect(upload).toMatchObject({ taskType: "mediaStorage", operation: "upload", media: "data:video/mp4;base64,AQID" });
+    expect(mix).toMatchObject({ taskType: "tools", inputs: { media: [{ url: `https://mm.runware.ai/media-storage/${upload!.taskUUID}.mp4` }, { url: music, options: ["-stream_loop", "-1"] }] } });
+    expect(runware.submitted[2]).toMatchObject({ taskType: "mediaStorage", operation: "delete", media: `stored-${upload!.taskUUID}` });
+
+    const failing = fakeRunware({ look: (task) => (task?.taskType === "tools" ? json({ data: [], errors: [{ code: "failedGeneration", status: "error", retryable: true, taskUUID: task.taskUUID }] }) : null) });
+    await expect(failing.build().mixVideo({ video: { bytes: Buffer.from([1, 2, 3]) }, music, voice: null, seconds: 10 })).rejects.toMatchObject({ errorCode: MediaErrorCode.generationFailed });
+    expect(failing.submitted.map((task) => task.operation ?? task.taskType)).toEqual(["upload", "tools", "delete"]);
+  });
+
+  it("hands its tool only addresses of Runware's own, and sends nothing otherwise", async () => {
+    const runware = fakeRunware();
+    const media = runware.build();
+    const [video, music] = ["https://vm.runware.ai/video/joined.mp4", "https://am.runware.ai/audio/bed.mp3"];
+    for (const other of ["https://example.com/a.mp3", "http://am.runware.ai/audio/a.mp3", "simulated-music:1"]) {
+      await expect(media.mixVideo({ video: { ref: video }, music: other, voice: null, seconds: 10 })).rejects.toMatchObject({ errorCode: ProviderErrorCode.invalidRequest, vendorCode: "ref" });
+      await expect(media.mixVideo({ video: { ref: other }, music, voice: null, seconds: 10 })).rejects.toMatchObject({ vendorCode: "ref" });
+    }
+    await expect(media.mixVideo({ video: { ref: video }, music: null, voice: null, seconds: 10 })).rejects.toMatchObject({ vendorCode: "nothing_to_mix" });
+    await expect(media.mixVideo({ video: { ref: video }, music, voice: null, seconds: 0 })).rejects.toMatchObject({ vendorCode: "seconds" });
+    expect(runware.submitted).toHaveLength(0);
   });
 });

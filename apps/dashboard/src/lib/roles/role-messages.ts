@@ -6,12 +6,14 @@ import { defineMessages } from "@orvistra/i18n";
  */
 export const roleMessages = defineMessages("roles", {
   en: {
-    "lead.name": "Team lead",
-    "lead.summary": "Takes what you ask for and hands it to the right person on your team. For a campaign, writes the plan: what to make, in what order, and who makes it.",
+    "chat.name": "Team chat",
+    "chat.summary": "Where you talk to your team. It works out what you need, gives ideas and hands each part to the right person on your team. For a campaign, it writes the plan: what to make, in what order, and who makes it.",
     "social.name": "Social manager",
     "social.summary": "Writes and plans your posts for the channels you use. You decide what goes out.",
     "designer.name": "Designer",
     "designer.summary": "Makes every picture: the ones your posts and ads need, and shots of your products from your own photos, in your brand's look.",
+    "video.name": "Videographer",
+    "video.summary": "Turns your pictures into a short video for your posts and your store.",
     "product.name": "Product designer",
     "product.summary": "Makes a 3D model of a product from your photos of it, when you need one. You ask in its studio, and check a preview before the full model is made.",
     "store.name": "Store manager",
@@ -20,12 +22,14 @@ export const roleMessages = defineMessages("roles", {
     "web.summary": "Drafts your store's site from your brief: what each page says, which sections it shows and how they are laid out. It also writes your store's own pages and a campaign's landing page.",
   },
   ar: {
-    "lead.name": "قائد الفريق",
-    "lead.summary": "بياخد طلبك ويسلّمه للشخص الصح في فريقك. ولو حملة، بيكتب خطتها: إيه اللي هيتعمل، وبأنهي ترتيب، ومين هيعمله.",
+    "chat.name": "شات الفريق",
+    "chat.summary": "المكان اللي بتكلم فيه فريقك. بيفهم إنت محتاج إيه، بيديك أفكار، وبيسلّم كل جزء للشخص الصح في فريقك. ولو حملة، بيكتب خطتها: إيه اللي هيتعمل، وبأنهي ترتيب، ومين هيعمله.",
     "social.name": "مدير السوشيال ميديا",
     "social.summary": "بيكتب منشوراتك وبيخطط لها على القنوات اللي بتستخدمها. وإنت اللي بتقرر إيه يتنشر.",
     "designer.name": "المصمم",
     "designer.summary": "بيعمل كل الصور: اللي منشوراتك وإعلاناتك محتاجاها، وصور منتجاتك من صورك إنت، بشكل علامتك.",
+    "video.name": "مصوّر الفيديو",
+    "video.summary": "بيحوّل صورك لفيديو قصير لمنشوراتك ومتجرك.",
     "product.name": "مصمم المنتجات",
     "product.summary": "بيعمل نموذج ثلاثي الأبعاد لمنتجك من صورك ليه، لما تحتاجه. بتطلب منه في الاستوديو بتاعه، وبتشوف معاينة قبل ما النموذج الكامل يتعمل.",
     "store.name": "مدير المتجر",

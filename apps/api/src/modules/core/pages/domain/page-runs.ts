@@ -13,11 +13,11 @@ import { AiRunner, Campaigns, type MadeBy, madeBy } from "@/modules/core/ai/ai.m
 import { briefIncomplete, Briefs } from "@/modules/core/brief/brief.module";
 import { Catalogs, textOf } from "@/modules/core/commerce/commerce.module";
 import { Files } from "@/modules/core/files/files.module";
-import { DrawnPictures, type PictureError, pictureErrorOf, templateOf } from "@/modules/core/sites/sites.module";
+import { DrawnPictures, type PictureError, pictureErrorOf, StoreOrderNumbers, templateOf } from "@/modules/core/sites/sites.module";
 import { type LandingPageAsk, type LandingPageMade, type LandingPageMaker, LandingPages, ROLES } from "@/modules/core/team/team.module";
 import { pageNotFound, pageRunGoing } from "./errors";
 import { cleanPage, pageHtml } from "./page-cleaner";
-import { bodiesOf, filesIn, PAGE_LIMITS, type PageBodies, showsAnything, withPictures } from "./page-rules";
+import { bodiesOf, filesIn, PAGE_LIMITS, type PageBodies, showsAnything, shownIn, withPictures } from "./page-rules";
 import type { PageNumbersDto, PageRunDto, StartPageRunDto } from "./page-run.dto";
 import { type AskedPicture, isRunLost, PAGE_ACTION, PAGE_CHOICES, PAGE_RUN_GOING, PAGE_RUN_STUCK_MINUTES, PAGE_WRITER, type PageChoices, pageRequest, type PageRunError, pageRunErrorOf, type PageRunStatus, pageSystemTurn, readPages, WRITE_PAGE_QUEUE, type WritePageJob } from "./page-run-rules";
 import { PagesEvent } from "./pages.events";
@@ -88,6 +88,7 @@ interface Wrote extends PicturesMade {
 export class PageRuns implements LandingPageMaker, OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly orderNumbers: StoreOrderNumbers,
     private readonly clock: Clock,
     private readonly pages: StorePages,
     private readonly catalogs: Catalogs,
@@ -219,7 +220,7 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
       this.catalogs.storeOf(workspaceId),
       this.briefs.compiled(workspaceId),
       this.prisma.storePage.findFirst({ where: { id: pageId, store: { workspaceId } }, select: { title: true, draft: true, campaignId: true } }),
-      this.prisma.store.findUniqueOrThrow({ where: { workspaceId }, select: { templateKey: true, orderChatPhone: true } }),
+      Promise.all([this.prisma.store.findUniqueOrThrow({ where: { workspaceId }, select: { templateKey: true } }), this.orderNumbers.of({ workspaceId })]).then(([row, orderChatPhone]) => ({ ...row, orderChatPhone })),
       asked.withPictures ? this.drawnPictures.available() : false,
     ]);
     if (!page) throw pageNotFound();
@@ -242,7 +243,7 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
     const outcome = await started.run(new AbortController().signal, () => undefined);
     await charge(outcome.credits);
     // An answer cut short is a page cut short.
-    const answer = outcome.status === "complete" ? readPages(outcome.text, store.languages, { choices, pictures: canDraw, kept: filesIn(before) }) : null;
+    const answer = outcome.status === "complete" ? readPages(outcome.text, store.languages, { choices, pictures: canDraw, kept: shownIn(before) }) : null;
     let written: PageBodies = {};
     for (const language of store.languages) {
       const source = answer?.pages[language];

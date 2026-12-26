@@ -6,4 +6,6 @@ export const BriefEvent = {
   drafted: "brief.drafted",
   filled: "brief.filled",
   draftFailed: "brief.draft_failed",
+  /** A business's details were saved (business-details.md): the names of what changed, never a value. */
+  detailsSaved: "business_details.saved",
 } as const;

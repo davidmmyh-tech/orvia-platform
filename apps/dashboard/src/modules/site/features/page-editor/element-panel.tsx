@@ -2,7 +2,13 @@ import { Button } from "@orvistra/ui/ui/button";
 import { ArrowDown, ArrowLeft, ArrowUp, Bold, Copy, Italic, Link2, Trash2 } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { useT } from "@/lib/i18n";
-import { DiscountField, ProductField, ProductsFields, VideoField } from "./block-fields";
+import {
+  DiscountField,
+  ProductField,
+  ProductsFields,
+  type VideoAskProps,
+  VideoField,
+} from "./block-fields";
 import { chosen, type Control, controlsFor, type ElementInfo, isBlockName } from "./element-rules";
 import { type FieldsProps, LinkFields, PictureFields } from "./element-fields";
 
@@ -10,8 +16,12 @@ import { type FieldsProps, LinkFields, PictureFields } from "./element-fields";
 export function ElementPanel({
   typing,
   onAskPicture,
+  onAskVideo,
+  videoPending,
+  videoAskClosed,
   ...fields
-}: FieldsProps & {
+}: FieldsProps &
+  VideoAskProps & {
   /** Words are being typed in the canvas: bold, italic and a link are offered. */ typing: boolean;
   onAskPicture: () => void;
 }) {
@@ -96,7 +106,16 @@ export function ElementPanel({
       {(block === "product" || block === "buy") && <ProductField {...fields} />}
       {block === "products" && <ProductsFields {...fields} />}
       {block === "discount" && <DiscountField {...fields} />}
-      {block === "video" && <VideoField {...fields} />}
+      {block === "video" && (
+        // Read again when its file changes from outside (a video approved for it): the address it had is gone with it.
+        <VideoField
+          key={element.attributes["data-file"] ?? ""}
+          {...fields}
+          onAskVideo={onAskVideo}
+          videoPending={videoPending}
+          videoAskClosed={videoAskClosed}
+        />
+      )}
       {block === "chat" && (
         <p className="text-sm text-muted-foreground">{t("pages.block.chat.note")}</p>
       )}

@@ -35,6 +35,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | admin | `/monitoring` | signed-in `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
 | admin | `/monitoring/logs` | signed-in `admin` | as above |
+| admin | `/monitoring/outbox` | signed-in `admin` | as above; the page is the outbox's ([outbox.md](outbox.md)) |
 
 Admins land on `/monitoring` after sign-in; editors on `/cms`.
 
@@ -44,6 +45,9 @@ Admins land on `/monitoring` after sign-in; editors on `/cms`.
 | --- | --- | --- |
 | `GET /v1/admin/monitoring/overview` | `monitoring_overview` | staff, `admin` |
 | `GET /v1/admin/monitoring/logs?level=&q=&before=&limit=` | `monitoring_logs` | staff, `admin` |
+| `GET /health/ready` | `health_ready` | anyone; the overview's readiness card asks it every 30 s ([health-checks.md](health-checks.md)) |
+
+The outbox's three endpoints live under `/v1/admin/monitoring/outbox` and are listed in [outbox.md](outbox.md).
 
 ## Actions
 
@@ -84,7 +88,7 @@ stateDiagram-v2
 - The log view keeps pino's lines as written and parses them only when read: redaction happens as pino writes, so a hook or formatter would see secrets. A line over 16,384 characters keeps its level, time, message, event and request id, not its fields.
 - A disk that cannot be read shows "Not readable" and never fires its rule. Load average is zero on Windows and shows "Not on this system".
 - Charts run left to right in both languages, like numbers. Each has one series, a dashed limit line and a table view.
-- Not built (decided 2026-12-11): history past 30 minutes (needs storage), alert emails (no email service yet), several API instances (each one reports only itself).
+- Not built (decided 2026-12-11): history past 30 minutes (needs storage), telling staff when a rule fires (a firing rule is logged and shown on the page; it raises no staff alert and sends no email, though both now exist, [staff-alerts.md](staff-alerts.md)), several API instances (each one reports only itself, and the worker is not sampled).
 
 ## Links
 

@@ -33,8 +33,8 @@ export const accountDetail: CustomerAccountDetail = {
   createdAt: "2026-01-05T09:00:00.000Z",
   activatedAt: "2026-01-05T09:10:00.000Z",
   members: [
-    { userId: "u1", name: "Test Owner", email: "owner-1@example.test", role: "owner", joinedAt: "2026-01-05T09:00:00.000Z", lastSignInAt: null, emailSuppressed: true },
-    { userId: "u2", name: "Test Member", email: "member-1@example.test", role: "member", joinedAt: "2026-01-06T09:00:00.000Z", lastSignInAt: null, emailSuppressed: false },
+    { userId: "u1", name: "Test Owner", email: "owner-1@example.test", phone: "+201012345678", role: "owner", joinedAt: "2026-01-05T09:00:00.000Z", lastSignInAt: null, emailSuppressed: true },
+    { userId: "u2", name: "Test Member", email: "member-1@example.test", phone: null, role: "member", joinedAt: "2026-01-06T09:00:00.000Z", lastSignInAt: null, emailSuppressed: false },
   ],
   workspaces: [{ id: "w1", name: "Test Business 1", createdAt: "2026-01-05T09:00:00.000Z" }],
   openInvites: [],

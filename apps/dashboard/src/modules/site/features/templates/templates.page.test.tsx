@@ -22,7 +22,7 @@ const offer = (over: Partial<SiteTemplates> = {}): SiteTemplates => ({
       version: essential.version,
       settings: defaultSettings(essential),
       pictures: {},
-      models: [],
+      models: [], videos: {},
       demo: null,
     },
     {
@@ -30,7 +30,7 @@ const offer = (over: Partial<SiteTemplates> = {}): SiteTemplates => ({
       version: showcase.version,
       settings: defaultSettings(showcase),
       pictures: {},
-      models: [],
+      models: [], videos: {},
       demo: null,
     },
   ],
@@ -294,7 +294,7 @@ describe("TemplatesPage", () => {
           offer({
             templates: [
               ...offer().templates,
-              { key: "newer", version: 1, settings: {}, pictures: {}, models: [], demo: null },
+              { key: "newer", version: 1, settings: {}, pictures: {}, models: [], videos: {}, demo: null },
             ],
           }),
         ),

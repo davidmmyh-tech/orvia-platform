@@ -2,7 +2,7 @@
 
 **Status:** built 2026-12-19 (plan 10, stage 6, parts 6a and 6c): the Web designer's draft and the Designer's pictures, written at once on a draft store (6a, 6c) and kept as a proposal to approve on a public one (6b).
 **Apps:** api (and its worker), dashboard (`@orvistra/templates`)
-**Flag:** `sites` (existing). Off: both calls are refused (`sites_closed`). The AI switch and the daily cap stop a run like any other AI work ([ai-and-chat.md](../ai-and-chat.md)); `ai_media` off stops its pictures only ([ai-media.md](../ai-media.md)).
+**Flag:** `sites` (existing). Off: every call is refused (`sites_closed`). The AI switch and the daily cap stop a run like any other AI work ([ai-and-chat.md](../ai-and-chat.md)); `ai_media` off stops its pictures only ([ai-media.md](../ai-media.md)).
 
 ## What it is
 
@@ -55,6 +55,7 @@ sequenceDiagram
 **Two roles do it, together** (owner, 2026-12-19).
 
 - The Web designer (`web`) owns the action. It is asked from the site's editor, never through a campaign's plan, and has no tasks of its own; in the team room it offers the way to the editor and a talk.
+- **From the chat too.** The Team chat may propose it (`site_fill`, `site-proposals.ts`; [ai-and-chat.md](../ai-and-chat.md), Proposals): confirmed by the owner or an admin, it is this same action for the whole site, on the store's template, with the note and the pictures the proposal names, and its card leads to the editor.
 - The Designer (`designer`) makes the pictures, with the same brief for pictures as in every campaign (`PICTURE_NOTE`).
 - **Neither waits for the other.** The Web designer is told where a picture is, where one is being made and where there is none, and lays the page out for that. Each part saves what it made; one failing does not undo the other.
 - Every call is recorded with its role: `site.fill` (Web designer), `site.pictures` and `site.picture` (Designer).
@@ -63,7 +64,7 @@ sequenceDiagram
 
 - Once a template is chosen on the templates page, the page offers "Let your team adapt your texts": a run for the whole site, with `from` the template the store left (`StartSiteFillDto.from`, kept on the run as `adaptFrom`).
 - The Web designer is given what the store's texts said there (each text target of that template with its saved value, read by `textsIn`) under `[What the store said in its previous template, <name>]`, and told to reuse their words and facts where a setting here has the same purpose, and to write from the brief only what they do not cover.
-- It is an ordinary run otherwise: the same checks and refusals, a proposal on a public store, the real credits said after, followed in the editor. Refused with `nothing_to_adapt` when `from` is the template the store uses or one it has nothing saved in.
+- It is an ordinary run otherwise: the same checks and refusals, a proposal on a public store, the real credits said after, followed in the editor. Refused with `validation_failed` (`nothing_to_adapt` under `from`) when `from` is the template the store uses or one it has nothing saved in. It never asks for pictures.
 
 **What the Web designer writes.**
 
@@ -98,6 +99,8 @@ sequenceDiagram
 - The editor shows the proposal in the preview, laid over the settings as they are, with a switch to see the store as it is; it lists the settings it would change by section. The form is locked while a proposal waits, like during a run. A proposed picture is already a file of the workspace, so the preview can show it; no setting names it yet.
 - **Approve applies everything in it, over whatever the settings say then** (owner, 2026-12-19: the proposal wins over a later edit by hand). It is saved the way the editor saves, so the public store shows it within seconds. A change the site no longer takes (its picture was deleted since) is left out and the rest applied. A template changed since refuses it (`site_out_of_date`): it stays open, to discard.
 - **Discard** leaves the store as it is. The pictures made stay in the workspace's files.
+- **Answered from the chat too** (2026-12-26, [ai-and-chat.md](../ai-and-chat.md), Reviewing in the chat): a proposal is a card in the chat that asked for it, and is listed in "What's waiting for me". Its card shows the store's own preview with the changes in it, read from the run alone, and has the same Approve and Discard.
+- **Ask for changes** on a proposal (`store_fillAgain`, from the chat's card): another run takes its place in one step, so two people cannot both do it. It starts from what was proposed, so what the person did not mention stays, and keeps the pictures unless new ones are asked for. It always ends as a proposal, and the chat's card goes on with it. It is charged like any other; one that fails gives the last proposal back, to approve as it was.
 - One proposal at a time: while one waits, asking again is refused (`site_proposal_open`). Approved or discarded once: the second answer finds nothing (`not_found`).
 - The owner and admins decide; a member sees neither the proposal's bar nor its preview. The credits were taken by the run, whichever the answer.
 
@@ -109,6 +112,7 @@ sequenceDiagram
 - A run is not tried again by itself. The keys: `credits_exhausted`, `plan_required`, `ai_unavailable`, `workspace_locked`, `brief_incomplete`, `site_out_of_date`, `nothing_usable`, `failed`. The person asks again.
 - A run nobody ended 10 minutes after it was asked for (its worker died) reads as `failed`, and the store is free for another.
 - The page tells how a run ended only when it watched it go. A run that ended before the page was opened is history.
+- A run that made something can be rated, in the line that says how it ended and in a proposal's bar (`site_fill`, [output-feedback.md](../output-feedback.md)).
 
 **Cost** (owner, 2026-12-19: only the real number after).
 
@@ -118,7 +122,7 @@ sequenceDiagram
 **Who.**
 
 - The account's owner and admins ask. Anyone who can open the workspace sees a run going and how it ended.
-- Refused at the asking, with nothing queued: no address (`store_not_set_up`), a proposal waiting for its answer (`site_proposal_open`), another template or version than the editor shows (`site_out_of_date`), a section with nothing to write and no picture asked for (`validation_failed`, `nothing_to_fill` under `group`), a brief that is not complete (`brief_incomplete`), a locked workspace, a run already going.
+- Refused at the asking, with nothing queued: no address (`store_not_set_up`), a proposal waiting for its answer (`site_proposal_open`), another template or version than the editor shows (`site_out_of_date`), a section with nothing to write and no picture asked for (`validation_failed`, `nothing_to_fill` under `group`), a brief that is not complete (`brief_incomplete`), a locked workspace, a run already going. Asking is limited to 10 a minute (`rate_limited`).
 
 **What is kept.** A run's row holds who asked, their note, how it ended, how many settings, pictures and credits; what was written only while it is a proposal waiting for its answer, cleared when it is approved or discarded. Deleted after 90 days and with the store, a proposal nobody answered with it. The log lines hold counts and keys, never a text, a picture's description or the note.
 
@@ -126,7 +130,12 @@ sequenceDiagram
 
 ### Pages
 
-The site's editor ([editor.md](editor.md)): the button above the settings, and one inside each section the Web designer can write or that has a place for a picture. The team room: the Web designer's window leads to the editor.
+| App | Path | Who | Otherwise |
+| --- | --- | --- | --- |
+| dashboard | `/w/$workspaceId/website/editor` ([editor.md](editor.md)): the button above the settings, and one inside each section the Web designer can write or that has a place for a picture | asking and deciding: the account's owner and admins. A member sees a run going and how it ended | flag off: closed |
+| dashboard | `/w/$workspaceId/website/templates` ([templates.md](templates.md)): "Let your team adapt your texts", once a template was changed there | the account's owner and admins | the same |
+| dashboard | `/w/$workspaceId/team`: the Web designer's window leads to the editor | anyone in the workspace | - |
+| dashboard | the chat: a `site_fill` proposal's card ([ai-and-chat.md](../ai-and-chat.md)) | confirming: the account's owner and admins | - |
 
 ### API
 
@@ -134,6 +143,8 @@ The site's editor ([editor.md](editor.md)): the button above the settings, and o
 | --- | --- | --- |
 | `GET /v1/workspaces/{workspaceId}/store/site/fill` | `store_siteFill` | a member of the workspace |
 | `POST /v1/workspaces/{workspaceId}/store/site/fill` | `store_fillSite` | the account's owner and admins |
+| `GET /v1/workspaces/{workspaceId}/store/site/fill/{fillId}` | `store_getSiteFill` | a member of the workspace |
+| `POST /v1/workspaces/{workspaceId}/store/site/fill/{fillId}/again` | `store_fillAgain` | the account's owner and admins |
 | `POST /v1/workspaces/{workspaceId}/store/site/fill/{fillId}/approve` | `store_approveProposal` | the account's owner and admins |
 | `POST /v1/workspaces/{workspaceId}/store/site/fill/{fillId}/discard` | `store_discardProposal` | the account's owner and admins |
 
@@ -143,6 +154,8 @@ The site's editor ([editor.md](editor.md)): the button above the settings, and o
 | --- | --- | --- | --- | --- |
 | Draft my site | the editor, above the settings | `store_saveSite` for what is waiting, then `store_fillSite` | the dialog's button is loading and it cannot close; then the form is locked under "Your Web designer is drafting your site" | the texts, choices and pictures in the form, and a line with how many settings were written, how many pictures were made of those asked for, and the credits used. A refusal stays in the dialog with the note typed. A run that made nothing: why, above the settings |
 | Draft this section again | inside a section | the same, with `group` | the same | the same |
+| Let your team adapt your texts | the templates page, in the line that says the template changed; owner and admins | `store_fillSite` with `from`, no pictures | the button is loading | "Your Web designer is adapting your texts. Follow it in the editor." and the way to the editor. A refusal is said under the line |
+| OK | the line that says how a run or a decision ended | none | none | the line goes |
 | Approve (a proposal) | the proposal's bar, above the settings | `store_approveProposal` | the button is loading, Discard is off | the site is read again with what was applied, and "Approved. Your store shows the changes now." A failure is said in the bar, and the proposal stays |
 | Discard (a proposal) | the same | `store_discardProposal` | the button is loading, Approve is off | the form opens again, and "Discarded. Your store is as it was." |
 | Show my store as it is / Show the proposal | the same | none: the preview is told | none | the preview draws the settings with or without the proposal |
@@ -233,7 +246,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | Module | Why | What |
 | --- | --- | --- |
 | `core/accounts` | who is a member of the workspace, and with which role | `CurrentMember`, `Membership`, `WorkspaceAccess` |
-| `core/ai` | the text and picture calls, their credits and their refusals | `AiRunner`, `MadeBy`, `MediaOutcome`, `MediaRunner`, `madeBy` |
+| `core/ai` | the text and picture calls, their credits and their refusals | `AiRunner`, `MadeBy`, `MediaOutcome`, `MediaRunner`, `Proposals`, `madeBy` |
 | `core/auth` | who the acting person is | `AuthenticatedUser`, `CurrentUser` |
 | `core/brand` | the fonts a store may use, offered to the Web designer for the look | `FONT_CHOICES` |
 | `core/brief` | whether the brief is complete, and the brief as the team reads it | `Briefs`, `briefIncomplete`, `firstJsonObject` |

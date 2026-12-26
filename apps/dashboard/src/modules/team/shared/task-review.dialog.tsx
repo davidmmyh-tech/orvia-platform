@@ -11,7 +11,7 @@ import type { RoleId } from "./team.service";
 
 /**
  * One task's draft in a window (plan-and-tasks.md, Reviewing a draft), opened from a campaign's
- * plan or from the product studio: read it, approve it or ask for changes. The window stays open after a decision, showing
+ * plan, the product studio or the video studio: read it, approve it or ask for changes. The window stays open after a decision, showing
  * where the task is now.
  */
 export function TaskReviewDialog({ workspaceId, taskId, roleId, onClose }: { workspaceId: string; taskId: string; roleId: RoleId; onClose: () => void }) {

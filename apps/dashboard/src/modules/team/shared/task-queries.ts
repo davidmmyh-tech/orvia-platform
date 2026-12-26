@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getTaskWork, listTasks, type TaskGroup, type TaskWork } from "./task.service";
+import { getTaskApproval, getTaskWork, listTasks, type TaskGroup, type TaskWork } from "./task.service";
 import type { RoleId } from "./team.service";
 
 /** How often work is read again while the team is on it. */
@@ -16,8 +16,16 @@ export const taskWorkQuery = (workspaceId: string, taskId: string) =>
     refetchInterval: (query) => (query.state.data && isMoving(query.state.data.status) ? WORK_REFRESH_MS : false),
   });
 
-/** The workspace's tasks for these filters, under the team's key so a review refreshes it; read again while some are moving. */
-export const taskListQuery = (workspaceId: string, filters: { group?: TaskGroup; role?: RoleId }) =>
+/** What approving a task's draft would do, for that draft (`version`): a new draft is a new question. Under the task's key, so any review of the team's work asks it again. */
+export const taskApprovalQuery = (workspaceId: string, taskId: string, version: number) =>
+  queryOptions({
+    queryKey: ["workspaces", workspaceId, "team", "tasks", taskId, "approval", version],
+    queryFn: ({ signal }) => getTaskApproval(workspaceId, taskId, signal),
+    staleTime: 0,
+  });
+
+/** The workspace's tasks for these filters (one campaign's with `campaignId`), under the team's key so a review refreshes it; read again while some are moving. */
+export const taskListQuery = (workspaceId: string, filters: { group?: TaskGroup; role?: RoleId; campaignId?: string }) =>
   queryOptions({
     queryKey: ["workspaces", workspaceId, "team", "tasks", "list", filters],
     queryFn: ({ signal }) => listTasks(workspaceId, filters, signal),

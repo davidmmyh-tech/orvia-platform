@@ -122,7 +122,7 @@ export const pricingTextSchema = z.strictObject({
   periods: z.strictObject({ month_1: periodLabelSchema, month_3: periodLabelSchema, month_6: periodLabelSchema, month_12: periodLabelSchema }),
   /** Shown on a longer period's price; `{percent}` and `{amount}` are replaced by the discount. */
   saving: localizedTextSchema(60),
-  /** A card's storage line, written from the package's own storage limit; `{mb}` is replaced by it. */
+  /** A card's storage line, written from the package's own storage limit; `{size}` is replaced by it, unit included ("5 GB"). */
   storage: z.strictObject({ limited: localizedTextSchema(60), unlimited: localizedTextSchema(60) }),
   /** What a card says it includes, from the package's own facts: the marketing team, the websites it covers (`{count}`), and a store at the merchant's own domain. */
   includes: z.strictObject({
@@ -156,6 +156,20 @@ export const priceSchema = z.strictObject({
 });
 export type Price = z.infer<typeof priceSchema>;
 
+/**
+ * What can be added to a package on its card, each priced per month (billing/renewing-lines.md).
+ * Null: not offered with this package (no price, lines closed, or the package has no bound on it).
+ */
+const extraSlotsSchema = z.strictObject({ monthlyPrice: z.number().int().min(1), max: z.number().int().min(1) });
+export const publicExtrasSchema = z.strictObject({
+  workspaces: extraSlotsSchema.nullable(),
+  /** Websites of workspaces, beyond what the package covers. */
+  websites: extraSlotsSchema.nullable(),
+  /** Blocks of `credits` more AI credits a month. */
+  aiCredits: z.strictObject({ monthlyPrice: z.number().int().min(1), credits: z.number().int().min(1), max: z.number().int().min(1) }).nullable(),
+});
+export type PublicExtras = z.infer<typeof publicExtrasSchema>;
+
 /** An active package as the public sees it: its current version. */
 export const publicPackageSchema = z.strictObject({
   /** What subscribing names (the dashboard's plan page). */
@@ -173,9 +187,46 @@ export const publicPackageSchema = z.strictObject({
   customDesigns: z.number().int().min(0).default(0),
   kind: z.enum(["marketing", "website", "bundle", "none"]),
   prices: z.array(priceSchema),
+  extras: publicExtrasSchema.default({ workspaces: null, websites: null, aiCredits: null }),
   card: packageCardSchema,
 });
 export type PublicPackage = z.infer<typeof publicPackageSchema>;
+
+/** What a better deal can have more of (the API's better-deal-rules.ts). */
+export const dealFeatures = ["marketing", "websites", "ownDomain", "customDesigns", "users", "workspaces", "aiCredits", "rollover", "storageMb"] as const;
+
+/**
+ * Another package that gives at least the same of everything chosen, for less in the same period
+ * (docs/features/billing/customize-a-plan.md). Found and priced by the API alone.
+ */
+export const betterDealSchema = z.strictObject({
+  packageId: z.uuid(),
+  packageKey: packageKeySchema,
+  name: localizedTextSchema(40),
+  amount: z.number().int().min(0),
+  saving: z.number().int().min(1),
+  /** What it has more of; null is unlimited, a switch is 0 or 1. */
+  more: z.array(z.strictObject({ feature: z.enum(dealFeatures), has: z.number().int().nullable(), gives: z.number().int().nullable() })),
+});
+export type BetterDeal = z.infer<typeof betterDealSchema>;
+
+const quotedSlotsSchema = z.strictObject({ count: z.number().int().min(0), amount: z.number().int().min(0) });
+
+/** A package with its extras, priced by the API: the total, with its parts apart. */
+export const packageQuoteSchema = z.strictObject({
+  packageId: z.uuid(),
+  packageKey: packageKeySchema,
+  name: localizedTextSchema(40),
+  period: z.enum(billingPeriods),
+  currency: z.literal(CURRENCY),
+  planAmount: z.number().int().min(0),
+  workspaces: quotedSlotsSchema,
+  websites: quotedSlotsSchema,
+  aiCredits: z.strictObject({ blocks: z.number().int().min(0), credits: z.number().int().min(0), amount: z.number().int().min(0) }),
+  total: z.number().int().min(0),
+  betterDeal: betterDealSchema.nullable(),
+});
+export type PackageQuote = z.infer<typeof packageQuoteSchema>;
 
 /**
  * What every account starts with for free, before choosing a plan (billing/free-account.md).

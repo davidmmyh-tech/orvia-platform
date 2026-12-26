@@ -6,7 +6,7 @@ import { cartPageView } from "./cart-page-view";
 import { demoCart } from "./demo/demo-reads";
 import type { Site } from "./site";
 
-const site = (language: "en" | "ar" = "en"): Site => ({ template: "horizon", settings: defaultSettings(templates.horizon), facts: templates.horizon.demo.facts, pictures: {}, models: [], language, updatedAt: null, pages: [] });
+const site = (language: "en" | "ar" = "en"): Site => ({ template: "horizon", settings: defaultSettings(templates.horizon), facts: templates.horizon.demo.facts, pictures: {}, models: [], videos: {}, language, updatedAt: null, pages: [] });
 
 /** docs/features/commerce/checkout.md, "The cart page" */
 describe("the cart as a template is handed it", () => {

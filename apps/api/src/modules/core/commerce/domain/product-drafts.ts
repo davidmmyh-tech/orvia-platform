@@ -9,7 +9,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
-import { AiRunner, AutoApprovals, madeBy } from "@/modules/core/ai/ai.module";
+import { AiRunner, AutoApprovals, madeBy, Proposals } from "@/modules/core/ai/ai.module";
 import { briefIncomplete, Briefs, firstJsonObject } from "@/modules/core/brief/brief.module";
 import { Files } from "@/modules/core/files/files.module";
 import { ROLES } from "@/modules/core/team/team.module";
@@ -30,6 +30,7 @@ import {
   DRAFT_STUCK_MINUTES,
   type DraftContext,
   draftDecisionOf,
+  draftEffect,
   type DraftError,
   draftErrorOf,
   type DraftGroup,
@@ -107,6 +108,7 @@ export class ProductDrafts {
     private readonly briefs: Briefs,
     private readonly runner: AiRunner,
     private readonly autoApprovals: AutoApprovals,
+    private readonly proposals: Proposals,
     private readonly counters: DailyCounters,
     @InjectQueue(DRAFT_PRODUCT_QUEUE) private readonly queue: Queue<DraftProductJob>,
     private readonly logger: PinoLogger,
@@ -120,7 +122,7 @@ export class ProductDrafts {
     await this.endLost(store.id);
     const since = new Date(this.clock.now().getTime() - LISTED_DAYS * 86_400_000);
     const rows = await this.prisma.productDraft.findMany({ where: { storeId: store.id, createdAt: { gte: since }, OR: [{ decision: null }, { decision: "open" }] }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: LISTED, select: draftSelect });
-    return Promise.all(rows.map((row) => this.toDto(store, row)));
+    return this.answered(store, rows);
   }
 
   async get(workspaceId: string, draftId: string): Promise<ProductDraftDto> {
@@ -128,7 +130,7 @@ export class ProductDrafts {
     await this.endLost(store.id);
     const row = await this.prisma.productDraft.findFirst({ where: { id: draftId, storeId: store.id }, select: draftSelect });
     if (!row) throw draftNotFound();
-    return this.toDto(store, row);
+    return (await this.answered(store, [row]))[0]!;
   }
 
   /**
@@ -170,7 +172,7 @@ export class ProductDrafts {
     }
     await Promise.all(rows.map((row) => this.enqueue(row.id)));
     this.logger.info({ event: CommerceEvent.draftAsked, workspaceId, storeId: store.id, draftIds: rows.map((row) => row.id), actorId: userId, existing: productIds.length }, "Product drafts asked for");
-    return Promise.all(rows.map((row) => this.toDto(store, row)));
+    return this.answered(store, rows);
   }
 
   /** One part of an open draft again, with what the person wants changed: its own run and charge. The rest of the draft stays. */
@@ -375,7 +377,13 @@ export class ProductDrafts {
     return product;
   }
 
-  private async toDto(store: CatalogStore, row: DraftRow): Promise<ProductDraftDto> {
+  /** Drafts as they are answered, each with the chat that asked for it. */
+  private async answered(store: CatalogStore, rows: readonly DraftRow[]): Promise<ProductDraftDto[]> {
+    const chats = await this.proposals.chatsOf(store.workspaceId, rows.map((row) => row.id));
+    return Promise.all(rows.map((row) => this.toDto(store, row, chats.get(row.id) ?? null)));
+  }
+
+  private async toDto(store: CatalogStore, row: DraftRow, chatId: string | null): Promise<ProductDraftDto> {
     const decision = draftDecisionOf(row.decision);
     const proposal = decision === "open" ? proposalOf(row.proposal) : null;
     const product = proposal && row.productId ? await this.products.read(store, row.productId).catch(() => null) : null;
@@ -389,6 +397,8 @@ export class ProductDrafts {
       decision,
       proposal: proposal ? shown(proposal) : null,
       missing: proposal ? draftMissing(proposal, hasOf(product), store.languages) : [],
+      approves: proposal ? draftEffect(product) : null,
+      chatId,
       credits: row.credits,
       createdAt: row.createdAt.toISOString(),
       finishedAt: row.finishedAt?.toISOString() ?? null,

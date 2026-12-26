@@ -33,7 +33,7 @@ import {
 export const useBrief = (workspaceId: string) => useQuery(briefQuery(workspaceId));
 
 /** What is open on the page: one section, or one product, at a time. */
-export type OpenPart = SavedSection | "product:new" | `product:${string}` | null;
+export type OpenPart = SavedSection | "details" | "product:new" | `product:${string}` | null;
 
 /**
  * The page's own state: the part being edited, whether the person chose to fill an empty brief in

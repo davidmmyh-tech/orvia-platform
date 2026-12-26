@@ -1,4 +1,4 @@
-import { demoPictureId, egp, type TemplateDemo } from "../kit/demo.ts";
+import { demoContact, demoPictureId, egp, type TemplateDemo } from "../kit/demo.ts";
 import type { Localized } from "../kit/localized.ts";
 
 const t = (en: string, ar: string): Localized => ({ en, ar });
@@ -24,6 +24,7 @@ export const horizonDemo: TemplateDemo = {
     country: "EG",
     languages: ["en", "ar"],
     defaultLanguage: "en",
+    contact: demoContact({ phone: "+201000000003", email: "hello@layl.example", governorate: "MTR", area: "367", street: "3 Sample Road", landmark: "By the palm grove" }),
   },
   settings: {
     site: {

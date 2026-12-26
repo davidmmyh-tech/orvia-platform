@@ -1,10 +1,10 @@
-import { firstLineRefusal, daysLeftCharge, lineRefusal, lineTotal, parseLinePrices, freeSlots, renewalTotal, slotsToRenew, slotUsers, whoStays } from "./line-rules";
+import { creditRefusal, daysLeftCharge, firstLineRefusal, freeSlots, lineRefusal, lineTerms, lineTotal, parseLinePrices, renewalTotal, slotsToRenew, slotUsers, undercut, whoStays } from "./line-rules";
 
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
 describe("line rules", () => {
   it("reads stored monthly prices, and a missing or malformed one as not sold", () => {
-    expect(parseLinePrices({ workspaces: 19_900, websites: 0 })).toEqual({ workspaces: 19_900, websites: null });
+    expect(parseLinePrices({ workspaces: 19_900, websites: 0 })).toEqual({ workspaces: 19_900, websites: null, aiCredits: null });
     expect(parseLinePrices({ websites: 2.5 }).websites).toBeNull();
     expect(parseLinePrices(null).websites).toBeNull();
   });
@@ -111,6 +111,40 @@ describe("line rules", () => {
       expect(slotsToRenew({ ticked: 2, kept: 3, free: 0, covered: 2 })).toBe(1);
       expect(slotsToRenew({ ticked: 2, kept: 3, free: 0, covered: 5 })).toBe(0);
     });
+  });
+});
+
+describe("credit blocks", () => {
+  it("are sold only with both a price and a size", () => {
+    expect(lineTerms({ linePrices: { aiCredits: 9_900 }, creditBlockSize: 500 })).toMatchObject({ prices: { aiCredits: 9_900 }, creditBlockSize: 500 });
+    expect(lineTerms({ linePrices: { workspaces: 19_900, aiCredits: 9_900 }, creditBlockSize: null }).prices).toEqual({ workspaces: 19_900, websites: null, aiCredits: null });
+    expect(lineTerms(null)).toEqual({ prices: { workspaces: null, websites: null, aiCredits: null }, creditBlockSize: null });
+  });
+
+  it("change only while the next period is neither paid nor being paid", () => {
+    const active = { status: "active" as const, cancelAtPeriodEnd: false };
+    const open = { unlimited: false, paymentWaiting: false };
+    expect(creditRefusal(active, 9_900, open)).toBeNull();
+    expect(creditRefusal(null, 9_900, open)).toBe("no_subscription");
+    expect(creditRefusal({ ...active, nextPeriodPaid: true }, 9_900, open)).toBe("next_period_paid");
+    expect(creditRefusal(active, 9_900, { ...open, paymentWaiting: true })).toBe("next_period_pending");
+    expect(creditRefusal(active, null, { ...open, paymentWaiting: true })).toBe("next_period_pending");
+    expect(creditRefusal({ ...active, cancelAtPeriodEnd: true }, 9_900, open)).toBe("ending");
+    expect(creditRefusal(active, null, open)).toBe("not_sold");
+    expect(creditRefusal(active, 9_900, { ...open, unlimited: true })).toBe("unlimited");
+  });
+
+  it("undercut the next package when the fewest that reach its credits cost less than it", () => {
+    const small = { credits: 500, amount: 34_900 };
+    const next = { credits: 1_400, amount: 69_900 };
+    // Two blocks of 500 reach 1,500: 34,900 + 19,800.
+    expect(undercut(small, next, { credits: 500, monthlyPrice: 9_900 }, "month_1")).toEqual({ blocks: 2, amount: 54_700 });
+    // The same price is not cheaper, and a period counts its months.
+    expect(undercut(small, next, { credits: 500, monthlyPrice: 17_500 }, "month_1")).toBeNull();
+    expect(undercut({ ...small, amount: 349_000 }, { ...next, amount: 599_000 }, { credits: 500, monthlyPrice: 9_900 }, "month_12")).toEqual({ blocks: 2, amount: 586_600 });
+    // More blocks than a plan may have reach nothing.
+    expect(undercut(small, next, { credits: 1, monthlyPrice: 1 }, "month_1")).toBeNull();
+    expect(undercut(next, small, { credits: 500, monthlyPrice: 1 }, "month_1")).toBeNull();
   });
 });
 

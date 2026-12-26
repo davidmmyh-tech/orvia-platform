@@ -52,7 +52,7 @@ flowchart TD
 | Pause or resume every rule | `/flags`, the **Pause data retention** switch, `admin` (linked from `/retention`) | `PUT /v1/admin/flags/retention_paused` | optimistic, as every flag | `/retention` shows "Retention is paused"; audit event `flag.changed` |
 | Show older runs | `/retention`, under Recent runs, `admin` | `GET /v1/admin/retention/runs` | waits | the next page of runs |
 
-Not built yet, on purpose: running a rule live from the admin, pausing one rule alone, and the per-day numbers. They come with the first rules that delete customer data.
+Not built yet: running a rule live from the admin, pausing one rule alone, and the per-day numbers. They were left to come with the first rules that delete customer data; such rules now run (chat messages, support conversations, closed store chats and more) and these three are still owed.
 
 ## States
 

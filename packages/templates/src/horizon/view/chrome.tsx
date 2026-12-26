@@ -1,4 +1,5 @@
 import { CartCount } from "../../kit/motion/cart-count.tsx";
+import { ContactLine } from "../../kit/business-parts.tsx";
 import { POLICY_KEYS } from "../../kit/pages.ts";
 import { shopLinks } from "../../kit/shop-links.ts";
 import { SOCIAL_NAMES } from "../../kit/site-content.ts";
@@ -93,6 +94,7 @@ export function Footer(props: Props) {
         <div className="space-y-4">
           <p className="font-s-heading text-2xl uppercase tracking-[0.34em] rtl:tracking-normal sm:text-3xl">{facts.name}</p>
           {note && <p className="mx-auto max-w-md text-sm text-pretty text-s-ink/65">{note}</p>}
+          <ContactLine contact={facts.contact} language={props.language} text={text} className="flex flex-wrap justify-center gap-x-6 text-sm text-s-ink/65" item="inline-flex min-h-10 items-center" link="transition-colors hover:text-s-ink" />
         </div>
         {settings.site.social.length > 0 && (
           <nav aria-label={text("social.label")}>

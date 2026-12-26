@@ -51,6 +51,21 @@ sequenceDiagram
 
 ## Routes
 
+### Pages
+
+| App | Path | Who | Otherwise |
+| --- | --- | --- | --- |
+| sites | `/account` (and under the other language's code, as `/ar/account`) | anyone on a public store; signed out, it is the sign-in form | a template that uses no accounts: the store's "not found" page. A preview and a sample store have no such page. The account could not be read: a line saying so, with Try again |
+| sites | `/account?step=code&email=` | signed out | signed in: the account |
+| sites | `/account?step=delete` | signed in | signed out: the sign-in form |
+| sites | `/account/privacy` (as `/ar/account/privacy`) | anyone on a public store | the same as `/account` |
+| sites | `GET /api/account?page=` (the download) | signed in | signed out, or a session that ended: back to `/account` |
+| admin | `/stores` ("Shopper request" on a store's row) | staff admins | signed out: `/login`. An editor: `/cms` |
+
+The store's pages are reached from "Your account" in the footer, which the platform draws. They have no script: plain forms posted to `/api/account`, which answers by sending the browser back to the page.
+
+### API
+
 | Method and path | Operation | Who | What |
 | --- | --- | --- | --- |
 | `POST /v1/storefront/account/code` | `storefront_askSignInCode` | the sites app | send a code |
@@ -65,7 +80,40 @@ sequenceDiagram
 | `GET /v1/admin/stores/{storeId}/shoppers/{shopperId}/export` | `shoppers_export` | staff admin | download it |
 | `DELETE /v1/admin/stores/{storeId}/shoppers/{shopperId}` | `shoppers_delete` | staff admin | delete it |
 
-On a store, the pages are `/account` and `/account/privacy` (and under the other language's code), reached from "Your account" in the footer, which the platform draws. They have no script: plain forms posted to `/api/account`. In the admin, each store's row has "Shopper request".
+## Actions
+
+On a store every action is a form the browser posts: the browser waits for the page to come back, and nothing is optimistic. What went wrong is said on the page it comes back to (`?problem=`): `code` (`shopper_code_invalid`), `email` (`validation_failed`), `tooMany` (`rate_limited`), `signedOut` (`shopper_signed_out`; the cookie is dropped), `closed` (`store_not_open`), and `failed` for anything else.
+
+| Action | Where | Calls | While waiting | Result and errors |
+| --- | --- | --- | --- | --- |
+| Ask for a code | `/account`, the email form | `storefront_askSignInCode` | the browser's own loading | the code step, saying where the code was sent. `email`, `tooMany`, `closed`, `failed` |
+| Sign in | the code step's form | `storefront_signIn`, with the guest cart | the same | the account, its cookie set and the guest cart's dropped. `code` on the same step, `tooMany`, `closed`, `failed` |
+| Ask for another code | "Send a new code" on the code step | `storefront_askSignInCode` | the same | the code step again; the last code no longer works |
+| Use another email | the link on the code step | none | none | the email form |
+| Open an order | an order's reference in the account | none: a link to `/order?ref=&token=` | none | the order's page ([orders.md](orders.md)) |
+| Save an address | the checkout's "save this address to your account", signed in, for a delivery | `storefront_saveAddress`, after the order is placed | the checkout's own sending | the address is offered at the next checkout. A refusal (`validation_failed`, `address` `too_many` at 10) is not said: the order is placed either way |
+| Remove an address | "Remove" beside it; one press, no confirmation | `storefront_removeAddress` | the browser's own loading | the account without it. `signedOut`, `failed` |
+| Download the data | the link in the account | `storefront_exportAccount` | the browser's download | a file, `account.json`. A failure: back to the page with `failed` |
+| Delete the account | the link in the account, then a page that asks | `storefront_deleteAccount` | the browser's own loading | the sign-in form saying the account is deleted, the cookie dropped. `signedOut`, `failed` |
+| Sign out | the button in the account | `storefront_signOut` | the same | the sign-in form |
+| Find a shopper | the admin's dialog, the email and "Find"; staff admins | `shoppers_find` | "Find" loads | the account's facts, or "No account with that email in this store" (`not_found`). Another failure under the form |
+| Download for a shopper | "Download data" in the dialog | `shoppers_export` | the button loads | a file saved by the browser, and a line saying to send it. A failure above the buttons |
+| Delete for a shopper | "Delete account…", then a confirmation in the dialog | `shoppers_delete` | "Delete account" loads; the dialog cannot be closed | a line saying the account is deleted and its orders stay. A failure above the buttons |
+
+```mermaid
+flowchart TD
+    A["/account, signed out"] -- an email --> C["/account?step=code"]
+    C -- the code --> S["/account, signed in"]
+    C -- another code --> C
+    C -- another email --> A
+    S -- an order --> O["/order"]
+    S -- remove an address --> S
+    S -- download --> F[account.json]
+    S -- delete --> D["/account?step=delete"]
+    D -- confirm --> A
+    D -- keep it --> S
+    S -- sign out --> A
+```
 
 ## Data
 

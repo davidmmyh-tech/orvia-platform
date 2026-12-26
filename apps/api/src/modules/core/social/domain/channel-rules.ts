@@ -34,6 +34,13 @@ export const PUBLISH_REASONS = [
   "picture_needed",
   /** The picture's shape or size is outside what the channel takes. */
   "picture_shape",
+  /** Its video is longer, or shorter, than the channel takes. */
+  "video_too_long",
+  "video_too_large",
+  /** The video's shape or size is outside what the channel takes. */
+  "video_shape",
+  /** The channel takes no video, or did not take this one. */
+  "video_not_taken",
   /** The same content already went to this account. */
   "duplicate",
   "channel_refused",
@@ -57,19 +64,43 @@ export interface ChannelRule {
   ratio?: { min: number; max: number };
   /** The smallest picture. Absent: any. */
   minSize?: { width: number; height: number };
+  /** What a video must be to go out as the post. Null: the channel takes no video. */
+  video: VideoRule | null;
+}
+
+export interface VideoRule {
+  maxBytes: number;
+  minSeconds: number;
+  maxSeconds: number;
+  /** Width over height the channel takes, both ends included. Absent: any. */
+  ratio?: { min: number; max: number };
+  /** The smallest and the largest video, in pixels. Absent: any. */
+  minSize?: { width: number; height: number };
+  maxSize?: { width: number; height: number };
 }
 
 const MB = 1024 * 1024;
+const GB = 1024 * MB;
 
-/** From the platforms' rules as the provider documents them (read 2026-12-15). */
+/**
+ * From the platforms' rules as the provider documents them (pictures and text read 2026-12-15).
+ * Videos read 2026-12-25, from the provider's page for each platform (docs.zernio.com/platforms/
+ * <platform>/media) and, for Instagram's shape, Meta's own reference for a Reel (developers.facebook.com,
+ * instagram-platform, ig-user/media: "between 0.01:1 and 10:1", at most 1920 pixels across).
+ */
 export const CHANNEL_RULES: Record<SocialChannel, ChannelRule> = {
-  facebook: { textMax: 63_206, pictureRequired: false, pictureMaxBytes: 4 * MB },
-  // The feed takes 4:5 to 1.91:1.
-  instagram: { textMax: 2200, pictureRequired: true, pictureMaxBytes: 8 * MB, ratio: { min: 0.8, max: 1.91 } },
-  // A photo post: its description.
-  tiktok: { textMax: 4000, pictureRequired: true, pictureMaxBytes: 20 * MB },
-  linkedin: { textMax: 3000, pictureRequired: false, pictureMaxBytes: 8 * MB, minSize: { width: 552, height: 276 } },
+  // A feed video: 1 second to 240 minutes, 4 GB, any shape.
+  facebook: { textMax: 63_206, pictureRequired: false, pictureMaxBytes: 4 * MB, video: { maxBytes: 4 * GB, minSeconds: 1, maxSeconds: 240 * 60 } },
+  // The feed takes 4:5 to 1.91:1. One video is a Reel: 3 seconds to 15 minutes, 300 MB.
+  instagram: { textMax: 2200, pictureRequired: true, pictureMaxBytes: 8 * MB, ratio: { min: 0.8, max: 1.91 }, video: { maxBytes: 300 * MB, minSeconds: 3, maxSeconds: 15 * 60, ratio: { min: 0.01, max: 10 }, maxSize: { width: 1920, height: 1920 * 100 } } },
+  // A photo post: its description. A video: 3 seconds to 10 minutes, 4 GB; each account's own longest video is asked when it is sent.
+  tiktok: { textMax: 4000, pictureRequired: true, pictureMaxBytes: 20 * MB, video: { maxBytes: 4 * GB, minSeconds: 3, maxSeconds: 10 * 60 } },
+  // A video: 3 seconds to 10 minutes (a company page takes 30; the shorter is kept for both), 5 GB, 1:2.4 to 2.4:1, 256 × 144 to 4096 × 2304.
+  linkedin: { textMax: 3000, pictureRequired: false, pictureMaxBytes: 8 * MB, minSize: { width: 552, height: 276 }, video: { maxBytes: 5 * GB, minSeconds: 3, maxSeconds: 10 * 60, ratio: { min: 1 / 2.4, max: 2.4 }, minSize: { width: 256, height: 144 }, maxSize: { width: 4096, height: 2304 } } },
 };
+
+/** Whether a post on this channel can go out as a video. */
+export const takesVideo = (channel: SocialChannel | null): boolean => channel !== null && CHANNEL_RULES[channel].video !== null;
 
 /** A post is sent up to this late. Later, it is `missed` and waits for the person. */
 export const LATE_MINUTES = 60;
@@ -107,11 +138,21 @@ export interface PictureFacts {
   height: number | null;
 }
 
+/** What is known of a post's video without reading it. */
+export interface VideoFacts {
+  width: number;
+  height: number;
+  durationMs: number;
+  sizeBytes: number;
+}
+
 export interface PostFacts {
   channel: SocialChannel | null;
   text: string;
   /** Null: no picture, or its file is gone. */
   picture: PictureFacts | null;
+  /** Null: no video, or its file is gone. With one the post is a video post, and its picture only the cover. */
+  video: VideoFacts | null;
 }
 
 export interface AccountFacts {
@@ -123,16 +164,36 @@ export interface AccountFacts {
 /** A blank left for a person in a post's words: "[link to the store]", "[price]". A post goes out as written, so one holds it back. */
 export const hasBlank = (text: string): boolean => /\[[^\][\n]{2,80}\]/.test(text);
 
-/** What stands in the post's way, first things first; null when nothing does. */
-export function blockerFor(post: PostFacts, account: AccountFacts | null): PublishReason | null {
+/** What stands in a video's way on a channel with this rule; null when nothing does. Too short is said as the wrong length, like too long. */
+export function videoBlocker(rule: VideoRule | null, video: VideoFacts): PublishReason | null {
+  if (!rule) return "video_not_taken";
+  if (video.durationMs < rule.minSeconds * 1000 || video.durationMs > rule.maxSeconds * 1000) return "video_too_long";
+  if (video.sizeBytes > rule.maxBytes) return "video_too_large";
+  const { width, height } = video;
+  const ratio = width / height;
+  // A hundredth of slack: 720 × 1280 is 9:16 whatever the rounding.
+  if (rule.ratio && (ratio < rule.ratio.min - 0.01 || ratio > rule.ratio.max + 0.01)) return "video_shape";
+  if (rule.minSize && (width < rule.minSize.width || height < rule.minSize.height)) return "video_shape";
+  if (rule.maxSize && (width > rule.maxSize.width || height > rule.maxSize.height)) return "video_shape";
+  return null;
+}
+
+/**
+ * What stands in the post's way, first things first; null when nothing does. A post with a video
+ * is a video post: the video is what is checked, it stands in a picture's place where a channel
+ * takes no post without one, and the picture, only its cover, stands in nothing's way.
+ * `rules`: the channels' rules; only tests give others.
+ */
+export function blockerFor(post: PostFacts, account: AccountFacts | null, rules: Record<SocialChannel, ChannelRule> = CHANNEL_RULES): PublishReason | null {
   if (!post.channel) return "no_channel";
   if (!account) return "no_account";
   if (account.state === "reconnect_needed") return "reconnect_needed";
   if (post.channel === "tiktok" && !account.tiktokAudience) return "choices_needed";
-  const rule = CHANNEL_RULES[post.channel];
+  const rule = rules[post.channel];
   // Counted as the channels count: by character, not by byte.
   if (hasBlank(post.text)) return "fill_in_needed";
   if ([...post.text].length > rule.textMax) return "text_too_long";
+  if (post.video) return videoBlocker(rule.video, post.video);
   if (!post.picture) return rule.pictureRequired ? "picture_needed" : null;
   const { width, height } = post.picture;
   if (!width || !height) return null;

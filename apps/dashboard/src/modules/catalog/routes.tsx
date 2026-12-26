@@ -1,10 +1,13 @@
 /** The dashboard's catalog pages, under `/w/$workspaceId/products` (commerce/catalog.md, Routes), the store's orders, shoppers and sales (commerce/orders.md, sales.md), and its discounts (commerce/discounts.md). */
 import { Button } from "@orvistra/ui/ui/button";
-import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { createRoute, Link, Navigate, redirect, useNavigate } from "@tanstack/react-router";
 import { FlagClosed } from "@/lib/flag-gate";
+import { flagsQuery } from "@/lib/flags";
 import { workspaceLeftBytes } from "@/lib/limits";
 import { signedInRoute, useMe } from "@/root-route";
 import { DraftsCard } from "./features/drafts/drafts.card";
+import { OnlinePaymentPage } from "./features/online-payment/online-payment.page";
 import { OrderPage } from "./features/order/order.page";
 import { OrdersPage } from "./features/orders/orders.page";
 import { RevenuePage } from "./features/revenue/revenue.page";
@@ -276,6 +279,32 @@ const couriersRoute = createRoute({
   },
 });
 
+/** Paying online, while staff have not opened it: coming, so the page only says so. Open, its settings page is the one to see. */
+const onlinePaymentRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/online-payment",
+  beforeLoad: ({ context, params }) => opens(context.me.workspaces, params.workspaceId),
+  component: function OnlinePaymentRoute() {
+    const { workspaceId } = onlinePaymentRoute.useParams();
+    // Read as answered, not through useFlag: that says "on" while loading, which would lead away too early.
+    const open = useQuery(flagsQuery).data?.store_payments === true;
+    if (open) return <Navigate to="/w/$workspaceId/products/payments" params={{ workspaceId }} replace />;
+    return (
+      <FlagClosed flag="sites">
+        <OnlinePaymentPage
+          ordersLink={(label) => (
+            <Button asChild variant="outline">
+              <Link to="/w/$workspaceId/orders" params={{ workspaceId }}>
+                {label}
+              </Link>
+            </Button>
+          )}
+        />
+      </FlagClosed>
+    );
+  },
+});
+
 /** The store's products on marketplaces too (plans/16-marketplaces.md): coming, so the page only says so. */
 const marketplacesRoute = createRoute({
   getParentRoute: () => signedInRoute,
@@ -314,4 +343,4 @@ const paymentsRoute = createRoute({
   },
 });
 
-export const catalogRoutes = [productsRoute, settingsRoute, shippingRoute, paymentsRoute, productRoute, ordersRoute, orderRoute, shoppersRoute, salesRoute, revenueRoute, discountsRoute, marketplacesRoute, couriersRoute] as const;
+export const catalogRoutes = [productsRoute, settingsRoute, shippingRoute, paymentsRoute, productRoute, ordersRoute, orderRoute, shoppersRoute, salesRoute, revenueRoute, discountsRoute, marketplacesRoute, couriersRoute, onlinePaymentRoute] as const;

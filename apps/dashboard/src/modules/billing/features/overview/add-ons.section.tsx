@@ -38,7 +38,7 @@ export function AddOnsSection({
 
   return (
     <div id="add-ons" className="space-y-3">
-      <h2 className="font-semibold">{t("billing.addOns.title")}</h2>
+      <h3 className="font-semibold">{t("billing.addOns.title")}</h3>
       {notOnSale && (
         <Alert>
           <AlertDescription>{t("billing.addOns.notOnSale")}</AlertDescription>
@@ -74,9 +74,9 @@ export function AddOnsSection({
       )}
       {bought.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-[13px] font-medium text-muted-foreground">
+          <h4 className="text-[13px] font-medium text-muted-foreground">
             {t("billing.addOns.bought")}
-          </h3>
+          </h4>
           <ul className="space-y-1">
             {bought.map((addOn) => (
               <li key={addOn.id} className="flex flex-wrap items-center gap-2">

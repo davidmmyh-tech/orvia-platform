@@ -3,7 +3,7 @@ import { buffer } from "node:stream/consumers";
 import { callProvider, type ProviderLog } from "../../call-provider";
 import { ProviderRejected } from "../../provider-error";
 import { simulatedWait } from "../../simulations";
-import { assertStorageKey, assertStoragePrefix, type FileStorage, StorageErrorCode, StorageOperation, type StoredBlob } from "../file-storage.port";
+import { assertStorageKey, assertStoragePrefix, type BlobRange, type FileStorage, rangeWithin, StorageErrorCode, StorageOperation, type StoredBlob } from "../file-storage.port";
 
 /**
  * Pretend storage for tests: blobs in this process's memory, gone when it ends. Tests read
@@ -38,12 +38,13 @@ export class SimulatedStorage implements FileStorage {
       return whole.length;
     });
   }
-  get(key: string): Promise<StoredBlob> {
+  get(key: string, range?: BlobRange): Promise<StoredBlob> {
     return this.call(StorageOperation.get, () => {
       assertStorageKey(key);
       const blob = this.blobs.get(key);
       if (!blob) throw new ProviderRejected(StorageErrorCode.notFound);
-      return { stream: Readable.from([blob]), sizeBytes: blob.length };
+      const part = range ? rangeWithin(range, blob.length) : null;
+      return { stream: Readable.from([part ? blob.subarray(part.start, part.end + 1) : blob]), sizeBytes: blob.length };
     });
   }
 

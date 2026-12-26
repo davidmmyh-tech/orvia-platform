@@ -1,11 +1,11 @@
 # The outbox
 
 **Apps:** api, admin
-**Status:** built 2026-12-20 (plan 10, stage 14). A store's changes use it now; order emails and stock changes use it from stage 15. Exports, fills, drafts, tasks and landing refreshes still queue their jobs after the commit (see Not yet).
+**Status:** built 2026-12-20 (plan 10, stage 14). Two kinds use it: a store's changes (`store.changed`) and an order's emails (`order.email`, stage 15, [commerce/orders.md](commerce/orders.md)). Exports, fills, drafts, tasks and landing refreshes still queue their jobs after the commit (see Not yet).
 
 ## Purpose
 
-Some changes owe work outside the database: telling the stores app to show a store's new pages, queuing its picture copies, and later an order's emails. Done after the commit, a crash between the two loses that work. The outbox writes it as a row in the change's own transaction, so it exists exactly when the change does, and sends it at least once.
+Some changes owe work outside the database: telling the stores app to show a store's new pages, queuing its picture copies, and an order's emails. Done after the commit, a crash between the two loses that work. The outbox writes it as a row in the change's own transaction, so it exists exactly when the change does, and sends it at least once.
 
 ## Main flow
 
@@ -31,11 +31,26 @@ sequenceDiagram
 ```
 
 - **Instant when all is well.** The API sends the row itself right after the commit, so a change shows in milliseconds. The worker is the safety net: it leaves a fresh row to the API for `API_FIRST_MS` (10 s), then sends whatever is still due.
-- **At least once.** A row can be sent twice (a send that worked but whose "sent" was not saved, a worker and the API at the same moment past a lease). Everything that receives a row accepts a repeat: clearing a store's pages twice and queuing the same picture job twice (one job id per store) change nothing.
+- **At least once.** A row can be sent twice (a send that worked but whose "sent" was not saved, a worker and the API at the same moment past a lease). Everything that receives a row accepts a repeat: clearing a store's pages twice and queuing the same picture job twice (one job id per store) change nothing, and an order's email carries its own key, so a repeat is the same email job.
 - **Claimed, never sent twice at the same time.** A send first claims the row (`FOR UPDATE SKIP LOCKED`, then held for `SENDING_LEASE_MS`, 60 s); a second sender skips it. A sender that dies mid-send frees it when the lease ends.
 - **Tried again with growing waits:** 5 s, doubling, at most an hour. After `MAX_ATTEMPTS` (10) failures the row stops being tried (`failed_at`) and waits for staff.
 - **Ids only.** A row's payload names what it is about (a store, its addresses), never a person's data or a text.
 - **A row's kind has one sender**, registered by the module that owns the work (`outbox.handle(kind, sender)`). A row whose kind has no sender on this server fails as `no_sender`.
+
+## A row's states
+
+A row has no status column: its state is read from `sent_at` and `failed_at` (`OutboxMessage`), and `due_at` says when a waiting row may be tried next.
+
+```mermaid
+stateDiagram-v2
+    [*] --> waiting: written with the change (sent_at and failed_at empty)
+    waiting --> sent: a send worked (sent_at)
+    waiting --> waiting: a send failed (attempts + 1, last_error, a later due_at)
+    waiting --> stopped: failure number MAX_ATTEMPTS (failed_at)
+    stopped --> waiting: staff retry (monitoring_retryOutbox), attempts back to 0, due now
+    stopped --> [*]: staff discard (monitoring_discardOutbox), or outbox.failed after 30 days
+    sent --> [*]: outbox.sent after 7 days
+```
 
 ## Rules
 
@@ -86,7 +101,7 @@ A sent row is deleted after 7 days (`outbox.sent`); a row that stopped, 30 days 
 
 ## Not yet
 
-- Order emails and stock changes (stage 15) are its next kinds.
+- Stock changes are not a kind: a stock movement is written in the order's own transaction and owes nothing outside the database.
 - Exports, a site's fill, the Store manager's drafts, the team's tasks and the landing's refreshes still queue their job after the commit. Each moves when a lost job there would cost more than a person asking again (`docs/later-decisions.md`).
 
 ## Tests

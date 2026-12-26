@@ -126,6 +126,9 @@ export class CheckoutSettingsDto {
   @ApiProperty({ type: String, nullable: true, description: "`+` and digits." })
   orderChatPhone!: string | null;
 
+  @ApiProperty({ type: String, nullable: true, description: "The number orders are taken on while the store has none of its own: the business's WhatsApp number (business-details.md). Null when the store has its own, or the business has none.", example: "+201001234567" })
+  orderChatDefault!: string | null;
+
   @ApiProperty({ description: "Whether this person may change them: the owner and admins." })
   canManage!: boolean;
 }

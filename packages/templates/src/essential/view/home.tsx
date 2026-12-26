@@ -4,6 +4,7 @@ import type { EssentialSettings } from "../schema.ts";
 import { ListLinks } from "../../kit/catalog-parts.tsx";
 import { ProductGrid } from "./catalog.tsx";
 import { ButtonLink, linkTarget, Paragraphs, Picture, PicturePlaceholder } from "../../kit/parts.tsx";
+import { StoreVideo } from "../../kit/motion/store-video.tsx";
 import { Container } from "./parts.tsx";
 
 type Props = ViewProps<EssentialSettings>;
@@ -12,12 +13,13 @@ const SHOWN = 8;
 
 /** The home page: the opening, the highlights, the story and the closing. A section with nothing to say is left out. */
 export function Home(props: Props) {
-  const { settings, facts, language, href, picture, catalog, text } = props;
+  const { settings, facts, language, href, picture, video, catalog, text } = props;
   const say = (value: Parameters<typeof textIn>[0]) => textIn(value, language, facts.defaultLanguage);
   const { hero, products, highlights, story, closing } = settings.home;
   const featured = products.show ? (catalog?.featured ?? []).slice(0, SHOWN) : [];
 
   const heroPicture = picture(hero.picture);
+  const heroVideo = video(hero.video);
   const heroText = say(hero.text) || facts.offer || "";
   const split = hero.layout === "split";
   const points = highlights.items.map((item) => ({ title: say(item.title), text: say(item.text) })).filter((item) => item.title || item.text);
@@ -40,7 +42,14 @@ export function Home(props: Props) {
             )}
           </div>
           <div className={`aspect-[4/3] w-full overflow-hidden rounded-store ${split ? "" : "mx-auto max-w-4xl"}`}>
-            {heroPicture ? <Picture picture={heroPicture} eager /> : <PicturePlaceholder name={facts.name} />}
+            {/* The video plays where the picture is; the picture is what shows before it does, and all there is when the video is gone. */}
+            {heroVideo ? (
+              <StoreVideo video={heroVideo} poster={heroPicture ?? heroVideo.poster} label={text("video.label")} playLabel={text("video.play")} soundLabels={{ on: text("video.unmute"), off: text("video.mute") }} fill className="rounded-store" />
+            ) : heroPicture ? (
+              <Picture picture={heroPicture} eager />
+            ) : (
+              <PicturePlaceholder name={facts.name} />
+            )}
           </div>
         </Container>
       </section>

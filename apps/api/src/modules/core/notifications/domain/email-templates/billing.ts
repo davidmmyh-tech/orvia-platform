@@ -1,13 +1,15 @@
 import { formatMoney } from "@orvistra/content";
 import { ADDED, day, PERIOD_NAME, TEST_EN, TEST_AR, END_REASON } from "./shared";
-import type { Catalog } from "./types";
+import type { Catalog, EmailParams } from "./types";
 
 const count = (quantity: number, locale: "en" | "ar") => quantity.toLocaleString(locale === "ar" ? "ar-EG" : "en");
-/** A renewing line, in words. */
+/** A renewing line, in words: a slot with the workspace that uses it, or the extra credits. */
 const LINE = {
-  en: { workspaces: "Extra workspace", websites: "Website" },
-  ar: { workspaces: "مساحة عمل إضافية", websites: "موقع" },
+  en: { workspaces: "Extra workspace", websites: "Website", aiCredits: (n: number) => `${count(n, "en")} extra AI credits a month`, free: "not in use yet" },
+  ar: { workspaces: "مساحة عمل إضافية", websites: "موقع", aiCredits: (n: number) => `${count(n, "ar")} رصيد ذكاء اصطناعي إضافي كل شهر`, free: "لسه مش مستخدمة" },
 } as const;
+const lineName = (line: EmailParams["renewal_due"]["lines"][number], locale: "en" | "ar") =>
+  line.feature === "aiCredits" ? LINE[locale].aiCredits(line.credits) : `${LINE[locale][line.feature]} (${line.workspaceName ?? LINE[locale].free})`;
 /** What a gift is, in words: the amount and the thing. */
 const GIFT = {
   en: {
@@ -88,6 +90,18 @@ export const billingEmails = {
       button: { label: "شوف باقتك", link: p.link },
     }),
   },
+  plan_unfinished: {
+    en: (p) => ({
+      subject: "Finish your Orvistra plan",
+      paragraphs: [`Hi ${p.name},`, `You chose ${p.packageName} for ${PERIOD_NAME.en[p.period]}${p.extras ? ", with what you added to it," : ""} and haven't paid yet. It comes to ${formatMoney(p.total, p.currency, "en")} today.`, "Your account stays free until you pay. If you changed your mind, there's nothing to do: this is the only reminder we send about it."],
+      button: { label: "Finish your plan", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: "كمّل باقتك في أورفيسترا",
+      paragraphs: [`أهلًا ${p.name}،`, `اخترت ${p.packageName} لمدة ${PERIOD_NAME.ar[p.period]}${p.extras ? " ومعاها اللي ضفته" : ""} ولسه ما دفعتش. هتدفع ${formatMoney(p.total, p.currency, "ar")} النهارده.`, "حسابك هيفضل مجاني لحد ما تدفع. لو غيّرت رأيك مش محتاج تعمل حاجة: دي الرسالة الوحيدة اللي هنفكّرك بيها."],
+      button: { label: "كمّل باقتك", link: p.link },
+    }),
+  },
   plan_requested: {
     en: (p) => ({
       subject: `${p.requester} asked you to choose an Orvistra plan`,
@@ -143,7 +157,7 @@ export const billingEmails = {
         `Hi ${p.name},`,
         `Your plan's paid period ends on ${day(p.endsOn, "en")}. To keep it, pay the next ${PERIOD_NAME.en[p.period]} before then, in one payment of ${formatMoney(p.total, p.currency, "en")}:`,
         `${p.packageName}: ${formatMoney(p.planAmount, p.currency, "en")}`,
-        ...p.lines.map((line) => `${LINE.en[line.feature]}${line.workspaceName ? ` (${line.workspaceName})` : " (not in use yet)"}: ${formatMoney(line.amount, p.currency, "en")}`),
+        ...p.lines.map((line) => `${lineName(line, "en")}: ${formatMoney(line.amount, p.currency, "en")}`),
         ...(p.locking > 0 ? [`${count(p.locking, "en")} ${p.locking === 1 ? "workspace is" : "workspaces are"} not in this payment and will be locked when the new period starts. Nothing is deleted, and you can unlock later.`] : []),
         "If it isn't paid by then, the plan ends and your workspaces are locked. Nothing is deleted.",
       ],
@@ -155,7 +169,7 @@ export const billingEmails = {
         `أهلًا ${p.name}،`,
         `المدة المدفوعة من باقتك هتنتهي يوم ${day(p.endsOn, "ar")}. عشان تفضل معاك، ادفع المدة الجاية (${PERIOD_NAME.ar[p.period]}) قبل كده في دفعة واحدة بـ ${formatMoney(p.total, p.currency, "ar")}:`,
         `${p.packageName}: ${formatMoney(p.planAmount, p.currency, "ar")}`,
-        ...p.lines.map((line) => `${LINE.ar[line.feature]}${line.workspaceName ? ` (${line.workspaceName})` : " (لسه مش مستخدمة)"}: ${formatMoney(line.amount, p.currency, "ar")}`),
+        ...p.lines.map((line) => `${lineName(line, "ar")}: ${formatMoney(line.amount, p.currency, "ar")}`),
         ...(p.locking > 0 ? [`مساحات عمل مش في الدفعة دي وهتتقفل لما المدة الجديدة تبدأ: ${count(p.locking, "ar")}. مفيش حاجة هتتحذف، وتقدر تفتحها بعدين.`] : []),
         "لو ما اتدفعتش لحد وقتها، الباقة هتنتهي ومساحات عملك هتتقفل. مفيش حاجة هتتحذف.",
       ],
@@ -167,8 +181,9 @@ export const billingEmails = {
       subject: "Added to your Orvistra plan",
       paragraphs: [
         `Hi ${p.name},`,
-        p.feature === "workspaces" ? "Your plan now has room for one more workspace." : "Your plan now covers one more workspace's website.",
-        `You paid for the ${count(p.days, "en")} ${p.days === 1 ? "day" : "days"} left until ${day(p.endsOn, "en")}. From then it renews with your plan, unless you stop it under Billing.`,
+        ...(p.workspaces > 0 ? [p.workspaces === 1 ? "Your plan now has room for one more workspace." : `Your plan now has room for ${count(p.workspaces, "en")} more workspaces.`] : []),
+        ...(p.websites > 0 ? [p.websites === 1 ? "Your plan now covers one more workspace's website." : `Your plan now covers ${count(p.websites, "en")} more workspaces' websites.`] : []),
+        `You paid for the ${count(p.days, "en")} ${p.days === 1 ? "day" : "days"} left until ${day(p.endsOn, "en")}. From then what you added is part of your plan's next payment, unless you drop it under Billing.`,
         `Receipt ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "en")}.`,
         ...(p.test ? [TEST_EN] : []),
       ],
@@ -178,8 +193,9 @@ export const billingEmails = {
       subject: "الإضافة وصلت لباقتك في أورفيسترا",
       paragraphs: [
         `أهلًا ${p.name}،`,
-        p.feature === "workspaces" ? "باقتك بقى فيها مكان لمساحة عمل زيادة." : "باقتك بقت بتغطي موقع مساحة عمل زيادة.",
-        `إنت دفعت عن الأيام الباقية (${count(p.days, "ar")}) لحد ${day(p.endsOn, "ar")}. بعد كده هتتجدد مع باقتك، إلا لو وقفتها من صفحة الفواتير.`,
+        ...(p.workspaces > 0 ? [p.workspaces === 1 ? "باقتك بقى فيها مكان لمساحة عمل زيادة." : `باقتك بقى فيها مكان لمساحات عمل زيادة: ${count(p.workspaces, "ar")}.`] : []),
+        ...(p.websites > 0 ? [p.websites === 1 ? "باقتك بقت بتغطي موقع مساحة عمل زيادة." : `باقتك بقت بتغطي مواقع زيادة: ${count(p.websites, "ar")}.`] : []),
+        `إنت دفعت عن الأيام الباقية (${count(p.days, "ar")}) لحد ${day(p.endsOn, "ar")}. بعد كده اللي ضفته بيبقى جزء من الدفعة الجاية لباقتك، إلا لو شلته من صفحة الفواتير.`,
         `الإيصال ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "ar")}.`,
         ...(p.test ? [TEST_AR] : []),
       ],

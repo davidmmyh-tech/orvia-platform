@@ -41,6 +41,9 @@ export class FlagStatesDto implements Record<CustomerFlagKey, boolean> {
   @flag("The team can make designs and 3D models. Off: nothing new is made; files already made stay.")
   ai_media: boolean;
 
+  @flag("The team can make videos. Off: no video is made; videos already made stay and play.")
+  ai_video: boolean;
+
   @flag("Posts are published to the workspace's social channels. Off: the channels page says it is closed; nothing is sent.")
   social_publishing: boolean;
 

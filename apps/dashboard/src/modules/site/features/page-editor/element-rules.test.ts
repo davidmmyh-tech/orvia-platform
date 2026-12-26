@@ -77,6 +77,10 @@ describe("what an element is and may change", () => {
     expect(isBlockEmpty({ "data-block": "product" })).toBe(true);
     expect(isBlockEmpty({ "data-block": "products", "data-count": "4" })).toBe(false);
     expect(isBlockEmpty({ "data-block": "chat" })).toBe(false);
+    // A video shows one of the workspace's own (its file) or another host's.
+    expect(isBlockEmpty({ "data-block": "video" })).toBe(true);
+    expect(isBlockEmpty({ "data-block": "video", "data-host": "youtube", "data-video": "abcDEF12345" })).toBe(false);
+    expect(isBlockEmpty({ "data-block": "video", "data-file": "00000000-0000-4000-8000-0000000000a1" })).toBe(false);
   });
 });
 

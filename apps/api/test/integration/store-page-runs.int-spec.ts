@@ -70,6 +70,9 @@ describe("Custom pages: the Web designer (integration)", () => {
     const page = await add(s);
     await s.browser.put(`${s.pages}/${page.id}/draft`, { language: "en", revision: 0, html: "<h1>Mine</h1>", css: "" }).expect(200);
     expect(await latest(s, page)).toBeNull();
+    // A page a person wrote is not the team's draft.
+    const teamDrafts = async () => (await s.browser.get(s.pages).expect(200)).body.data.teamDrafts as number;
+    expect(await teamDrafts()).toBe(0);
 
     const asked = await ask(s, page, answer('<section onclick="x()"><h1>Warm</h1><script>alert(1)</script><div data-block="buy" data-product="p1"></div><div data-block="product" data-product="p7"></div></section>', "<section><h1>دفء</h1></section>", "header{opacity:0} .a{gap:1rem}"));
     expect(asked).toMatchObject({ status: "queued", error: null, credits: 0, canUndo: false });
@@ -86,9 +89,12 @@ describe("Custom pages: the Web designer (integration)", () => {
     expect(written).toMatchObject({ state: "draft", revision: 2, draft: { ar: { html: "<section><h1>دفء</h1></section>" } } });
     expect(written.draft.en!.html).toBe(`<section><h1>Warm</h1><div data-block="buy" data-product="${made.id as string}"></div></section>`);
     expect(written.draft.en!.css).not.toContain("header");
+    // What the Web designer wrote waits to be published; put back, it is the person's own draft again.
+    expect(await teamDrafts()).toBe(1);
 
     await s.browser.post(`${s.pages}/${page.id}/run/undo`).expect(200).expect((res) => expect(res.body.data).toMatchObject({ revision: 3, draft: { en: { html: "<h1>Mine</h1>" }, ar: null } }));
     expect(await latest(s, page)).toMatchObject({ canUndo: false });
+    expect(await teamDrafts()).toBe(0);
     await s.browser.post(`${s.pages}/${page.id}/run/undo`).expect(404);
     // The run is not done twice.
     await runs().run(asked.id);
@@ -207,6 +213,10 @@ describe("Custom pages: the Web designer (integration)", () => {
       await t.prisma.campaignTask.update({ where: { id: taskId }, data: { status: "changes_requested", changeNote: "Shorter" } });
       expect(await runner.runWorkspace(s.workspaceId)).toBe(1);
       expect(await t.prisma.storePage.findMany({ select: { id: true, revision: true } })).toEqual([{ id: items[0].id, revision: 2 }]);
+      // While its draft is in review the task is what waits; once approved, the page waits to be published.
+      expect((await s.browser.get(s.pages).expect(200)).body.data.teamDrafts).toBe(0);
+      await s.browser.post(`${s.base}/team/tasks/${taskId}/approve`, {}).expect(200);
+      expect((await s.browser.get(s.pages).expect(200)).body.data.teamDrafts).toBe(1);
     });
 
     it("is not planned where the store can have no page, and a failed one leaves no empty page", async () => {

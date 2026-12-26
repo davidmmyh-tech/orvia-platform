@@ -2,10 +2,11 @@
  * From the API's custom page to what a template is handed (docs/features/sites/custom-pages.md):
  * the text of the language asked for, and what each live block shows now. Pure.
  */
-import { catalogPath, type Language, languagePrefix, type Localized, type PageBlock, pageBlockKey, type PageBody, type PageNode, type PictureFacts, textIn } from "@orvistra/templates";
+import { catalogPath, isFileVideo, type Language, languagePrefix, type Localized, type PageBlock, pageBlockKey, type PageBody, type PageNode, type PictureFacts, textIn, type VideoFacts } from "@orvistra/templates";
 import type { CustomPageView, PageBlockView } from "@orvistra/templates/view";
 import { chatLink } from "./cart-rules";
 import { type CardData, cardTools, type CatalogContext } from "./catalog-view";
+import { shownVideo } from "./picture-addresses";
 import type { PageRef } from "./site";
 
 /** `PublicPageDto` of the API. */
@@ -17,10 +18,12 @@ export interface CustomPageData extends PageRef {
   discounts: Array<{ id: string; code: string | null; name: Localized; valueKind: "percent" | "fixed"; value: number; minimumSubtotal: number | null; state: "active" | "scheduled" | "over"; endsAt: string | null }>;
   chatPhone: string | null;
   pictureFacts: Record<string, PictureFacts>;
+  /** The workspace's videos its video blocks name, by file id. An older API does not say. */
+  videoFacts?: Record<string, VideoFacts>;
 }
 
 /** The players a page may load, by the host's name in the page. The ones that set no cookie before a person plays. */
-const VIDEO_ADDRESS: Record<Extract<PageBlock, { block: "video" }>["host"], (id: string) => string> = {
+const VIDEO_ADDRESS: Record<"youtube" | "vimeo", (id: string) => string> = {
   youtube: (id) => `https://www.youtube-nocookie.com/embed/${id}`,
   vimeo: (id) => `https://player.vimeo.com/video/${id}?dnt=1`,
 };
@@ -46,7 +49,12 @@ export function customPageView(context: CatalogContext, data: CustomPageData): C
       return list && list.items.length > 0 ? { block: "products", items: list.items.map(card) } : null;
     }
     if (block.block === "chat") return data.chatPhone ? { block: "chat", href: chatLink(data.chatPhone, t("storefront.page.chat.text", { page: say(data.title), store: facts.name })) } : null;
-    if (block.block === "video") return { block: "video", src: VIDEO_ADDRESS[block.host](block.video) };
+    if (block.block === "video") {
+      if (!isFileVideo(block)) return { block: "video", src: VIDEO_ADDRESS[block.host](block.video) };
+      // One of the store's own: drawn only while the workspace still has it.
+      const facts = data.videoFacts?.[block.file];
+      return facts ? { block: "video", video: shownVideo(base, block.file, facts) } : null;
+    }
     const discount = data.discounts.find((item) => item.id === block.discount);
     if (!discount) return null;
     const off = discount.valueKind === "percent" ? t("storefront.page.offer.percent", { value: discount.value }) : t("storefront.page.offer.amount", { amount: money(discount.value) ?? "" });

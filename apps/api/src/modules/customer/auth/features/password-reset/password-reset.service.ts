@@ -9,6 +9,7 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { Notifications } from "@/modules/core/notifications/notifications.module";
 import { CustomerAuthEvent, DashboardLinks, EmailQuota, hashToken, looksLikeToken, newToken, normalizeEmail, RESET_TOKEN_MS, SignInLimiter, tokenInvalid, UserSessionStore } from "@/modules/core/auth/auth.module";
+import type { PlanChoiceDto } from "@/modules/core/packages/packages.module";
 
 @Injectable()
 export class PasswordResetService {
@@ -26,8 +27,8 @@ export class PasswordResetService {
     this.logger.setContext(PasswordResetService.name);
   }
 
-  /** Emails a reset link when the email has a user. Answers the same either way. */
-  async request(rawEmail: string): Promise<void> {
+  /** Emails a reset link when the email has a user, carrying on a plan chosen before it. Answers the same either way. */
+  async request(rawEmail: string, plan?: PlanChoiceDto): Promise<void> {
     const email = normalizeEmail(rawEmail);
     const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, name: true, locale: true } });
     if (!user || !(await this.quota.take("reset", email))) return;
@@ -38,7 +39,7 @@ export class PasswordResetService {
     // One live reset link per user: a new one replaces the previous.
     await this.prisma.userToken.upsert({ where: { userId_kind: { userId: user.id, kind: "password_reset" } }, create: { userId: user.id, kind: "password_reset", ...data }, update: data });
     await this.notifications.send(
-      { template: "password_reset", to: email, locale: user.locale, params: { name: user.name, link: this.links.resetPassword(token) } },
+      { template: "password_reset", to: email, locale: user.locale, params: { name: user.name, link: this.links.resetPassword(token, plan) } },
       `reset-${user.id}-${hash.slice(0, 16)}`,
     );
     this.logger.info({ event: CustomerAuthEvent.passwordResetRequested, userId: user.id }, "Password reset requested");

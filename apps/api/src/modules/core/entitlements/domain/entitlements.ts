@@ -2,15 +2,16 @@ import { Injectable } from "@nestjs/common";
 import type { Limit } from "@orvistra/content";
 import { PinoLogger } from "nestjs-pino";
 import type { Prisma } from "@/generated/prisma/client";
-import type { LimitFeature, LineFeature } from "@/generated/prisma/enums";
+import type { LimitFeature } from "@/generated/prisma/enums";
 import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/audit.module";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
 import type { AccountGiftDto, AccountLimitsDto, CreditsDto, LimitValueDto, StorageUsageDto, UsageDto } from "./entitlements.dto";
+import { creditsLow } from "./credit-rules";
 import { EntitlementsEvent } from "./entitlements.events";
 import { accountNotFound, featureNotInPlan, limitReached, planRequired, storageFull, websiteNotPaid } from "./errors";
-import { allows, asBoughtAddOn, BYTES_PER_MB, type CountedFeature, DEFAULT_BASE_STORAGE_MB, STORAGE_SETTING_ID, type ExtraFeature, GIFT_FEATURES, isPlanFeature, LIMIT_FEATURES, type Limits, type PlanFeature, PAYING_STATUSES, parseLimit, parseLimits, type PlanSource, planSource, storageAllows, storageLimitBytes, usedMb, withAddOns, withOverrides, withoutPlan } from "./limit-rules";
+import { allows, asBoughtAddOn, BYTES_PER_MB, type CountedFeature, DEFAULT_BASE_STORAGE_MB, STORAGE_SETTING_ID, type ExtraFeature, GIFT_FEATURES, isPlanFeature, LIMIT_FEATURES, type Limits, type PlanFeature, PAYING_STATUSES, parseLimit, parseLimits, type PlanSource, planSource, storageAllows, storageLimitBytes, usedMb, withAddOns, withExtraCredits, withOverrides, withoutPlan } from "./limit-rules";
 
 type Db = Prisma.TransactionClient | PrismaService;
 
@@ -23,7 +24,9 @@ export interface Plan {
   /** What was paid for on top of the plan, already in `limits`: people bought as add-ons, and workspace slots (`slots.workspaces`). */
   addOns: Record<CountedFeature, number>;
   /** Paid slots that count now (billing/renewing-lines.md): one more workspace each, or one workspace's website. */
-  slots: Record<LineFeature, number>;
+  slots: Record<"workspaces" | "websites", number>;
+  /** Extra monthly credits paid for with the plan (billing/renewing-lines.md), already in `limits.aiCredits` unless it is unlimited. */
+  extraCredits: number;
   /** Websites the plan's current period covers with no slot. 0 with no plan. */
   websitesCovered: number;
   /** Whether the plan lets the account go live on social (connect accounts, post): the paid period's say, never with no plan. */
@@ -39,11 +42,13 @@ export interface Plan {
 /** The two credit balances as the apps show them. Monthly credits count only while there is a plan. */
 export function toCreditsDto(balance: { monthly: number; packs: number; nextResetAt: Date | null } | null, plan: Plan): CreditsDto {
   const credits = plan.limits.aiCredits;
+  const allowance = credits.unlimited ? null : credits.max;
+  const left = { monthly: plan.source !== "none" ? (balance?.monthly ?? 0) : 0, packs: balance?.packs ?? 0 };
   return {
     unlimited: credits.unlimited,
-    allowance: credits.unlimited ? null : credits.max,
-    monthly: plan.source !== "none" ? (balance?.monthly ?? 0) : 0,
-    packs: balance?.packs ?? 0,
+    allowance,
+    ...left,
+    low: creditsLow(left, allowance),
     nextResetAt: plan.source !== "none" ? (balance?.nextResetAt ?? null) : null,
   };
 }
@@ -93,7 +98,7 @@ export class Entitlements {
     const [subscription, overrides, bought, given, storageSetting] = await Promise.all([
       db.subscription.findFirst({
         where: { accountId, status: { in: [...PAYING_STATUSES] } },
-        select: { status: true, periods: { orderBy: { number: "desc" }, take: 1, select: { limits: true, websitesCovered: true, includesMarketing: true, includesOwnDomain: true } }, lines: { where: { endedAt: null }, select: { feature: true } } },
+        select: { status: true, periods: { orderBy: { number: "desc" }, take: 1, select: { limits: true, websitesCovered: true, includesMarketing: true, includesOwnDomain: true } }, lines: { where: { endedAt: null }, select: { feature: true, credits: true } } },
       }),
       db.accountLimitOverride.findMany({ where: { accountId }, select: { feature: true, limit: true } }),
       // People only: a workspace bought once (before 2026-12-18) is history and no longer counts.
@@ -107,8 +112,14 @@ export class Entitlements {
     for (const row of given) if (row.feature !== "aiCredits" && row.feature !== "customDesigns") gifts[row.feature] = row._sum.quantity ?? 0;
     const source = planSource(subscription?.status ?? null);
     // Slots count while their subscription pays; they end with it (billing/renewing-lines.md).
-    const slots: Record<LineFeature, number> = { workspaces: 0, websites: 0 };
-    if (source === "subscription") for (const line of subscription?.lines ?? []) slots[line.feature] += 1;
+    const slots = { workspaces: 0, websites: 0 };
+    let extraCredits = 0;
+    if (source === "subscription") {
+      for (const line of subscription?.lines ?? []) {
+        if (line.feature === "aiCredits") extraCredits += line.credits ?? 0;
+        else slots[line.feature] += 1;
+      }
+    }
     const addOns: Record<CountedFeature, number> = { users: 0, workspaces: slots.workspaces };
     for (const row of bought) if (row.feature === "users") addOns.users = row._sum.quantity ?? 0;
     // With no plan: the free account (decided 2026-12-21), or people as the last paid period stated
@@ -125,11 +136,13 @@ export class Entitlements {
     return {
       source,
       // Add-ons (paid, for good) and gifts add on top of whatever the limit is, the override included.
-      // So does the base storage every account has, plan or not.
-      limits: withAddOns(withOverrides(base, replaced), { users: addOns.users + gifts.users, workspaces: addOns.workspaces + gifts.workspaces, storageMb: gifts.storageMb + baseStorageMb }),
+      // So does the base storage every account has, plan or not, and the extra monthly credits: one
+      // allowance, so the monthly reset, its rollover and its cap treat them as the package's own.
+      limits: withExtraCredits(withAddOns(withOverrides(base, replaced), { users: addOns.users + gifts.users, workspaces: addOns.workspaces + gifts.workspaces, storageMb: gifts.storageMb + baseStorageMb }), extraCredits),
       overridden: new Set(Object.keys(replaced) as PlanFeature[]),
       addOns,
       slots,
+      extraCredits,
       websitesCovered: source === "subscription" ? (subscription?.periods[0]?.websitesCovered ?? 0) : 0,
       includesMarketing: source === "subscription" && (subscription?.periods[0]?.includesMarketing ?? true),
       includesOwnDomain: source === "subscription" && (subscription?.periods[0]?.includesOwnDomain ?? false),
@@ -145,17 +158,21 @@ export class Entitlements {
   }
 
   /**
-   * How many workspaces the account would have room for under `limits` (a package version's, as a
-   * renewal would buy it) with no paid slot: the staff override in its place, and what staff gave on
-   * top. The same sum as `plan`, for a period not bought yet (billing/renewing-lines.md).
+   * What a period not bought yet would give this account: a package's limits with the staff
+   * overrides in place of theirs, and the workspaces Orvistra gave on top (no paid slot). Read
+   * once, it answers for every package compared.
    */
-  async workspacesUnder(accountId: string, limits: unknown, db: Db = this.prisma): Promise<Limit> {
-    const [override, given] = await Promise.all([
-      db.accountLimitOverride.findUnique({ where: { accountId_feature: { accountId, feature: "workspaces" } }, select: { limit: true } }),
+  async limitsUnder(accountId: string, db: Db = this.prisma): Promise<(limits: unknown) => Limits> {
+    const [overrides, given] = await Promise.all([
+      db.accountLimitOverride.findMany({ where: { accountId }, select: { feature: true, limit: true } }),
       db.accountGift.aggregate({ where: { accountId, revokedAt: null, feature: "workspaces" }, _sum: { quantity: true } }),
     ]);
-    const replaced = override ? parseLimit(override.limit) : null;
-    return withAddOns(withOverrides(parseLimits(limits), replaced ? { workspaces: replaced } : {}), { workspaces: given._sum.quantity ?? 0 }).workspaces;
+    const replaced: Partial<Limits> = {};
+    for (const { feature, limit } of overrides) {
+      const parsed = parseLimit(limit);
+      if (parsed && isPlanFeature(feature)) replaced[feature] = parsed;
+    }
+    return (limits) => withAddOns(withOverrides(parseLimits(limits), replaced), { workspaces: given._sum.quantity ?? 0 });
   }
 
   /**

@@ -1,26 +1,29 @@
 import { Injectable } from "@nestjs/common";
+import { groupCreditBlocks } from "@orvistra/content";
 import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "@/generated/prisma/client";
 import type { Payment, PackageVersion, Subscription } from "@/generated/prisma/client";
-import type { BillingPeriod, Currency, SubscriptionEndReason, SubscriptionStatus } from "@/generated/prisma/enums";
+import type { BillingPeriod, Currency, LineFeature, SubscriptionEndReason, SubscriptionStatus } from "@/generated/prisma/enums";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
 import { CHECKOUT_CANCELED, type PaymentOutcome } from "@/infra/providers/payments/payment-provider.port";
 import { ProviderError } from "@/infra/providers/provider-error";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
+import { BetterDeals } from "./better-deals";
 import { BillingMail, localized } from "./billing-mail";
 import { LinesEvent, SubscriptionsEvent } from "./billing.events";
-import type { ScheduleChangeDto, StartSubscriptionDto, SubscriptionChoiceDto, SubscriptionDto, SubscriptionQuoteDto, SubscriptionStateDto } from "./billing.dto";
-import { canMove, DAY_MS, LIVE_STATUSES, PENDING_LIMIT_MS, periodEnd, paidAheadDates, CURRENCY, REMINDER_DAYS, reminderDue, type Transition, TRANSITIONS } from "./billing-rules";
+import type { LocalizedTextDto, ScheduleChangeDto, StartSubscriptionDto, SubscriptionChoiceDto, SubscriptionDto, SubscriptionQuoteDto, SubscriptionStateDto } from "./billing.dto";
+import { canMove, DAY_MS, LIVE_STATUSES, PENDING_LIMIT_MS, periodEnd, paidAheadDates, CURRENCY, endsSoon, REMINDER_DAYS, reminderDue, type Transition, TRANSITIONS } from "./billing-rules";
 import { SUBSCRIPTION_VIEW, type SubscriptionRow, toSubscriptionDto } from "./billing-views";
 import { addOnsClosed, sitesClosed, lineUnavailable, notFound, packageUnavailable, paymentFailed, paymentsUnavailable, subscriptionExists, subscriptionsClosed, subscriptionStateInvalid } from "./errors";
 import { Credits } from "@/modules/core/entitlements/entitlements.module";
 import { AddOnPurchases } from "./add-ons/add-on-purchases";
 import { LinePurchases } from "./lines/line-purchases";
 import { LineUses } from "./lines/line-uses";
+import { creditRefusal } from "./lines/line-rules";
 import { type FirstQuote, type RenewalQuote, RenewalQuotes, type RenewalTerms } from "./lines/renewal-quotes";
-import { failureOf, Payments } from "./payments/payments";
+import { chargedLines, failureOf, Payments } from "./payments/payments";
 import { PaidPurposes } from "./payments/paid-purposes";
 
 type Tx = Prisma.TransactionClient;
@@ -36,6 +39,10 @@ interface Offer {
 
 /** An offer as the renewal quote reads it. */
 const termsOf = (offer: Offer): RenewalTerms => ({ limits: offer.version.limits, websitesCovered: offer.version.websitesCovered, period: offer.period, amount: offer.amount, currency: offer.currency });
+
+/** A renewal's lines as its reminder lists them: each slot on its own, the credit blocks as one. */
+const emailLines = (lines: RenewalQuote["lines"]) =>
+  groupCreditBlocks(lines).map(({ feature, workspaceName, credits, amount }) => (feature === "aiCredits" ? { feature, credits: credits ?? 0, amount } : { feature, workspaceName, amount }));
 
 const isUniqueViolation = (error: unknown) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 
@@ -59,6 +66,7 @@ export class Subscriptions {
     private readonly lines: LinePurchases,
     private readonly quotes: RenewalQuotes,
     private readonly uses: LineUses,
+    private readonly deals: BetterDeals,
     private readonly purposes: PaidPurposes,
     private readonly logger: PinoLogger,
   ) {
@@ -74,7 +82,9 @@ export class Subscriptions {
       this.flags.isEnabled("customer_subscriptions"),
     ]);
     const adapter = this.payments.active();
-    return { subscription: row ? toSubscriptionDto(row) : null, subscriptionsOpen: open, paymentsOpen: adapter != null, simulated: adapter?.simulated ?? false };
+    const subscription = row ? toSubscriptionDto(row) : null;
+    const ending = row?.status === "active" && row.periodEndsAt !== null && subscription?.nextPeriod !== "paid" && endsSoon(row.periodEndsAt, this.clock.now());
+    return { subscription, subscriptionsOpen: open, paymentsOpen: adapter != null, simulated: adapter?.simulated ?? false, endsSoon: ending };
   }
 
   async latest(accountId: string): Promise<SubscriptionRow | null> {
@@ -91,6 +101,12 @@ export class Subscriptions {
     if (!sub?.periodEndsAt) return null;
     const offer = await this.renewalOffer(sub);
     return offer ? { renewsAt: sub.periodEndsAt, quote: await this.quotes.quote(sub, termsOf(offer)) } : null;
+  }
+
+  /** What the next period of a live plan would be bought at: a package and period the owner is looking at, else what it renews into. Null: not offered. */
+  async termsFor(sub: Pick<Subscription, "packageId" | "period" | "scheduledPackageId" | "scheduledPeriod">, choice: { packageId?: string; period?: BillingPeriod }): Promise<{ packageId: string; name: LocalizedTextDto; terms: RenewalTerms } | null> {
+    const offer = choice.packageId && choice.period ? await this.offer(choice.packageId, choice.period) : await this.renewalOffer(sub);
+    return offer && { packageId: offer.packageId, name: offer.version.name as unknown as LocalizedTextDto, terms: termsOf(offer) };
   }
 
   private async view(id: string, checkoutUrl: string | null = null): Promise<SubscriptionDto> {
@@ -114,7 +130,7 @@ export class Subscriptions {
     if (!offer) throw packageUnavailable();
     // The plan and the slots bought with it, in one payment (renewing-lines.md).
     const quote = await this.firstQuote(accountId, offer, body);
-    const lines = quote.lines.length ? [{ feature: null, amount: offer.amount, monthlyPrice: null, days: null, workspaceName: null }, ...quote.lines] : undefined;
+    const lines = chargedLines(offer.amount, quote.lines);
     const adapter = this.payments.adapter();
 
     let created: { subscriptionId: string; payment: Payment };
@@ -166,15 +182,24 @@ export class Subscriptions {
   async quote(accountId: string, body: SubscriptionChoiceDto): Promise<SubscriptionQuoteDto> {
     const offer = await this.offer(body.packageId, body.period);
     if (!offer) throw packageUnavailable();
-    const linesOpen = await this.flags.isEnabled("add_ons");
+    const [linesOpen, sitesOpen] = await Promise.all([this.flags.isEnabled("add_ons"), this.flags.isEnabled("sites")]);
     const quote = await this.firstQuote(accountId, offer, linesOpen ? body : { ...body, lines: undefined }, linesOpen);
-    return { period: quote.period, planAmount: quote.planAmount, currency: quote.currency, total: quote.total, lines: quote.lines, linesOpen, offers: quote.offers, covered: quote.covered, slotsToKeepAll: quote.slotsToKeepAll, workspaces: quote.workspaces };
+    const count = (feature: LineFeature) => quote.lines.filter((line) => line.feature === feature);
+    const betterDeal = await this.deals.find(accountId, {
+      packageId: offer.packageId,
+      period: offer.period,
+      total: quote.total,
+      extras: { workspaces: count("workspaces").length, websites: count("websites").length, credits: count("aiCredits").reduce((sum, line) => sum + (line.credits ?? 0), 0) },
+    });
+    // Websites are not sold while the flag `sites` is off.
+    const offers = sitesOpen ? quote.offers : quote.offers.map((each) => (each.feature === "websites" ? { ...each, unavailable: each.unavailable ?? ("not_sold" as const) } : each));
+    return { name: offer.version.name as unknown as LocalizedTextDto, period: quote.period, planAmount: quote.planAmount, currency: quote.currency, total: quote.total, lines: quote.lines, linesOpen, offers, betterDeal, covered: quote.covered, slotsToKeepAll: quote.slotsToKeepAll, workspaces: quote.workspaces };
   }
 
   /** A first purchase's quote, refused when it asks for what cannot be bought. */
   private async firstQuote(accountId: string, offer: Offer, body: SubscriptionChoiceDto, linesOpen?: boolean): Promise<FirstQuote> {
-    const ask = { workspaces: body.lines?.workspaces ?? 0, websites: body.lines?.websites ?? 0 };
-    const asked = ask.workspaces + ask.websites > 0;
+    const ask = { workspaces: body.lines?.workspaces ?? 0, websites: body.lines?.websites ?? 0, aiCredits: body.lines?.aiCredits ?? 0 };
+    const asked = ask.workspaces + ask.websites + ask.aiCredits > 0;
     if (asked && !(linesOpen ?? (await this.flags.isEnabled("add_ons")))) throw addOnsClosed();
     if (ask.websites > 0 && !(await this.flags.isEnabled("sites"))) throw sitesClosed();
     const quote = await this.quotes.first(accountId, termsOf(offer), ask, body.keepWorkspaceIds);
@@ -182,6 +207,42 @@ export class Subscriptions {
     if (refused) throw lineUnavailable(refused.unavailable!);
     if (quote.unknownWorkspace) throw notFound("No such workspace in use");
     return quote;
+  }
+
+  /**
+   * How many blocks of extra monthly credits the plan has from its next period (renewing-lines.md,
+   * Extra credits). Nothing is charged or granted now: the renewal's payment charges that number and
+   * the period it pays for grants it. Refused once that period is paid or being paid, whose terms are
+   * fixed; choosing what the plan has now clears the choice.
+   */
+  async setNextCredits(accountId: string, actorId: string, blocks: number): Promise<void> {
+    const linesOpen = await this.flags.isEnabled("add_ons");
+    const live = await this.prisma.subscription.findFirst({ where: { accountId, status: { in: [...LIVE_STATUSES] } } });
+    // The free account, or a plan that ended: extra credits come with a paid plan only.
+    if (!live) throw lineUnavailable("no_subscription");
+    const terms = await this.renewalOffer(live);
+    const sold = terms ? (await this.quotes.quote(live, termsOf(terms))).creditBlocks : null;
+    await this.prisma.$transaction(async (tx) => {
+      // The same lock as `payNext`: the number cannot change under a payment being opened.
+      await tx.$queryRaw`SELECT id FROM subscriptions WHERE id = ${live.id}::uuid FOR UPDATE`;
+      const sub = await tx.subscription.findUniqueOrThrow({ where: { id: live.id } });
+      const [paid, waiting, lines] = await Promise.all([
+        this.payments.paidRenewal(sub.id, tx),
+        tx.payment.count({ where: { subscriptionId: sub.id, kind: "charge", purpose: "renewal", status: "pending" } }),
+        tx.subscriptionLine.findMany({ where: { subscriptionId: sub.id, feature: "aiCredits", endedAt: null }, orderBy: [{ startedAt: "asc" }, { id: "asc" }], select: { id: true } }),
+      ]);
+      const refused = creditRefusal({ status: sub.status, cancelAtPeriodEnd: sub.cancelAtPeriodEnd, nextPeriodPaid: paid !== null }, sold?.offer?.monthlyPrice ?? null, { unlimited: sold?.unlimited ?? false, paymentWaiting: waiting > 0 });
+      if (refused) throw lineUnavailable(refused);
+      const chosen = sub.nextCreditBlocks ?? lines.length;
+      // Closed (flag `add_ons`): fewer can still be chosen, more cannot.
+      if (blocks > chosen && !linesOpen) throw addOnsClosed();
+      await tx.subscription.update({ where: { id: sub.id }, data: { nextCreditBlocks: blocks === lines.length ? null : blocks } });
+      // Each block reads as renewing or stopping, like any other line.
+      const ids = lines.map((line) => line.id);
+      await tx.subscriptionLine.updateMany({ where: { id: { in: ids.slice(0, blocks) } }, data: { renews: true } });
+      await tx.subscriptionLine.updateMany({ where: { id: { in: ids.slice(blocks) } }, data: { renews: false } });
+    });
+    this.logger.info({ event: LinesEvent.creditsChosen, accountId, subscriptionId: live.id, actorId, blocks }, "Extra credits chosen for the next period");
   }
 
   /** The package and period to renew into, from the next renewal. Replaces any earlier change. */
@@ -235,11 +296,14 @@ export class Subscriptions {
     if (!offer) throw packageUnavailable();
     const adapter = this.payments.adapter();
     const quote = await this.quotes.quote(sub, termsOf(offer));
-    const lines = quote.lines.length ? [{ feature: null, amount: offer.amount, monthlyPrice: null, days: null, workspaceName: null }, ...quote.lines] : undefined;
+    const lines = chargedLines(offer.amount, quote.lines);
 
     // One renewal payment at a time: the subscription's row is locked while it is decided.
     const created = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM subscriptions WHERE id = ${sub.id}::uuid FOR UPDATE`;
+      // The quote was worked out before the lock: a choice of credits saved in between is not what it charges.
+      const { nextCreditBlocks } = await tx.subscription.findUniqueOrThrow({ where: { id: sub.id }, select: { nextCreditBlocks: true } });
+      if (nextCreditBlocks !== sub.nextCreditBlocks) throw subscriptionStateInvalid("The next period's credits changed meanwhile");
       if (await this.payments.paidRenewal(sub.id, tx)) throw subscriptionStateInvalid("The next period is already paid");
       const waiting = await tx.payment.findFirst({ where: { subscriptionId: sub.id, kind: "charge", purpose: "renewal", status: "pending" } });
       if (waiting) return { payment: waiting, waiting: true };
@@ -429,14 +493,19 @@ export class Subscriptions {
       const common = { periodEndsAt: endsAt, packageId: version.packageId, period: payment.billingPeriod!, remindersSent: 0 };
       if (first) {
         await this.move(tx, sub, "activate", { ...common, activatedAt: this.clock.now() });
+        // The plan it chose is paid: nothing is left to finish (customize-a-plan.md).
+        await tx.chosenPlan.deleteMany({ where: { accountId: sub.accountId } });
+        // Slots and credit blocks bought with the plan start with it, before its credits do: the
+        // first month's allowance already has the blocks in it.
+        slots.renewed = await this.lines.begin(tx, sub.id, payment, endsAt);
         // The plan's monthly credits start now, reset on this day of the month (add-ons-and-credits.md).
         await this.credits.startCycle(tx, sub.accountId, this.clock.now());
-        // Slots bought with the plan start with it.
-        slots.renewed = await this.lines.begin(tx, sub.id, payment, endsAt);
       } else {
-        await this.move(tx, sub, "renew", { ...common, scheduledPackageId: null, scheduledPeriod: null });
+        await this.move(tx, sub, "renew", { ...common, scheduledPackageId: null, scheduledPeriod: null, nextCreditBlocks: null });
         // The slots it charged for go on; the rest end with the period that just closed.
         slots = await this.lines.renew(tx, sub.id, payment, endsAt);
+        // Its first month's credits, when they were already granted under the period before.
+        await this.credits.renewCycle(tx, sub.accountId, startsAt);
       }
     });
     if (first && slots.renewed) this.logger.info({ event: LinesEvent.bought, accountId: sub.accountId, subscriptionId: sub.id, paymentId: payment.id, slots: slots.renewed }, "Slots bought with the plan");
@@ -609,7 +678,7 @@ export class Subscriptions {
           endsOn: sub.periodEndsAt!.toISOString(),
           last: due === REMINDER_DAYS.length - 1,
           planAmount: offer.amount,
-          lines: quote.lines.map((line) => ({ feature: line.feature, workspaceName: line.workspaceName, amount: line.amount })),
+          lines: emailLines(quote.lines),
           locking: quote.leave.length,
           total: quote.total,
           currency: offer.currency,

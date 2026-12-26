@@ -7,7 +7,7 @@ import { Button } from "@orvistra/ui/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Box, FolderOpen, History, Package, PanelsTopLeft } from "lucide-react";
+import { Box, Clapperboard, FolderOpen, History, type LucideIcon, Package, PanelsTopLeft } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { RoleTasks, useRoleTasksText } from "../../shared/role-tasks";
@@ -21,7 +21,10 @@ import { RoleWorkDialog } from "./role-work.dialog";
  * The pages this app has for a role that is asked for work directly (`direct_work`). Which roles
  * are asked that way is the API's to say; which of them has a page here is this app's.
  */
-const STUDIOS: Partial<Record<RoleId, "/w/$workspaceId/team/product">> = { product: "/w/$workspaceId/team/product" };
+const STUDIOS: Partial<Record<RoleId, { to: "/w/$workspaceId/team/product" | "/w/$workspaceId/team/video"; icon: LucideIcon; open: "team.product.studio.open" | "team.video.studio.open"; review: "team.product.studio.review" | "team.video.studio.review" }>> = {
+  product: { to: "/w/$workspaceId/team/product", icon: Box, open: "team.product.studio.open", review: "team.product.studio.review" },
+  video: { to: "/w/$workspaceId/team/video", icon: Clapperboard, open: "team.video.studio.open", review: "team.video.studio.review" },
+};
 
 /** Three.js is large: it is fetched only when the room is opened. */
 const RoomScene = lazy(() => import("./room-scene"));
@@ -77,7 +80,8 @@ type Doing = { roleId: TeamRole["id"]; what: "choose" | "work" };
  * Your team as a room (team-roles.md, The room): the page is the room, edge to edge, with the
  * people on the team at their desks and walking. Choosing a person offers what can be done with
  * them: see and review their work, and open their work history. The Product designer's work is a
- * page of its own, the product studio, where its 3D models are asked for and reviewed. Every person has a name tag that is
+ * page of its own, the product studio, where its 3D models are asked for and reviewed; the
+ * Videographer's is the video studio. Every person has a name tag that is
  * a real button; where 3D cannot be drawn the same buttons stand as a plain list. UI only.
  */
 export function RoomPage({ workspaceId, manages }: { workspaceId: string; /** The owner or an admin: they switch a role's auto-approve. */ manages: boolean }) {
@@ -204,9 +208,9 @@ export function RoomPage({ workspaceId, manages }: { workspaceId: string; /** Th
               )}
               {studio && (
                 <Button asChild size="lg" className="justify-start">
-                  <Link to={studio} params={{ workspaceId }}>
-                    <Box aria-hidden />
-                    {t(chosen.tasks.inReview > 0 ? "team.product.studio.review" : "team.product.studio.open")}
+                  <Link to={studio.to} params={{ workspaceId }}>
+                    <studio.icon aria-hidden />
+                    {t(chosen.tasks.inReview > 0 ? studio.review : studio.open)}
                   </Link>
                 </Button>
               )}

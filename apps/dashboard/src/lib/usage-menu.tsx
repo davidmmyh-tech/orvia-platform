@@ -5,7 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@orvistra/ui/ui/popover
 import { Progress } from "@orvistra/ui/ui/progress";
 import { Link } from "@tanstack/react-router";
 import { CircleDot, HardDrive, Sparkles } from "lucide-react";
-import { useOnSale } from "./add-ons-query";
+import { CreditsHelp } from "./credits-help";
 import { useT } from "./i18n";
 import { creditsLeft, storageUse } from "./limits";
 import { AskOwner, ChoosePlan } from "./plan-banner";
@@ -58,19 +58,17 @@ export function UsageMenu({ account, workspaceId, showPlan, showStorage }: { acc
             {account.role === "owner" ? <ChoosePlan accountId={account.id} /> : <AskOwner accountId={account.id} />}
           </section>
         )}
-        <Credits account={account} left={left} text={credits} />
+        <Credits account={account} left={left} text={credits} help={!planShown} />
         {storageShown && <Storage use={storage} workspaceId={workspaceId} />}
       </PopoverContent>
     </Popover>
   );
 }
 
-/** The credits left and how they split, with billing (credit packs for the owner, while on sale). */
-function Credits({ account, left, text }: { account: Account; left: number | null; text: string }) {
+/** The credits left and how they split; when they are low, the ways to more (`help`; on an account with no plan the part above has them), else billing for those who run it. */
+function Credits({ account, left, text, help }: { account: Account; left: number | null; text: string; help: boolean }) {
   const { t, locale } = useT();
   const n = (value: number) => formatNumber(value, locale);
-  const owner = left !== null && account.role === "owner";
-  const buys = useOnSale(account.id, "aiCredits", owner) && owner;
   const manages = account.role === "owner" || account.role === "admin";
   return (
     <section aria-label={t("nav.usage.credits")} className="space-y-2 p-4">
@@ -83,12 +81,16 @@ function Credits({ account, left, text }: { account: Account; left: number | nul
           {t("nav.credits.split", { monthly: n(account.usage.credits.monthly), packs: n(account.usage.credits.packs) })}. {t("nav.credits.perAction")}.
         </p>
       )}
-      {manages && (
-        <Button asChild size="sm" variant="outline">
-          <Link to="/accounts/$accountId/billing" params={{ accountId: account.id }} search={buys ? { buy: "aiCredits" } : {}}>
-            {t(buys ? "nav.usage.buy" : "nav.billing")}
-          </Link>
-        </Button>
+      {help && account.usage.credits.low ? (
+        <CreditsHelp account={account} />
+      ) : (
+        manages && (
+          <Button asChild size="sm" variant="outline">
+            <Link to="/accounts/$accountId/billing" params={{ accountId: account.id }}>
+              {t("nav.billing")}
+            </Link>
+          </Button>
+        )
       )}
     </section>
   );

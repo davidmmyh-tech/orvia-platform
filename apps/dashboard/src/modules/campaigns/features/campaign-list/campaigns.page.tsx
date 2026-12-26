@@ -14,8 +14,9 @@ import { StartCampaignDialog } from "./start-campaign.dialog";
 type Account = Me["accounts"][number];
 
 /**
- * A workspace's campaigns (ai-and-chat.md, Campaigns), newest first, and the way to start one.
- * Starting waits for the workspace's brief and for chat to be on; what exists stays readable.
+ * A workspace's campaigns (ai-and-chat.md, Campaigns), newest first, and the way to start one:
+ * its goal, which opens in the Team chat (the one way to a plan). Starting waits for the
+ * workspace's brief and for chat to be on; what exists stays readable.
  */
 export function CampaignsPage({ workspaceId, account }: { workspaceId: string; account: Account }) {
   const { t, locale } = useT();

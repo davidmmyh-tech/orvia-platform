@@ -12,7 +12,7 @@ import type { TemplateDefinition } from "./template.ts";
  * value comes from the brief; and a switch, a choice, a colour or a font whose note leaves it to
  * the Web designer (`designer`: which sections show, how one is laid out, the store's look worked
  * out from the brand kit; decided 2026-12-22). A link and whatever a note leaves to the merchant
- * (the policies, the social links, the menu's order, a 3D model) are never written from here. A picture is
+ * (the policies, the social links, the menu's order, a 3D model, a video) are never written from here. A picture is
  * not written either: `pictureSlots` says where one may be made.
  */
 export interface FillText {

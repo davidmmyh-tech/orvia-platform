@@ -16,7 +16,7 @@ const page = z.object({
 });
 
 /**
- * A page of the store, handed by the Team lead to the Web designer (docs/features/ai-and-chat.md,
+ * A page of the store, handed by the Team chat to the Web designer (docs/features/ai-and-chat.md,
  * Proposals): confirmed, a new page is made and written by the page editor's own action, as a
  * draft that only a person publishes. The owner and admins confirm it.
  */
@@ -36,6 +36,7 @@ export class PageProposals implements OnModuleInit {
       kind: "page",
       about: `a new page of the store, written by the Web designer as a draft: {"title": "its title, under ${PAGE_LIMITS.title} characters", "note": "what the page is for and what it should say"}. Only the owner and admins confirm it.`,
       schema: page,
+      role: () => "web",
       managersOnly: true,
       offered: async () => (await this.flags.isEnabled("sites")) && (await this.flags.isEnabled("site_pages")),
       confirm: async ({ workspaceId, userId }, payload) => {

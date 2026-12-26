@@ -1,3 +1,5 @@
+import { type BusinessContact, placesOfAddress } from "./business.ts";
+import type { ChatHours } from "./chat-hours.ts";
 import type { StoreFacts } from "./facts.ts";
 import { defaultSettings, readSettings, type TemplateDefinition } from "./template.ts";
 import type { Localized } from "./localized.ts";
@@ -29,6 +31,20 @@ export interface DemoProduct {
   more?: string[];
   /** One option at most; each value may cost more than the price (`extra`, minor units), and may have its own picture, shown first when it is chosen. */
   option?: { name: Localized; values: Array<{ label: Localized; extra: number; picture?: string }> };
+}
+
+/** Open every day but Friday, the same hours: what a sample store's contact page shows. */
+const DEMO_WEEK: ChatHours = { days: { "0": [{ from: "10:00", to: "21:00" }], "1": [{ from: "10:00", to: "21:00" }], "2": [{ from: "10:00", to: "21:00" }], "3": [{ from: "10:00", to: "21:00" }], "4": [{ from: "10:00", to: "21:00" }], "5": [], "6": [{ from: "10:00", to: "21:00" }] } };
+
+/**
+ * A sample store's contact (docs/features/business-details.md): made-up values in the real shape,
+ * its address shown, so a template's contact page and footer can be looked at whole. The email is
+ * on a domain kept for examples, the numbers are no one's, and there is no map link: the sample
+ * leads nobody anywhere real.
+ */
+export function demoContact(sample: { phone: string; email: string; governorate: string; area: string; street: string; landmark: string }): BusinessContact {
+  const places = placesOfAddress("EG", { governorate: sample.governorate, area: sample.area, areaText: null });
+  return { phone: sample.phone, whatsapp: sample.phone, email: sample.email, address: places ? { ...places, street: sample.street, landmark: sample.landmark, mapsLink: null } : null, hours: DEMO_WEEK };
 }
 
 export interface TemplateDemo {

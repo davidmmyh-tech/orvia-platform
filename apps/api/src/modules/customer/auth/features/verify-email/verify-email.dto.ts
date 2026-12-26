@@ -4,7 +4,7 @@
  */
 import { ApiProperty } from "@nestjs/swagger";
 import { TokenField } from "@/modules/core/auth/auth.module";
-import { SignupPlanDto } from "../../domain/signup-plan.dto";
+import { PlanChoiceDto } from "@/modules/core/packages/packages.module";
 
 export class TokenDto {
   @TokenField()
@@ -18,6 +18,6 @@ export class VerifiedDto {
   @ApiProperty({ description: "The new account.", format: "uuid", example: "4a5b6c7d-8e9f-4a0b-9c1d-2e3f4a5b6c7d" })
   accountId: string;
 
-  @ApiProperty({ type: SignupPlanDto, nullable: true, description: "The package and period chosen on the landing: open paying for them. Null: none chosen." })
-  plan: SignupPlanDto | null;
+  @ApiProperty({ type: PlanChoiceDto, nullable: true, description: "The package and period chosen on the landing: open paying for them. Null: none chosen." })
+  plan: PlanChoiceDto | null;
 }

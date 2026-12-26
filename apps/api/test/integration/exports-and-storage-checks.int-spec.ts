@@ -122,9 +122,11 @@ describe("Exports, the purge of files and the storage check (integration)", () =
       const zip = unzipSync(new Uint8Array(res.body as Buffer));
       const text = strFromU8(zip["data.json"]!);
       const data = JSON.parse(text);
-      expect(data).toMatchObject({ exportVersion: 5, account: { id: a.accountId } });
+      expect(data).toMatchObject({ exportVersion: 6, account: { id: a.accountId } });
       expect(data.workspaces.map((w: { name: string }) => w.name)).toEqual(["Test Business 1", "Test Business 2"]);
       expect(data.briefs).toHaveLength(2);
+      // Business details are in it for a workspace that saved some (business-details.md): none here.
+      expect(data.businessDetails).toEqual([]);
       expect(data.brands).toHaveLength(2);
       expect(data.members).toEqual([
         expect.objectContaining({ email: "owner-1@example.test", role: "owner", workspaceIds: a.workspaces.map((w) => w.id) }),

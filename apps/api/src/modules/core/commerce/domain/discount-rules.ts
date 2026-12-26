@@ -156,3 +156,26 @@ export const orderDiscountOf = (order: { discount: number; discountCopy: unknown
   const copy = order.discountCopy as DiscountCopy | null;
   return copy ? { kind: copy.kind, code: copy.code, name: textOf(copy.name), amount: order.discount } : null;
 };
+
+/** What of a discount is said when it is written on a picture or a video (docs/features/ai-media.md, What goes on). */
+export interface OfferFacts {
+  valueKind: DiscountValueKind;
+  value: number;
+  /** Null for one that applies by itself. */
+  code: string | null;
+  minimumSubtotal: number | null;
+}
+
+/**
+ * A discount in one line, in a language, from its own facts and nothing else: what it takes off,
+ * the smallest order it asks for, and its code. The one place an offer becomes words for a
+ * picture: nobody types it, and no model writes it. `money`: how an amount is written
+ * (`formatMoney` with the store's currency). `ar` is Egyptian Arabic.
+ */
+export function offerLine(facts: OfferFacts, language: "en" | "ar", money: (amount: number, language: "en" | "ar") => string): string {
+  const off = facts.valueKind === "percent" ? new Intl.NumberFormat(`${language}-EG`, { style: "percent", maximumFractionDigits: 0 }).format(facts.value / 100) : money(facts.value, language);
+  const minimum = facts.minimumSubtotal !== null && facts.minimumSubtotal > 0 ? money(facts.minimumSubtotal, language) : null;
+  return language === "ar"
+    ? [`خصم ${off}`, ...(minimum ? [`على الطلبات فوق ${minimum}`] : []), ...(facts.code ? [`بكود ${facts.code}`] : [])].join(" ")
+    : [`${off} off`, ...(minimum ? [`on orders over ${minimum}`] : []), ...(facts.code ? [`with code ${facts.code}`] : [])].join(" ");
+}

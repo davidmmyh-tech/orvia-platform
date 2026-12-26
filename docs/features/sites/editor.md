@@ -52,7 +52,8 @@ sequenceDiagram
 
 - The body is a map from a setting's path to its new value. A path is one of the template's fields; a list is replaced whole. Anything else is `validation_failed` with `unknown_setting` under that path.
 - The API lays the changes on what is saved, inside a transaction that locks the store's row, and checks the whole result with the template's schema. Two people changing different settings at the same moment both keep their change; on the same setting the later one stays.
-- Nothing is saved when any change is refused. Each refusal names its path and one rule: `invalid`, `too_long`, `too_many`, `unknown_setting`, `not_a_picture`.
+- Nothing is saved when any change is refused. Each refusal names its path and one rule: `invalid`, `too_long`, `too_many`, `unknown_setting`, `not_a_picture`, `not_a_model`.
+- Saves are limited to 240 a minute (`rate_limited`): the limit only stops a runaway client, and is said like any failed save.
 - **A picture must be a ready picture of that workspace** when it is saved (`not_a_picture`): another workspace's file is refused here, and would not be served either ([templates.md](templates.md)).
 - The body names the template and the version the editor shows. When the store's are different (the template was changed, or the API is newer than the page), the answer is `site_out_of_date` (409) and the editor stops sending and asks for a reload.
 - Saved settings that cannot be read start again from the defaults on the next save.
@@ -69,7 +70,7 @@ sequenceDiagram
 
 **The editor is generic.**
 
-- It draws inputs from the template's fields and groups by their kind (text, long text, picture, colour, font, choice, switch, link, address, list) and knows nothing about any template. A new template, or a new setting, needs no change in the dashboard.
+- It draws inputs from the template's fields and groups by their kind (`FIELD_KINDS`: text, long text, picture, 3D model, video, colour, font, choice, switch, link, address, list, menu) and knows nothing about any template. A new template, or a new setting, needs no change in the dashboard.
 - Each text holds both languages; in a store with two, the editor edits one at a time, the store's default first. The preview shows the language being edited, and the editor follows the preview when its own language link is used.
 - **A text not written in the second language is marked, never refused**: counted on its group, said under the field, with the default language's text (what shoppers read meanwhile) in the empty input. Nothing is "missing" in the default language.
 - **A template's warning is not a refusal**: a colour that is hard to read is said under its setting and saved like any other ([templates.md](templates.md), "The look can always be read").
@@ -77,6 +78,10 @@ sequenceDiagram
 - A list is summary rows with one item open at a time. One group of settings is open at a time.
 
 **A 3D model** (owner, 2026-12-22). A template's `model` setting is chosen from the workspace's 3D models the team made, by name (or "3D model of <date>" for one nobody named), and removed with its own button. While the list loads it says so; when it fails it says so with a way to try again; with no model yet it says the Designer makes one in chat, and that the page shows the picture until then; a model chosen before and gone from the files is said, to choose another or remove it. While none is chosen, the preview (never a public page) shows the template's sample model in its place, labelled as a sample to replace from the editor, so the stage can be tried as a shopper would (owner, 2026-12-22); a model chosen and since gone is not replaced. The API checks it again (`not_a_model`); once saved, the preview is sent it with the settings and draws it at once ([templates.md](templates.md), "Showcase").
+
+**A video** (owner, 2026-12-25; [videos.md](../videos.md), "On the store"). A template's `video` setting is chosen from the videos the team made for the workspace, each shown by its poster, its name (or "Video of <date>") and its length; pressing the chosen one again, or Remove, takes it off. The newest page of them is listed, and the picker says so when there are more. While the list loads it says so; when it fails it says so with a way to try again; with none made yet it says to ask the Videographer and links to the Videographer's page; a chosen video that is no longer in the files is said, and can be removed. The save refuses anything but a ready video of the workspace (`not_a_video`, said under the field). The preview is told what the store's videos are with the settings (`videos` of the settings message), from the API's answer to the save, so a video just chosen plays once it is saved. The same picker (`VideoPicker`, `modules/site/shared`) chooses a custom page's video block.
+
+**Asking the Videographer from the setting** (owner, 2026-12-25; [videos.md](../videos.md), "On the store"). Beside the list, **Ask the Videographer** opens a window with the studio's own ask (pictures in order, a shape, a note; the form opens on the shape that suits the setting where its field names a `ratio`, else on the form's default). Once asked, the window shows the work as it moves and can be closed: the work goes on, and the setting says a video is being made for it, then that one is ready to review, or that it was not made, with a button that opens the window again. In review, the window shows the draft as the studio does (the player, the line per clip, the credits it used, approve, ask for changes, discard). **Approving there puts the video in the setting** by the editor's own live edit, saved at once; before approving, the window says what that means for this store: public at once on a published store, seen by nobody on a draft (the store's state is read while the window is open; not read, it says what the editor says of every change). Nothing of the store changes before that approval. The ask is remembered in the browser's tab per workspace, template and setting (`useVideoPlace`, session storage) while its task is open, so reading the page again loses nothing; a task that is approved elsewhere, discarded or gone is forgotten, and its video, if any, is in the list to choose. With `ai_video` off the setting says so and offers no ask (one asked before can still be opened); the videos made can still be chosen.
 
 **The fill action** ([fill.md](fill.md)) has the Web designer draft the site from the brief and the Designer make its pictures. On a public store what they made is a proposal: the preview is sent the settings with it laid over them, the form takes nothing until it is approved or discarded, and nothing of it is saved from the editor. While one of its runs goes the form takes nothing, and a run that wrote something makes the editor read the site again.
 
@@ -107,7 +112,17 @@ sequenceDiagram
 | --- | --- | --- | --- | --- |
 | Change a setting | the editor | `store_saveSite`, after a pause in typing or at once for a choice | nothing shows: the preview already has the change | nothing on success. A refusal under its field; a failure above the settings with Try again; `site_out_of_date` asks for a reload |
 | Add, edit, move or remove a list's item | the same | `store_saveSite` on Done, on a move and on a removal | the same | the same |
-| Choose a picture | the same, from the workspace's files or an upload there | `store_saveSite` | the tile shows the picture at once | the preview shows it once saved |
+| Choose a picture | the same, from the workspace's files or an upload there | `store_saveSite` | the tile shows the picture at once | the preview shows it once saved; `not_a_picture` under the field |
+| Choose or remove a 3D model | the same, a `model` setting: the workspace's models by name | `store_saveSite` | the list says it is loading, or that it failed with Try again | the preview draws it once saved; `not_a_model` under the field |
+| Ask the Videographer | the same, a `video` setting: **Ask the Videographer** beside the list; owner and admins, with `ai_video` on | `videoWork_options`, `videoWork_ask`, then `task_get` while it moves; in review `task_approve`, `task_askChanges`, `task_discard`; approving then `store_saveSite` | the window's button loads; then the work's status, read again every 5 seconds; the window can be closed and the setting says a video is being made | approved: the video is in the setting, saved at once, and the window closes. The ask's refusals under their fields or on the form's line (`ai_video_closed`, `team_closed`); a task that failed says why with Run again and Discard; the work not loading says so with Try again; with `ai_video` off, the notice and no ask ([videos.md](../videos.md)) |
+| Order the menu | the same, "Menu": a row per entry, moved up or down | `store_saveSite` | the row moves at once | the same as a setting ([templates.md](templates.md), "The menu") |
+| Choose the language edited | the tabs in the editor's header, in a store with two languages; owner and admins | none: the preview is told (`ShowMessage.language`) | none | the form edits that language's texts and the preview shows the same page in it |
+| Pick the page shown | "Page shown" above the preview; anyone in the workspace | none: the preview is told (`ShowMessage.page`) | none | the preview goes to that page, and the first group of settings that shows on it opens |
+| Open the preview | "Open in a new tab" above the preview; anyone in the workspace | none (the preview's link, in a new tab) | none | the store's preview ([preview.md](preview.md)) |
+| Try again | above the settings, after a save that failed | `store_saveSite` | nothing shows | the failure goes, or is said again |
+| Reload | the line that says the site changed (`site_out_of_date`), or that the page is older than the template | `store_site` again, or the page is loaded again | the page's loader | a new editor on the site as it is; nothing typed into the old one is carried over |
+
+The fill action's buttons ("Draft my site", a section again, a proposal's Approve and Discard) are in [fill.md](fill.md).
 
 ## Settings
 
@@ -124,7 +139,7 @@ sequenceDiagram
 
 - `@orvistra/templates`: `kit/changes.test.ts` (paths, laying changes on settings, each refusal, what differs between two settings), the messages' shapes in `templates.test.ts`.
 - API integration (`store-site.int-spec.ts`, "in the dashboard's editor"): who reads and who saves, another account, only the named settings change and the store's pages show them, each refusal with nothing saved, another workspace's picture, another template or version, no address, the flag, two saves at once, unreadable settings; `locked-workspace.int-spec.ts`.
-- Dashboard: `editor.schema.test.ts`; `editor.page.test.tsx` (loading, failed, no address, a member, the preview's link failing, a newer template, the preview drawn before the API answers, only what changed is sent, the frame's "ready" and whose it is, a refused value, a failed save and Try again, out of date, a list's item, leaving, Arabic, the language shown and followed, what is not translated, a colour's warning, offered social links); e2e in `website.spec.ts`.
+- Dashboard: `editor.schema.test.ts`; `editor.page.test.tsx` (loading, failed, no address, a member, the preview's link failing, a newer template, the preview drawn before the API answers, only what changed is sent, the frame's "ready" and whose it is, a refused value, a failed save and Try again, out of date, a list's item, leaving, Arabic, the language shown and followed, what is not translated, a colour's warning, offered social links); `video-ask.test.tsx` (asking the Videographer from a video setting: the ask, the work followed after the window is closed, the review with what approving means on a public and on a draft store, approving saved as the setting, an ask found again after the page is read again, a video not made, `ai_video` off, Arabic) and `video-picker.test.tsx`; e2e in `website.spec.ts`.
 - Sites: `preview-rules.test.ts` (framing), `settings-rules.test.ts` (`EDITOR_ORIGINS`); e2e `live-preview.spec.ts` (redrawn in place with no reload, messages it ignores, going to another page or language, who may frame it).
 
 ## Code map
@@ -139,6 +154,7 @@ files:
   packages/templates/src/kit/changes.test.ts
   packages/templates/src/kit/preview-messages.ts
   apps/dashboard/src/modules/site/shared/use-preview-frame.ts
+  apps/dashboard/src/modules/site/shared/video-picker.test.tsx
   apps/sites/components/live-preview.tsx
   apps/sites/components/store-root.tsx
   apps/sites/e2e/live-preview.spec.ts
@@ -168,6 +184,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | --- | --- |
 | `editor/editor.page.tsx` | The site's editor (sites/editor.md): the template's settings, one group open at a time, beside the store's own page in a frame. A change shows there as it is made and is saved behind it; there is no save button. |
 | `editor/editor.schema.ts` | The fields of one item of a list, each with the key it has inside the item. |
+| `editor/fill-review-card.tsx` | What the Web designer made of a store's site, as a card in the chat (ai-and-chat.md, Reviewing in the chat; sites/fill.md). |
 | `editor/fill.dialog.tsx` | Asks the Web designer to draft the store's site from its brief (sites/fill.md): what it does, that it uses credits, whether the Designer makes pictures too, and room for a note. |
 | `editor/fill.schema.ts` | The fill action's rules in the editor (sites/fill.md). Pure. |
 | `editor/list-input.tsx` | A list setting (sites/editor.md): a summary row per item, and one item open at a time with Done and Cancel. |
@@ -176,10 +193,12 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `editor/model-input.tsx` | A 3D model: one the team made for the workspace (the Designer makes them in chat), picked by its name. The setting holds the file's id; the store's page shows the model where the template draws it. |
 | `editor/place-labels.ts` | The name of each of the store's own pages, as the editor says it (a link's target, a page of the preview). |
 | `editor/setting-input.tsx` | One setting's input, by its kind (sites/editor.md): the editor knows these kinds and nothing about any template. Controlled: the value comes in and each change goes out whole. |
+| `editor/use-fill-review.ts` | A run of the fill action as a card in the chat (ai-and-chat.md, Reviewing in the chat; sites/fill.md). No markup. |
 | `editor/use-menu-pages.ts` | The store's custom pages, for the menu's order: those in the menu join its rows. No markup. |
 | `editor/use-models.ts` | The 3D models a model setting can name (sites/editor.md, "A 3D model"): the workspace's ready models the team made, newest first. The API checks the chosen one again when it is saved. |
 | `editor/use-site-editor.ts` | The editor's data and logic (sites/editor.md). No markup. |
 | `editor/use-site-fill.ts` | The fill action in the editor (sites/fill.md): asking for a run, watching it, and telling how it ended. No markup. |
+| `editor/video-input.tsx` | A video: one the team made for the workspace, picked by its poster (sites/editor.md, "A video"). The setting holds the file's id; the store's page plays it where the template draws it. |
 
 **`apps/dashboard/src/modules/site/shared/`**
 
@@ -212,8 +231,11 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 - `apps/dashboard/src/modules/site/features/editor/editor.page.test.tsx`
 - `apps/dashboard/src/modules/site/features/editor/editor.schema.test.ts`
+- `apps/dashboard/src/modules/site/features/editor/fill-review-card.test.tsx`
 - `apps/dashboard/src/modules/site/features/editor/fill.test.tsx`
 - `apps/dashboard/src/modules/site/features/editor/menu.schema.test.ts`
+- `apps/dashboard/src/modules/site/features/editor/video-ask.test.tsx`
+- `apps/dashboard/src/modules/site/shared/video-picker.test.tsx`
 - `apps/sites/e2e/live-preview.spec.ts`
 - `packages/templates/src/kit/changes.test.ts`
 <!-- /code-map -->

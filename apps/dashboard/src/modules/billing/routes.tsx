@@ -1,7 +1,9 @@
-import { createRoute, redirect, useNavigate, useRouter } from "@tanstack/react-router";
-import { chosenPlanSearch, readChosenPlan } from "@/lib/chosen-plan";
+import { toast } from "@orvistra/ui/ui/sonner";
+import { createRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { type ChosenPlanSearch, chosenPlanSearch, readChosenPlan } from "@/lib/chosen-plan";
+import { useT } from "@/lib/i18n";
 import { signedInRoute, useMe } from "@/root-route";
-import { LinesSection } from "./features/lines/lines.section";
+import { CustomizePage } from "./features/customize/customize.page";
 import { BillingPage } from "./features/overview/billing.page";
 import { PaymentsPage } from "./features/payments/payments.page";
 import { PlansPage } from "./features/plans/plans.page";
@@ -36,28 +38,19 @@ function BillingRoute() {
   const me = useMe();
   const account = me.accounts.find((a) => a.id === accountId);
   const isOwner = account?.role === "owner";
-  const closed = () => void navigate({ search: {}, replace: true });
   return (
     <BillingPage
       accountId={accountId}
       isOwner={isOwner}
       planEnded={account?.planEnded ?? false}
-      buy={buy && buy !== "workspaces" ? buy : null}
-      onBuyClosed={closed}
-      lines={
-        <LinesSection
-          accountId={accountId}
-          isOwner={isOwner}
-          buy={buy === "workspaces"}
-          onBuyClosed={closed}
-        />
-      }
+      buy={buy ?? null}
+      onBuyClosed={() => void navigate({ search: {}, replace: true })}
     />
   );
 }
 
-/** What "Buy more" opens: a one-time add-on, or a workspace slot, a renewing line (billing/renewing-lines.md). */
-const BUYABLE = ["users", "aiCredits", "workspaces"] as const;
+/** What "Buy more" opens: an add-on, bought once. An extra workspace is added on "Customize your plan". */
+const BUYABLE = ["users", "aiCredits"] as const;
 
 const billingRoute = createRoute({
   getParentRoute: () => signedInRoute,
@@ -71,26 +64,53 @@ const billingRoute = createRoute({
 
 function PlansRoute() {
   const { accountId } = plansRoute.useParams();
-  const chosen = readChosenPlan(plansRoute.useSearch());
-  const router = useRouter();
-  return (
-    <PlansPage
-      accountId={accountId}
-      chosen={chosen}
-      onDone={() =>
-        void router.navigate({ to: "/accounts/$accountId/billing", params: { accountId } })
-      }
-    />
-  );
+  return <PlansPage accountId={accountId} chosen={readChosenPlan(plansRoute.useSearch())} />;
 }
 
 const plansRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: "/accounts/$accountId/billing/plans",
-  // ?plan=&period=: a package chosen on the landing, its payment opened at once.
+  // ?plan=&period=: what was being customised, to choose another package and keep the rest.
   validateSearch: (search: Record<string, unknown>) => chosenPlanSearch(readChosenPlan(search)),
   beforeLoad: ownerOnly,
   component: PlansRoute,
+});
+
+function CustomizeRoute() {
+  const { accountId } = customizeRoute.useParams();
+  const { pay, ...search } = customizeRoute.useSearch();
+  const navigate = useNavigate({ from: customizeRoute.fullPath });
+  const { t } = useT();
+  const isOwner = useMe().accounts.some((a) => a.id === accountId && a.role === "owner");
+  return (
+    <CustomizePage
+      accountId={accountId}
+      isOwner={isOwner}
+      chosen={readChosenPlan(search)}
+      review={pay === true}
+      // The address holds the choice, so it can be reloaded, shared or finished on another device.
+      onChange={(chosen) => void navigate({ search: { ...chosenPlanSearch(chosen), ...(pay ? { pay } : {}) }, replace: true })}
+      onEdit={() => void navigate({ search })}
+      onDone={(done) => {
+        const said = done ? [done.bought && t("billing.customize.bought"), done.saved && t("billing.customize.saved")].filter(Boolean) : [];
+        if (said.length > 0) toast.success(said.join(" "));
+        void navigate({ to: "/accounts/$accountId/billing", params: { accountId }, search: {} });
+      }}
+    />
+  );
+}
+
+const customizeRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/accounts/$accountId/billing/customize",
+  // ?plan=&period=&workspaces=&websites=&blocks=: the choice. &pay: the last step after the landing.
+  validateSearch: (search: Record<string, unknown>): ChosenPlanSearch & { pay?: true } => ({
+    ...chosenPlanSearch(readChosenPlan(search)),
+    ...(search.pay ? { pay: true as const } : {}),
+  }),
+  // A member lands here with a plan chosen on the landing too: the page says the owner pays.
+  beforeLoad: membersOnly,
+  component: CustomizeRoute,
 });
 
 function PaymentsRoute() {
@@ -124,4 +144,4 @@ const receiptRoute = createRoute({
   component: ReceiptRoute,
 });
 
-export const billingRoutes = [billingRoute, plansRoute, paymentsRoute, receiptRoute] as const;
+export const billingRoutes = [billingRoute, plansRoute, customizeRoute, paymentsRoute, receiptRoute] as const;

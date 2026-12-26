@@ -32,6 +32,8 @@ export const OTHER_AREA = "other";
 
 const ARABIC_DIGITS = /[\u0660-\u0669\u06f0-\u06f9]/g;
 const latinDigit = (digit: string): string => String((digit.codePointAt(0)! - (digit >= "\u06f0" ? 0x06f0 : 0x0660)) % 10);
+/** A number as typed, in Latin digits and without the spaces, dashes, dots and brackets people put in one. */
+export const latinDigits = (text: string): string => text.replace(ARABIC_DIGITS, latinDigit).replace(/[\s\-().]/g, "");
 
 /**
  * A phone as it is kept: `+` and its digits, or null when it is not a phone of the kind the store
@@ -39,7 +41,7 @@ const latinDigit = (digit: string): string => String((digit.codePointAt(0)! - (d
  * digits); any other store takes an international number (+ or 00, then 8 to 15 digits).
  */
 export function phoneOf(country: string, text: string): string | null {
-  const digits = text.replace(ARABIC_DIGITS, latinDigit).replace(/[\s\-().]/g, "");
+  const digits = latinDigits(text);
   if (country === "EG") {
     const mobile = /^(?:\+20|0020|20)?0?(1[0125]\d{8})$/.exec(digits);
     return mobile ? `+20${mobile[1]!}` : null;

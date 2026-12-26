@@ -1,6 +1,6 @@
 # Health checks
 
-**Apps:** api, landing
+**Apps:** api, landing, sites; the dashboard's and admin's nginx containers
 **Status:** live; the external uptime tool and its alert channel are not chosen yet (`docs/SETUP.md` section 9)
 
 ## Purpose
@@ -44,22 +44,25 @@ None.
 | `GET /health` | `health_live` | anyone, no session |
 | `GET /health/ready` | `health_ready` | anyone, no session |
 | `GET /api/health` (landing) | — | anyone; used by the landing container's healthcheck |
+| `GET /api/health` (sites) | — | anyone; used by the sites container's healthcheck. Reads no store and calls no API |
+| `GET /healthz` (dashboard, admin) | — | anyone; answered by nginx itself (`deploy/static/nginx.conf`), used by those containers' healthchecks |
 
 ## Actions
 
-No person acts here. The callers are the healthchecks in `deploy/compose.prod.yml` (liveness only) and, once chosen, the external uptime check (`/health/ready` and the landing root).
+No person acts here. The callers are the healthchecks in `deploy/compose.prod.yml` and `deploy/compose.staging.yml` (liveness only) and, once chosen, the external uptime check (`/health/ready` and the landing root).
 
 ## Rules and edge cases
 
 - **Outside `/v1`.** The health paths are not versioned, so probes never change with the API version (`apps/api/src/bootstrap/configure-app.ts`).
 - **Liveness checks nothing.** `GET /health` answers as long as the process runs. A dependency check there would let a database outage restart the API forever.
 - **Readiness checks what every request needs:** Postgres and Redis. A service counts as down when it errors or misses its timeout. The 503 uses the usual `ErrorResponse`, with `{ field: "<service>", rule: "down" }` per service down.
-- **The landing's health reads no CMS content**, so the container is healthy before the first seed and while the API is down (visitors then get the last cached copy).
+- **The landing's health reads no CMS content**, so the container is healthy before the first seed and while the API is down (visitors then get the last cached copy). The sites app's is the same: it reads no store, so it answers while the API is down.
+- **The worker has no health path**: it serves no HTTP, and Docker restarts it only when its process ends.
 - **Kept out of the numbers.** Health requests are skipped by the request log and by the request timing that feeds [server monitoring](server-monitoring.md), since probes poll them every few seconds. They are also exempt from rate limits.
 
 ## Links
 
-- Code: `apps/api/src/modules/public/health`, `apps/landing/app/api/health`
+- Code: `apps/api/src/modules/public/health`, `apps/landing/app/api/health`, `apps/sites/app/api/health`, `deploy/static/nginx.conf`
 - Setup and the pending uptime decision: `docs/SETUP.md` step 0.6 and section 9
 - Server monitoring: [server-monitoring.md](server-monitoring.md)
 

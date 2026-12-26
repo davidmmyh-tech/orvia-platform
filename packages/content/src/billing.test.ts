@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatMoney, periodDiscount, type PriceCell } from "./billing";
 import { publicPackagesSchema } from "./schemas";
 import { localPackages } from "./packages";
-import { packageFacts } from "./billing";
+import { countForm, groupCreditBlocks, packageFacts } from "./billing";
 
 const prices: PriceCell[] = [
   { period: "month_1", amount: 10_000 },
@@ -62,6 +62,21 @@ describe("packageFacts", () => {
     rollover: { enabled: true, cap: 200 },
   };
 
+  it("reads a bill's credit blocks as one line, and leaves the rest as they are", () => {
+    const line = (feature: string | null, amount: number, credits: number | null = null) => ({ feature, amount, credits });
+    const lines = [line(null, 34_900), line("workspaces", 9_900), line("workspaces", 9_900), line("aiCredits", 4_900, 500), line("aiCredits", 5_900, 600)];
+    const grouped = groupCreditBlocks(lines);
+    expect(grouped.map((each) => [each.feature, each.amount, each.credits, each.blocks])).toEqual([
+      [null, 34_900, null, null],
+      ["workspaces", 9_900, null, null],
+      ["workspaces", 9_900, null, null],
+      ["aiCredits", 10_800, 1_100, 2],
+    ]);
+    // Grouping changes no total.
+    expect(grouped.reduce((sum, each) => sum + each.amount, 0)).toBe(lines.reduce((sum, each) => sum + each.amount, 0));
+    expect(groupCreditBlocks([])).toEqual([]);
+  });
+
   it("lists every option a package has, in order", () => {
     expect(packageFacts(options)).toEqual([
       { kind: "marketing" },
@@ -79,5 +94,15 @@ describe("packageFacts", () => {
   it("leaves out a switch that is off and a count of 0, and keeps every limit", () => {
     const facts = packageFacts({ ...options, includesMarketing: false, websitesCovered: 0, includesOwnDomain: false, customDesigns: 0, rollover: { enabled: false, cap: null } });
     expect(facts.map((fact) => fact.kind)).toEqual(["users", "workspaces", "aiCredits", "storageMb"]);
+  });
+});
+
+describe("countForm", () => {
+  it("is one or other in English", () => {
+    expect([0, 1, 2, 5, 11, 100].map((count) => countForm("en", count))).toEqual(["other", "one", "other", "other", "other", "other"]);
+  });
+
+  it("is one, two, a few, or the rest in Arabic", () => {
+    expect([0, 1, 2, 3, 10, 11, 99, 100, 103].map((count) => countForm("ar", count))).toEqual(["other", "one", "two", "few", "few", "other", "other", "other", "few"]);
   });
 });

@@ -28,6 +28,7 @@ export { DashboardLinks } from "./domain/links";
 export { invalidCredentials, tokenInvalid } from "./domain/errors";
 export { hashToken, INVITE_TOKEN_MS, looksLikeToken, newToken } from "./domain/tokens";
 export { CurrentPasswordField, NewPasswordField, TokenField } from "./domain/password-fields";
+export { PersonPhoneField, readPersonPhone } from "./domain/person-phone";
 export { MeWorkspaceDto } from "./domain/me.dto";
 export { clearCustomerSessionCookie, setCustomerSessionCookie } from "./domain/session-cookie";
 export { SignInLimiter } from "./domain/sign-in-limiter";

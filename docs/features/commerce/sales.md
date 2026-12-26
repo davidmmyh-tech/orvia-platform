@@ -31,9 +31,9 @@ sequenceDiagram
 
 **Who** (owner, 2026-12-20). Everyone in the workspace sees the page; a member gets every number but money (each is null), the owner and admins all of it.
 
-**Periods.** Today, the last 7 days, the last 30, this month, or a range of up to 366 days that stops at today. The period before has as many days. Days are the store's: its country's time zone (`storeTimeZone` in `@orvistra/templates`, which the store's order page reads too), UTC where the country is not listed (decided 2026-12-20).
+**Periods.** Today, the last 7 days, the last 30, this month, or a range of up to 366 days that stops at today. The period before has as many days. Days are the store's: Cairo's time zone, since every store is in Egypt (`storeTimeZone(STORE_COUNTRY)`, from the one list in `@orvistra/templates` which the store's order page reads too; decided 2026-12-20, one country since plan 14).
 
-**What counts.** An order that ended badly (cancelled, declined, refused, returned) is never a sale. Received money is the orders placed in the period; delivered and paid are by when they were delivered and paid. What the merchant keeps is the lines' totals less their cost, for the lines that have a cost; the lines with none are counted and left out. Everything is counted on each read, from the period's rows.
+**What counts.** An order that ended badly (cancelled, declined, refused, returned) is never a sale, nor is one still waiting for its online payment (`NOT_SOLD`). Received money is the orders placed in the period; delivered and paid are by when they were delivered and paid. What the merchant keeps is the lines' totals less their cost, for the lines that have a cost, less what discounts took off those orders; the lines with none are counted and left out. Everything is counted on each read, from the period's rows.
 
 **Visits** (owner, 2026-12-20: "visits now, links in 20").
 
@@ -41,7 +41,7 @@ sequenceDiagram
 - Nothing about the person is sent or kept: no address, no id. The one cookie says the source they came by, never who ([tracked links](tracked-links.md)). The count is an estimate.
 - Robots, link previews, prefetches, a store's calls and pictures, a preview, and a page that does not exist are not counted.
 - The sites app reports after the page is sent; a lost count is not tried again. The report carries the shopper's address only for the rate limit.
-- Counts sit in the Redis that never evicts, per store and UTC hour; the worker rolls each finished hour into the store's day. Days are kept 800 days.
+- Counts sit in the Redis that never evicts, per store and UTC hour; the worker rolls each finished hour into the store's day every 10 minutes (the `store-visits` queue). An hour the worker never took expires after 3 days. Days are kept 800 days.
 - The page shows visits, views, the share of visits that ordered, and the kinds of page visits started on. What each source's visitors did is counted beside them ([tracked links](tracked-links.md)) and shown per campaign and channel in [the revenue report](revenue.md).
 - The way to an order: product pages seen, adds to a cart, checkouts opened, orders. These are how many times, not how many people. Beside them, the carts left now: with something in them and untouched for 24 hours (a cart is kept 30 days).
 
@@ -55,13 +55,30 @@ sequenceDiagram
 
 ## Routes
 
+### Pages
+
+| App | Path | Who | Otherwise |
+| --- | --- | --- | --- |
+| dashboard | `/w/$workspaceId/sales` | anyone in the workspace; money: owner and admins | signed out: `/sign-in`, and back after. Another workspace: `/`. `sites` off: the page says the store area is closed. No store address yet: a line saying so, with the way to the website page. A member sees every number but money, and a note that money is the owner's and admins' |
+
+### API
+
 | Method and path | Operation | Who | What |
 | --- | --- | --- | --- |
 | `GET /v1/workspaces/{workspaceId}/sales?period=&first=&last=` | `sales_get` | member (money: owner, admin) | the period's numbers |
 | `POST /v1/storefront/visits` | `storefront_countVisit` | the sites app | count a page seen |
 | `POST /v1/storefront/missed-searches` | `storefront_countMissedSearch` | the sites app | count a search that found nothing |
 
-The dashboard's page is `/w/{workspaceId}/sales`: a period to pick, each number beside the period before, and a note to a member that money is shown to the owner and admins.
+## Actions
+
+The page only reads. Nothing is optimistic.
+
+| Action | Where | Calls | While waiting | Result and errors |
+| --- | --- | --- | --- | --- |
+| Pick a period | the select in the page's header: today, 7 days, 30 days (the first shown), this month, a range | `sales_get` | the first time, the page's loader; after that the last period's numbers stay until the new ones come | each number beside the period before, and the days they are of. A failure with Try again |
+| Pick a range | two date pickers shown with "a range"; each bounds the other | `sales_get` with `first` and `last`, only once both days make sense | the same | the same. A range that makes no sense is said under the header and nothing is asked, so `validation_failed` (`last`, `invalid_range`) is not met |
+
+A visitor does nothing to be counted: the sites app reports the page after it is sent (`storefront_countVisit`, `storefront_countMissedSearch`), and a failure there is never shown.
 
 ## Data
 

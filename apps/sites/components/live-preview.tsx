@@ -18,7 +18,7 @@ import { StoreRoot } from "./store-root";
  * The store's facts never come by message.
  */
 export function LivePreview({ site, slug, page, base, editorOrigins, places, sample, catalog, path, pictures, custom, platform, cart, contact }: { site: Site; slug: string; page: ShownPage; base: string; editorOrigins: readonly string[]; places: PreviewPlaces; sample: boolean } & PageExtra) {
-  const [live, setLive] = useState<Pick<Site, "template" | "settings" | "pictures" | "models">>({ template: site.template, settings: site.settings, pictures: site.pictures, models: site.models });
+  const [live, setLive] = useState<Pick<Site, "template" | "settings" | "pictures" | "models" | "videos">>({ template: site.template, settings: site.settings, pictures: site.pictures, models: site.models, videos: site.videos });
 
   useEffect(() => {
     if (editorOrigins.length === 0) return;
@@ -40,7 +40,7 @@ export function LivePreview({ site, slug, page, base, editorOrigins, places, sam
       const { template } = message;
       if (!isTemplateKey(template)) return;
       const settings = readSettings(templates[template] as unknown as TemplateDefinition<unknown>, message.settings, message.version);
-      if (settings !== null) setLive((was) => ({ template, settings, pictures: message.pictures, models: message.models ?? was.models }));
+      if (settings !== null) setLive((was) => ({ template, settings, pictures: message.pictures, models: message.models ?? was.models, videos: message.videos ?? was.videos }));
     };
     window.addEventListener("message", onMessage);
     // In an editor's frame: tell it this page can draw now, so it sends what is being edited.

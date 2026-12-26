@@ -10,10 +10,35 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
 import { ProviderError } from "@/infra/providers/provider-error";
-import { FILE_STORAGE, type FileStorage, StorageErrorCode } from "@/infra/providers/storage/file-storage.port";
+import { type BlobRange, FILE_STORAGE, type FileStorage, StorageErrorCode } from "@/infra/providers/storage/file-storage.port";
 import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
-import { ACCEPTED_TYPES, CHANNEL_PICTURE_SIDE, CHAT_PICTURE_SIDE, cleanFileName, downloadName, type FileVariant, GLB_TYPE, HIDDEN_KINDS, isImageType, madeFileExpiry, madeKeyOf, type MadeType, MAX_UPLOAD_BYTES, MODEL_KINDS, PICTURE_KINDS, sniffImageType, storageKeyOf, type UploadKind } from "./file-rules";
+import {
+  ACCEPTED_TYPES,
+  CHANNEL_PICTURE_SIDE,
+  CHAT_PICTURE_SIDE,
+  cleanFileName,
+  downloadName,
+  type FileVariant,
+  GLB_TYPE,
+  HIDDEN_KINDS,
+  type ImageType,
+  isImageType,
+  isMp4,
+  madeFileExpiry,
+  madeKeyOf,
+  type MadeType,
+  MAX_MADE_VIDEO_BYTES,
+  MAX_UPLOAD_BYTES,
+  MODEL_KINDS,
+  parseRange,
+  PICTURE_KINDS,
+  sniffImageType,
+  storageKeyOf,
+  type UploadKind,
+  VIDEO_KINDS,
+  VIDEO_TYPE,
+} from "./file-rules";
 import { FILES_PAGE_SIZE, type WorkspaceFileDto, type WorkspaceFilesPageDto } from "./files.dto";
 import { FilesEvent } from "./files.events";
 import { describeImage, processImage, shrinkImage, UnreadableImage } from "./image-processing";
@@ -28,6 +53,17 @@ const notFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUN
 const invalid = (field: string, rule: string) => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field, rule }]);
 const storageDown = () => new AppException(ErrorCode.storage_unavailable, HttpStatus.SERVICE_UNAVAILABLE, "File storage could not be reached");
 
+/**
+ * The part of a file a request asked for (its `Range` header) is not in the file. Answered 416 with
+ * the file's size, so the caller can say it in `Content-Range`. A player's own request, never a
+ * person's: no text of its own, it is `validation_failed` on `range`.
+ */
+export class RangeNotSatisfiable extends AppException {
+  constructor(readonly sizeBytes: number) {
+    super(ErrorCode.validation_failed, HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE, "The range asked for is not in the file", [{ field: "range", rule: "unsatisfiable" }]);
+  }
+}
+
 const fileSelect = {
   id: true,
   kind: true,
@@ -37,6 +73,7 @@ const fileSelect = {
   sizeBytes: true,
   width: true,
   height: true,
+  durationMs: true,
   createdAt: true,
   logoSlot: true,
   photoLabel: true,
@@ -56,6 +93,7 @@ const toDto = (row: FileRow): WorkspaceFileDto => ({
   sizeBytes: row.sizeBytes + row.variants.reduce((sum, variant) => sum + variant.sizeBytes, 0),
   width: row.width,
   height: row.height,
+  durationMs: row.durationMs,
   hasThumbnail: row.variants.length > 0,
   uploadedByName: row.uploadedBy?.name ?? null,
   createdAt: row.createdAt,
@@ -69,11 +107,24 @@ type Tx = Prisma.TransactionClient;
 
 /** A blob ready to send, with what the response says about it. */
 export interface OpenedFile {
+  /** The whole blob, or with `range` only that part. */
   stream: Readable;
+  /** The size of the whole blob, also when a part is sent. */
   sizeBytes: number;
   mimeType: string;
   downloadName: string;
+  /** The part `stream` holds, when one was asked for: its first and last byte, both included. Left out: the whole blob. */
+  range?: BlobRange;
 }
+
+/** What the team made, to store. A video comes with what cannot be read from its bytes here: its size, its length, and the picture shown before it plays. */
+export type MadeFileInput = {
+  workspaceId: string;
+  userId: string | null;
+  bytes: Buffer;
+  /** A step on the way to a result: never listed, never saved. */
+  working?: boolean;
+} & ({ type: ImageType | typeof GLB_TYPE } | { type: typeof VIDEO_TYPE; /** A JPEG, PNG or WebP picture: the video's thumbnail is made from it. */ poster: Buffer; width: number; height: number; durationMs: number; /** It has sound (music, a voice). Left out: silent. */ sound?: boolean });
 
 export interface UploadInput {
   workspaceId: string;
@@ -204,21 +255,31 @@ export class Files {
   }
 
   /**
-   * Stores a file the team made: a picture with its thumbnail, or a 3D model. It is temporary
+   * Stores a file the team made: a picture with its thumbnail, a 3D model, or a video with its
+   * poster as its thumbnail (its size and length are the caller's word: nothing here reads a video). It is temporary
    * (decided 2026-12-15): deleted after the days staff set unless someone saves it (`keep`), and
    * not counted in the account's storage until then, so making is never refused for space. Throws
-   * `file_unreadable` for bytes that are not what the type says, and `storage_unavailable` when
-   * storage did not take it.
+   * `file_unreadable` for bytes that are not what the type says (a video's poster included),
+   * `file_too_large` for a video above 200 MB, and `storage_unavailable` when storage did not take it.
    */
-  async storeMade(input: { workspaceId: string; userId: string | null; bytes: Buffer; type: MadeType; /** A step on the way to a result: never listed, never saved. */ working?: boolean }): Promise<WorkspaceFileDto> {
-    const { workspaceId, bytes, type } = input;
-    if (type === GLB_TYPE ? bytes.toString("latin1", 0, 4) !== "glTF" : sniffImageType(bytes) !== type) throw unreadable();
-    const picture = isImageType(type)
-      ? await describeImage(bytes).catch((error: unknown) => {
+  async storeMade(input: MadeFileInput): Promise<WorkspaceFileDto> {
+    const { workspaceId, bytes } = input;
+    const type: MadeType = input.type;
+    if (type === GLB_TYPE ? bytes.toString("latin1", 0, 4) !== "glTF" : type === VIDEO_TYPE ? !isMp4(bytes) : sniffImageType(bytes) !== type) throw unreadable();
+    const video = input.type === VIDEO_TYPE ? { width: input.width, height: input.height, durationMs: input.durationMs } : null;
+    const sound = input.type === VIDEO_TYPE && input.sound === true;
+    if (video && bytes.length > MAX_MADE_VIDEO_BYTES) throw new AppException(ErrorCode.file_too_large, HttpStatus.PAYLOAD_TOO_LARGE, "The video is larger than 200 MB");
+    if (video && !Object.values(video).every((value) => Number.isInteger(value) && value > 0)) throw unreadable();
+    // The picture a thumbnail is made from: the file itself, or a video's poster.
+    const source = input.type === VIDEO_TYPE ? input.poster : isImageType(type) ? bytes : null;
+    const described = source
+      ? await describeImage(source).catch((error: unknown) => {
           if (error instanceof UnreadableImage) throw unreadable();
           throw error;
         })
       : null;
+    // What the file's own row says: a picture's size and hash are read from it, a video's size is given.
+    const picture = described ? { thumbnail: described.thumbnail, width: video?.width ?? described.width, height: video?.height ?? described.height, sha256: video ? null : described.sha256 } : null;
     const fileId = randomUUID();
     const thumbnailId = randomUUID();
     const keys = { file: madeKeyOf(workspaceId, fileId, type), thumbnail: madeKeyOf(workspaceId, thumbnailId, "image/webp") };
@@ -229,7 +290,19 @@ export class Files {
 
     await this.prisma.$transaction(async (tx) => {
       await tx.workspaceFile.create({
-        data: { ...base, id: fileId, kind: picture ? "generated_design" : "generated_model", storageKey: keys.file, mimeType: type, sizeBytes: bytes.length, sha256: picture?.sha256 ?? createHash("sha256").update(bytes).digest("hex"), width: picture?.width ?? null, height: picture?.height ?? null },
+        data: {
+          ...base,
+          id: fileId,
+          kind: video ? "generated_video" : picture ? "generated_design" : "generated_model",
+          storageKey: keys.file,
+          mimeType: type,
+          sizeBytes: bytes.length,
+          sha256: picture?.sha256 ?? createHash("sha256").update(bytes).digest("hex"),
+          width: picture?.width ?? null,
+          height: picture?.height ?? null,
+          durationMs: video?.durationMs ?? null,
+          sound,
+        },
       });
       if (picture) {
         const small = picture.thumbnail;
@@ -421,6 +494,48 @@ export class Files {
     return new Set(rows.map((row) => row.id));
   }
 
+  /** Which of these ids are ready videos of this workspace: what a post may send and a store's video setting may name. */
+  async videosAmong(workspaceId: string, fileIds: string[]): Promise<Set<string>> {
+    if (fileIds.length === 0) return new Set();
+    const rows = await this.prisma.workspaceFile.findMany({ where: { id: { in: fileIds }, workspaceId, status: "ready", kind: { in: [...VIDEO_KINDS] } }, select: { id: true } });
+    return new Set(rows.map((row) => row.id));
+  }
+
+  /**
+   * What a store's page needs to show each of these that is a ready video of the workspace: its
+   * size and length, and the size of its poster (its thumbnail) when it has one. The others are left out.
+   */
+  async videoFacts(workspaceId: string, fileIds: string[]): Promise<Map<string, { width: number; height: number; durationMs: number; /** It has sound: music, a voice. */ sound: boolean; poster: { width: number | null; height: number | null } | null }>> {
+    if (fileIds.length === 0) return new Map();
+    const rows = await this.prisma.workspaceFile.findMany({
+      where: { id: { in: fileIds }, workspaceId, status: "ready", kind: { in: [...VIDEO_KINDS] } },
+      select: { id: true, width: true, height: true, durationMs: true, sound: true, variants: { where: { status: "ready" }, select: { width: true, height: true }, take: 1 } },
+    });
+    const facts = new Map<string, { width: number; height: number; durationMs: number; sound: boolean; poster: { width: number | null; height: number | null } | null }>();
+    // A video is always stored with its size and length (storeMade): one without is not one a page can place.
+    for (const row of rows) if (row.width && row.height && row.durationMs) facts.set(row.id, { width: row.width, height: row.height, durationMs: row.durationMs, sound: row.sound, poster: row.variants[0] ?? null });
+    return facts;
+  }
+
+  /**
+   * A ready video of the workspace, whole in memory, with what it was stored with: for putting its
+   * sound on again (docs/features/videos.md, Sound). A working file counts. A video the team made
+   * is short (at most 200 MB, in practice a few). Null: no such video, or its blob is gone.
+   */
+  async videoBytes(workspaceId: string, fileId: string): Promise<{ bytes: Buffer; width: number; height: number; durationMs: number } | null> {
+    const file = await this.prisma.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", kind: { in: [...VIDEO_KINDS] } }, select: { storageKey: true, mimeType: true, width: true, height: true, durationMs: true } });
+    if (!file?.width || !file.height || !file.durationMs) return null;
+    const blob = await this.read(file);
+    return blob ? { bytes: blob.bytes, width: file.width, height: file.height, durationMs: file.durationMs } : null;
+  }
+
+  /** A ready video's poster, the picture shown before it plays (its thumbnail). Null: no such video in this workspace, or it has none. */
+  async videoPoster(workspaceId: string, fileId: string): Promise<{ bytes: Buffer; mimeType: string } | null> {
+    const file = await this.prisma.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", kind: { in: [...VIDEO_KINDS] } }, select: { variants: { where: { status: "ready" }, select: { storageKey: true, mimeType: true }, take: 1 } } });
+    const poster = file?.variants[0];
+    return poster ? this.read(poster) : null;
+  }
+
   /** The size of each of these that is a ready picture of the workspace; the others are left out. */
   async pictureSizes(workspaceId: string, fileIds: string[]): Promise<Map<string, { width: number | null; height: number | null }>> {
     if (fileIds.length === 0) return new Map();
@@ -440,7 +555,11 @@ export class Files {
 
   private async bytesOf(workspaceId: string, fileId: string, kinds: readonly WorkspaceFileKind[]): Promise<{ bytes: Buffer; mimeType: string } | null> {
     const file = await this.prisma.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", kind: { in: [...kinds] } }, select: { storageKey: true, mimeType: true } });
-    if (!file) return null;
+    return file ? this.read(file) : null;
+  }
+
+  /** A small blob, whole in memory (a picture, a model): never a video. Null: the row's blob is gone. */
+  private async read(file: { storageKey: string; mimeType: string }): Promise<{ bytes: Buffer; mimeType: string } | null> {
     try {
       const blob = await this.storage.get(file.storageKey);
       const parts: Buffer[] = [];
@@ -513,19 +632,26 @@ export class Files {
     });
   }
 
-  /** The file's bytes, or those of one of its variants. A variant it does not have is `not_found`. */
-  async open(workspaceId: string, fileId: string, variant?: FileVariant): Promise<OpenedFile> {
+  /**
+   * The file's bytes, or those of one of its variants. A variant it does not have is `not_found`.
+   * `range`: the request's `Range` header as it was sent, for a player that seeks in a video; one
+   * part is given (`range` on the answer says which), a header that is not understood or asks for
+   * several is ignored, and one that is not in the file throws RangeNotSatisfiable (416).
+   */
+  async open(workspaceId: string, fileId: string, variant?: FileVariant, range?: string): Promise<OpenedFile> {
     const file = await this.prisma.workspaceFile.findFirst({
       where: { id: fileId, workspaceId, status: "ready", kind: { not: "variant" } },
-      select: { id: true, storageKey: true, mimeType: true, originalName: true, variants: { where: { status: "ready" }, select: { storageKey: true, mimeType: true }, take: 1 } },
+      select: { id: true, storageKey: true, mimeType: true, sizeBytes: true, originalName: true, variants: { where: { status: "ready" }, select: { storageKey: true, mimeType: true, sizeBytes: true }, take: 1 } },
     });
     if (!file) throw notFound();
     // One variant exists today (the thumbnail), so asking for a variant means that one.
     const target = variant ? file.variants[0] : file;
     if (!target) throw notFound();
+    const part = parseRange(range, target.sizeBytes);
+    if (part === "unsatisfiable") throw new RangeNotSatisfiable(target.sizeBytes);
     try {
-      const blob = await this.storage.get(target.storageKey);
-      return { stream: blob.stream, sizeBytes: blob.sizeBytes, mimeType: target.mimeType, downloadName: downloadName(file.originalName, file.id, target.mimeType) };
+      const blob = await this.storage.get(target.storageKey, part ?? undefined);
+      return { stream: blob.stream, sizeBytes: blob.sizeBytes, mimeType: target.mimeType, downloadName: downloadName(file.originalName, file.id, target.mimeType), ...(part ? { range: part } : {}) };
     } catch (error) {
       // A row with no blob: to the person it is a file that is not there.
       if (error instanceof ProviderError && error.errorCode === StorageErrorCode.notFound) throw notFound();

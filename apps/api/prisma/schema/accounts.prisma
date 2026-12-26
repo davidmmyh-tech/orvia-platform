@@ -31,6 +31,8 @@ model User {
   /// Lowercase and trimmed.
   email        String    @unique
   name         String
+  /// The person's own mobile, if they gave one: `+20` and digits. Private: for Orvistra's staff to reach them, never public, unlike a business's phone (BusinessDetails).
+  phone        String?
   /// argon2id.
   passwordHash String    @map("password_hash")
   locale       Locale
@@ -47,6 +49,7 @@ model User {
   campaignsStarted         Campaign[]              @relation("CampaignStartedBy")
   outputFeedback           OutputFeedback[]
   briefsUpdated            WorkspaceBrief[]
+  businessDetailsUpdated   BusinessDetails[] @relation("BusinessDetailsUpdatedBy")
   socialAccounts           SocialAccount[]
   plansAsked               CampaignPlan[]          @relation("PlanAskedBy")
   tasksAsked               CampaignTask[]          @relation("TaskAskedBy")
@@ -103,6 +106,7 @@ model Account {
   exports             AccountExport[]
   suspensions         AccountSuspension[]
   subscriptions       Subscription[]
+  chosenPlan          ChosenPlan?
   gifts               AccountGift[]
   limitOverrides      AccountLimitOverride[]
   payments            Payment[]
@@ -161,6 +165,7 @@ model Workspace {
   aiCalls        AiCall[]
   outputFeedback OutputFeedback[]
   brief          WorkspaceBrief?
+  businessDetails BusinessDetails?
   store          Store?
   campaignPlans  CampaignPlan[]
   campaignTasks  CampaignTask[]
@@ -208,6 +213,8 @@ model PendingSignup {
   id             String         @id @default(uuid()) @db.Uuid
   email          String
   name           String
+  /// The person's own mobile, if they gave one.
+  phone          String?
   passwordHash   String         @map("password_hash")
   locale         Locale
   businessName   String         @map("business_name")
@@ -215,6 +222,10 @@ model PendingSignup {
   /// opens paying for them. Only a wish: nothing checks it until the owner pays.
   planPackageKey String?        @map("plan_package_key")
   planPeriod     BillingPeriod? @map("plan_period")
+  /// Extra workspaces, websites and blocks of monthly credits chosen with it.
+  planWorkspaces   Int?         @map("plan_workspaces")
+  planWebsites     Int?         @map("plan_websites")
+  planCreditBlocks Int?         @map("plan_credit_blocks")
   /// SHA-256 of the link's token; a new link replaces it.
   tokenHash      String         @unique @map("token_hash")
   expiresAt      DateTime       @map("expires_at")

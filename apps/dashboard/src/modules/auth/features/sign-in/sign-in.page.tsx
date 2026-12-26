@@ -1,10 +1,12 @@
 import { FormError, PasswordField, TextField } from "@orvistra/ui/app/form-field";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
+import type { ChosenPlan } from "@/lib/chosen-plan";
 import { useT } from "@/lib/i18n";
 import { AuthPage } from "../../shared/auth-page";
 import { AuthBrandPanel } from "../../shared/auth-brand-panel";
 import { AuthFooterLink } from "../../shared/auth-links";
+import { ChosenPlanCard, PlanSteps } from "../../shared/chosen-plan-card";
 import { ResendVerification } from "../../shared/resend-verification";
 import { useSignIn } from "./use-sign-in";
 
@@ -15,9 +17,12 @@ export type SignInNotice = "password-changed" | "user-deleted";
 export function SignInPage({
   onSignedIn,
   notice,
+  chosen,
 }: {
   onSignedIn: () => void;
   notice?: SignInNotice;
+  /** A plan chosen on the landing: after signing in the person goes on with it. */
+  chosen?: ChosenPlan;
 }) {
   const { t } = useT();
   const { form, submit, pending, problem } = useSignIn({ onSignedIn });
@@ -26,6 +31,12 @@ export function SignInPage({
   return (
     <AuthPage title={t("auth.signIn.title")} aside={<AuthBrandPanel />}>
       <div className="space-y-4">
+        {chosen && (
+          <>
+            <PlanSteps />
+            <ChosenPlanCard chosen={chosen} />
+          </>
+        )}
         {notice && (
           <Alert>
             <AlertDescription>
@@ -73,11 +84,11 @@ export function SignInPage({
           </Button>
         </form>
         {problem?.kind === "notVerified" && <ResendVerification email={problem.email} />}
-        <AuthFooterLink to="/forgot-password">{t("auth.signIn.forgot")}</AuthFooterLink>
+        <AuthFooterLink to="/forgot-password" chosen={chosen}>{t("auth.signIn.forgot")}</AuthFooterLink>
         <AuthFooterLink question={t("auth.signIn.lostEmail")} to="/recover-account">
           {t("auth.signIn.recoverLink")}
         </AuthFooterLink>
-        <AuthFooterLink question={t("auth.signIn.noAccount")} to="/sign-up">
+        <AuthFooterLink question={t("auth.signIn.noAccount")} to="/sign-up" chosen={chosen}>
           {t("auth.signIn.signUpLink")}
         </AuthFooterLink>
       </div>

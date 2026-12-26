@@ -24,7 +24,7 @@ function Toaster({ dir, closeLabel, regionLabel, ...props }: Omit<ToasterProps, 
         closeButtonAriaLabel: closeLabel,
         classNames: {
           toast: "!items-center !gap-3.5 !rounded-xl !border-0 !px-4 !py-3 !font-sans !text-sm !font-medium !shadow-lg",
-          description: "!text-[13px] !font-normal !opacity-80",
+          description: "!text-[13px] !font-normal !text-inherit !opacity-80",
           actionButton: "!min-h-9 !rounded-lg !bg-transparent !px-2.5 !text-sm !font-semibold !text-toast-link focus-visible:!outline-2 focus-visible:!outline-toast-link",
           closeButton: "!border-0 !bg-foreground !text-background",
         },

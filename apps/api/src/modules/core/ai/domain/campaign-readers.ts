@@ -5,7 +5,7 @@ import { WorkspaceReaders } from "./workspace-readers";
 
 const CAMPAIGNS_READ = 20;
 
-/** What the Team lead can read of the campaigns (docs/features/ai-and-chat.md, Reading): their goals, where each is, and what they used. */
+/** What the Team chat can read of the campaigns (docs/features/ai-and-chat.md, Reading): their goals, where each is, and what they used. */
 @Injectable()
 export class CampaignReaders implements OnModuleInit {
   constructor(

@@ -18,7 +18,8 @@ export function aheadOf(now: Date): { from: string; to: string } {
 
 /**
  * On a workspace's home (workspace-home.md): the next posts planned, earliest first, each with what
- * stands in its way if anything does, and the way to the calendar. UI only.
+ * stands in its way if anything does, a word for one that goes out as a video, and the way to the
+ * calendar. UI only.
  */
 export function ComingUp({ workspaceId, className }: { workspaceId: string; className?: string }) {
   const { t, locale } = useT();
@@ -57,7 +58,7 @@ export function ComingUp({ workspaceId, className }: { workspaceId: string; clas
                       {post.caption}
                     </span>
                     <span className="block truncate text-[13px] text-muted-foreground">
-                      {[when.format(new Date(post.scheduledAt)), post.channel ? t(`brief.channel.${post.channel}`) : t("home.comingUp.anyChannel"), post.campaignTitle].join(" · ")}
+                      {[when.format(new Date(post.scheduledAt)), post.channel ? t(`brief.channel.${post.channel}`) : t("home.comingUp.anyChannel"), ...(post.video ? [t("calendar.post.mark.video")] : []), post.campaignTitle].join(" · ")}
                     </span>
                   </span>
                   {mark.word && <Badge variant={post.publish.state === "publishing" ? "info" : "warn"}>{mark.word}</Badge>}

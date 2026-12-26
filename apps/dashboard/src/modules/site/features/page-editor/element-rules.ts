@@ -186,5 +186,6 @@ export function isBlockEmpty(attributes: Readonly<Record<string, string>>): bool
   const kind = attributes["data-block"];
   if (kind === "product" || kind === "buy") return !attributes["data-product"];
   if (kind === "discount") return !attributes["data-discount"];
-  return kind === "video" && !attributes["data-video"];
+  // A video is one of the workspace's own (its file) or another host's (its id there).
+  return kind === "video" && !attributes["data-video"] && !attributes["data-file"];
 }

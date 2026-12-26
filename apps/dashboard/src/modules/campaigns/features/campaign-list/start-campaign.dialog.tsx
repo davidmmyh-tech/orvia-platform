@@ -16,15 +16,14 @@ import { useT } from "@/lib/i18n";
 import { MAX_GOAL_LENGTH } from "./start-campaign.schema";
 import { useStartCampaign } from "./use-start-campaign";
 
-/** UI only; see useStartCampaign. */
+/** "New campaign": the goal, which then opens in the Team chat ready to send. UI only; see useStartCampaign. */
 export function StartCampaignDialog({ workspaceId }: { workspaceId: string }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
-  const { form, submit, pending, reset } = useStartCampaign(workspaceId);
+  const { form, submit, reset } = useStartCampaign(workspaceId);
   const { errors } = form.formState;
 
   const onOpenChange = (next: boolean) => {
-    if (!next && pending) return;
     setOpen(next);
     if (!next) reset();
   };
@@ -65,7 +64,7 @@ export function StartCampaignDialog({ workspaceId }: { workspaceId: string }) {
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {t("campaigns.cancel")}
             </Button>
-            <Button type="submit" loading={pending}>
+            <Button type="submit">
               {t("campaigns.start.submit")}
             </Button>
           </DialogFooter>

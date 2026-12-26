@@ -85,6 +85,12 @@ export function reminderDue(endsAt: Date, now: Date, sent: number): number | nul
   return due !== null && due >= sent ? due : null;
 }
 
+/**
+ * Whether a period's end is close enough to say so loudly: from the day the first reminder goes
+ * out. Before it, billing states the date and nothing more.
+ */
+export const endsSoon = (endsAt: Date, now: Date): boolean => now.getTime() >= endsAt.getTime() - REMINDER_DAYS[0] * DAY_MS;
+
 /** Receipt numbers run in sequence per year: 2026-000001. */
 export function receiptNumber(year: number, sequence: number): string {
   return `${year}-${String(sequence).padStart(6, "0")}`;

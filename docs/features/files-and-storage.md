@@ -5,7 +5,7 @@
 
 ## Purpose
 
-A workspace keeps its logos and photos, and later the designs and 3D models your team makes. Files are private to the workspace, count against the account's storage, and are removed for good when deleted.
+A workspace keeps its logos and photos, and the designs and 3D models your team makes. Files are private to the workspace, count against the account's storage, and are removed for good when deleted.
 
 ## Main flow
 
@@ -29,7 +29,7 @@ sequenceDiagram
     W->>S: every minute: remove the queued blobs
 ```
 
-- **What is taken.** One image per upload, at most 10 MB. A photo is JPEG, PNG or WebP; a logo is PNG or WebP (no JPEG, no SVG). The type is read from the first bytes of the content, never from the name or from what the browser declared.
+- **What is taken.** One image per upload, at most 10 MB, and at most 60 uploads an hour per person. A photo is JPEG, PNG or WebP; a logo is PNG or WebP (no JPEG, no SVG). The type is read from the first bytes of the content, never from the name or from what the browser declared.
 - **What is stored.** The image re-encoded: the camera's metadata (the location above all) is gone, the picture turned the way that metadata said. Only the first frame of an animation is kept. With it, a WebP thumbnail at most 480 pixels on its longest side. An image over about 50 megapixels, or one that cannot be decoded, is refused.
 - **Names.** A blob is named by ids only (`workspaces/<workspace>/<file>.<ext>`). The name a file was uploaded with is kept in the database, cleaned, for people to recognise it and for downloads. Who manages files can change it, and add a description of what the file shows (`files_update`, on the Files page): the new name is cleaned the same way and names the download from then on, and neither is ever part of a blob's name.
 - **A name stays as the person wrote it, in any script** (decided 2026-12-15). Uploads are read as UTF-8, so an Arabic name is stored, shown, searched and downloaded as written. It is kept in one composed form (NFC), and the 120-character cut never splits a letter. Names stored broken before this (each byte read as a Latin-1 character) are repaired by the migration `20270101120000_repair_file_names`; a name it cannot restore whole is left as it is.
@@ -38,22 +38,24 @@ sequenceDiagram
 - **Deleting.** Rows go and the space is given back at once. A database trigger queues the storage key of every deleted file row, whatever deleted it: a person, the workspace, the account. The worker removes queued blobs every minute; one that cannot be removed stays queued and is tried again, up to 20 times, then stays for staff.
 - **A channel's pictures.** The picture of a post brought in from a social channel (social-analytics.md) is a file of the kind `channel_picture`: read through the same route and access check, but never listed, never counted in storage, and not a person's to save or delete. It goes when its channel is disconnected.
 - **A chat's pictures.** A picture a shopper or the merchant sends in a store's chat (sites/messages.md) is a file of the kind `chat_picture`, hidden the same way, at most 1600 px wide. It belongs to its chat line (`chat_line_id`) and is deleted with it, so with the chat 90 days after its last change; the shopper reads it only through their own chat on the store's host.
+- **Support pictures and design references.** Two more kinds are hidden the same way (`HIDDEN_KINDS`: never listed, never counted, not a person's to save or delete): a picture sent in a support conversation (`support_picture`, support-chat.md), tied to its line and deleted with it, and a reference picture of a custom design request (`design_reference`, sites/custom-designs.md), which waits a set time for its request to take it and then goes with its reference.
 - **Failures.** If storage does not take the file, the rows are marked failed, the space is given back and the upload answers `storage_unavailable`. An upload still unfinished after an hour is treated the same by an hourly sweep. Failed rows are deleted after 7 days.
 
 ### Private
 
-Decided 2026-12-15: a file has no public address, and no link that works without signing in.
+Decided 2026-12-15: a workspace's file has no public address, and no link that works without signing in. The one public part of the storage is its `public/` folder (decided 2026-12-19, [sites/pictures.md](sites/pictures.md)): resized copies of what a public store's pages show, written by a worker job. The copies are not the account's files and do not count against its storage.
 
 - **The only way to a file's bytes is the API**, which checks on every request that the signed-in person can open the workspace. A copied address opens nothing for someone signed out or outside the workspace.
-- **The storage port has no link method**, signed or not, so no adapter can hand one out. A later object storage (S3-compatible) keeps its bucket private and is read by the API only.
-- **The storage folder is never served** by the web server; only the API and the worker mount it.
+- **The storage port has no link method**, signed or not, so no adapter can hand one out. Files stay on the server's own disk (the owner's choice, 2026-12-19; object storage is in `docs/later-decisions.md`).
+- **The storage folder is never served** as a whole: the API and the worker mount it, and the sites app mounts its `public/` folder alone, read-only (`deploy/compose.*.yml`).
 - **Nothing of ours is given to a model by address.** A picture a model reads travels inside the request (ai-and-chat.md, Pictures).
 - A person can still download a file they can open and pass it on themselves.
 - **A 3D model is viewed and downloaded on the Files page**, in the format chosen (team-roles.md, The Product designer).
+- **A video plays on the Files page** ([videos.md](videos.md)): its card shows the poster (the file's thumbnail), a play mark and its length; pressed, it opens in a dialog with the player's own controls, read in parts as it plays (`files_content` with `Range`), and nothing of it is read before that. One that cannot be played says so, with a way to try again. It is downloaded like a picture. A store's page may show it ([sites/pictures.md](sites/pictures.md), "Videos"): `Files.videosAmong` is the one check of what a video of the workspace is, and `Files.videoFacts` what a page is told about it.
 
 ### Pictures in chat and the library
 
-Decided 2026-12-15. The picker and pictures in chat are built (2026-12-15; the chat side is in ai-and-chat.md, Pictures in chat); campaigns, the brief and the brand use the same picker when they are built or next changed.
+Decided 2026-12-15. The picker and pictures in chat are built (2026-12-15; the chat side is in ai-and-chat.md, Pictures in chat); the same picker is used by the Store manager's request, a product's pictures and sections, the site's editor, a custom page's editor and the product studio. The brief and the brand pages do not use it yet.
 
 - **A picture attached in chat is saved as a workspace file**: stored and cleaned like any upload, counted in storage, listed on the Files page, kept for later use.
 - **A message points to its files by id.** It holds no copy. A file deleted later shows in the message as removed, and the model no longer reads it.
@@ -89,7 +91,7 @@ Files are behind a port (`infra/providers/storage`), chosen by `STORAGE_PROVIDER
 - `local`: a folder (`STORAGE_LOCAL_DIR`). A write goes to `tmp/` and is renamed into place, so a reader never sees half a file. With several copies of the API, every copy and the worker mount the same folder (the `storage-data` volume in `deploy/`). It is not in the nightly backup yet (`docs/later-decisions.md`).
 - `simulated`: in memory, for tests. One process only, so the e2e suites (an API and a worker) use `local` on a folder of their own.
 
-The port gives no link to a blob: the API serves every file (Private, below). `putStream` writes a blob from a stream, for one too large to hold in memory (an export's ZIP).
+The port gives no link to a blob: the API serves every workspace file (Private, above). `putStream` writes a blob from a stream, for one too large to hold in memory (an export's ZIP).
 
 ### The nightly check
 
@@ -104,7 +106,7 @@ Each check is a `StorageCheck` row, kept 90 days.
 
 ## Routes
 
-The Files page (`/w/{workspaceId}/files`) and the storage in the top bar's usage panel are described in brand-assets.md, with the route that changes a photo (`files_update`).
+The Files page (`/w/{workspaceId}/files`) and the storage in the top bar's usage panel are described in brand-assets.md, with the route that changes a file's name, description, label or product (`files_update`).
 
 | Endpoint | operationId | Who may call it |
 | --- | --- | --- |
@@ -137,7 +139,7 @@ The screens are in brand-assets.md. What the routes answer:
 | --- | --- | --- |
 | Upload | `files_upload` | the file. `file_too_large`, `file_type_unsupported`, `file_unreadable`, `storage_full` (with the limit and what is used), `storage_unavailable`, `files_closed`, `plan_required`, `forbidden` |
 | List | `files_list` | newest first, 50 a page, by kind and by part of the name (`q`); what the workspace takes; whether the caller may add and delete |
-| Read | `files_content` | the image, its thumbnail (`variant=thumbnail`), or a download (`download=1`). `not_found`, `storage_unavailable` |
+| Read | `files_content` | the file (an image, a 3D model, a video), its thumbnail (`variant=thumbnail`), or a download (`download=1`). Always `Accept-Ranges: bytes`: with `Range: bytes=a-b` (or `a-`, `-n`) one part is sent as 206 with `Content-Range`, which is how a player seeks in a video; a part past the end is 416 (`validation_failed` on `range`, with `Content-Range: bytes */size`); a header asking for several parts is ignored. `not_found`, `storage_unavailable` |
 | Save a made file | `files_keep`; on the Files page, **Save** on a file that shows "Deleted on {date} unless saved" | kept, and counted in storage. `storage_full`, `plan_required`, `not_found`, `files_closed`, `forbidden` |
 | Delete | `files_delete` | gone, with its thumbnail. `not_found`, `files_closed`, `forbidden` |
 | Change the storage settings | admin `/storage`, **Change settings** → dialog with both numbers; `storage_saveSettings` | saved; `validation_failed`, `conflict` (saved by someone else since it was read) |
@@ -162,8 +164,8 @@ The screens are in brand-assets.md. What the routes answer:
 - **Settings for every account** on the same page: the base storage and the days an unsaved made file is kept, changed in one dialog. Audit event `storage.settings_updated` with both values before and after. The page also counts the made files not saved yet and the bytes they take.
 - **Run the check now** (`storage_runCheck`), and **Remove them anyway** after a check that held (`force`). Audit event `storage.check_requested`.
 - **Counters** (daily): `uploads_done`, `uploads_failed`, `blob_deletes_failed`, `limit_refused_storage`.
-- **Log:** `file.uploaded`, `file.upload_failed`, `file.deleted`, `file.blobs_removed`, `file.blob_remove_failed`, `file.swept`, `file.storage_checked`, `file.storage_check_failed`, `file.storage_check_requested`, `file.deletions_retried`, with ids, kinds, sizes and error codes only. A file's name and bytes are never logged. Storage calls are logged as `storage.put`, `storage.get`, `storage.delete`, `storage.list`, without the key.
-- Staff do nothing to one file: the two actions above are their only changes, and both are audited.
+- **Log:** `file.uploaded`, `file.upload_failed`, `file.made`, `file.kept`, `file.storage_settings_saved`, `file.deleted`, `file.blobs_removed`, `file.blob_remove_failed`, `file.swept`, `file.storage_checked`, `file.storage_check_failed`, `file.storage_check_requested`, `file.deletions_retried`, with ids, kinds, sizes and error codes only. A file's name and bytes are never logged. Storage calls are logged as `storage.put`, `storage.get`, `storage.delete`, `storage.list`, without the key.
+- Staff do nothing to one file: the three actions above (trying removals again, the settings, the check) are their only changes, and each is audited.
 
 ## Release
 
@@ -307,6 +309,8 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `files.events.ts` | Log event names for files (backend-logging skill). Ids, kinds and sizes only: never a file's name or its bytes. |  |
 | `files.ts` | A workspace's files (docs/features/files-and-storage.md): uploads now, and the files the team makes later. Who may call what is the controllers' job. | `Workspace`, `WorkspaceFile` |
 | `image-processing.ts` | Thrown when the bytes are not a picture that can be decoded (damaged, too many pixels, not what it claims). |  |
+| `picture-fonts.ts` | The brand's fonts as files the server can draw text with (docs/features/ai-media.md, Text on a picture). |  |
+| `picture-marks.ts` | What is put on a picture or a video after it is made (docs/features/ai-media.md, What goes on): the business's own facts, written in the brand's fonts and colours by plain image work. No model draws any of it. |  |
 | `storage-checks.ts` | The nightly check of storage against the database (files-and-storage.md, The nightly check): removes blobs with no row, reports rows with no blob, and clears writes that never finished. | `StorageCheck`, `StorageDeletion` |
 | `storage-cleanup.ts` | The worker's side of files (files-and-storage.md, Deleting): removes the blobs the database queued, and tidies uploads that never finished. | `StorageDeletion`, `Workspace`, `WorkspaceFile` |
 | `storage-numbers.ts` | Storage as staff see it (files-and-storage.md, Admin): totals, what is stuck, and the last check. Counts and ids only. |  |
@@ -350,6 +354,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `picture-viewer.dialog.tsx` | A set of pictures seen large, one at a time: the arrows on screen and on the keyboard go to the one before and after. The picture's box is the same for every picture, so going through the set moves nothing. |
 | `upload-rules.ts` | What may be uploaded, checked before any byte is sent: the types, the size of one file, how many at once, and whether they fit in the storage left. Mirrors the API's file rules. |
 | `use-file-library.ts` | The library picker's state: the list (by kind and by name, a page more at a time), what is chosen, and uploading from inside it. At most `max` are chosen. |
+| `video-rules.ts` | How a video's length is written wherever one is listed (docs/features/videos.md): minutes and seconds, as a player shows them. Pure. |
 
 **`apps/dashboard/src/modules/account/shared/`**
 
@@ -365,7 +370,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `core/accounts` | who is a member of the account or workspace, and with which role | `AccountAccess`, `CurrentMember`, `DuringDeletion`, `Membership`, `WorkspaceAccess`, `manages` |
 | `core/auth` | the signed-in person who acts | `AuthenticatedUser`, `CurrentUser`, `DashboardLinks` |
 | `core/brand` | the export carries the brand kit | `BrandKits` |
-| `core/brief` | the export carries the brief | `Briefs` |
+| `core/brief` | the export carries the brief | `Briefs`, `BusinessDetails` |
 | `core/entitlements` | the account's storage limit and the base storage every account gets | `DEFAULT_BASE_STORAGE_MB`, `Entitlements`, `STORAGE_SETTING_ID` |
 | `core/flags` | `brand_assets` turns uploads on | `FeatureFlags` |
 | `core/notifications` | the email that says the export is ready | `Notifications` |
@@ -381,9 +386,11 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 - `apps/api/src/modules/core/exports/domain/export-archive.spec.ts`
 - `apps/api/src/modules/core/files/domain/file-rules.spec.ts`
 - `apps/api/src/modules/core/files/domain/image-processing.spec.ts`
+- `apps/api/src/modules/core/files/domain/picture-marks.spec.ts`
 - `apps/api/src/modules/core/files/domain/storage-checks.spec.ts`
 - `apps/api/test/integration/exports-and-storage-checks.int-spec.ts`
 - `apps/api/test/integration/files-and-storage.int-spec.ts`
 - `apps/dashboard/src/lib/files/file-library.dialog.test.tsx`
 - `apps/dashboard/src/lib/files/library-rules.test.ts`
+- `apps/dashboard/src/lib/files/video-rules.test.ts`
 <!-- /code-map -->

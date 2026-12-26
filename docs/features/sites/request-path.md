@@ -44,6 +44,8 @@ sequenceDiagram
 - Only a store that was published at least once is found ([store.md](store.md)): a draft's address answers 404 like a slug no store has.
 - Tracking parameters (`utm_*`, `fbclid`, `gclid` and the like) are removed before the page is looked up, so every such link shares one cached page.
 - Locally the stores domain is `localhost`: a store is `http://<slug>.localhost:3001` (owner, 2026-12-18). The domain is one setting, `STORES_DOMAIN`, never written in code.
+- Until stores have a domain of their own, `STORES_DOMAIN` may be the brand's (decided 2026-12-22, `deploy/README.md`): a store then answers at `<slug>.<brand's domain>` beside `app.`, `api.` and `admin.`. The tunnel lists those hosts before the stores' wildcard, so the sites app never sees them, and each is a reserved slug ([store.md](store.md)).
+- A host that is not on the stores domain at all may be a merchant's own domain: it is looked up by its whole name (`by-host`, [own-domains.md](own-domains.md)). The two fixed hosts `preview.` and `demo.` are no store's ([preview.md](preview.md), [demo.md](demo.md)).
 
 **The lookup.**
 
@@ -56,12 +58,12 @@ sequenceDiagram
 - Every `/v1/storefront/*` route needs `x-orvistra-internal-key` (`StorefrontGuard`, deny by default). Without it the answer is `unauthorized`, whatever else is sent; a customer's or staff's session opens nothing there, and the key opens no other route.
 - Two keys are valid at once (`STOREFRONT_INTERNAL_KEY`, `STOREFRONT_INTERNAL_KEY_PREVIOUS`), so the key is changed one side at a time. With no key set, every storefront route is refused.
 - The public API host refuses `/v1/storefront*` at the tunnel (`deploy/tunnel/render.sh`): only the internal network reaches them. The internal key guards them either way.
-- The proxy removes `x-orvistra-internal-key`, `x-orvistra-store-id` and `x-orvistra-shopper-ip` from every visitor's request.
+- The proxy removes from every visitor's request each header only this app may write (`INTERNAL_HEADERS` in `storefront-api.ts`): `x-orvistra-internal-key`, `x-orvistra-store-id`, `x-orvistra-shopper-ip`, `x-orvistra-placed`, and the ones that carry a shopper's cart, chat, session and source (`x-orvistra-cart`, `-chat`, `-shopper`, `-touch`), which are read from the store's own cookies instead.
 
 **The store and the shopper.**
 
 - The store id travels in `x-orvistra-store-id` and the shopper's address in `x-orvistra-shopper-ip`: their own headers, read only next to a valid key, never mixed with the `X-Forwarded-For` hop the API trusts for its other routes.
-- A valid key with a missing, malformed or unknown store id is `store_not_found` (404). Only finding a store by its slug is called without one (`@WithoutStore()`).
+- A valid key with a missing, malformed or unknown store id is `store_not_found` (404). Only finding a store is called without one (`@WithoutStore()`): by its slug, by a merchant's own hostname, or by a preview token.
 - The guard turns the id into a `StoreScope`. A controller takes it with `@CurrentStore()` and core filters with `inStore(scope)`: there is no other way to name a store.
 - **Rate limits** on storefront routes count per store and shopper (in the cache Redis), never per the sites app's own address. A call with no shopper's address is a page being rendered for the cache: it is not limited, because a limit there would cache a broken page. Without a valid key the forwarded address is not read.
 - The sites app reads the shopper's address from `X-Forwarded-For`, counting back `TRUST_PROXY` proxies (1 on the server: Cloudflare writes the visitor's address last, and only the tunnel reaches the app); an entry further left is the client's own claim.
@@ -72,7 +74,7 @@ sequenceDiagram
 - **The catalog's pages are placed apart** (`/-/catalog/…` inside the app, never an address): they read the address's parameters and are drawn for each visit from kept answers ([storefront-catalog.md](../commerce/storefront-catalog.md)). The proxy cannot know whether a product exists, so the page itself answers "not found"; that page is told no address, and reads the store and the language from `x-orvistra-placed`, which only the proxy writes.
 - A page's browser calls only its own host (`/api/…`); `forward` sends the call on with the key, the store and the shopper's address, and answers what the API answered, never cached.
 - A changing call must carry an `Origin` equal to the host it was sent to, or it is refused (`forbidden`) before the API is asked. Cookies, when they come, are host-only and `SameSite=Lax`.
-- Nothing is indexed yet (`robots: noindex`). The pages a refused host should see, and the status-code rules for search, are in [publishing.md](publishing.md). On the server the app is the `sites` service, reached through the tunnel's wildcard route (`deploy/README.md`, Stores); `GET /api/health` is its container's health check, served like `/api/revalidate` only on a host that is no store's.
+- What is listed by search engines is [seo.md](seo.md): a public store's pages only where `STORES_INDEXABLE=true`, and the layout's default is `noindex` for anything that does not say otherwise. The pages a refused host should see, and the status-code rules for search, are in [publishing.md](publishing.md). On the server the app is the `sites` service, reached through the tunnel's wildcard route (`deploy/README.md`, Stores); `GET /api/health` is its container's health check, served like `/api/revalidate` only on a host that is no store's.
 
 ## Routes
 
@@ -106,6 +108,7 @@ None of its own: what a visitor does on a store's page belongs to that page's do
 | --- | --- | --- |
 | api | `STOREFRONT_INTERNAL_KEY`, `STOREFRONT_INTERNAL_KEY_PREVIOUS` | the key and the one before it |
 | sites | `STORES_DOMAIN`, `API_INTERNAL_URL`, `STOREFRONT_INTERNAL_KEY`, `CACHE_REDIS_URL`, `TRUST_PROXY` | checked once at start (`instrumentation.ts`); a wrong one stops the server |
+| sites | `EDITOR_ORIGINS`, `STORES_INDEXABLE`, `PUBLIC_FILES_DIR`, `REALTIME_URL` | checked the same way; what each is for is in [preview.md](preview.md), [seo.md](seo.md), [pictures.md](pictures.md) and [messages.md](messages.md) |
 
 ## Tests
 
@@ -317,6 +320,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 **Tests**
 
 - `apps/api/test/integration/storefront-access.int-spec.ts`
+- `apps/sites/e2e/business-details.spec.ts`
 - `apps/sites/e2e/env.ts`
 - `apps/sites/e2e/global-setup.ts`
 - `apps/sites/e2e/messages.spec.ts`
@@ -325,6 +329,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 - `apps/sites/e2e/showcase.spec.ts`
 - `apps/sites/lib/host-rules.test.ts`
 - `apps/sites/lib/live-list-rules.test.ts`
+- `apps/sites/lib/pictures.test.ts`
 - `apps/sites/lib/request-path.test.ts`
 - `apps/sites/lib/settings-rules.test.ts`
 - `apps/sites/lib/shopper-request.test.ts`

@@ -26,6 +26,7 @@ function render(settings: unknown = {}, page: ViewProps<HorizonSettings>["page"]
       href={() => "/contact"}
       picture={(id: string | null) => (id ? { src: `/media/${id}`, width: 1600, height: 1000 } : null)}
       model={() => null}
+      video={() => null}
       text={(key: string) => `[${key}]`}
     />,
   );
@@ -60,7 +61,7 @@ describe("Horizon", () => {
     expect(page).toContain('id="collection-title"');
     expect(page).toContain(`href="${shop.featured[0]!.href}"`);
     expect(page.match(/data-reel-item/g)).toHaveLength(Math.min(6, shop.featured.length));
-    const many = renderToStaticMarkup(<views.horizon.Page settings={defaultSettings(templates.horizon)} facts={facts} language="en" page="home" catalog={{ ...shop, featured: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ ...shop.featured[0]!, href: `/products/p-${String(n)}` })) }} custom={null} menu={[]} address={(path) => path} alternates={[]} href={() => "/contact"} picture={() => null} model={() => null} text={(key) => `[${key}]`} />);
+    const many = renderToStaticMarkup(<views.horizon.Page settings={defaultSettings(templates.horizon)} facts={facts} language="en" page="home" catalog={{ ...shop, featured: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ ...shop.featured[0]!, href: `/products/p-${String(n)}` })) }} custom={null} menu={[]} address={(path) => path} alternates={[]} href={() => "/contact"} picture={() => null} model={() => null} video={() => null} text={(key) => `[${key}]`} />);
     expect(many.match(/data-reel-item/g)).toHaveLength(6);
     expect(many).toContain("data-[scene=live]:h-[300svh]");
     expect(render({ home: { products: { show: false } } })).not.toContain('id="collection-title"');
@@ -78,7 +79,7 @@ describe("Horizon", () => {
   it("leads from the opening to the products while the store sells, else to the contact page", () => {
     expect(render()).toContain('href="/products"');
     const closed = renderToStaticMarkup(
-      <views.horizon.Page settings={defaultSettings(templates.horizon)} facts={facts} language="en" page="home" catalog={{ ...shop, open: false, featured: [] }} custom={null} menu={[]} address={(path) => path} alternates={[]} href={() => "/contact"} picture={() => null} model={() => null} text={(key) => `[${key}]`} />,
+      <views.horizon.Page settings={defaultSettings(templates.horizon)} facts={facts} language="en" page="home" catalog={{ ...shop, open: false, featured: [] }} custom={null} menu={[]} address={(path) => path} alternates={[]} href={() => "/contact"} picture={() => null} model={() => null} video={() => null} text={(key) => `[${key}]`} />,
     );
     expect(closed).toContain("[nav.contact]");
     expect(closed).not.toContain("[catalog.seeAll]");
@@ -87,7 +88,7 @@ describe("Horizon", () => {
   it("draws the cart in its own look from what the platform hands it, with the kit's forms", () => {
     const words = { title: "Your cart", empty: "Empty.", emptyLink: "See the products", loadFailed: "Could not load.", retry: "Try again", update: "Update", remove: "Remove", subtotal: "Subtotal", codeLabel: "Discount code", codeApply: "Apply", codeRemove: "Remove code", checkout: "Go to checkout", continue: "Continue shopping" };
     const cart: CartPageView = { state: "filled", words, here: "/cart", action: "/api/cart", actions: true, problem: null, lines: [{ id: "line-1", title: "Dusk", href: "/products/dusk-1", picture: null, details: ["Size: 50 ml"], note: null, gone: false, quantity: 2, total: "EGP 3,600", quantityLabel: "Quantity of Dusk", removeLabel: "Remove Dusk" }], count: 2, subtotal: "EGP 3,600", discount: null, code: null, checkoutHref: "/checkout", blocked: null, shippingNote: "Shipping is chosen at checkout.", productsHref: "/products" };
-    const draw = (shown: CartPageView | null) => renderToStaticMarkup(<views.horizon.Page settings={defaultSettings(templates.horizon)} facts={facts} language="en" page="cart" catalog={shop} custom={null} menu={[]} address={(path) => path} alternates={[]} href={() => "/"} picture={() => null} model={() => null} text={(key) => `[${key}]`} platform={<main>the platform cart</main>} cart={shown} />);
+    const draw = (shown: CartPageView | null) => renderToStaticMarkup(<views.horizon.Page settings={defaultSettings(templates.horizon)} facts={facts} language="en" page="cart" catalog={shop} custom={null} menu={[]} address={(path) => path} alternates={[]} href={() => "/"} picture={() => null} model={() => null} video={() => null} text={(key) => `[${key}]`} platform={<main>the platform cart</main>} cart={shown} />);
     const page = draw(cart);
     expect(page).toContain("Size: 50 ml");
     expect(page).toContain('action="/api/cart"');
@@ -100,7 +101,7 @@ describe("Horizon", () => {
   });
 
   it("marks the cart's link with what it holds where the page knows it, and asks nothing on the server", () => {
-    const draw = (cartCount: NonNullable<typeof shop.cartCount>) => renderToStaticMarkup(<views.horizon.Page settings={defaultSettings(templates.horizon)} facts={facts} language="en" page="about" catalog={{ ...shop, cartHref: "/cart", cartCount }} custom={null} menu={[]} address={(path) => path} alternates={[]} href={() => "/"} picture={() => null} model={() => null} text={(key) => `[${key}]`} />);
+    const draw = (cartCount: NonNullable<typeof shop.cartCount>) => renderToStaticMarkup(<views.horizon.Page settings={defaultSettings(templates.horizon)} facts={facts} language="en" page="about" catalog={{ ...shop, cartHref: "/cart", cartCount }} custom={null} menu={[]} address={(path) => path} alternates={[]} href={() => "/"} picture={() => null} model={() => null} video={() => null} text={(key) => `[${key}]`} />);
     const known = draw({ known: 3 });
     expect(known).toContain('href="/cart"');
     expect(known.slice(known.indexOf('href="/cart"'), known.indexOf("</a>", known.indexOf('href="/cart"')))).toMatch(/\[nav\.cart\][\s\S]*>3<\/span>/);
@@ -110,7 +111,7 @@ describe("Horizon", () => {
   it("draws a product as the catalog may hold it: no picture, a title of 120 letters, a price from", () => {
     const long = "Amber and oud for the long cold hours of the desert night, distilled slowly in Siwa from what the oasis gives us all".slice(0, 120);
     const bare = { ...shop.featured[0]!, href: "/products/bare-1", title: long, picture: null, alt: "", from: true, available: false };
-    const draw = (page: "home" | "product", catalog: typeof shop) => renderToStaticMarkup(<views.horizon.Page settings={defaultSettings(templates.horizon)} facts={facts} language="en" page={page} catalog={catalog} custom={null} menu={[]} address={(path) => path} alternates={[]} href={() => "/"} picture={() => null} model={() => null} text={(key) => `[${key}]`} />);
+    const draw = (page: "home" | "product", catalog: typeof shop) => renderToStaticMarkup(<views.horizon.Page settings={defaultSettings(templates.horizon)} facts={facts} language="en" page={page} catalog={catalog} custom={null} menu={[]} address={(path) => path} alternates={[]} href={() => "/"} picture={() => null} model={() => null} video={() => null} text={(key) => `[${key}]`} />);
     const home = draw("home", { ...shop, featured: [bare, bare, bare].map((card, index) => ({ ...card, href: `/products/bare-${String(index)}` })) });
     // No empty picture: the night's placeholder, with the name's first letter; the whole title, held to two lines.
     expect(home).not.toMatch(/<img[^>]*src=""/);

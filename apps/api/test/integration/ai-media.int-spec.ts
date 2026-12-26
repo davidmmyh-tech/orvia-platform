@@ -6,8 +6,8 @@ import { FILE_STORAGE } from "@/infra/providers/storage/file-storage.port";
 import type { SimulatedStorage } from "@/infra/providers/storage/adapters/simulated-storage.adapter";
 import { RetentionRunner } from "@/infra/retention/retention-runner";
 import { AppException } from "@/common/errors/app-exception";
-import { filesRules } from "@/modules/core/files/files.module";
-import { AiMediaModels, type ImageAction, type MediaAction, MediaRunner } from "@/modules/core/ai/ai.module";
+import { Files, filesRules } from "@/modules/core/files/files.module";
+import { AiMediaModels, type ImageAction, type MediaAction, MediaRunner, VIDEO_JOIN_HOLD_MICRO_USD, type VideoAction } from "@/modules/core/ai/ai.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
@@ -19,7 +19,7 @@ const CREDIT_MICRO_USD = 1_000;
 const SETTINGS = { textModel: null, creditMicroUsd: CREDIT_MICRO_USD, dailyCapMicroUsd: 50_000_000, balanceAlertMicroUsd: null };
 
 /** docs/features/ai-media.md */
-describe("AI media: pictures and 3D models (integration)", () => {
+describe("AI media: pictures, 3D models and videos (integration)", () => {
   let t: TestApp;
   const fx = accountsFixtures(() => t, { plan: true });
   let admin: Browser;
@@ -52,6 +52,8 @@ describe("AI media: pictures and 3D models (integration)", () => {
     media().factsFailWith = null;
     media().factsNow.clear();
     media().requests.length = 0;
+    media().joins.length = 0;
+    media().joinFailWith = null;
     storage().failWith = null;
   });
 
@@ -292,12 +294,251 @@ describe("AI media: pictures and 3D models (integration)", () => {
     });
   });
 
+  /** docs/features/videos.md */
+  describe("making a video", () => {
+    /** The simulator's low resolution: 2 cents a second, so a clip of 5 seconds is 100 credits. */
+    const CLIP = SIMULATED_MEDIA_COST.videoSecondLow * 5;
+    const [WIDTH, HEIGHT] = [480, 852];
+    const frame = { bytes: Buffer.from("x"), mimeType: "image/png" as const };
+    let poster: Buffer;
+
+    beforeAll(async () => {
+      poster = await sharp({ create: { width: WIDTH, height: HEIGHT, channels: 3, background: "#336699" } }).png().toBuffer();
+    });
+    beforeEach(async () => {
+      await t.setFlag("ai_video", true);
+    });
+
+    const video = (a: { accountId: string; workspaceId: string; owner: { id: string } }, prompts: string[], more: Partial<VideoAction> = {}): VideoAction => ({
+      kind: "video",
+      accountId: a.accountId,
+      workspaceId: a.workspaceId,
+      userId: a.owner.id,
+      action: "video.make",
+      role: "videographer",
+      clips: prompts.map((prompt) => ({ prompt, input: frame })),
+      seconds: 5,
+      width: WIDTH,
+      height: HEIGHT,
+      poster,
+      ...more,
+    });
+    const calls = () => t.prisma.aiCall.findMany({ where: { kind: "video" }, orderBy: { costMicroUsd: "desc" } });
+
+    it("holds the whole video once, makes a clip per picture, joins them in order, and charges what each call cost", async () => {
+      const a = await account();
+      expect(await runner().limits("video")).toEqual({ maxInputs: 1, takesPrompt: true, seconds: { min: 5, max: 15 } });
+      const run = await runner().start(video(a, ["the cup turns", "steam rises", "the camera pulls back"]));
+      // Three clips at 100 credits and the join's 20: one hold.
+      expect(VIDEO_JOIN_HOLD_MICRO_USD).toBe(20_000);
+      expect(await a.balance()).toBe(680);
+      const outcome = await run.run();
+
+      const cost = CLIP * 3 + SIMULATED_MEDIA_COST.join;
+      expect(outcome).toMatchObject({ status: "complete", credits: 302, costMicroUsd: cost, provider: "simulated", model: SIMULATED_MEDIA_MODELS.video });
+      expect(outcome.errorCode).toBeUndefined();
+      expect(outcome.file).toMatchObject({ kind: "generated_video", mimeType: "video/mp4", width: WIDTH, height: HEIGHT, durationMs: 15_000, hasThumbnail: true, uploadedByName: a.owner.name });
+      expect(await a.balance()).toBe(698);
+      expect((await state()).today.spentMicroUsd).toBe(cost);
+
+      // Each clip from its own picture and words, at the resolution that suits the size; the join in the order given.
+      expect(media().requests.map((request) => [request.kind, request.prompt, request.seconds, request.resolution, request.inputs])).toEqual([
+        ["video", "the cup turns", 5, "480p", 1],
+        ["video", "steam rises", 5, "480p", 1],
+        ["video", "the camera pulls back", 5, "480p", 1],
+      ]);
+      expect(media().joins).toEqual([{ refs: [expect.stringMatching(/^simulated-clip:/), expect.stringMatching(/^simulated-clip:/), expect.stringMatching(/^simulated-clip:/)], width: WIDTH, height: HEIGHT, overlay: null, ending: null }]);
+      expect(new Set(media().joins[0]!.refs).size).toBe(3);
+
+      // One row per call: the clips, then the join, which carries the video's credits.
+      const rows = await calls();
+      expect(rows).toHaveLength(4);
+      expect(rows.slice(0, 3).every((row) => row.step === "clip" && row.status === "complete" && row.costMicroUsd === CLIP && row.holdMicroUsd === CLIP && row.credits === 0 && row.costSource === "provider")).toBe(true);
+      expect(rows[3]).toMatchObject({ step: null, status: "complete", action: "video.make", role: "videographer", costMicroUsd: SIMULATED_MEDIA_COST.join, holdMicroUsd: VIDEO_JOIN_HOLD_MICRO_USD, holdCredits: 320, credits: 302, costSource: "provider", errorCode: null });
+      expect(new Set(rows.map((row) => row.taskId)).size).toBe(4);
+
+      // Staff see one video made, with what all its calls cost.
+      const numbers = (await state()).media[2];
+      expect(numbers).toMatchObject({ kind: "video", made: 1, failed: 0, notKept: 0, costMicroUsd: cost, credits: 302 });
+      expect(numbers.facts).toMatchObject({ qualities: ["480p", "720p"], maxInputs: 1, secondsMin: 5, secondsMax: 15 });
+      expect(numbers.facts.prices.map((price: { unit: string }) => price.unit)).toEqual(["second", "second"]);
+    });
+
+    it("keeps the video as a file of the workspace, with its poster as its thumbnail, and sends it in parts", async () => {
+      const a = await account();
+      const { file } = await (await runner().start(video(a, ["the cup turns", "steam rises"]))).run();
+      const address = `/v1/workspaces/${a.workspaceId}/files/${file!.id}/content`;
+
+      const listed = (await a.browser.get(`/v1/workspaces/${a.workspaceId}/files?kind=generated_video`).expect(200)).body.data;
+      expect(listed.items).toEqual([expect.objectContaining({ id: file!.id, kind: "generated_video", durationMs: 10_000, expiresAt: expect.any(String) })]);
+      const files = t.app.get(Files, { strict: false });
+      expect(await files.videosAmong(a.workspaceId, [file!.id, a.accountId])).toEqual(new Set([file!.id]));
+      expect(await files.picturesAmong(a.workspaceId, [file!.id])).toEqual(new Set());
+
+      const whole = await a.browser.get(address).buffer(true).expect(200);
+      const bytes = whole.body as Buffer;
+      expect(whole.headers).toMatchObject({ "content-type": "video/mp4", "accept-ranges": "bytes", "content-length": String(bytes.length) });
+      expect(whole.headers["content-disposition"]).toContain(".mp4");
+      expect(bytes.toString("latin1", 4, 8)).toBe("ftyp");
+      expect(bytes.toString("utf8")).toContain(`joined 2 clips ${WIDTH}x${HEIGHT}`);
+
+      // A player seeks: one part, with where it is in the whole.
+      const part = await a.browser.get(address).set("Range", "bytes=4-7").buffer(true).expect(206);
+      expect((part.body as Buffer).toString("latin1")).toBe("ftyp");
+      expect(part.headers).toMatchObject({ "content-range": `bytes 4-7/${bytes.length}`, "content-length": "4", "accept-ranges": "bytes", "content-type": "video/mp4" });
+      const tail = await a.browser.get(address).set("Range", "bytes=-10").buffer(true).expect(206);
+      expect(tail.headers["content-range"]).toBe(`bytes ${bytes.length - 10}-${bytes.length - 1}/${bytes.length}`);
+      expect((tail.body as Buffer).equals(bytes.subarray(bytes.length - 10))).toBe(true);
+      // Past the end: refused, with the size. Several parts: the whole file.
+      const past = await a.browser.get(address).set("Range", `bytes=${bytes.length}-`).expect(416);
+      expect(past.headers["content-range"]).toBe(`bytes */${bytes.length}`);
+      expect(past.body).toMatchObject({ errorCode: "validation_failed", details: [{ field: "range", rule: "unsatisfiable" }] });
+      await a.browser.get(address).set("Range", "bytes=0-1,4-7").expect(200);
+
+      // The poster, made small.
+      const small = (await a.browser.get(address).query({ variant: "thumbnail" }).buffer(true).expect(200)).body as Buffer;
+      expect(await sharp(small).metadata()).toMatchObject({ format: "webp", width: 270, height: 479 });
+    });
+
+    it("one picture is one clip: it is the video, and nothing is joined", async () => {
+      const a = await account();
+      const run = await runner().start(video(a, ["the cup turns"]));
+      expect(await a.balance()).toBe(900);
+      const outcome = await run.run();
+      expect(outcome).toMatchObject({ status: "complete", credits: 100, costMicroUsd: CLIP });
+      expect(outcome.file).toMatchObject({ kind: "generated_video", durationMs: 5_000 });
+      expect(media().joins).toHaveLength(0);
+      expect(await calls()).toEqual([expect.objectContaining({ step: null, status: "complete", credits: 100, holdCredits: 100, costMicroUsd: CLIP })]);
+    });
+
+    it("its own switch: off, no video starts and pictures are still made; pictures off, videos are still made", async () => {
+      const a = await account();
+      await t.setFlag("ai_video", false);
+      expect(await runner().available("video")).toBe(false);
+      expect(await runner().limits("video")).toBeNull();
+      expect(await refusal(video(a, ["the cup turns"]))).toMatchObject({ errorCode: "ai_video_closed" });
+      expect(media().requests).toHaveLength(0);
+      expect(await a.balance()).toBe(1_000);
+      expect((await a.browser.get("/v1/flags").expect(200)).body.data).toMatchObject({ ai_video: false, ai_media: true });
+      expect(await runner().available("image")).toBe(true);
+      expect((await (await runner().start(a.picture())).run()).status).toBe("complete");
+
+      await t.setFlag("ai_video", true);
+      await t.setFlag("ai_media", false);
+      expect(await runner().available("video")).toBe(true);
+      expect(await refusal(a.picture())).toMatchObject({ errorCode: "ai_media_closed" });
+      expect((await (await runner().start(video(a, ["the cup turns"]))).run()).status).toBe("complete");
+    });
+
+    it("a clip that fails ends the video: nothing is joined or kept, and the clips made are still charged", async () => {
+      const a = await account();
+      const outcome = await (await runner().start(video(a, ["the cup turns", "steam rises +failed", "the camera pulls back"]))).run();
+
+      expect(outcome).toMatchObject({ status: "failed", file: null, errorCode: MediaErrorCode.generationFailed, costMicroUsd: CLIP * 2, credits: 200 });
+      expect(await a.balance()).toBe(800);
+      expect(media().joins).toHaveLength(0);
+      expect(await t.prisma.workspaceFile.count()).toBe(0);
+      expect((await state()).today.spentMicroUsd).toBe(CLIP * 2);
+
+      const rows = await calls();
+      expect(rows).toHaveLength(3);
+      expect(rows.slice(0, 2).every((row) => row.step === "clip" && row.status === "complete" && row.costMicroUsd === CLIP && row.credits === 0)).toBe(true);
+      // The call it ended with says why, and carries what the person paid.
+      expect(rows[2]).toMatchObject({ step: null, status: "failed", errorCode: MediaErrorCode.generationFailed, costMicroUsd: 0, costSource: "none", credits: 200, holdCredits: 320, taskId: null });
+      expect((await state()).media[2]).toMatchObject({ made: 0, failed: 1, notKept: 0, costMicroUsd: CLIP * 2, credits: 200 });
+    });
+
+    it("a video whose every call fails is charged nothing", async () => {
+      const a = await account();
+      const outcome = await (await runner().start(video(a, ["the cup turns +refused"]))).run();
+      expect(outcome).toMatchObject({ status: "failed", file: null, errorCode: MediaErrorCode.contentRejected, costMicroUsd: 0, credits: 0 });
+      expect(await a.balance()).toBe(1_000);
+    });
+
+    it("a join that fails ends the video the same way, with the join's reason", async () => {
+      const a = await account();
+      const run = await runner().start(video(a, ["the cup turns", "steam rises"]));
+      media().joinFailWith = new ProviderUnavailable(MediaErrorCode.generationTimedOut, { retryable: false });
+      const outcome = await run.run();
+      expect(outcome).toMatchObject({ status: "failed", file: null, errorCode: MediaErrorCode.generationTimedOut, costMicroUsd: CLIP * 2, credits: 200 });
+      expect(await a.balance()).toBe(800);
+      const rows = await calls();
+      expect(rows.map((row) => [row.step, row.status, row.costSource])).toEqual([["clip", "complete", "provider"], ["clip", "complete", "provider"], [null, "failed", "none"]]);
+      expect(rows[2]).toMatchObject({ holdMicroUsd: VIDEO_JOIN_HOLD_MICRO_USD, errorCode: MediaErrorCode.generationTimedOut });
+    });
+
+    it("counts what was held for a call when the provider reports no cost for it", async () => {
+      const a = await account();
+      // Asked at the dearer resolution, which the simulator charges 4 cents a second for: 200 credits a clip.
+      const dear = SIMULATED_MEDIA_COST.videoSecond * 5;
+      const outcome = await (await runner().start(video(a, ["the cup turns +nocost", "steam rises"], { resolution: "720p" }))).run();
+      expect(media().requests.every((request) => request.resolution === "720p")).toBe(true);
+      expect(outcome).toMatchObject({ status: "complete", costMicroUsd: dear * 2 + SIMULATED_MEDIA_COST.join, credits: 402 });
+      expect((await calls()).map((row) => row.costSource).sort()).toEqual(["provider", "provider", "rates"]);
+    });
+
+    it("refuses, before anything is held, a video the model cannot make", async () => {
+      const a = await account();
+      const details = async (action: VideoAction) => (await refusal(action)).details;
+      expect(await details(video(a, []))).toEqual([{ field: "clips", rule: "isNotEmpty" }]);
+      expect(await details(video(a, Array.from({ length: 11 }, () => "the cup turns")))).toEqual([{ field: "clips", rule: "too_many" }]);
+      expect(await details(video(a, ["the cup turns", "  "]))).toEqual([{ field: "prompt", rule: "isNotEmpty" }]);
+      expect(await details(video(a, ["the cup turns"], { seconds: 4 }))).toEqual([{ field: "seconds", rule: "min" }]);
+      expect(await details(video(a, ["the cup turns"], { seconds: 16 }))).toEqual([{ field: "seconds", rule: "max" }]);
+      expect(await details(video(a, ["the cup turns"], { resolution: "4k" }))).toEqual([{ field: "resolution", rule: "isIn" }]);
+      expect(await details(video(a, ["the cup turns"], { width: 0 }))).toEqual([{ field: "width", rule: "isInt" }]);
+      expect(media().requests).toHaveLength(0);
+      expect(await a.balance()).toBe(1_000);
+    });
+
+    it("refuses a video the account has not the credits for whole: no clip is made", async () => {
+      const a = await account({ credits: 150 });
+      expect(await refusal(video(a, ["the cup turns", "steam rises"]))).toMatchObject({ errorCode: "credits_exhausted" });
+      expect(media().requests).toHaveLength(0);
+      expect(await a.balance()).toBe(150);
+    });
+
+    it("charges the person nothing for a video that was made and could not be kept", async () => {
+      const a = await account();
+      const run = await runner().start(video(a, ["the cup turns", "steam rises"]));
+      storage().failWith = new ProviderUnavailable("storage_unavailable");
+      const outcome = await run.run();
+      storage().failWith = null;
+      expect(outcome).toMatchObject({ status: "failed", file: null, credits: 0, costMicroUsd: CLIP * 2 + SIMULATED_MEDIA_COST.join, errorCode: "media_not_stored" });
+      expect(await a.balance()).toBe(1_000);
+      expect((await state()).media[2]).toMatchObject({ made: 0, failed: 0, notKept: 1, credits: 0 });
+    });
+
+    it("refuses a poster that is not a picture: the video is not kept", async () => {
+      const a = await account();
+      const outcome = await (await runner().start(video(a, ["the cup turns"], { poster: Buffer.from("not a picture") }))).run();
+      expect(outcome).toMatchObject({ status: "failed", file: null, errorCode: "media_not_stored", credits: 0 });
+    });
+
+    it("lets an admin choose the video model, from the models that make a video from a picture", async () => {
+      const options = (await admin.get("/v1/admin/ai-settings/models").expect(200)).body.data;
+      expect(options.video).toEqual([{ model: SIMULATED_MEDIA_MODELS.video, name: "Simulated video", creator: "Orvistra tests" }]);
+      expect((await save({ videoModel: SIMULATED_MEDIA_MODELS.image }, 400)).body.details).toEqual([{ field: "videoModel", rule: "unknown_model" }]);
+      expect((await save({ imageModel: SIMULATED_MEDIA_MODELS.video }, 400)).body.details).toEqual([{ field: "imageModel", rule: "unknown_model" }]);
+      const saved = (await save({ videoModel: "simulated-video-two" })).body.data;
+      expect(saved.setting).toMatchObject({ videoModel: "simulated-video-two", imageModel: null });
+      expect(saved.media[2]).toMatchObject({ kind: "video", model: "simulated-video-two", facts: expect.objectContaining({ secondsMin: 5, secondsMax: 15 }) });
+      const events = await t.prisma.auditEvent.findMany({ where: { action: "ai_settings.updated" } });
+      expect(events).toContainEqual(expect.objectContaining({ before: expect.objectContaining({ videoModel: null }), after: expect.objectContaining({ videoModel: "simulated-video-two" }) }));
+      expect(await t.app.get(AiMediaModels, { strict: false }).refresh()).toMatchObject({ video: { status: "read" } });
+    });
+  });
+
   describe("the models, their prices and the numbers, for staff", () => {
     it("shows each kind's model with its prices once read, and the last 30 days", async () => {
       const before = (await state()).media;
       expect(before).toEqual([
         expect.objectContaining({ kind: "image", provider: "simulated", model: SIMULATED_MEDIA_MODELS.image, defaultModel: SIMULATED_MEDIA_MODELS.image, facts: null, made: 0 }),
         expect.objectContaining({ kind: "model3d", model: SIMULATED_MEDIA_MODELS.model3d, facts: null }),
+        expect.objectContaining({ kind: "video", model: SIMULATED_MEDIA_MODELS.video, defaultModel: SIMULATED_MEDIA_MODELS.video, facts: null, made: 0 }),
+        // A video's sound: no model until staff choose one, and no default.
+        expect.objectContaining({ kind: "music", provider: "simulated", model: null, defaultModel: null, facts: null, made: 0 }),
+        expect.objectContaining({ kind: "speech", provider: "simulated", model: null, defaultModel: null, facts: null, made: 0 }),
       ]);
 
       const a = await account();

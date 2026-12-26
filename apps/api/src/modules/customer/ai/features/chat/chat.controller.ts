@@ -18,18 +18,18 @@ import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
-import { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, Chats, ChatReadingEventDto, ChatTextEventDto, ListChatsQueryDto, RenameChatDto, SendChatMessageDto } from "@/modules/core/ai/ai.module";
+import { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, Chats, ChatPreparingEventDto, ChatReadingEventDto, ChatTextEventDto, ListChatsQueryDto, RenameChatDto, SendChatMessageDto } from "@/modules/core/ai/ai.module";
 
 const pictureRefusals = " With `fileIds`: `validation_failed` (one is not a picture of this workspace), `chat_pictures_unsupported` (409: the model in use reads no pictures).";
 
 const writeRefusals =
   "`ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.";
 
-/** The workspace's chats with the Team lead (docs/features/ai-and-chat.md, Chats): the list, a chat's messages and the streamed reply. Everyone who can open the workspace. */
+/** The workspace's Team chats (docs/features/ai-and-chat.md, Chats): the list, a chat's messages and the streamed reply. Everyone who can open the workspace. */
 @ApiTags("chat")
 @ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
-@ApiExtraModels(ChatReadingEventDto, ChatTextEventDto, ChatMessageDto)
+@ApiExtraModels(ChatReadingEventDto, ChatPreparingEventDto, ChatTextEventDto, ChatMessageDto)
 @Controller("workspaces/:workspaceId/chat/conversations")
 export class ChatController {
   constructor(private readonly chats: Chats) {}
@@ -93,14 +93,14 @@ export class ChatController {
     operationId: "chat_reply",
     summary: "Stream the reply to the last message",
     description:
-      "Server-sent events: `reading` events (`{ readers }`, while the Team lead reads the workspace before it answers: up to two rounds, each charged), `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. " +
+      "Server-sent events: `reading` events (`{ readers }`, while the Team chat reads the workspace before it answers: up to two rounds, each charged), `text` events (`{ text }`, the reply as it is written), at most one `preparing` event (`{ what }`, once the work it proposes is being written, or written again because part of it could not be read: one more charged call at most), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. " +
       "The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. " +
       "Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. " +
       `Refused before the stream, as JSON: ${writeRefusals} Also \`credits_exhausted\` (403), \`ai_unavailable\` (503), \`chat_reply_running\` and \`chat_nothing_to_answer\` (409).`,
   })
   @ApiOkResponse({
     description: "The stream. Each event's data is JSON.",
-    content: { "text/event-stream": { schema: { oneOf: [{ $ref: getSchemaPath(ChatReadingEventDto) }, { $ref: getSchemaPath(ChatTextEventDto) }, { $ref: getSchemaPath(ChatMessageDto) }] } } },
+    content: { "text/event-stream": { schema: { oneOf: [{ $ref: getSchemaPath(ChatReadingEventDto) }, { $ref: getSchemaPath(ChatPreparingEventDto) }, { $ref: getSchemaPath(ChatTextEventDto) }, { $ref: getSchemaPath(ChatMessageDto) }] } } },
   })
   @ApiConflictResponse({ type: ErrorResponse, description: "`chat_reply_running` (one reply at a time), `chat_nothing_to_answer` (the last message is a reply), `brief_incomplete` (the workspace is not prepared)." })
   @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`ai_unavailable`: no AI provider is configured, or staff have not set the AI prices." })
@@ -123,6 +123,7 @@ export class ChatController {
       stop.signal,
       (text) => send("text", { text }),
       (readers) => send("reading", { readers }),
+      () => send("preparing", { what: "work" }),
     );
     send("done", message);
     // The working summary is brought up to date before the stream ends, so what is read next has it.

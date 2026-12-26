@@ -32,10 +32,10 @@ export async function useArabic(page: Page): Promise<void> {
   await page.addInitScript(() => window.localStorage.setItem("orvistra-locale", "ar"));
 }
 
-/** Fills the sign-up form and waits for "check your email". */
-export async function signUp(page: Page, email: string, business: string, locale: "en" | "ar" = "en"): Promise<void> {
+/** Fills the sign-up form and waits for "check your email". `search`: what the landing's button carries. */
+export async function signUp(page: Page, email: string, business: string, locale: "en" | "ar" = "en", search = ""): Promise<void> {
   const l = LABELS[locale];
-  await page.goto("/sign-up");
+  await page.goto(`/sign-up${search}`);
   await page.getByLabel(l.name).fill("Test Owner");
   await page.getByLabel(l.email).fill(email);
   await page.getByLabel(l.password, { exact: true }).fill(PASSWORD);
@@ -45,7 +45,7 @@ export async function signUp(page: Page, email: string, business: string, locale
   await expect(page.getByRole("heading", { name: l.checkEmail })).toBeVisible();
 }
 
-/** The workspace's home is open: the chat with the Team lead (its list of chats), in the business's workspace. */
+/** The workspace's home is open: the Team chat (its list of chats), in the business's workspace. */
 export async function expectHome(page: Page, business: string): Promise<void> {
   await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}(\?.*)?$/);
   await expect(page.getByRole("complementary").filter({ has: page.getByRole("searchbox") })).toBeVisible();
@@ -165,24 +165,55 @@ export async function prepareWorkspace(page: Page): Promise<void> {
   await page.reload();
 }
 
-const CAMPAIGN = {
-  en: { nav: "Campaigns", open: "New campaign", goal: "The goal", submit: "Start campaign" },
-  ar: { nav: "الحملات", open: "حملة جديدة", goal: "الهدف", submit: "ابدأ الحملة" },
-};
-
-/** Prepares the open workspace and starts a campaign from `goal`: the campaign's page is open, its chat empty. */
-export async function startCampaign(page: Page, goal: string, locale: "en" | "ar" = "en"): Promise<void> {
-  const labels = CAMPAIGN[locale];
-  await prepareWorkspace(page);
-  await page.getByRole("link", { name: labels.nav, exact: true }).click();
-  await page.getByRole("button", { name: labels.open }).click();
-  await page.getByRole("dialog").getByLabel(labels.goal).fill(goal);
-  await page.getByRole("dialog").getByRole("button", { name: labels.submit }).click();
-  await expect(page).toHaveURL(/\/campaigns\/[0-9a-f-]{36}$/);
+/**
+ * Gives the workspace's store its address through the API, as the website page's set-up does (sites/store.md).
+ * A campaign's landing page needs it: a plan may name the Web designer only for a store that has an address.
+ */
+export async function setUpStore(page: Page, slug: string): Promise<void> {
+  const workspaceId = /\/w\/([0-9a-f-]{36})/.exec(page.url())![1]!;
+  const status = await page.evaluate(
+    async ({ store, body }) => {
+      await fetch(new URL("/v1/csrf", store), { credentials: "include" });
+      const token = decodeURIComponent(/(?:^|; )orvistra_csrf=([^;]+)/.exec(document.cookie)?.[1] ?? "");
+      // Read first: the store's row is made at the first look.
+      await fetch(store, { credentials: "include" });
+      return (await fetch(store, { method: "PUT", credentials: "include", headers: { "content-type": "application/json", "x-csrf-token": token }, body: JSON.stringify(body) })).status;
+    },
+    { store: `http://localhost:${API_PORT}/v1/workspaces/${workspaceId}/store`, body: { slug, languages: ["en", "ar"], defaultLanguage: "en" } },
+  );
+  expect(status).toBe(200);
 }
 
-/** From a campaign's page to its chat with the Team lead, where it is talked about (plan 15). */
+/** The way back from a campaign's page to the list, per language: the page is open in the test's language. */
+const CAMPAIGN_BACK = { en: "All campaigns", ar: "كل الحملات" };
+
+/**
+ * Prepares the open workspace and gives it a campaign from `goal` with no plan yet, through the
+ * API as the signed-in owner (`campaigns_start`): the campaign's page is open, its chat empty.
+ * In the dashboard a campaign starts in the Team chat and comes with its plan (plans/17, fix 9:
+ * campaigns.spec.ts takes "New campaign", chats.spec.ts confirms the card); the tests that begin
+ * here need a campaign whose plan is still to be asked for, which the dashboard keeps working.
+ */
+export async function startCampaign(page: Page, goal: string, locale: "en" | "ar" = "en"): Promise<void> {
+  await prepareWorkspace(page);
+  const workspaceId = /\/w\/([0-9a-f-]{36})/.exec(page.url())![1]!;
+  const started = await page.evaluate(
+    async ({ campaigns, body }) => {
+      await fetch(new URL("/v1/csrf", campaigns), { credentials: "include" });
+      const token = decodeURIComponent(/(?:^|; )orvistra_csrf=([^;]+)/.exec(document.cookie)?.[1] ?? "");
+      const response = await fetch(campaigns, { method: "POST", credentials: "include", headers: { "content-type": "application/json", "x-csrf-token": token }, body: JSON.stringify(body) });
+      return { status: response.status, id: response.ok ? ((await response.json()) as { data: { id: string } }).data.id : null };
+    },
+    { campaigns: `http://localhost:${API_PORT}/v1/workspaces/${workspaceId}/campaigns`, body: { goal } },
+  );
+  expect(started.status).toBe(201);
+  await page.goto(`/w/${workspaceId}/campaigns/${started.id!}`);
+  await expect(page).toHaveURL(/\/campaigns\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("link", { name: CAMPAIGN_BACK[locale] })).toBeVisible();
+}
+
+/** From a campaign's page to its Team chat, where it is talked about (plan 15). */
 export async function openCampaignChat(page: Page, locale: "en" | "ar" = "en"): Promise<void> {
-  await page.getByRole("link", { name: locale === "en" ? "Talk about it with your Team lead" : "اتكلم عنها مع قائد الفريق" }).click();
+  await page.getByRole("link", { name: locale === "en" ? "Talk about it in the Team chat" : "اتكلم عنها في شات الفريق" }).click();
   await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}\?c=[0-9a-f-]{36}$/);
 }

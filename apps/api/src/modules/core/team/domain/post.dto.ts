@@ -1,11 +1,25 @@
 /** What the posts routes take and answer (docs/features/posts-and-calendar.md, Routes). */
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
-import { ArrayMaxSize, IsArray, IsDate, IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { ArrayMaxSize, IsArray, IsBoolean, IsDate, IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 import { PostPublishDto } from "@/modules/core/social/social.module";
 import { hashtagsOf, POST_CAPTION_MAX, POST_CHANNELS, POST_CTA_MAX, POST_HASHTAG_MAX, POST_HASHTAGS_MAX, type PostChannel } from "./post-rules";
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
+
+export class PostVideoDto {
+  @ApiProperty({ format: "uuid", description: "The video, a workspace file: read by the files' content endpoint, which answers ranges, and its poster as that file's `thumbnail`." })
+  fileId: string;
+
+  @ApiProperty({ description: "In pixels.", example: 720 })
+  width: number;
+
+  @ApiProperty({ description: "In pixels.", example: 1280 })
+  height: number;
+
+  @ApiProperty({ description: "How long it plays, in milliseconds.", example: 10_000 })
+  durationMs: number;
+}
 
 export class PostDto {
   @ApiProperty({ format: "uuid" })
@@ -31,6 +45,12 @@ export class PostDto {
 
   @ApiProperty({ type: String, format: "uuid", nullable: true, description: "Its picture, a workspace file. Null when it has none, and once the file is gone." })
   fileId: string | null;
+
+  @ApiProperty({ type: PostVideoDto, nullable: true, description: "Its video, the Videographer's. With one the post goes out as a video and its picture is the video's cover. Null when it has none, once a person took it off, and once the file is gone." })
+  video: PostVideoDto | null;
+
+  @ApiProperty({ description: "Whether the post's campaign has a video for it: with no `video`, it can be put back on (`posts_save` with `video: true`)." })
+  videoAvailable: boolean;
 
   @ApiProperty({ type: String, format: "date-time", description: "When it is planned to go out: the Social manager's schedule at first, then wherever the person moved it." })
   scheduledAt: Date;
@@ -90,4 +110,9 @@ export class SavePostDto {
   @Type(() => Date)
   @IsDate()
   scheduledAt: Date;
+
+  @ApiPropertyOptional({ description: "Its video. `false`: taken off, so the picture goes out. `true`: the campaign's video put back on; `validation_failed` under `video` (`exists`) when the campaign has none for it. Left out: as it is." })
+  @IsOptional()
+  @IsBoolean()
+  video?: boolean;
 }

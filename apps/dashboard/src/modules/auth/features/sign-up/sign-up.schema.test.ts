@@ -7,6 +7,7 @@ const valid = {
   password: "test-password-123",
   confirm: "test-password-123",
   businessName: "Test Business 1",
+  phone: "",
 };
 
 describe("sign-up schema", () => {
@@ -21,7 +22,13 @@ describe("sign-up schema", () => {
     });
   });
 
-  it("asks for every field", () => {
+  it("takes an Egyptian mobile or nothing, and sends it only when typed", () => {
+    for (const phone of ["010 1234 5678", "+201012345678", "٠١٠١٢٣٤٥٦٧٨"]) expect(toRegisterBody(signUpSchema.parse({ ...valid, phone }), "en").phone).toBe(phone);
+    expect(toRegisterBody(signUpSchema.parse(valid), "en")).not.toHaveProperty("phone");
+    for (const phone of ["12345", "02 2345 6789", "+971501234567"]) expect(signUpSchema.safeParse({ ...valid, phone }).error?.issues[0]).toMatchObject({ path: ["phone"], message: "auth.field.phoneInvalid" });
+  });
+
+  it("asks for every field but the mobile", () => {
     const fields = signUpSchema
       .safeParse(signUpDefaults)
       .error?.issues.map((issue) => issue.path[0]);

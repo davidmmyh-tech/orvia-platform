@@ -1,5 +1,5 @@
 import { isCatalogPage, isPlatformPage, type ShownPage } from "./catalog.ts";
-import type { PictureFacts } from "./facts.ts";
+import type { PictureFacts, VideoFacts } from "./facts.ts";
 import { type Language, LANGUAGES } from "./localized.ts";
 import { PAGE_KEYS, type PageKey } from "./pages.ts";
 
@@ -13,7 +13,7 @@ import { PAGE_KEYS, type PageKey } from "./pages.ts";
 export const EDITOR_SOURCE = "orvistra-editor";
 export const PREVIEW_SOURCE = "orvistra-preview";
 
-/** Editor to preview: the settings as they are now in the editor, saved or not, and the pictures and 3D models they may show. */
+/** Editor to preview: the settings as they are now in the editor, saved or not, and the pictures, 3D models and videos they may show. */
 export interface SettingsMessage {
   source: typeof EDITOR_SOURCE;
   type: "settings";
@@ -23,6 +23,8 @@ export interface SettingsMessage {
   pictures: Record<string, PictureFacts>;
   /** The 3D models they may show, by file id. An editor that sends none leaves the preview's own. */
   models?: string[];
+  /** The videos they may show, by file id. An editor that sends none leaves the preview's own. */
+  videos?: Record<string, VideoFacts>;
 }
 
 /**
@@ -66,6 +68,19 @@ const isPictures = (value: unknown): value is Record<string, PictureFacts> =>
   Object.keys(value).every((id) => FILE_ID.test(id)) &&
   Object.values(value).every((item) => isObject(item) && [item.width, item.height].every((side) => side === null || (typeof side === "number" && Number.isFinite(side) && side > 0)));
 
+const isSize = (side: unknown): side is number => typeof side === "number" && Number.isFinite(side) && side > 0;
+/** A video's facts as a page draws them: its size and length, and its poster's size. A public copy is never named by a message. */
+const readVideos = (value: unknown): Record<string, VideoFacts> | undefined => {
+  if (!isObject(value)) return undefined;
+  const videos: Record<string, VideoFacts> = {};
+  for (const [id, item] of Object.entries(value)) {
+    if (!FILE_ID.test(id) || !isObject(item) || !isSize(item.width) || !isSize(item.height) || !isSize(item.durationMs)) continue;
+    const poster = isObject(item.poster) ? { width: isSize(item.poster.width) ? item.poster.width : null, height: isSize(item.poster.height) ? item.poster.height : null } : null;
+    videos[id] = { width: item.width, height: item.height, durationMs: item.durationMs, ...(item.sound === true ? { sound: true } : {}), poster };
+  }
+  return videos;
+};
+
 /** A message from the editor, or null for anything else a window may be sent. */
 export function readEditorMessage(data: unknown): EditorMessage | null {
   if (!isObject(data) || data.source !== EDITOR_SOURCE) return null;
@@ -76,7 +91,8 @@ export function readEditorMessage(data: unknown): EditorMessage | null {
   }
   if (data.type !== "settings" || typeof data.template !== "string" || typeof data.version !== "number" || !isPictures(data.pictures)) return null;
   const models = Array.isArray(data.models) ? data.models.filter((id): id is string => typeof id === "string" && FILE_ID.test(id)) : undefined;
-  return { source: EDITOR_SOURCE, type: "settings", template: data.template, version: data.version, settings: data.settings, pictures: data.pictures, ...(models ? { models } : {}) };
+  const videos = readVideos(data.videos);
+  return { source: EDITOR_SOURCE, type: "settings", template: data.template, version: data.version, settings: data.settings, pictures: data.pictures, ...(models ? { models } : {}), ...(videos ? { videos } : {}) };
 }
 
 /** A message from a preview, or null. */

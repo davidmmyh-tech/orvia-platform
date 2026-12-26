@@ -76,11 +76,11 @@ async function askForADesign(page: Page, info: TestInfo, locale: "en" | "ar", nu
 
 test("an owner asks for a design with a reference, and cancels it before work starts", async ({ page }, info) => {
   test.setTimeout(90_000);
-  await askForADesign(page, info, "en", 81);
+  await askForADesign(page, info, "en", 101);
 });
 
 test("the same in Arabic", async ({ page }, info) => {
   test.setTimeout(90_000);
   await useArabic(page);
-  await askForADesign(page, info, "ar", 82);
+  await askForADesign(page, info, "ar", 102);
 });

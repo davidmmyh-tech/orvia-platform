@@ -28,6 +28,7 @@ import { FileLibraryDialog } from "@/lib/files/file-library.dialog";
 import { PictureTile } from "@/lib/files/picture-tile";
 import { useT } from "@/lib/i18n";
 import { ModelInput } from "./model-input";
+import { VideoInput } from "./video-input";
 import { PAGE_LABEL } from "./place-labels";
 import { isUntranslated } from "./editor.schema";
 import { LANGUAGE_NAME } from "../../shared/template";
@@ -35,6 +36,8 @@ import { LANGUAGE_NAME } from "../../shared/template";
 /** What an input needs from the editor around it, whatever setting it edits. */
 export interface InputContext {
   workspaceId: string;
+  /** The template whose settings are edited, by its key: a video asked for a setting is remembered by it. */
+  template: string;
   /** The language whose text is being edited. */
   language: Language;
   /** The store's default language: a text not written in another one is shown in this one. */
@@ -224,6 +227,18 @@ export function SettingInput({ id, field, value, onChange, error, warning, conte
         <ModelInput
           id={id}
           label={label}
+          value={typeof value === "string" ? value : null}
+          onChange={onChange}
+          context={context}
+        />,
+      );
+    case "video":
+      return wrap(
+        <VideoInput
+          id={id}
+          label={label}
+          path={field.path}
+          ratio={field.ratio}
           value={typeof value === "string" ? value : null}
           onChange={onChange}
           context={context}

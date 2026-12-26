@@ -1,12 +1,12 @@
 # The demo stores
 
 **Status:** built 2026-12-22. Each template shown live with its own sample store, before anyone has a store, and opened from the landing.
-**Apps:** sites, landing (and `@orvistra/templates`)
+**Apps:** sites, landing, and the dashboard's templates page through the API's `demoUrl` (and `@orvistra/templates`)
 **Flag:** none. It holds no data of anyone's and sells nothing.
 
 ## What it is
 
-Every template brings a sample store of its own (`demo` on its definition, `packages/templates/src/<key>/demo.ts`): a business that suits it, its words in English and Arabic, its categories, a filter, its products (some with an option), what is in its cart and how it delivers. The sites app draws it at `demo.<stores domain>/<template>` with the same code that draws a real store, so what a visitor sees is the template as a store has it. Everything can be looked at and every link followed (the home page, the list, search, filters, a product, the cart, the checkout, the policies); nothing acts: nothing is added, priced again, ordered or sent.
+Every template brings a sample store of its own (`demo` on its definition, `packages/templates/src/<key>/demo.ts`): a business that suits it, its words in English and Arabic, its categories, a filter, its products (some with an option), what is in its cart and how it delivers. The sites app draws it at `demo.<stores domain>/<template>` with the same code that draws a real store, so what a visitor sees is the template as a store has it. Everything the template uses can be looked at and every link followed (the home page, the list, search, filters, a product, the cart, the checkout, the policies; Showcase's sample, which sells one product, has no list, category or search, as a store in it has none); nothing acts: nothing is added, priced again, ordered or sent.
 
 The landing's "Templates" section shows a card per template, with the template's own name and summary and a thumbnail taken from its sample store, and a link that opens the sample store in the page's language.
 
@@ -26,25 +26,48 @@ flowchart LR
 ## Rules
 
 - **The sample is the template's.** A template is not complete without one (`every-template.test.tsx`: it fits the template's settings, every word is in both languages, its products are in its categories and filters, its cart has something that can be bought). The sites app holds no sample data: `lib/demo/demo-store.ts` only turns a template's sample into the shapes the API answers with (ids and product keys made from places in it, the same every time), and `lib/demo/demo-reads.ts` narrows, sorts and pages it the way a store's list does.
+- **It can be reached, by nobody.** Each sample carries whole contact details in the real shape (`demoContact`): numbers that are no one's, an email on a domain kept for examples, a shown address with no map link, and hours, so the contact page and the footer can be looked at ([business-details.md](../business-details.md)).
 - **The API is never asked.** The demo store's id is `demo:<template>`; every reader in `page-data.ts` answers it from the sample, and the proxy asks no lookup for the demo host.
-- **Nothing acts.** The cart is filled from the start. The buy button's form posts to the demo's own `api/cart`, which leads to the filled cart (303) and keeps nothing; any other request that is not a read is refused (403). The cart's forms are switched off and the checkout's form can be filled but not sent; the checkout prices nothing again. There is no account and no "Report this store".
+- **Nothing acts.** The cart is filled from the start. The buy button's form posts to the demo's own `api/cart`, which leads to the filled cart (303) and keeps nothing; any other request that is not a read is refused (403), and a read of `api/cart` is a 404. The cart's forms are switched off and the checkout's form can be filled but not sent; the checkout prices nothing again. There is no account and no "Report this store".
 - **Not for search engines, and may be framed.** Every demo answer carries `x-robots-tag: noindex, nofollow` and `frame-ancestors *` (`DEMO_HEADERS`), so the landing may show one in a frame.
 - **The host.** `demo` is a reserved slug (`RESERVED_SLUGS`), so no store takes it. The demo's root opens the default template (`DEMO_HOME`); a template's default language (English) is at its root and Arabic under `/ar`. An unknown template or a sample product that is not there gets a 404, the second drawn as the template's own "not found".
 - **Pictures.** The sample's photos and its logo are files kept with the package (`packages/templates/demo-pictures/<template>/<name>/`), in the sizes a store's public copies have (`DEMO_PICTURE_FILES`), named once in the sample and pointed at by the id `demoPictureId` makes from the name. The sites app serves them on the demo host at a store's own picture addresses (`/<template>/media/<id>/<version>/<file>`, kept for a year, the version `DEMO_PICTURE_VERSION`), so the templates draw them with no change. Every photo is from Wikimedia Commons, CC0 or public domain; each one's source is in `demo-pictures/SOURCES.md`. The logos are drawn for the samples (`logo/logo.svg`), with the tab icons and share picture made from them.
 - **Pages of a list.** A sample list shows 6 products a page (`DEMO_PAGE_SIZE`), fewer than a store's 24, so a sample of a few products still shows its pages. Its lists are drawn in the browser as a store's are ([storefront-catalog.md](../commerce/storefront-catalog.md)), asked of the demo's own list call (`/<template>/api/products`).
-- **Thumbnails** are taken from the sample stores, the top of each home page in each language without the demo's banner, by `pnpm --filter @orvistra/sites thumbnails` with the sites app running, and kept in `packages/templates/thumbnails/<key>.<lang>.jpg`. Take them again when a template's look or its sample changes. The landing reads them through `@orvistra/templates/thumbnails/*`; a template with no thumbnails is a type error in `apps/landing/lib/templates.ts`.
+- **Thumbnails** are taken from the sample stores, the top of each home page in each language without the demo's banner, by `pnpm --filter @orvistra/sites thumbnails` with the sites app running, and kept in `packages/templates/thumbnails/<key>.<lang>.jpg`. Take them again when a template's look or its sample changes. The landing reads them through `@orvistra/templates/thumbnails/*`; a public template with no thumbnails is left out of the landing's cards until they are added (`apps/landing/lib/templates.ts`), and is a type error in the dashboard's `thumbnails.ts`. A template made for one merchant (`private`) has no sample store: the demo host answers 404 for it (`isDemoTemplate`), and it has no card.
 - **The dashboard's link.** Each template's entry in the store's templates (`SiteTemplateDto.demo`) is its sample store's address, made by the API from the stores' domain (`demoUrl`); the templates page's View dialog opens on it, with a switch to the store itself in that template ([templates.md](templates.md)).
 - **The landing's link** is `STORE_DEMO_URL` (locally the sites app's demo host). Without it in production, the cards show no link.
 
 ## Routes
 
-| Address on `demo.<stores domain>` | Page |
-| --- | --- |
-| `/` | redirect to the default template |
-| `/<template>[/ar]` and its pages | the sample store's page (`app/demo/[template]/[lang]/[[...path]]`) |
-| `/<template>[/ar]/products`, `/categories/…`, `/search`, `/products/<slug>-<key>` | the catalog (`app/demo/[template]/[lang]/-/catalog/[...path]`) |
-| `/<template>[/ar]/cart`, `/checkout` | the filled cart and the checkout that sends nothing |
-| `POST /<template>[/ar]/api/cart` | 303 to the cart |
+### Pages
+
+All on `demo.<stores domain>` (locally `demo.localhost:3001`), open to anyone.
+
+| App | Path | Who | Otherwise |
+| --- | --- | --- | --- |
+| sites | `/` | anyone | redirect to the default template (`DEMO_HOME`) |
+| sites | `/<template>[/ar]` and its pages (`app/demo/[template]/[lang]/[[...path]]`) | anyone | 404 for an unknown or private template (the platform's notice); the template's own "not found" for a page it has not; `/<template>/en` redirects to `/<template>` |
+| sites | `/<template>[/ar]/products`, `/categories/…`, `/search`, `/products/<slug>-<key>` (`app/demo/[template]/[lang]/-/catalog/[...path]`) | anyone | the template's "not found" (404) for a sample product or category that is not there, and for a list, category or search in a template that has none |
+| sites | `/<template>[/ar]/cart`, `/checkout` | anyone | the filled cart and the checkout that sends nothing |
+| sites | `GET /<template>/api/products` | the sample list's own page, in the browser | a sample list, read from code |
+| sites | `GET /<template>/media/<id>/<version>/<file>` | anyone | 404 for a picture the sample has not |
+| sites | `POST /<template>[/ar]/api/cart` | a product's form | 303 to the cart; a `GET` is 404 |
+| sites | any other request that is not a `GET` or `HEAD` | nobody | 403 |
+| landing | `/`, `/ar` (the "Templates" section) | anyone | a card with no link where `STORE_DEMO_URL` is not set in production |
+
+### API
+
+None of its own: the demo asks the API nothing. The dashboard's link comes with `store_siteTemplates` ([templates.md](templates.md)).
+
+## Actions
+
+| Action | Where, who | Calls | While waiting | Result |
+| --- | --- | --- | --- | --- |
+| Open a template's sample store | landing, a template's card, "See it live"; anyone | none (a link to `STORE_DEMO_URL/<template>[/ar]`) | the browser's own | the sample store in the page's language, in a new place |
+| View a template's sample store | dashboard, templates page, "View"; anyone in the workspace | none (a frame on `SiteTemplateDto.demo`) | the frame loads | the sample store in the dialog, with a switch to "Your store" ([templates.md](templates.md)) |
+| Add a sample product to the cart | demo, a product's buy form; anyone | `POST /<template>[/ar]/api/cart` on the demo host | waits | the filled cart is shown; nothing was added |
+| Change the cart, place the order | demo, cart and checkout; anyone | none: the cart's forms are switched off and the checkout's form is not sent | - | nothing |
+| Change template or language | demo, the banner and the header's language link; anyone | none (links) | the browser's own | the same sample page in the other template or language |
 
 ## Tests
 
@@ -167,7 +190,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 | File | What it is for |
 | --- | --- |
-| `demo.ts` | A sample picture's id, made from its name (FNV-1a, 48 bits): the same every time, in the shape of a file's id, so a template's settings take it. |
+| `demo.ts` | A sample store's contact (docs/features/business-details.md): made-up values in the real shape, its address shown, so a template's contact page and footer can be looked at whole. |
 
 **`packages/templates/src/showcase/`**
 

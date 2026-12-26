@@ -9,10 +9,9 @@ import type { Me } from "./session";
 
 /**
  * The add button (`children`) while the account can add one more `feature`. At its limit, the
- * owner gets "Buy more" (billing, with that add-on's dialog open), disabled with why while it is not
+ * owner gets "Buy more" (people: billing, with that add-on's dialog open; a workspace: "Customize
+ * your plan", as it is a renewing line, not an add-on), disabled with why while it is not
  * on sale; others a disabled button and why; with no plan, the owner gets "Choose a plan". UI only.
- * A workspace is not an add-on any more (billing/renewing-lines.md): until the billing page sells
- * its slot, the owner at that limit sees "not on sale".
  */
 export function LimitGate({
   account,
@@ -34,9 +33,9 @@ export function LimitGate({
       <Button asChild>
         {blocked === "limit" ? (
           <Link
-            to="/accounts/$accountId/billing"
-            params={{ accountId: account.id }}
-            search={{ buy: feature }}
+            {...(feature === "workspaces"
+              ? { to: "/accounts/$accountId/billing/customize", params: { accountId: account.id } }
+              : { to: "/accounts/$accountId/billing", params: { accountId: account.id }, search: { buy: feature } })}
           >
             <ShoppingCart aria-hidden />
             {t("limits.buyMore")}

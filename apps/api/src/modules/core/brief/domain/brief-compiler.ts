@@ -1,5 +1,7 @@
+import type { BusinessContact } from "@orvistra/templates";
 import type { BrandColorRole } from "@/generated/prisma/enums";
 import { BRAND_CAPS, type BrandFacts, colorsForBrief } from "@/modules/core/brand/brand.module";
+import { contactLines } from "./business-details-rules";
 import type { BriefCategory, BriefChannel, BriefDialect, BriefEmoji, BriefGoal, BriefProductFacts, BriefSeason, BriefSections, BriefSellsVia, BriefTone } from "./brief-rules";
 
 /**
@@ -22,6 +24,7 @@ interface Labels {
   sellsVia: string;
   customersIn: string;
   sendTo: string;
+  contact: string;
   audience: string;
   why: string;
   language: string;
@@ -68,6 +71,7 @@ const LABELS: Record<Lang, Labels> = {
     sellsVia: "Sells through",
     customersIn: "Customers are in",
     sendTo: "Send people to (where they buy)",
+    contact: "Contact (public; the only contact details to state)",
     audience: "Audience",
     why: "Why they buy",
     language: "Content language",
@@ -126,6 +130,7 @@ const LABELS: Record<Lang, Labels> = {
     sellsVia: "قنوات البيع",
     customersIn: "أماكن العملاء",
     sendTo: "وجّه الناس إلى (حيث يشترون)",
+    contact: "التواصل (معلن؛ دي بس بيانات التواصل اللي تتقال)",
     audience: "الجمهور",
     why: "سبب الشراء",
     language: "لغة المحتوى",
@@ -187,7 +192,7 @@ function ordered(products: readonly BriefProductFacts[]): BriefProductFacts[] {
 }
 
 /** `name`: the brand's name (`brandNameOf`). It goes first, so the team always knows who it works for. */
-export function compileBrief(sections: BriefSections, products: readonly BriefProductFacts[], brand?: BrandFacts, name?: string): string {
+export function compileBrief(sections: BriefSections, products: readonly BriefProductFacts[], brand?: BrandFacts, name?: string, contact?: BusinessContact | null): string {
   const lang: Lang = sections.audience?.language === "ar" ? "ar" : "en";
   const l = LABELS[lang];
   const lines: string[] = [l.title];
@@ -251,5 +256,8 @@ export function compileBrief(sections: BriefSections, products: readonly BriefPr
     const fonts = [brand.headingFont && `${l.headings} ${brand.headingFont}`, brand.bodyFont && `${l.body} ${brand.bodyFont}`].filter((font): font is string => Boolean(font));
     line(l.fonts, list(fonts));
   }
+  // How the business is reached, only what it lets the public know (business-details.md): the one contact the team may state.
+  const reach = contact ? contactLines(contact, lang) : [];
+  if (reach.length > 0) lines.push(`${l.contact}:`, ...reach.map((each) => `- ${each}`));
   return lines.join("\n");
 }

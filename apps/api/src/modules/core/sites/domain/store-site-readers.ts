@@ -2,7 +2,7 @@ import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { WorkspaceReaders } from "@/modules/core/ai/ai.module";
 import { Stores } from "./stores";
 
-/** What the Team lead can read of the store itself (docs/features/ai-and-chat.md, Reading): its address, state, languages and what stands in the way of publishing it. */
+/** What the Team chat can read of the store itself (docs/features/ai-and-chat.md, Reading): its address, state, languages and what stands in the way of publishing it. */
 @Injectable()
 export class StoreSiteReaders implements OnModuleInit {
   constructor(

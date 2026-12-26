@@ -2,7 +2,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { meAccount, meUsage } from "@/test/me-fixtures";
 import { mockApi, renderWithRouter } from "@/test/render";
-import { isGoLivePage, MarketingBanner } from "./marketing-banner";
+import { isGoLivePage, MarketingBanner, shellSaysGoLive } from "./marketing-banner";
 
 const NOTICE = "Connecting accounts and posting need a plan that includes marketing.";
 const noMarketing = (extra: object = {}) => meAccount({ usage: meUsage({ includesMarketing: false }), ...extra });
@@ -43,5 +43,8 @@ describe("MarketingBanner", () => {
     for (const path of ["/w/w1/channels", "/w/w1/calendar"]) expect(isGoLivePage(path)).toBe(true);
     for (const path of ["/w/w1/campaigns", "/w/w1/campaigns/c1/plan", "/w/w1/team", "/w/w1/chat", "/w/w1/site", "/accounts/a1/billing"])
       expect(isGoLivePage(path)).toBe(false);
+    // The calendar places it itself, beside the posts it counts.
+    expect(shellSaysGoLive("/w/w1/channels")).toBe(true);
+    expect(shellSaysGoLive("/w/w1/calendar")).toBe(false);
   });
 });

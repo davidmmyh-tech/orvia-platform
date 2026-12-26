@@ -7,6 +7,8 @@
  * import an adapter. The provider only ever publishes at once: when a post goes out is ours to
  * decide (the worker holds it until its time), so no adapter uses a provider's scheduler.
  */
+import type { Readable } from "node:stream";
+
 export const SOCIAL_PROVIDER = Symbol("SOCIAL_PROVIDER");
 
 /** `disabled`: no provider; connecting and publishing are refused. */
@@ -53,6 +55,8 @@ export const SocialErrorCode = {
   webhookRefused: "social_webhook_refused",
   /** The channel does not give this for this account (an audience for a personal profile, a list of past posts). Not a failure: there is nothing to read. */
   notGiven: "social_not_given",
+  /** The provider or the channel does not take this post's video (unreadable, or outside what the account may post). Sending the same video again would not help. */
+  videoRefused: "social_video_refused",
 } as const;
 
 /** Why a post did not go out, in our words. The publisher turns each into a post's reason. */
@@ -104,6 +108,24 @@ export interface SocialAccountOptions {
 export interface SocialPicture {
   bytes: Buffer;
   mimeType: "image/png" | "image/jpeg";
+  /** Made by a model: said to the channels that ask to be told. Of a video's cover it says nothing: the video's own counts. */
+  generated: boolean;
+}
+
+/**
+ * A post's video. Never held in memory whole: `open` answers its bytes as a stream, from the
+ * start, and is called again for each try of an upload (a stream is read once). The provider is
+ * told the size before the first byte, so one too large is refused without being read.
+ */
+export interface SocialVideo {
+  open(): Promise<Readable>;
+  sizeBytes: number;
+  mimeType: "video/mp4";
+  durationMs: number;
+  width: number;
+  height: number;
+  /** Made by a model: said to the channels that ask to be told. */
+  generated: boolean;
 }
 
 export interface SocialPostRequest {
@@ -111,7 +133,10 @@ export interface SocialPostRequest {
   channel: SocialChannel;
   /** The whole text as the channel shows it. Never logged. */
   text: string;
+  /** With a video: the video's cover, on the channels that take one (SOCIAL_COVER_CHANNELS); left out on the others. */
   picture: SocialPicture | null;
+  /** With one, the post is a video post: the video goes out, not the picture. */
+  video: SocialVideo | null;
   /** One per attempt of one post: the same key never posts twice. */
   idempotencyKey: string;
   /** Our own id for the post, echoed back in the provider's events. Never a person's name. */
@@ -204,6 +229,12 @@ export interface SocialComment {
   /** One level only. */
   replies: SocialComment[];
 }
+
+/**
+ * The channels where a video post shows the picture sent with it as its cover. On TikTok a cover
+ * is put into the video itself as its first frame for most accounts, so none is sent there.
+ */
+export const SOCIAL_COVER_CHANNELS: readonly SocialChannel[] = ["instagram", "facebook", "linkedin"];
 
 /** The longest stretch of days `accountDays` reads in one call. */
 export const SOCIAL_DAYS_MAX = 92;

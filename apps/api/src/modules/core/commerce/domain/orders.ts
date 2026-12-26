@@ -7,7 +7,7 @@ import { ErrorCode } from "@/common/errors/error-codes";
 import { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { type StoreScope, Stores } from "@/modules/core/sites/sites.module";
+import { StoreOrderNumbers, type StoreScope, Stores } from "@/modules/core/sites/sites.module";
 import { type CartKey, discountLines, LINE_SELECT, priceLine } from "./carts";
 import { minorUnits, STORE_COUNTRY, STORE_CURRENCY, textOf } from "./catalog-rules";
 import type { CartWayDto, CheckoutNumbersDto, OrderSummaryDto, PlacedOrderDto, PlaceOrderDto } from "./checkout.dto";
@@ -54,6 +54,7 @@ const stepsOf = (order: { status: string; paymentMethod: string; paidAt: Date | 
 export class Orders {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly orderNumbers: StoreOrderNumbers,
     private readonly stores: Stores,
     private readonly limits: OrderLimits,
     private readonly emails: OrderEmails,
@@ -74,12 +75,12 @@ export class Orders {
     await this.prisma.orderPlacing.deleteMany({ where: { storeId: scope.storeId, key: input.key, createdAt: { lte: new Date(this.clock.now().getTime() - PLACING_KEY_HOURS * HOUR_MS) } } });
     if (!(await this.stores.isPublic(scope))) throw notOpen();
 
-    const store = await this.prisma.store.findUniqueOrThrow({ where: { id: scope.storeId }, select: { orderChatPhone: true } });
+    const orderNumber = await this.orderNumbers.of({ storeId: scope.storeId });
     const country = STORE_COUNTRY;
     const problems: { field: string; rule: string }[] = [];
     const shopper = shopperSchema(country).safeParse(input.shopper);
     if (!shopper.success) for (const issue of shopper.error.issues) problems.push({ field: `shopper.${String(issue.path[0])}`, rule: issue.path[0] === "phone" ? "invalid" : issue.code === "too_small" ? "required" : "invalid" });
-    if (input.channel === "chat" && !store.orderChatPhone) problems.push({ field: "channel", rule: "not_offered" });
+    if (input.channel === "chat" && !orderNumber) problems.push({ field: "channel", rule: "not_offered" });
     // Paying online: only through the store's own working gateway, and not with an order sent on chat (online-payment.md).
     const online = input.payment === "online";
     const gateway = online ? await this.gateways.live(scope.storeId) : null;
@@ -200,7 +201,7 @@ export class Orders {
     this.logger.info({ event: CommerceEvent.orderPlaced, storeId: scope.storeId, orderId: placed.id, channel: input.channel, payment: online ? "online" : "cash" }, "Order placed");
     if (placed.crossed) await this.payments.storeChanged(scope.storeId);
     const payUrl = gateway ? await this.payments.start(placed.id) : null;
-    return { reference: placed.reference, token, chatPhone: input.channel === "chat" ? store.orderChatPhone : null, payUrl };
+    return { reference: placed.reference, token, chatPhone: input.channel === "chat" ? orderNumber : null, payUrl };
   }
 
   /** What the order's page shows, to whoever holds its link. */
@@ -211,7 +212,6 @@ export class Orders {
       select: {
         reference: true, status: true, paymentMethod: true, paymentStatus: true, paidAt: true, payment: { select: { state: true, payUrl: true, holdUntil: true } }, channel: true, placedAt: true, approvedAt: true, shippedAt: true, deliveredAt: true, endedAt: true, courier: true, trackingNumber: true, currency: true, subtotal: true, discount: true, discountCopy: true, shipping: true, total: true, shippingWay: true, shopperName: true,
         lines: { orderBy: { position: "asc" }, select: { title: true, options: true, answers: true, quantity: true, unitPrice: true, lineTotal: true } },
-        store: { select: { orderChatPhone: true } },
       },
     });
     if (!order) throw orderNotFound();
@@ -232,7 +232,7 @@ export class Orders {
       total: order.total,
       way: wayOf(order.shippingWay),
       shopperName: order.shopperName,
-      chatPhone: order.channel === "chat" ? order.store.orderChatPhone : null,
+      chatPhone: order.channel === "chat" ? await this.orderNumbers.of({ storeId: scope.storeId }) : null,
       steps: stepsOf(order),
       courier: order.shippedAt ? order.courier : null,
       trackingNumber: order.shippedAt ? order.trackingNumber : null,
@@ -258,10 +258,10 @@ export class Orders {
     const since = new Date(this.clock.now().getTime() - PLACING_KEY_HOURS * HOUR_MS);
     const placing = await this.prisma.orderPlacing.findFirst({ where: { storeId: scope.storeId, key, createdAt: { gt: since } }, select: { orderId: true, token: true } });
     if (!placing) return null;
-    const order = await this.prisma.order.findUnique({ where: { id: placing.orderId }, select: { reference: true, channel: true, status: true, payment: { select: { payUrl: true } }, store: { select: { orderChatPhone: true } } } });
+    const order = await this.prisma.order.findUnique({ where: { id: placing.orderId }, select: { reference: true, channel: true, status: true, payment: { select: { payUrl: true } } } });
     if (!order) return null;
     this.logger.info({ event: CommerceEvent.orderRepeated, storeId: scope.storeId, orderId: placing.orderId }, "The same order was asked for again");
-    return { reference: order.reference, token: placing.token, chatPhone: order.channel === "chat" ? order.store.orderChatPhone : null, payUrl: order.status === "awaiting_payment" ? (order.payment?.payUrl ?? null) : null };
+    return { reference: order.reference, token: placing.token, chatPhone: order.channel === "chat" ? await this.orderNumbers.of({ storeId: scope.storeId }) : null, payUrl: order.status === "awaiting_payment" ? (order.payment?.payUrl ?? null) : null };
   }
 
   /** A reference no order of this store has. Drawn at random; two the same in one store is a one-in-a-trillion draw, tried again. */

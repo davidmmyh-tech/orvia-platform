@@ -117,6 +117,32 @@ describe("FilesPage", () => {
     expect(requests.filter((request) => request.method === "DELETE")).toHaveLength(2);
   });
 
+  it("a video shows its poster and its length, and plays in a dialog; one that cannot be played says so", async () => {
+    mockApi({ [`GET ${FILES}`]: () => ok(page([file("clip", { kind: "generated_video", name: "Tote in the rain", mimeType: "video/mp4", width: 720, height: 1280, durationMs: 65_000, hasThumbnail: true }), file("old", { kind: "generated_video", name: null, mimeType: "video/mp4", durationMs: null, hasThumbnail: false })])) });
+    await renderWithRouter(<FilesPage workspaceId="w1" />);
+
+    const play = await screen.findByRole("button", { name: "Play Tote in the rain, 1:05" });
+    // Its poster is the file's smaller version; the video itself is not asked for until it is opened.
+    expect(play.querySelector("img")).toHaveAttribute("src", expect.stringContaining("/files/clip/content?variant=thumbnail"));
+    expect(document.querySelector("video")).toBeNull();
+    // A video with no length known and no poster still plays.
+    expect(screen.getByRole("button", { name: "Play Unnamed file" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Download Tote in the rain" })).toHaveAttribute("href", expect.stringContaining("/files/clip/content?download=1"));
+
+    fireEvent.click(play);
+    const dialog = await screen.findByRole("dialog", { name: "Tote in the rain" });
+    const video = dialog.querySelector("video")!;
+    expect(video).toHaveAttribute("src", expect.stringMatching(/\/files\/clip\/content$/));
+    expect(video).toHaveAttribute("poster", expect.stringContaining("/files/clip/content?variant=thumbnail"));
+    expect(video).toHaveAttribute("controls");
+    expect(video).toHaveAttribute("preload", "metadata");
+
+    fireEvent.error(video);
+    expect(await within(dialog).findByText("We couldn't play this video. Try again.")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Try again" }));
+    expect(dialog.querySelector("video")).not.toBeNull();
+  });
+
   it("a 3D model is viewed and downloaded in the format chosen; a picture has its one download", async () => {
     const { Group } = await import("three");
     loadModel.mockResolvedValue({ scene: new Group(), bytes: new Uint8Array([103, 108, 84, 70]).buffer });

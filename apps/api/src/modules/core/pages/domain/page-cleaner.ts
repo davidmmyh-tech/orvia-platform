@@ -156,7 +156,8 @@ class TreeBuilder {
     if (kind === "product" || kind === "buy") asked.product = part("product");
     if (kind === "products") Object.assign(asked, { category: part("category") || null, count: Number(part("count") ?? 4) });
     if (kind === "discount") asked.discount = part("discount");
-    if (kind === "video") Object.assign(asked, { host: part("host"), video: part("video") });
+    // One of the workspace's own videos, by its file's id, or another host's by its id there: a block with a file is never read as the other.
+    if (kind === "video") Object.assign(asked, part("file") !== undefined ? { file: part("file")!.trim().toLowerCase() } : { host: part("host"), video: part("video") });
     const read = pageBlockSchema.safeParse(asked);
     if (!read.success) {
       this.drop("block", kind);

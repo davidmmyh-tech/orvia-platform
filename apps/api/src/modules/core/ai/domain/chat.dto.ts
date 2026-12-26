@@ -4,9 +4,11 @@ import { Transform } from "class-transformer";
 import { ArrayMaxSize, ArrayUnique, IsArray, IsOptional, IsString, IsUUID, MaxLength, MinLength, IsObject } from "class-validator";
 import { ChatMessageStatus, ChatRole } from "@/generated/prisma/enums";
 import { AI_IMAGE_MAX_COUNT } from "./ai-image-rules";
-import { CHAT_COMPACT_DAYS, CHAT_ROLE, CHAT_TITLE_MAX } from "./campaign-rules";
+import { CHAT_COMPACT_DAYS, CHAT_ROLE, CHAT_TITLE_MAX } from "./chat-rules";
+import { DROPPED_PARTS, type DroppedPart } from "./dropped-rules";
 import { OutputFeedbackDto } from "./output-feedback.dto";
 import { PROPOSAL_NOTES, type ProposalNote } from "./proposal-kinds";
+import { WORK_ITEMS_MAX } from "./work-rules";
 
 export const MAX_MESSAGE_LENGTH = 8_000;
 
@@ -48,42 +50,60 @@ export class ChatPictureDto {
   name: string | null;
 }
 
-export const PROPOSAL_STATUSES = ["open", "confirmed", "dismissed", "failed"] as const;
+export const PROPOSAL_STATUSES = ["open", "confirmed", "partial", "dismissed", "failed"] as const;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
-export const PROPOSAL_TARGETS = ["campaign", "product_drafts", "product_work", "site_fill", "page"] as const;
+export const PROPOSAL_TARGETS = ["campaign", "product_drafts", "product_work", "video_work", "site_fill", "page"] as const;
+export const PROPOSAL_ITEM_STATES = ["waiting", "started", "refused"] as const;
 
-export class ProposalResultDto {
-  @ApiProperty({ enum: PROPOSAL_TARGETS, enumName: "ProposalTarget", description: "What confirming made: the apps link there." })
-  target: (typeof PROPOSAL_TARGETS)[number];
-
-  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "Its id, when it has one (a campaign, a task, a page)." })
-  id: string | null;
-}
-
-/** Work the Team lead proposed in a reply (ai-and-chat.md, Proposals): a card the person confirms. */
-export class ChatProposalDto {
-  @ApiProperty({ format: "uuid" })
-  id: string;
-
-  @ApiProperty({ example: "campaign", description: "The kind of work, which says the payload's shape: `campaign`, `product_drafts`, `product_work`, `site_fill`, `page`." })
+/** One piece of the work: a role's part, and where it stands. */
+export class ProposalItemDto {
+  @ApiProperty({ example: "campaign", description: "The kind of work, which says the payload's shape: `campaign`, `product_drafts`, `product_work`, `video_work`, `site_fill`, `page`." })
   kind: string;
+
+  @ApiProperty({ type: String, nullable: true, example: "designer", description: "The role of the team it is handed to (`RoleId`, team-roles.md): the apps show its name and avatar. A campaign's is the Team chat, whose plan names each task's role. Null when the item no longer reads as its kind." })
+  role: string | null;
 
   @ApiProperty({ type: Object, additionalProperties: true, description: "What it proposes, as its kind's schema read it." })
   payload: Record<string, unknown>;
 
-  @ApiProperty({ enum: PROPOSAL_STATUSES, enumName: "ProposalStatus", description: "`open`: waiting for the person. `failed`: confirming was refused (`errorCode`); it can be confirmed again." })
+  @ApiProperty({ enum: PROPOSAL_ITEM_STATES, enumName: "ProposalItemState", description: "`waiting`: not confirmed yet. `started`: its work started (`target`, `targetId`). `refused`: its own module refused it (`errorCode`); confirming again tries it again." })
+  state: (typeof PROPOSAL_ITEM_STATES)[number];
+
+  @ApiProperty({ enum: PROPOSAL_TARGETS, enumName: "ProposalTarget", nullable: true, description: "Started: what it made, so the apps link there. Null otherwise." })
+  target: (typeof PROPOSAL_TARGETS)[number] | null;
+
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "Started: the id of what it made, when it has one (a campaign, a task, a page)." })
+  targetId: string | null;
+
+  @ApiProperty({ type: [String], format: "uuid", description: "Started: every id it made, `targetId` the first (one draft per product asked for together). The chat shows each as a card read from its own module's route: nothing of the work is kept on the proposal. Empty otherwise." })
+  targetIds: string[];
+
+  @ApiProperty({ type: String, nullable: true, example: "credits_exhausted", description: "Refused: the error code its module answered. Null otherwise." })
+  errorCode: string | null;
+}
+
+/** The work the Team chat proposed in a reply (ai-and-chat.md, Proposals): one card the person confirms, an item per role. */
+export class ChatProposalDto {
+  @ApiProperty({ format: "uuid" })
+  id: string;
+
+  @ApiProperty({ type: [ProposalItemDto], description: `The work, 1 to ${WORK_ITEMS_MAX} items in the order they start; none when nothing of the work could be prepared (\`dropped\` says so). A proposal kept before 2026-12-25 held one kind of work: it is answered as its one item.` })
+  items: ProposalItemDto[];
+
+  @ApiProperty({
+    enum: PROPOSAL_STATUSES,
+    enumName: "ProposalStatus",
+    description: "`open`: waiting for the person. `confirmed`: handed over (every item started, or the rest was left). `partial`: some items started and the others were refused; confirming again tries only those, dismissing leaves them. `failed`: no item started; it can be confirmed again. `dismissed`: not now, or another proposal took its place.",
+  })
   status: ProposalStatus;
 
-  @ApiProperty({ type: String, nullable: true, description: "Why confirming was refused, when it was." })
-  errorCode: string | null;
+  @ApiProperty({ enum: DROPPED_PARTS, enumName: "DroppedPart", isArray: true, description: "What of the work the team wrote could not be prepared, also after it was written again once, so the person can ask for it again. `part`: a role's part of the work. `brief`: what was decided for a task, which stands without it. `scene`, `picture`, `photo`: one of a video, a set, or a photo to work from. `put_on`: something that was to be written on a piece. Empty: nothing was lost. With no items, nothing can be confirmed." })
+  dropped: DroppedPart[];
 
-  @ApiProperty({ type: ProposalResultDto, nullable: true })
-  result: ProposalResultDto | null;
-
-  @ApiProperty({ enum: PROPOSAL_NOTES, enumName: "ProposalNote", isArray: true, description: "What to know before confirming, while it is open: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it)." })
+  @ApiProperty({ enum: PROPOSAL_NOTES, enumName: "ProposalNote", isArray: true, description: "What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it). From an item that started, only `no_social_account`, for as long as no channel is connected." })
   notes: ProposalNote[];
 
-  @ApiProperty({ description: "Whether the caller may confirm it: some work is the owner's and admins' (the site, a page)." })
+  @ApiProperty({ description: "Whether the caller may confirm it: a work that holds the site's or a page's item is the owner's and admins'." })
   canConfirm: boolean;
 }
 
@@ -115,7 +135,7 @@ export class ChatMessageDto {
   @ApiProperty({ type: OutputFeedbackDto, nullable: true, description: "Replies: the caller's own rating of it, if they gave one (`feedback_rate`, kind `chat_reply`). Null on the reply stream's `done` event." })
   feedback: OutputFeedbackDto | null;
 
-  @ApiProperty({ type: [ChatProposalDto], description: "Replies: the work proposed in it, as cards. Empty for everything else." })
+  @ApiProperty({ type: [ChatProposalDto], description: "Replies: the work proposed in it, as one card (older replies may hold several). Empty for everything else." })
   proposals: ChatProposalDto[];
 
   @ApiProperty({ type: String, format: "date-time" })
@@ -130,7 +150,7 @@ export class ChatConversationDetailDto {
   messages: ChatMessageDto[];
 }
 
-/** What the composer needs to know, wherever a chat is shown: whether the team can reply, who leads it, and whether it reads pictures. */
+/** What the composer needs to know, wherever a chat is shown: whether the team can reply, which role answers, and whether it reads pictures. */
 export class ChatAccessDto {
   @ApiProperty({
     enum: CHAT_REPLIES,
@@ -139,8 +159,8 @@ export class ChatAccessDto {
   })
   replies: ChatReplies;
 
-  @ApiProperty({ enum: [CHAT_ROLE], enumName: "ChatLeadRole", description: "The role of the team that leads every chat, the Team lead: the apps show its name and colour on the replies (team-roles.md, The registry)." })
-  lead: typeof CHAT_ROLE;
+  @ApiProperty({ enum: [CHAT_ROLE], enumName: "TeamChatRole", description: "The role of the team that answers in every chat, the Team chat: the apps show its name and colour on the replies (team-roles.md, The registry)." })
+  role: typeof CHAT_ROLE;
 
   @ApiProperty({ description: "The workspace's brief is complete. Until it is, no campaign starts and no reply is written (`brief_incomplete`)." })
   briefReady: boolean;
@@ -206,20 +226,26 @@ export class SendChatMessageDto {
   fileIds?: string[];
 }
 
-/** The text event of the reply stream: one piece of the reply. */
-/** The `reading` event: the Team lead is reading these parts of the workspace before it answers (docs/features/ai-and-chat.md, Reading). */
+/** The `reading` event: the Team chat is reading these parts of the workspace before it answers (docs/features/ai-and-chat.md, Reading). */
 export class ChatReadingEventDto {
   @ApiProperty({ type: [String], description: "The readers' names, for example `products`, `orders`.", example: ["products"] })
   readers: string[];
 }
 
+/** The `preparing` event: the words are written, and the work that goes with them is being written as a card, or written again because part of it could not be read. */
+export class ChatPreparingEventDto {
+  @ApiProperty({ enum: ["work"], description: "What is being prepared: the work the reply proposes, shown as its card with the `done` event." })
+  what: "work";
+}
+
+/** The text event of the reply stream: one piece of the reply. */
 export class ChatTextEventDto {
   @ApiProperty({ example: "Three ideas" })
   text: string;
 }
 
 export class EditProposalDto {
-  @ApiProperty({ type: Object, additionalProperties: true, description: "What the proposal holds now, in its kind's shape (the same as `payload` answers)." })
+  @ApiProperty({ type: Object, additionalProperties: true, description: "What the item holds now, in its kind's shape (the same as the item's `payload` answers)." })
   @IsObject()
   payload: Record<string, unknown>;
 }

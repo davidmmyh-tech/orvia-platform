@@ -29,7 +29,7 @@ export class SignupCompleter {
     if (await tx.user.findUnique({ where: { email: pending.email }, select: { id: true } })) return null;
 
     const user = await tx.user.create({
-      data: { email: pending.email, name: pending.name, passwordHash: pending.passwordHash, locale: pending.locale, createdAt: now, lastLoginAt: activate ? now : null },
+      data: { email: pending.email, name: pending.name, phone: pending.phone, passwordHash: pending.passwordHash, locale: pending.locale, createdAt: now, lastLoginAt: activate ? now : null },
     });
     return this.openAccount(tx, user.id, { businessName: pending.businessName, activate });
   }

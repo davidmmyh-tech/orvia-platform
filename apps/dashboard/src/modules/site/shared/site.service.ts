@@ -111,6 +111,30 @@ export async function startSiteFill(workspaceId: string, body: SiteFillAsk): Pro
   );
 }
 
+/** One run, the last one or not: what a card of the chat shows. */
+export async function getSiteFillById(workspaceId: string, fillId: string, signal?: AbortSignal): Promise<SiteFill> {
+  return unwrap(
+    await api.GET("/v1/workspaces/{workspaceId}/store/site/fill/{fillId}", {
+      params: { path: { workspaceId, fillId } },
+      signal,
+    }),
+  );
+}
+
+/** Asks for changes on an open proposal: the answer is the run that takes its place, waiting. */
+export async function changeSiteProposal(
+  workspaceId: string,
+  fillId: string,
+  body: Schemas["SiteFillAgainDto"],
+): Promise<SiteFill> {
+  return unwrap(
+    await api.POST("/v1/workspaces/{workspaceId}/store/site/fill/{fillId}/again", {
+      params: { path: { workspaceId, fillId } },
+      body,
+    }),
+  );
+}
+
 /** Applies an open proposal: the store shows it. The answer is the run, decided. */
 export async function approveSiteProposal(workspaceId: string, fillId: string): Promise<SiteFill> {
   return unwrap(

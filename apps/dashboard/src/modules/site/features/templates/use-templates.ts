@@ -82,6 +82,7 @@ export function useTemplatePreview(
         settings: looked.settings,
         pictures: looked.pictures,
         models: looked.models,
+        videos: looked.videos,
       });
   }, [loads, looked, send]);
   return { looked, look: setKey, setFrame };

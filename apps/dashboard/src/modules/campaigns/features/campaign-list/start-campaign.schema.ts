@@ -1,6 +1,6 @@
 /**
- * The start-a-campaign form's rules. Mirrors the API's StartCampaignDto (MAX_GOAL_LENGTH in
- * campaign-rules.ts), which checks again.
+ * The start-a-campaign form's rules. Mirrors the API's bound on a campaign's goal (MAX_GOAL_LENGTH
+ * in campaign-rules.ts), which the API checks again when the chat's card is confirmed.
  */
 import { z } from "zod";
 import { requiredText } from "@/lib/form/fields";

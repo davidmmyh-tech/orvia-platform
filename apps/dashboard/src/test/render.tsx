@@ -23,8 +23,8 @@ export function renderWithApp(ui: ReactNode) {
   );
 }
 
-/** `raw`: a body sent as is (server-sent events), in place of JSON. */
-type Reply = { status: number; body?: unknown; raw?: string };
+/** `raw`: a body sent as is (server-sent events; a stream, to write them one by one), in place of JSON. */
+type Reply = { status: number; body?: unknown; raw?: string | ReadableStream<Uint8Array> };
 type Handler = (request: Request) => Reply | Promise<Reply>;
 
 /** Stubs fetch with "METHOD /path" handlers; returns the requests made, for assertions. */

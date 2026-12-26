@@ -5,6 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { AuditAction, AuditLog, AuditTarget, userActor } from "@/infra/audit/audit.module";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
+import { StoreChanges, StoreOrderNumbers } from "@/modules/core/sites/sites.module";
 import { Catalogs } from "./catalogs";
 import { isWritten, type LocalText, STORE_COUNTRY, STORE_CURRENCY, STORE_MINOR_UNITS, textOf, tidyText } from "./catalog-rules";
 import type { CheckoutSettingsDto, SaveOrderChatDto, SaveShippingDto, ShippingWayDto } from "./checkout.dto";
@@ -35,7 +36,9 @@ export const toWay = (row: WayRow): ShippingWayDto => ({
 export class Shipping {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly orderNumbers: StoreOrderNumbers,
     private readonly catalogs: Catalogs,
+    private readonly changes: StoreChanges,
     private readonly audit: AuditLog,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
@@ -47,9 +50,9 @@ export class Shipping {
     const store = await this.catalogs.storeOf(workspaceId);
     const [ways, facts] = await Promise.all([
       this.prisma.shippingWay.findMany({ where: { storeId: store.id }, orderBy: { position: "asc" }, select: WAY_FIELDS }),
-      this.prisma.store.findUniqueOrThrow({ where: { id: store.id }, select: { orderChatPhone: true } }),
+      this.orderNumbers.parts({ storeId: store.id }),
     ]);
-    return { country: STORE_COUNTRY, currency: STORE_CURRENCY, minorUnits: STORE_MINOR_UNITS, ways: ways.map(toWay), orderChatPhone: facts.orderChatPhone };
+    return { country: STORE_COUNTRY, currency: STORE_CURRENCY, minorUnits: STORE_MINOR_UNITS, ways: ways.map(toWay), orderChatPhone: facts.own, orderChatDefault: facts.fromBusiness };
   }
 
   /** The whole list, in order. A way left out is removed: the orders that used it keep their own copy. */
@@ -91,17 +94,23 @@ export class Shipping {
     return this.get(workspaceId);
   }
 
-  /** The number shoppers chat with about an order. Null takes "Order on WhatsApp" away. */
+  /**
+   * The number shoppers chat with about an order. Null leaves the business's WhatsApp, if it gave
+   * one (`StoreOrderNumbers`). A custom page's chat block draws the number, so a change forgets the
+   * store's kept pages: written with the save, sent once it is committed (store-changes.ts).
+   */
   async saveOrderChat(workspaceId: string, input: SaveOrderChatDto, actorId: string): Promise<Omit<CheckoutSettingsDto, "canManage">> {
     const store = await this.catalogs.storeOf(workspaceId);
     const typed = input.phone?.trim() ? input.phone : null;
     const phone = typed === null ? null : phoneOf(STORE_COUNTRY, typed);
     if (typed !== null && phone === null) throw refused([{ field: "phone", rule: "invalid" }]);
-    await this.prisma.$transaction(async (tx) => {
-      const before = await tx.store.findUniqueOrThrow({ where: { id: store.id }, select: { orderChatPhone: true } });
+    const owed = await this.prisma.$transaction(async (tx) => {
+      const before = await tx.store.findUniqueOrThrow({ where: { id: store.id }, select: { orderChatPhone: true, slug: true } });
       await tx.store.update({ where: { id: store.id }, data: { orderChatPhone: phone, updatedAt: this.clock.now() } });
       await this.audit.record({ actor: userActor(actorId), action: AuditAction.orderChatChanged, target: { type: AuditTarget.store, id: store.id }, before: { set: before.orderChatPhone !== null }, after: { set: phone !== null } }, tx);
+      return before.orderChatPhone === phone ? null : this.changes.write(tx, store.id, { slugs: [before.slug] });
     });
+    await this.changes.send([owed]);
     this.logger.info({ event: CommerceEvent.orderChatSaved, workspaceId, storeId: store.id, set: phone !== null, actorId }, "Order chat number saved");
     return this.get(workspaceId);
   }

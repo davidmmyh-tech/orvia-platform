@@ -1,7 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { MAX_PRICE_MINOR } from "@orvistra/content";
+import { MAX_CREDIT_BLOCKS, MAX_EXTRA_WORKSPACES, MAX_PRICE_MINOR } from "@orvistra/content";
 import { Type } from "class-transformer";
 import { ArrayMaxSize, IsArray, IsBoolean, IsDefined, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from "class-validator";
+import { BetterDealDto } from "@/modules/core/billing/billing.module";
 import { BillingPeriod, Currency, PackageStatus } from "@/generated/prisma/enums";
 import { KEY_PATTERN, MAX_CUSTOM_DESIGNS, MAX_LIMIT } from "./package-rules";
 
@@ -272,7 +273,7 @@ export class SetPricingTextDto {
   @ApiProperty({
     type: "object",
     additionalProperties: true,
-    description: "PricingText: title, subtitle, badge, switchLabels (period), periods, saving, storage (limited, unlimited); each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`; `storage.limited` may use `{mb}`.",
+    description: "PricingText: title, subtitle, badge, switchLabels (period), periods, saving, storage (limited, unlimited); each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`; `storage.limited` may use `{size}` (unit included).",
   })
   @IsObject()
   text: Record<string, unknown>;
@@ -405,6 +406,116 @@ export class PublicLimitsDto {
   storageMb: PublicLimitDto;
 }
 
+/** Extra workspaces, or extra websites, as a package offers them. */
+export class ExtraSlotsDto {
+  @ApiProperty({ description: "One, for one month, in piastres.", example: 19_900 }) monthlyPrice: number;
+  @ApiProperty({ description: "The most one purchase may include.", example: MAX_EXTRA_WORKSPACES }) max: number;
+}
+
+/** Extra monthly AI credits as a package's card offers them, in blocks. */
+export class ExtraCreditsDto {
+  @ApiProperty({ description: "One block, for one month, in piastres.", example: 9_900 }) monthlyPrice: number;
+  @ApiProperty({ description: "The credits one block adds every month.", example: 500 }) credits: number;
+  @ApiProperty({ description: "The most blocks a plan may have.", example: MAX_CREDIT_BLOCKS }) max: number;
+}
+
+/** What can be added to the package (renewing-lines.md). */
+export class PublicExtrasDto {
+  @ApiProperty({ type: ExtraSlotsDto, nullable: true, description: "Null: not offered (no price, lines closed, or the package has no bound on workspaces)." }) workspaces: ExtraSlotsDto | null;
+  @ApiProperty({ type: ExtraSlotsDto, nullable: true, description: "Null: not offered (no price, or lines or websites closed)." }) websites: ExtraSlotsDto | null;
+  @ApiProperty({ type: ExtraCreditsDto, nullable: true, description: "Null: not offered (no price or size set, lines closed, or the package has no bound on credits)." }) aiCredits: ExtraCreditsDto | null;
+}
+
+/** What a visitor put on a package's card, to be priced (packages-and-prices.md). */
+export class PackageQuoteQueryDto {
+  @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod" })
+  @IsIn(Object.values(BillingPeriod))
+  period: BillingPeriod;
+
+  @ApiProperty({ required: false, description: "Extra workspaces.", minimum: 0, maximum: MAX_EXTRA_WORKSPACES, default: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(MAX_EXTRA_WORKSPACES)
+  workspaces?: number;
+
+  @ApiProperty({ required: false, description: "Extra websites.", minimum: 0, maximum: MAX_EXTRA_WORKSPACES, default: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(MAX_EXTRA_WORKSPACES)
+  websites?: number;
+
+  @ApiProperty({ required: false, description: "Blocks of extra monthly credits.", minimum: 0, maximum: MAX_CREDIT_BLOCKS, default: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(MAX_CREDIT_BLOCKS)
+  creditBlocks?: number;
+}
+
+/** A package, its period and what is added to it, as the landing's address carries it: by key, never with a price. */
+export class PlanChoiceDto {
+  @ApiProperty({ description: "The package's key, as the landing's pricing cards give it.", example: "starter", pattern: KEY_PATTERN.source })
+  @Matches(KEY_PATTERN)
+  packageKey: string;
+
+  @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod", example: "month_1" })
+  @IsIn(Object.values(BillingPeriod))
+  period: BillingPeriod;
+
+  @ApiProperty({ required: false, description: "Extra workspaces chosen with it. Left out: none.", minimum: 0, maximum: MAX_EXTRA_WORKSPACES, example: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_EXTRA_WORKSPACES)
+  workspaces?: number;
+
+  @ApiProperty({ required: false, description: "Extra websites chosen with it. Left out: none.", minimum: 0, maximum: MAX_EXTRA_WORKSPACES, example: 0 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_EXTRA_WORKSPACES)
+  websites?: number;
+
+  @ApiProperty({ required: false, description: "Blocks of extra monthly credits chosen with it. Left out: none.", minimum: 0, maximum: MAX_CREDIT_BLOCKS, example: 2 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_CREDIT_BLOCKS)
+  creditBlocks?: number;
+}
+
+/** How many of one kind of place were chosen, and what they cost together. */
+export class QuotedSlotsDto {
+  @ApiProperty({ example: 1 }) count: number;
+  @ApiProperty({ example: 19_900 }) amount: number;
+}
+
+export class QuotedCreditsDto {
+  @ApiProperty({ example: 2 }) blocks: number;
+  @ApiProperty({ description: "The credits they add every month.", example: 1_000 }) credits: number;
+  @ApiProperty({ example: 19_800 }) amount: number;
+}
+
+/** What a package and its extras cost for one period, with its parts apart. */
+export class PackageQuoteDto {
+  @ApiProperty({ format: "uuid" }) packageId: string;
+  @ApiProperty({ example: "starter" }) packageKey: string;
+  @ApiProperty({ type: PackageNameDto }) name: PackageNameDto;
+  @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod" }) period: BillingPeriod;
+  @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
+  @ApiProperty({ description: "The package's own price.", example: 34_900 }) planAmount: number;
+  @ApiProperty({ type: QuotedSlotsDto }) workspaces: QuotedSlotsDto;
+  @ApiProperty({ type: QuotedSlotsDto }) websites: QuotedSlotsDto;
+  @ApiProperty({ type: QuotedCreditsDto }) aiCredits: QuotedCreditsDto;
+  @ApiProperty({ example: 74_600 }) total: number;
+  @ApiProperty({ type: BetterDealDto, nullable: true, description: "Null: no other package gives at least the same for less." }) betterDeal: BetterDealDto | null;
+}
+
 export class PublicPackageDto {
   @ApiProperty({ format: "uuid", description: "What subscribing names (subscriptions_start)." })
   id: string;
@@ -441,6 +552,9 @@ export class PublicPackageDto {
 
   @ApiProperty({ type: [PublicPriceDto] })
   prices: PublicPriceDto[];
+
+  @ApiProperty({ type: PublicExtrasDto })
+  extras: PublicExtrasDto;
 
   @ApiProperty({ type: PackageCardDto })
   card: PackageCardDto;

@@ -1,7 +1,7 @@
 # Command search
 
 **Apps:** dashboard, admin
-**Status:** built 2026-12-21 (owner's request: "cmdk search … global or workspace specific routes, … tabs in a page, … Arabic and English, … role based, also in the admin")
+**Status:** built 2026-12-21 (owner's request: "cmdk search … global or workspace specific routes, … tabs in a page, … Arabic and English, … role based, also in the admin"). Added 2026-12-22: the side menu's groups. Added 2026-12-24: hiding a group ("Customize the menu"), and the pages marked "Soon".
 
 ## Purpose
 
@@ -28,13 +28,35 @@ flowchart LR
 
 | Group | Entries | Who |
 | --- | --- | --- |
-| This workspace | every page of the side menu, and the pages under some (the site's editor, pages and templates; the store's settings, shipping and online payment) | by the menu's rules: a page goes with its flag (`agents`, `social_publishing`, `workspace_brief`, `brand_assets`, `sites`); revenue and shoppers for the owner and admins |
-| Inside a page | the tabs of a page that the address opens: Analytics (overview, posts, audience, campaigns) and Tasks (needs you, being made, done) | as their page |
+| This workspace | every page of the side menu, those marked "Soon" included, and the pages under some (the site's editor, pages, templates and custom design; the store's settings, shipping and online payment) | by the menu's rules: a page goes with its flag (`agents`, `social_publishing`, `workspace_brief`, `brand_assets`, `sites`, `store_messages`); revenue, shoppers and the custom design for the owner and admins |
+| Inside a page | the tabs of a page that the address opens: Analytics (overview, posts, audience, campaigns) and Tasks (waiting for you, being made, done) | as their page |
 | Your account | your profile; members, workspaces and billing (owner and admins); plans and the account's settings (owner) | the user menu's rules |
 | Your workspaces | every other workspace the person can open | everyone |
-| Actions | a new chat with the Team lead, switch light and dark, switch the language, sign out | everyone |
+| Actions | a new Team chat (in a workspace), switch light and dark, switch the language, sign out | everyone |
 
-**Admin** (English only): every page of its side menu and the pages under them (logs and outbox; add-ons, the free account and the landing's pricing words; AI feedback), by the menu's rule: an editor sees what an editor can open; then switch light and dark, and sign out.
+**Admin** (English only): every page of its side menu and the pages under them (support hours; logs and outbox; add-ons, the free account and the landing's pricing words; AI feedback), by the menu's rule (`seenBy` in `admin-pages.ts`): a page that names its roles is for them (most are staff admins'; Support is support staff's and admins'), one that names none is for admins and editors. A page under another is offered only with the page above it; then switch light and dark, and sign out.
+
+## The side menu
+
+The dashboard's side menu is drawn from the same list (`navGroupsFor`):
+
+- **Above the groups**: the Team chat (the workspace's home, `/w/{workspaceId}`) and the Dashboard.
+- **Six groups** (`NAV_GROUPS`, decided 2026-12-22; the last one 2026-12-26): Setup (the brief, the brand, files), Work (the team, Tasks, campaigns, the calendar), Social (channels, analytics), Store (the website, products, discounts), Selling (orders, messages, shoppers, sales, revenue), Coming soon (Social messages, Online payment, Couriers, Marketplaces). A group with no page this person sees is not drawn. A group opens and closes; the choice is kept in this browser (`use-nav-groups.ts`), and reaching a page opens its group. Coming soon is always open and has no arrow (the owner, 2026-12-26); the others start closed.
+- **One page is marked current**: the deepest whose address the path is under (`currentPageId`).
+- **"Soon"** (decided 2026-12-24; in a group of their own since 2026-12-26): a page with `soon` sits in the Coming soon group, carries a "Soon" mark, only says what is coming, and is a card on the Dashboard with the line its `soon.about` names ([workspace-home.md](workspace-home.md)): Marketplaces (`/w/{workspaceId}/marketplaces`, plans/16-marketplaces.md), Couriers & shipping (`/w/{workspaceId}/couriers`) and, only while `store_payments` is off, Online payment (`/w/{workspaceId}/online-payment`; once it is on, the address leads to the settings under Products, which the search offers only then). These go with `sites`; Social messages (`/w/{workspaceId}/social-messages`, decided 2026-12-26: reading and answering what people send on social, apart from the store's own messages) goes with `agents`. Each is a `ComingPage` (`lib/coming-page.tsx`), calls no endpoint, and is found by the search like any page.
+
+## Routes
+
+The search and the menu have no page and no endpoint of their own: they lead to other features' pages and ask the API nothing.
+
+## Actions
+
+| Action | Where, who | Calls | While waiting | Result, errors |
+| --- | --- | --- | --- | --- |
+| Open the search | ⌘K / Ctrl+K, "/" outside a field, or **Search** in the top bar (not on the onboarding page); everyone | none | — | the list, recent entries first |
+| Go somewhere | type, then Enter or a click | none | — | the page, tab, workspace or action; remembered as recent. Nothing matches: said in the list |
+| Open or close a menu group | the group's heading in the side menu | none | — | kept in this browser |
+| Hide or show a menu group | the user's menu, **Customize the menu** (in a workspace with at least one group, not on the onboarding page), a switch per group | none | at once | the group leaves or joins the side menu; kept in this browser per workspace |
 
 ## Rules and edge cases
 
@@ -76,6 +98,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `app-search.tsx` | The dashboard's command search (decided 2026-12-21): what the side menu and the user menu offer, by the same rules (workspace-pages.ts for the workspace; the account's pages by role), the places inside a page, the person's other workspaces, and a few actions. |
 | `menu-settings.dialog.tsx` | Choosing what the side menu shows in this workspace (decided 2026-12-24): a switch for each group of pages the person has, on until they turn it off. |
 | `use-hidden-groups.ts` | The side-menu groups a person chose to hide in a workspace (decided 2026-12-24, the owner: a person shows only what they use). |
+| `use-nav-context.ts` | What decides the workspace's pages for this person: the one place it is read, for the side menu, the search and the Dashboard alike. |
 | `use-nav-groups.ts` | Which side-menu groups are open (decided 2026-12-22): what the person chose, kept in this browser; a group they never touched is open only while it holds the page they are on, and reaching a page opens its group, so the current page is never hidden. |
 | `workspace-pages.ts` | The workspace's pages, in the side menu's order, and who sees each (decided 2026-12-21): the one list the side menu and the command search read, so a page is never offered where its link is not. |
 

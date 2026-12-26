@@ -84,7 +84,7 @@ export const aiRules = moduleRules("ai", [
     model: "ChatProposal",
     parent: "ChatMessage",
     personalData: false,
-    description: "Work the Team lead proposed in a reply goes with the reply. What confirming made is the module's own, and stays.",
+    description: "Work the Team chat proposed in a reply goes with the reply. What confirming made is the module's own, and stays.",
   }),
   withParent({
     id: "ai.chat_message_files",

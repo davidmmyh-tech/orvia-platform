@@ -1,4 +1,5 @@
 import { LOCALE_STORAGE_KEY } from "@orvistra/i18n";
+import { Toaster } from "@orvistra/ui/ui/sonner";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, ok, renderWithApp } from "@/test/render";
@@ -8,7 +9,7 @@ import { DraftsCard } from "./drafts.card";
 
 const BASE = "/v1/workspaces/w1/catalog";
 
-const running: ProductDraft = { id: "d1", productId: null, words: "A test bag, two sizes, 250 EGP", status: "working", error: null, group: null, decision: null, proposal: null, missing: [], credits: 0, createdAt: "2027-01-20T10:00:00.000Z", finishedAt: null };
+const running: ProductDraft = { id: "d1", productId: null, words: "A test bag, two sizes, 250 EGP", status: "working", error: null, group: null, decision: null, approves: null, chatId: null, proposal: null, missing: [], credits: 0, createdAt: "2027-01-20T10:00:00.000Z", finishedAt: null };
 const ready: ProductDraft = {
   ...running,
   id: "d2",
@@ -40,7 +41,13 @@ const reads = (drafts: () => ReturnType<typeof ok>) => ({
   [`GET ${BASE}/categories`]: () => ok([category]),
   [`GET ${BASE}/specs`]: () => ok([spec]),
 });
-const show = (onApproved = vi.fn(), productId?: string) => renderWithApp(<DraftsCard workspaceId="w1" productId={productId} leftBytes={null} onApproved={onApproved} />);
+const show = (onApproved = vi.fn(), productId?: string) =>
+  renderWithApp(
+    <>
+      <Toaster dir="ltr" closeLabel="Close" regionLabel="Notices" />
+      <DraftsCard workspaceId="w1" productId={productId} leftBytes={null} onApproved={onApproved} />
+    </>,
+  );
 
 describe("DraftsCard", () => {
   afterEach(() => {
@@ -138,6 +145,9 @@ describe("DraftsCard", () => {
     expect(within(dialog).getByText("Credits used so far: 3.")).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Approve and add the product" }));
     await waitFor(() => expect(onApproved).toHaveBeenCalledWith("p9", true));
+    // What happens next is said: it is with the products, and approving published nothing.
+    expect(await screen.findByText("Added to your products")).toBeInTheDocument();
+    expect(screen.getByText("It is not published yet. Publish it from its page when it is ready.")).toBeInTheDocument();
     const sent = requests.find((request) => request.url.endsWith("/approve"))!;
     expect(await sent.json()).toEqual({ withoutNewSpecs: ["new-1"] });
   });

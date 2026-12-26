@@ -54,12 +54,12 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
   }
   const alerts = () => t.prisma.staffAlert.findMany({ orderBy: { raisedAt: "asc" } });
 
-  /** An account with 100 credits. */
-  async function account() {
+  /** An account with 100 credits, or as many as a test needs (a chat reply is held for at up to 4,096 written tokens, so a dearer model needs more). */
+  async function account(credits = 100) {
     const a = await fx.account();
-    await fx.setPlanLimits(a.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 } });
+    await fx.setPlanLimits(a.accountId, { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: credits } });
     const now = t.clock.now();
-    await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: 100, packs: 0, allowance: 100, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * DAY_MS), updatedAt: now } });
+    await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: credits, packs: 0, allowance: credits, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * DAY_MS), updatedAt: now } });
     const workspaceId = a.workspaces[0]!.id;
     await prepareWorkspace(t, a.browser, workspaceId);
     return { ...a, workspaceId, campaigns: `/v1/workspaces/${workspaceId}/campaigns`, chat: `/v1/workspaces/${workspaceId}/chat/conversations` };
@@ -108,7 +108,8 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
 
     it("read again on request: a changed price alerts staff and is what holds use from then", async () => {
       await save();
-      const a = await account();
+      // At three times the price a reply holds about 60 credits for what it may write, on top of its input.
+      const a = await account(300);
       await ask(a, "Hello");
       t.clock.advance(60_000);
 
@@ -153,7 +154,7 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
       const audits = await t.prisma.auditEvent.findMany({ where: { action: "ai_settings.updated" } });
       expect(audits.map((event) => ({ before: event.before, after: event.after }))).toContainEqual({ before: { textModel: null }, after: { textModel: "simulated-pro" } });
 
-      const a = await account();
+      const a = await account(1_000);
       const { message, call } = await ask(a, "Hello");
       expect(message.model).toBe("simulated-pro");
       expect(call).toMatchObject({ model: "simulated-pro", rateOutput: 2_000_000 });
@@ -171,6 +172,9 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
         ],
         image: expect.any(Array),
         model3d: expect.any(Array),
+        video: expect.any(Array),
+        music: expect.any(Array),
+        speech: expect.any(Array),
       });
       model().ratesFailWith = new ProviderUnavailable(ProviderErrorCode.unreachable);
       expect((await admin.get("/v1/admin/ai-settings/models").expect(503)).body.errorCode).toBe("ai_unavailable");
@@ -216,9 +220,9 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
         rateCachedInput: null,
         rateCacheWrite: null,
       });
-      // A micro-dollar a token: the cost is the tokens. The hold covered the input estimated high and 1,024 tokens out.
+      // A micro-dollar a token: the cost is the tokens. The hold covered the input estimated high and 2,048 tokens out.
       expect(call.costMicroUsd).toBe(call.inputTokens + call.outputTokens);
-      expect(call.holdMicroUsd).toBe(call.inputEstimate + 1_024);
+      expect(call.holdMicroUsd).toBe(call.inputEstimate + 4_096);
       expect(call.inputEstimate).toBeGreaterThanOrEqual(call.inputTokens);
       expect(call.holdCredits).toBe(Math.ceil(call.holdMicroUsd / 100));
       expect(call.credits).toBe(Math.ceil(call.costMicroUsd / 100));
@@ -280,7 +284,7 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
 
     it("asks the provider to cache the system turn and not to reason, only for a model that can, and holds for a cache write", async () => {
       await save();
-      const a = await account();
+      const a = await account(1_000);
       const plain = await ask(a, "Hello");
       const asked = model().requests.at(-1)!;
       expect(asked).not.toHaveProperty("cache");
@@ -289,9 +293,9 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
       model().ratesNow = CACHING_RATES;
       await admin.post("/v1/admin/ai-settings/rates-refresh").expect(200);
       const cached = await ask(a, "Hello");
-      expect(model().requests.at(-1)).toMatchObject({ cache: "1h", thinking: "off", maxOutputTokens: 1_024 });
+      expect(model().requests.at(-1)).toMatchObject({ cache: "1h", thinking: "off", maxOutputTokens: 4_096 });
       expect(cached.call).toMatchObject({ rateCachedInput: 100_000, rateCacheWrite: 1_250_000 });
-      expect(cached.call.holdMicroUsd).toBe(Math.ceil((cached.call.inputEstimate * 1_250_000 + 1_024 * 1_000_000) / 1_000_000));
+      expect(cached.call.holdMicroUsd).toBe(Math.ceil((cached.call.inputEstimate * 1_250_000 + 4_096 * 1_000_000) / 1_000_000));
       expect(cached.call.holdMicroUsd).toBeGreaterThan(plain.call.holdMicroUsd);
       // The system turn is the same from call to call, so the provider's cache can hit.
       const systems = model().requests.map((request) => request.turns[0]);
@@ -302,7 +306,7 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
     it("shows staff how much input came from the provider's cache, by model", async () => {
       await save();
       model().ratesNow = CACHING_RATES;
-      const a = await account();
+      const a = await account(1_000);
       const first = await ask(a, "Hello");
       const second = await ask(a, "Hello +cached");
       expect(first.call.cachedTokens).toBe(0);
@@ -395,7 +399,7 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
       await save();
       const a = await account();
       const run = await runner().start(await action(a));
-      // Held: 6 tokens of text, 1,024 x 512 pixels at 750 a token (700), 50 tokens out: 756 micro-dollars, 8 credits.
+      // Held: 4 tokens of text, 1,024 x 512 pixels at 750 a token (700), 50 tokens out: 754 micro-dollars, 8 credits.
       expect(await monthly(a.accountId)).toBe(92);
       const outcome = await run.run(new AbortController().signal, () => undefined);
 
@@ -406,7 +410,7 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
       // Cost: 3 tokens of text, 300 for the picture, 5 words out: 308 micro-dollars, 4 credits.
       expect(outcome).toMatchObject({ status: "complete", credits: 4, costMicroUsd: 308, inputTokens: 303 });
       expect(await monthly(a.accountId)).toBe(96);
-      expect(await t.prisma.aiCall.findFirstOrThrow({ orderBy: { createdAt: "desc" } })).toMatchObject({ action: "brief.read_photo", role: null, imageCount: 1, inputEstimate: 706, inputTokens: 303, holdMicroUsd: 756, holdCredits: 8 });
+      expect(await t.prisma.aiCall.findFirstOrThrow({ orderBy: { createdAt: "desc" } })).toMatchObject({ action: "brief.read_photo", role: null, imageCount: 1, inputEstimate: 704, inputTokens: 303, holdMicroUsd: 754, holdCredits: 8 });
       expect(await alerts()).toEqual([]);
     });
 
@@ -415,7 +419,7 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
       const a = await account();
       const one = await photo();
       const run = await runner().start({ ...(await action(a)), images: [one, Buffer.from(one)], imageDetail: "high" });
-      // Held: 6 + 1,640 (1,568 x 784) + 50 = 1,696 micro-dollars, 17 credits.
+      // Held: 4 + 1,640 (1,568 x 784) + 50 = 1,694 micro-dollars, 17 credits.
       expect(await monthly(a.accountId)).toBe(83);
       await run.run(new AbortController().signal, () => undefined);
       const sent = model().requests.at(-1)!.images!;

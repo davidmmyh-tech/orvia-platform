@@ -2,7 +2,7 @@
 
 **Status:** built 2026-12-21 (plan 10, stage 23). Works with the simulator; the real service has not been tried yet (Before going live, below).
 **Apps:** api (and its worker), sites, dashboard, admin
-**Flag:** `own_domains`. Off: nobody connects or checks a domain. Domains already live stay, the worker still looks at them, and letting one go stays open.
+**Flag:** `own_domains`. Off: no person connects or checks a domain (`own_domains_closed`). Domains already live stay, and letting one go stays open. The worker does not read the flag: it goes on looking at every domain, one on its way included, so a domain asked for before the flag went off can still be proved, added at the service and go live.
 
 ## What it is
 
@@ -76,6 +76,7 @@ stateDiagram-v2
 
 - A domain on its way is looked at every 2 minutes for an hour, then every 15. A live one every 30 minutes.
 - A live domain is given up only after a second failed look 2 minutes later: the store is back at its other address, and the owner is emailed.
+- The owner is emailed three times at most, in their language: when the domain is live (`store_domain_live`), when a live one is lost (`store_domain_lost`) and when one is stopped after its days or a refusal (`store_domain_stopped`).
 - DNS or the service not answering changes nothing.
 
 **What costs money**
@@ -87,10 +88,10 @@ stateDiagram-v2
 
 ### Pages
 
-| App | Path | Who |
-| --- | --- | --- |
-| dashboard | `/w/$workspaceId/website` (card "Your domain") | members look; the owner and admins connect, check and remove |
-| admin | `/stores` ("Own domains" numbers, "Domain" on each store) | staff admins |
+| App | Path | Who can open it | Otherwise |
+| --- | --- | --- | --- |
+| dashboard | `/w/$workspaceId/website` (card "Your domain") | members look; the owner and admins connect, check and remove | home, for a workspace the user cannot open; a notice with `sites` off ([store.md](store.md)) |
+| admin | `/stores` ("Own domains" numbers, "Domain" on each store) | staff admins | editors are sent to the CMS |
 
 ### API
 
@@ -109,8 +110,8 @@ stateDiagram-v2
 
 | Action | Where | Calls | While waiting | Result and errors |
 | --- | --- | --- | --- | --- |
-| Connect | dashboard card | `store_connectDomain` | the button loads | the two records; under the field: not a domain, Orvistra's own, or `own_domain_taken` |
-| Check now | the card | `store_checkDomain` | the button loads | where it stands; `own_domain_check_failed` when nothing could be asked |
+| Connect | dashboard card | `store_connectDomain` | the button loads | the two records; under the field: not a domain, Orvistra's own, or `own_domain_taken`; `own_domains_closed`, `own_domain_not_in_plan` and `store_not_set_up` as the API's words |
+| Check now | the card | `store_checkDomain` | the button loads | where it stands (a second ask within 10 seconds is answered with the last look); `own_domain_check_failed` when nothing could be asked; `own_domain_not_in_plan` when a stopped one is started again without the plan |
 | Remove | the card, confirmed | `store_removeDomain` | the dialog cannot close | the form again |
 | Connect, check, take away | admin, Domain dialog | `stores_*Domain` | the button loads | the same, with a reason for the audit record |
 

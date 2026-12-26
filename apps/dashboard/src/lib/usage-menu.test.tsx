@@ -1,14 +1,13 @@
 import { LOCALE_STORAGE_KEY } from "@orvistra/i18n";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { meAccount, meAddOns, meUsage } from "@/test/me-fixtures";
+import { meAccount, meAddOns, meLines, meUsage } from "@/test/me-fixtures";
 import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
-import { storageUse } from "./limits";
+import { MB, storageUse } from "./limits";
 import type { Me } from "./session";
 import { UsageMenu } from "./usage-menu";
 
 type Account = Me["accounts"][number];
-const MB = 1024 * 1024;
 
 /** The free account: no plan, never paid. */
 const free = (extra: Partial<Account> = {}) => meAccount({ plan: "none", planEnded: false, usage: meUsage({ plan: "none", includesMarketing: false }), ...extra });
@@ -54,25 +53,47 @@ describe("UsageMenu", () => {
     window.localStorage.clear();
   });
 
-  it("shows the credits left; its panel says how they split, the storage, and the owner buys credit packs", async () => {
+  it("shows the credits left; its panel says how they split, the storage, and its way to billing", async () => {
     await show(meAccount());
     const panel = await open("AI credits: 820");
     expect(within(panel).getByText(/320 this month, 500 from packs/)).toBeInTheDocument();
-    await waitFor(() => expect(within(panel).getByRole("link", { name: "Buy credits" })).toHaveAttribute("href", "/accounts/a1/billing?buy=aiCredits"));
+    expect(within(panel).getByRole("link", { name: "Billing" })).toHaveAttribute("href", "/accounts/a1/billing");
+    // Enough credits: no way to buy more is pushed.
+    expect(within(panel).queryByRole("link", { name: "Top up once" })).not.toBeInTheDocument();
     expect(within(panel).getByRole("link", { name: "Open files" })).toHaveAttribute("href", "/w/w1/files");
     // A paid plan is not a state to tell.
     expect(within(panel).queryByText("Free account")).not.toBeInTheDocument();
   });
 
-  it("opens billing without buying while packs are not on sale, and leaves billing to those who manage the account", async () => {
-    sale(["users"]);
-    const { unmount } = await show(meAccount());
-    let panel = await open("AI credits: 820");
-    await waitFor(() => expect(within(panel).getByRole("link", { name: "Billing" })).toHaveAttribute("href", "/accounts/a1/billing"));
-    unmount();
+  it("leaves billing to those who manage the account", async () => {
     await show(meAccount({ role: "member" }));
-    panel = await open("AI credits: 820");
-    expect(within(panel).queryByRole("link", { name: /Billing|Buy credits/ })).not.toBeInTheDocument();
+    const panel = await open("AI credits: 820");
+    expect(within(panel).queryByRole("link", { name: "Billing" })).not.toBeInTheDocument();
+  });
+
+  it("when credits run low, helps: the owner tops up once or gets more every month, only from what is on sale; a member is told who can", async () => {
+    const low = (role: Account["role"] = "owner") => meAccount({ role, usage: meUsage({ credits: { unlimited: false, allowance: 500, monthly: 60, packs: 0, low: true, nextResetAt: null } }) });
+    const monthly = { now: { blocks: 0, credits: 0 }, next: 0, offer: { monthlyPrice: 4_900, amount: 4_900, credits: 500 }, max: 50, unavailable: null };
+    const serve = (forSale: string[], credits: object | null) => mockApi({ "GET /v1/accounts/a1/add-ons": () => ok(meAddOns(forSale)), "GET /v1/accounts/a1/lines": () => ok(meLines(true, { credits })) });
+    serve(["aiCredits"], monthly);
+    let view = await show(low());
+    let panel = await open("AI credits: 60");
+    expect(within(panel).getByText("Your AI credits are running low.")).toBeInTheDocument();
+    expect(await within(panel).findByRole("link", { name: "Top up once" })).toHaveAttribute("href", "/accounts/a1/billing?buy=aiCredits");
+    expect(await within(panel).findByRole("link", { name: "Get more every month" })).toHaveAttribute("href", "/accounts/a1/billing/customize");
+    view.unmount();
+
+    serve([], null);
+    view = await show(low());
+    panel = await open("AI credits: 60");
+    expect(await within(panel).findByRole("link", { name: "Change plan" })).toBeInTheDocument();
+    expect(within(panel).queryByRole("link", { name: "Top up once" })).not.toBeInTheDocument();
+    view.unmount();
+
+    await show(low("member"));
+    panel = await open("AI credits: 60");
+    expect(within(panel).getByText("The account's owner can add more. Ask them.")).toBeInTheDocument();
+    expect(within(panel).queryByRole("link", { name: /Top up|Get more|Billing/ })).not.toBeInTheDocument();
   });
 
   it("on the free account says so on the button, and its panel says going live needs a plan, with Choose a plan for the owner", async () => {
@@ -96,7 +117,7 @@ describe("UsageMenu", () => {
     const panel = await open("AI credits: 820. Plan ended. Needs your attention");
     expect(within(panel).getByText(/^Your plan has ended\./)).toBeInTheDocument();
     unmount();
-    const none = meUsage({ credits: { unlimited: false, allowance: 0, monthly: 0, packs: 0, nextResetAt: null } });
+    const none = meUsage({ credits: { unlimited: false, allowance: 0, monthly: 0, packs: 0, low: true, nextResetAt: null } });
     const second = await show(meAccount({ usage: none }));
     expect(await screen.findByRole("button", { name: "AI credits: 0. Needs your attention" })).toBeInTheDocument();
     second.unmount();
@@ -132,7 +153,7 @@ describe("UsageMenu", () => {
   });
 
   it("says unlimited, and works in Arabic", async () => {
-    const unlimited = meUsage({ credits: { unlimited: true, allowance: null, monthly: 0, packs: 0, nextResetAt: null } });
+    const unlimited = meUsage({ credits: { unlimited: true, allowance: null, monthly: 0, packs: 0, low: false, nextResetAt: null } });
     const { unmount } = await show(meAccount({ usage: unlimited }));
     expect(await screen.findByRole("button", { name: "AI credits: unlimited" })).toHaveTextContent("∞");
     unmount();

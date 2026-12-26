@@ -6,7 +6,7 @@ import { RoleHistoryPage } from "./role-history.page";
 
 const outputs = "/v1/workspaces/w1/team/roles/web/outputs";
 const draft = { version: 2, text: "Give warmth this winter.", fileId: null, preview: false, pictures: [], posts: [], createdAt: "2026-01-12T09:00:00.000Z" };
-const task = (taskId: string, what: string, status: string, extra: object = {}) => ({ taskId, role: "web", campaignId: "c1", campaignTitle: "Winter launch", what, status, error: null, changeNote: null, make: null, sourceFileIds: [], cleanFileIds: [], full: false, changePicture: null, draft, updatedAt: "2026-01-12T09:00:00.000Z", ...extra });
+const task = (taskId: string, what: string, status: string, extra: object = {}) => ({ taskId, role: "web", campaignId: "c1", campaignTitle: "Winter launch", what, status, error: null, changeNote: null, make: null, sourceFileIds: [], cleanFileIds: [], videoFrom: null, scenes: null, sceneFileId: null, faceFileIds: [], full: false, changePicture: null, draft, updatedAt: "2026-01-12T09:00:00.000Z", ...extra });
 const page = (roleId = "web") => renderWithRouter(<RoleHistoryPage workspaceId="w1" roleId={roleId} />, `/w/w1/team/${roleId}/work`);
 
 describe("RoleHistoryPage", () => {
@@ -26,7 +26,9 @@ describe("RoleHistoryPage", () => {
     expect(within(list).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["A landing page", "An email", "An ad", "A product text"]);
     expect(within(list).getByText("No draft yet. It starts once the task before it is approved.")).toBeInTheDocument();
     expect(within(list).getByText("No draft yet. Your Web designer is getting to it.")).toBeInTheDocument();
-    expect(within(list).getByText(/Paused: your AI credits ran out/)).toBeInTheDocument();
+    // Paused is the badge; its reason is the line under it.
+    expect(within(list).getByText("Paused")).toBeInTheDocument();
+    expect(within(list).getByText(/^Your AI credits ran out/)).toBeInTheDocument();
     expect(within(list).getAllByText(/Draft 2 · Jan 12, 2026/)).toHaveLength(2);
     expect(within(list).getAllByRole("button", { name: /^Approve/ })).toHaveLength(1);
     // Every task, not only what waits for review.
@@ -37,8 +39,8 @@ describe("RoleHistoryPage", () => {
   it("says what brings work here when there is none", async () => {
     mockApi({ [`GET ${outputs}`]: () => ok({ outputs: [] }) });
     await page();
-    expect(await screen.findByText(/When a campaign's plan gives the Web designer a task/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open campaigns" })).toHaveAttribute("href", "/w/w1/campaigns");
+    expect(await screen.findByText(/Ask for what you need in the Team chat: when the Web designer is given a task/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open the Team chat" })).toHaveAttribute("href", "/w/w1");
   });
 
   it("says when it did not load and reads it again; a role that does not exist is said plainly", async () => {
@@ -48,7 +50,7 @@ describe("RoleHistoryPage", () => {
     expect(await screen.findByText("The work did not load.")).toBeInTheDocument();
     fail = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText(/When a campaign's plan gives/)).toBeInTheDocument();
+    expect(await screen.findByText(/when the Web designer is given a task/)).toBeInTheDocument();
     first.unmount();
     await page("analyst");
     expect(await screen.findByText("There is no such role on your team.")).toBeInTheDocument();

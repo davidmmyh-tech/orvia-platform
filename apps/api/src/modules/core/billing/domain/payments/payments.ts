@@ -26,13 +26,19 @@ export interface ChargedLine {
   /** Null: the plan itself, in a renewal that also charges slots. */
   feature: LineFeature | null;
   amount: number;
-  /** Slots: the monthly price used. */
+  /** Slots and credit blocks: the monthly price used. */
   monthlyPrice: number | null;
+  /** A credit block: the credits it adds each month. */
+  credits: number | null;
   /** Bought inside a period: the days charged. Null: a whole period. */
   days: number | null;
   /** The workspace using the slot, as named now. Null: a free slot. */
   workspaceName: string | null;
 }
+
+/** A plan's charge line by line: the plan itself, then what was added to it. Undefined when it is the plan alone. */
+export const chargedLines = (planAmount: number, lines: ChargedLine[]): ChargedLine[] | undefined =>
+  lines.length ? [{ feature: null, amount: planAmount, monthlyPrice: null, credits: null, days: null, workspaceName: null }, ...lines] : undefined;
 
 /** A subscription's period, an add-on (add-ons-and-credits.md), a renewing line bought mid-period (renewing-lines.md) or a custom design (sites/custom-designs.md), with what it buys locked on it. */
 export type NewCharge =

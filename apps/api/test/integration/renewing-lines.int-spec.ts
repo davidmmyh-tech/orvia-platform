@@ -41,7 +41,7 @@ describe("Renewing lines (integration)", () => {
 
   async function setPrices(linePrices: object = LINE_PRICES) {
     const state = (await admin.get("/v1/admin/add-on-prices").expect(200)).body.data;
-    await admin.put("/v1/admin/add-on-prices", { revision: state.setting?.revision ?? 0, prices: ADD_ON_PRICES, creditPackSize: 500, linePrices }).expect(200);
+    await admin.put("/v1/admin/add-on-prices", { revision: state.setting?.revision ?? 0, prices: ADD_ON_PRICES, creditPackSize: 500, linePrices: { aiCredits: null, ...linePrices } }).expect(200);
   }
 
   /** An active package straight into the database, with its first version in the same write. */
@@ -90,7 +90,7 @@ describe("Renewing lines (integration)", () => {
     return { amount: Math.ceil((monthlyPrice * days) / ofDays), days, ofDays, endsAt: period.endsAt };
   }
 
-  const buy = (browser: Browser, accountId: string, feature = "workspaces", purchaseKey = key()) => browser.post(lines(accountId), { feature, purchaseKey });
+  const buy = (browser: Browser, accountId: string, feature = "workspaces", purchaseKey = key()) => browser.post(lines(accountId), { [feature]: 1, purchaseKey });
   const list = async (browser: Browser, accountId: string) => (await browser.get(lines(accountId)).expect(200)).body.data;
   const usage = async (browser: Browser, accountId: string) => (await browser.get(`/v1/accounts/${accountId}/usage`).expect(200)).body.data;
   const workspacesRow = async (a: Account) => (await usage(a.browser, a.accountId)).features.find((f: { feature: string }) => f.feature === "workspaces");
@@ -137,7 +137,7 @@ describe("Renewing lines (integration)", () => {
 
       const purchaseKey = key();
       const bought = (await buy(a.browser, a.accountId, "workspaces", purchaseKey).expect(201)).body.data;
-      expect(bought).toMatchObject({ status: "succeeded", checkoutUrl: null, slot: { feature: "workspaces", monthlyPrice: 19_900, currency: "EGP", paidUntil: charge.endsAt.toISOString(), renews: true, usedBy: null } });
+      expect(bought).toMatchObject({ status: "succeeded", checkoutUrl: null, slots: [{ feature: "workspaces", monthlyPrice: 19_900, currency: "EGP", paidUntil: charge.endsAt.toISOString(), renews: true, usedBy: null }] });
       expect(egypt.calls.at(-1)).toMatchObject({ operation: "checkout", amount: charge.amount });
       // The same key again answers the same purchase, and charges nothing more.
       expect((await buy(a.browser, a.accountId, "workspaces", purchaseKey).expect(201)).body.data.paymentId).toBe(bought.paymentId);
@@ -146,11 +146,11 @@ describe("Renewing lines (integration)", () => {
 
       // The slot is free until a workspace uses it; the next one created does, at no charge.
       expect(await workspacesRow(a)).toMatchObject({ limit: { unlimited: false, max: 2 }, used: 1, addOns: 1 });
-      expect((await list(a.browser, a.accountId)).slots).toEqual([expect.objectContaining({ id: bought.slot.id, usedBy: null })]);
+      expect((await list(a.browser, a.accountId)).slots).toEqual([expect.objectContaining({ id: bought.slots[0].id, usedBy: null })]);
       await addWorkspace(a, "Second shop").expect(201);
       const after = await list(a.browser, a.accountId);
       expect(after.covered).toEqual({ workspaces: 1, websites: 0 });
-      expect(after.slots).toEqual([expect.objectContaining({ id: bought.slot.id, usedBy: "Second shop" })]);
+      expect(after.slots).toEqual([expect.objectContaining({ id: bought.slots[0].id, usedBy: "Second shop" })]);
       expect((await addWorkspace(a, "Third shop").expect(403)).body.errorCode).toBe("limit_reached");
       expect(await t.prisma.payment.count({ where: { purpose: "line" } })).toBe(1);
 
@@ -164,7 +164,7 @@ describe("Renewing lines (integration)", () => {
       expect(await t.prisma.subscription.findFirstOrThrow()).toMatchObject({ status: "active", periodEndsAt: charge.endsAt });
 
       const mail = (await t.emails()).find((e) => e.template === "line_bought");
-      expect(mail?.params).toMatchObject({ feature: "workspaces", days: charge.days, endsOn: charge.endsAt.toISOString(), amount: charge.amount, currency: "EGP", test: true });
+      expect(mail?.params).toMatchObject({ workspaces: 1, websites: 0, days: charge.days, endsOn: charge.endsAt.toISOString(), amount: charge.amount, currency: "EGP", test: true });
     });
 
     it("charges the whole period on its first day, and one day on its last", async () => {
@@ -184,7 +184,7 @@ describe("Renewing lines (integration)", () => {
       await setPrices({ ...LINE_PRICES, websites: 29_900 });
       const a = await subscribed();
       const bought = (await buy(a.browser, a.accountId, "websites").expect(201)).body.data;
-      expect(bought.slot).toMatchObject({ feature: "websites", monthlyPrice: 29_900, usedBy: null });
+      expect(bought.slots).toEqual([expect.objectContaining({ feature: "websites", monthlyPrice: 29_900, usedBy: null })]);
       // It adds no room for workspaces.
       expect(await workspacesRow(a)).toMatchObject({ limit: { max: 1 }, addOns: 0 });
       expect((await list(a.browser, a.accountId)).slots).toEqual([expect.objectContaining({ feature: "websites", usedBy: null })]);
@@ -212,7 +212,10 @@ describe("Renewing lines (integration)", () => {
       expect((await buy(a.browser, a.accountId).expect(409)).body.errorCode).toBe("line_unavailable");
       await setPrices();
       await buy(a.browser, a.accountId, "users").expect(400);
-      await a.browser.post(lines(a.accountId), { feature: "workspaces", purchaseKey: "not-a-key" }).expect(400);
+      await a.browser.post(lines(a.accountId), { workspaces: 1, purchaseKey: "not-a-key" }).expect(400);
+      // Nothing asked for is nothing to charge.
+      await a.browser.post(lines(a.accountId), { purchaseKey: key() }).expect(400);
+      await a.browser.post(lines(a.accountId), { workspaces: 0, websites: 0, purchaseKey: key() }).expect(400);
 
       const workspaceId = (await t.prisma.workspace.findFirstOrThrow({ where: { accountId: a.accountId } })).id;
       const m = await fx.member(a.accountId, [workspaceId]);
@@ -315,8 +318,8 @@ describe("Renewing lines (integration)", () => {
       expect(await t.prisma.payment.count({ where: { purpose: "renewal" } })).toBe(1);
       const shown = (await a.browser.get(`/v1/accounts/${a.accountId}/payments/${payment.id}`).expect(200)).body.data;
       expect(shown.lines).toEqual([
-        { feature: null, amount: 34_900, monthlyPrice: null, days: null, workspaceName: null },
-        { feature: "workspaces", amount: 19_900, monthlyPrice: 19_900, days: null, workspaceName: "Second shop" },
+        { feature: null, amount: 34_900, monthlyPrice: null, credits: null, days: null, workspaceName: null },
+        { feature: "workspaces", amount: 19_900, monthlyPrice: 19_900, credits: null, days: null, workspaceName: "Second shop" },
       ]);
 
       // The slot goes on to the new period's end; the period keeps the plan's own price.
@@ -343,12 +346,12 @@ describe("Renewing lines (integration)", () => {
       expect(await t.prisma.subscriptionLine.findFirstOrThrow()).toMatchObject({ renews: false, endedAt: null });
       // Staff watch the numbers: a slot paid for and set to stop, nothing locked yet.
       const numbers = async () => (await admin.get("/v1/admin/add-on-prices").expect(200)).body.data.lines;
-      expect(await numbers()).toEqual({ workspaces: { paid: 1, stopping: 1 }, websites: { paid: 0, stopping: 0 }, lockedWorkspaces: 0 });
+      expect(await numbers()).toEqual({ workspaces: { paid: 1, stopping: 1 }, websites: { paid: 0, stopping: 0 }, aiCredits: { paid: 0, stopping: 0 }, lockedWorkspaces: 0 });
 
       await renew(a);
       // The month that passed ended the staff session.
       await admin.signIn("test-admin-1");
-      expect(await numbers()).toEqual({ workspaces: { paid: 0, stopping: 0 }, websites: { paid: 0, stopping: 0 }, lockedWorkspaces: 1 });
+      expect(await numbers()).toEqual({ workspaces: { paid: 0, stopping: 0 }, websites: { paid: 0, stopping: 0 }, aiCredits: { paid: 0, stopping: 0 }, lockedWorkspaces: 1 });
       const payment = await lastRenewal();
       expect(payment).toMatchObject({ status: "succeeded", amount: 34_900, lines: [] });
       expect(await t.prisma.subscriptionLine.findFirstOrThrow()).toMatchObject({ endedAt: expect.any(Date) });
@@ -525,8 +528,9 @@ describe("Renewing lines (integration)", () => {
       const plain = (await quote(a.browser, a.accountId, { packageId: pkg.id }).expect(200)).body.data;
       expect(plain).toMatchObject({ period: "month_1", planAmount: 34_900, currency: "EGP", total: 34_900, lines: [], linesOpen: true, covered: { workspaces: 1, websites: 0 }, slotsToKeepAll: 2 });
       expect(plain.offers).toEqual([
-        { feature: "workspaces", monthlyPrice: 19_900, amount: 19_900, unavailable: null },
-        { feature: "websites", monthlyPrice: 29_900, amount: 29_900, unavailable: null },
+        { feature: "workspaces", monthlyPrice: 19_900, amount: 19_900, credits: null, max: 50, unavailable: null },
+        { feature: "websites", monthlyPrice: 29_900, amount: 29_900, credits: null, max: 50, unavailable: null },
+        { feature: "aiCredits", monthlyPrice: null, amount: null, credits: null, max: 50, unavailable: "not_sold" },
       ]);
       expect(plain.workspaces).toEqual([
         { id: expect.any(String), name: "Test Business 1", stays: true },
@@ -538,8 +542,8 @@ describe("Renewing lines (integration)", () => {
       const chosen = (await quote(a.browser, a.accountId, { packageId: pkg.id, lines: { workspaces: 1, websites: 1 }, keepWorkspaceIds: [third.id] }).expect(200)).body.data;
       expect(chosen.total).toBe(34_900 + 19_900 + 29_900);
       expect(chosen.lines).toEqual([
-        { feature: "workspaces", amount: 19_900, monthlyPrice: 19_900, days: null, workspaceName: "Third shop" },
-        { feature: "websites", amount: 29_900, monthlyPrice: 29_900, days: null, workspaceName: null },
+        { feature: "workspaces", amount: 19_900, monthlyPrice: 19_900, credits: null, days: null, workspaceName: "Third shop" },
+        { feature: "websites", amount: 29_900, monthlyPrice: 29_900, credits: null, days: null, workspaceName: null },
       ]);
       expect(chosen.workspaces.map((w: { name: string; stays: boolean }) => [w.name, w.stays])).toEqual([["Test Business 1", true], ["Second shop", false], ["Third shop", true]]);
 
@@ -565,8 +569,8 @@ describe("Renewing lines (integration)", () => {
       expect(egypt.calls.at(-1)).toMatchObject({ amount: 54_800 });
       const shown = (await a.browser.get(`/v1/accounts/${a.accountId}/payments/${payment.id}`).expect(200)).body.data;
       expect(shown.lines).toEqual([
-        { feature: null, amount: 34_900, monthlyPrice: null, days: null, workspaceName: null },
-        { feature: "workspaces", amount: 19_900, monthlyPrice: 19_900, days: null, workspaceName: "Third shop" },
+        { feature: null, amount: 34_900, monthlyPrice: null, credits: null, days: null, workspaceName: null },
+        { feature: "workspaces", amount: 19_900, monthlyPrice: 19_900, credits: null, days: null, workspaceName: "Third shop" },
       ]);
 
       const period = await t.prisma.subscriptionPeriod.findFirstOrThrow();
@@ -617,7 +621,7 @@ describe("Renewing lines (integration)", () => {
       await refusedWith({ packageId: open.id, lines: { workspaces: 1, websites: 0 } }, 409, "line_unavailable");
       await refusedWith({ packageId: pkg.id, lines: { workspaces: 51, websites: 0 } }, 400, "validation_failed");
       await refusedWith({ packageId: pkg.id, keepWorkspaceIds: ["00000000-0000-4000-8000-000000000000"] }, 404, "not_found");
-      expect((await quote(a.browser, a.accountId, { packageId: open.id }).expect(200)).body.data).toMatchObject({ covered: { workspaces: null }, slotsToKeepAll: 0, offers: [{ feature: "workspaces", unavailable: "unlimited" }, { feature: "websites", unavailable: "not_sold" }] });
+      expect((await quote(a.browser, a.accountId, { packageId: open.id }).expect(200)).body.data).toMatchObject({ covered: { workspaces: null }, slotsToKeepAll: 0, offers: [{ feature: "workspaces", unavailable: "unlimited" }, { feature: "websites", unavailable: "not_sold" }, { feature: "aiCredits", unavailable: "not_sold" }] });
 
       // Lines off: the quote is the plan alone, and asking for a slot is refused.
       await t.setFlag("add_ons", false);

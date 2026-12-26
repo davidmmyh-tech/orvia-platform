@@ -171,6 +171,7 @@ function Editor({
   const { defaultLanguage, channels } = site.facts;
   const context: InputContext = {
     workspaceId,
+    template: template.key,
     language: editor.language,
     defaultLanguage,
     channels,

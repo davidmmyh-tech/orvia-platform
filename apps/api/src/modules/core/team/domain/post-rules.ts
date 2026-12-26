@@ -36,6 +36,48 @@ export const SCHEDULE_TIME_DEFAULT = "09:00";
 export const CALENDAR_DAYS_MAX = 62;
 
 /**
+ * The channels where a post is a video before it is a picture (docs/features/posts-and-calendar.md,
+ * A post's video): a campaign's video goes on its posts there even when they have a picture,
+ * which then is the video's cover.
+ */
+export const VIDEO_FIRST_CHANNELS: readonly PostChannel[] = ["instagram", "tiktok"];
+
+/**
+ * Whether a campaign's video goes on a post by itself: on a video-first channel always; on any
+ * other channel that takes a video only when the post has no picture, so it does not go out as
+ * words alone. A post with no channel gets none: nobody knows yet where it goes. `takesVideo`:
+ * the channels' own answer (channel-rules.ts).
+ */
+export const getsVideo = (post: { channel: PostChannel | null; hasPicture: boolean }, takesVideo: (channel: PostChannel) => boolean): boolean =>
+  post.channel !== null && takesVideo(post.channel) && (VIDEO_FIRST_CHANNELS.includes(post.channel) || !post.hasPicture);
+
+/** A campaign's task as the chain of its work sees it: who it is and which task it waits for. */
+export interface ChainTask {
+  id: string;
+  role: string;
+  waitsForId: string | null;
+}
+
+/**
+ * The Videographer's task whose video goes with the posts of one Social manager's task: the one
+ * that waits for that task, or for the Designer's task that serves it (the one that waits for it,
+ * or that it waits for: the same pairing as a post's picture). With none tied to it, a video task
+ * tied to no Social manager's task at all (one made of the person's own photos, waiting for
+ * nothing) serves every post of the campaign. `socialId` null (the post's task is gone): the
+ * campaign's first video task. Give only the video tasks whose video can be used; the first in
+ * the list wins.
+ */
+export function videoTaskFor<T extends ChainTask>(tasks: readonly T[], socialId: string | null): T | null {
+  const videos = tasks.filter((task) => task.role === "video");
+  const tiedTo = (video: T, social: T): boolean =>
+    video.waitsForId !== null && (video.waitsForId === social.id || tasks.some((task) => task.role === "designer" && task.id === video.waitsForId && (task.waitsForId === social.id || task.id === social.waitsForId)));
+  const socials = tasks.filter((task) => task.role === "social");
+  const own = socials.find((task) => task.id === socialId);
+  if (!own) return videos[0] ?? null;
+  return videos.find((video) => tiedTo(video, own)) ?? videos.find((video) => !socials.some((social) => tiedTo(video, social))) ?? null;
+}
+
+/**
  * Said to the Social manager with every task: each post is a block of its own, in parts the API
  * can read, so an approved draft becomes posts that are scheduled and, later, published one by one.
  */

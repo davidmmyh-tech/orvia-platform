@@ -2,7 +2,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsInt, IsString, Matches, Max, MaxLength, Min, ValidateIf } from "class-validator";
 
-export const AI_MEDIA_KINDS = ["image", "model3d"] as const;
+export const AI_MEDIA_KINDS = ["image", "model3d", "video", "music", "speech"] as const;
 type AiMediaKindName = (typeof AI_MEDIA_KINDS)[number];
 
 /** A million US dollars, in micro-USD: the most any price may be. */
@@ -17,6 +17,15 @@ export class AiSettingDto {
 
   @ApiProperty({ type: String, nullable: true, description: "The model that makes 3D models. Null: the provider's default.", example: "microsoft:trellis-2@4b" })
   model3dModel: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "The model that makes a video's clips. Null: the provider's default.", example: "minimax:h3@max-turbo" })
+  videoModel: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "The model that makes a video's music. Null: none is chosen, and videos are made without music. There is no default.", example: "simulated-music" })
+  musicModel: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "The model that speaks a video's voiceover. Null: none is chosen, and no voiceover is offered. There is no default.", example: "simulated-speech" })
+  speechModel: string | null;
 
   @ApiProperty({ type: Number, nullable: true, description: "The cost one credit covers, in millionths of a US dollar.", example: 1_000 })
   creditMicroUsd: number | null;
@@ -78,8 +87,12 @@ export class AiMediaPriceDto {
   @ApiProperty({ description: "In millionths of a US dollar.", example: 30_000 })
   microUsd: number;
 
-  @ApiProperty({ enum: ["output", "input", "megapixel"], enumName: "AiMediaPriceUnit", description: "`output`: for the file made. `input`: for each picture sent. `megapixel`: for each million pixels of the file." })
-  unit: "output" | "input" | "megapixel";
+  @ApiProperty({
+    enum: ["output", "input", "megapixel", "second", "character", "byte"],
+    enumName: "AiMediaPriceUnit",
+    description: "`output`: for the file made. `input`: for each picture sent. `megapixel`: for each million pixels of the file. `second`: for each second of a video's clip, or of music. `character`, `byte`: for each character, or each UTF-8 byte, of a text a voice speaks.",
+  })
+  unit: "output" | "input" | "megapixel" | "second" | "character" | "byte";
 
   @ApiProperty({ description: "Added on top of the price of the file." })
   extra: boolean;
@@ -95,11 +108,23 @@ export class AiMediaFactsDto {
   @ApiProperty({ type: [AiMediaPriceDto], description: "The model's published prices. The hold is the dearest one a request can reach, plus every extra." })
   prices: AiMediaPriceDto[];
 
-  @ApiProperty({ type: [String], description: "The qualities it can be asked for. Empty: it has none.", example: ["low", "medium", "high"] })
+  @ApiProperty({ type: [String], description: "The qualities it can be asked for; for a video model its resolutions, cheapest first. Empty: it has none.", example: ["low", "medium", "high"] })
   qualities: string[];
 
-  @ApiProperty({ description: "How many pictures a request may send.", example: 5 })
+  @ApiProperty({ description: "How many pictures a request may send. A video model takes one: the clip's first frame.", example: 5 })
   maxInputs: number;
+
+  @ApiProperty({ type: Number, nullable: true, description: "A video model: the shortest clip it makes, in seconds. A music model: its shortest piece, or null when it makes one fixed length. Null for the other kinds.", example: 5 })
+  secondsMin: number | null;
+
+  @ApiProperty({ type: Number, nullable: true, description: "A video model: the longest clip it makes, in seconds. A music model: its longest piece. Null for the other kinds.", example: 15 })
+  secondsMax: number | null;
+
+  @ApiProperty({ description: "A speech model: how many voices it has for Arabic. 0 for the other kinds.", example: 12 })
+  voicesAr: number;
+
+  @ApiProperty({ description: "A speech model: how many voices it has for English. 0 for the other kinds.", example: 20 })
+  voicesEn: number;
 
   @ApiProperty({ type: String, format: "date-time", description: "When they were last read from the provider." })
   fetchedAt: string;
@@ -115,19 +140,19 @@ export class AiMediaStateDto {
   @ApiProperty({ type: String, nullable: true, description: "The media provider in use (`AI_MEDIA_PROVIDER`); null when disabled.", example: "simulated" })
   provider: string | null;
 
-  @ApiProperty({ type: String, nullable: true, description: "The model that makes this kind now: the one staff chose, else the default.", example: "ideogram:4.6@0" })
+  @ApiProperty({ type: String, nullable: true, description: "The model that makes this kind now: the one staff chose, else the default. Null for `music` and `speech` until staff choose one: a video is then made without music, and no voiceover is offered.", example: "ideogram:4.6@0" })
   model: string | null;
 
-  @ApiProperty({ type: String, nullable: true, description: "The provider's default model, used while none is chosen." })
+  @ApiProperty({ type: String, nullable: true, description: "The provider's default model, used while none is chosen. Null for `music` and `speech`, which have none." })
   defaultModel: string | null;
 
   @ApiProperty({ type: AiMediaFactsDto, nullable: true, description: "The model's prices and what it accepts, as last read. Null until read: it is read at the first use, on a refresh, and every day." })
   facts: AiMediaFactsDto | null;
 
-  @ApiProperty({ description: "Files made and kept in the last 30 days.", example: 42 })
+  @ApiProperty({ description: "Files made and kept in the last 30 days. A video counts once, however many clips it took.", example: 42 })
   made: number;
 
-  @ApiProperty({ description: "Calls that made nothing in the last 30 days: refused, failed or timed out. Charged nothing.", example: 3 })
+  @ApiProperty({ description: "Files that were not made in the last 30 days: the call was refused, failed or timed out. Charged nothing, except a video one call of which failed: the clips already made are charged.", example: 3 })
   failed: number;
 
   @ApiProperty({ description: "Files the provider made and charged for that were then not kept, in the last 30 days. Orvistra's cost; the customer is charged nothing.", example: 0 })
@@ -266,6 +291,27 @@ export class SetAiSettingsDto {
   @Matches(/^[A-Za-z0-9][A-Za-z0-9:@._-]*$/)
   model3dModel?: string | null;
 
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 120, description: "The model that makes a video's clips: one that starts from a picture, makes an MP4 and is priced by the second. As `imageModel`.", example: "minimax:h3@max-turbo" })
+  @ValidateIf((dto: SetAiSettingsDto) => dto.videoModel != null)
+  @IsString()
+  @MaxLength(120)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9:@._-]*$/)
+  videoModel?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 120, description: "The model that makes a video's music: one asked in words that answers an MP3 and can be told to leave voices out. Null: none, and videos are made without music. Left out: unchanged.", example: "simulated-music" })
+  @ValidateIf((dto: SetAiSettingsDto) => dto.musicModel != null)
+  @IsString()
+  @MaxLength(120)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9:@._-]*$/)
+  musicModel?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 120, description: "The model that speaks a video's voiceover: one that lists its voices, speaks Arabic or English and answers an MP3. Null: none, and no voiceover is offered. Left out: unchanged.", example: "simulated-speech" })
+  @ValidateIf((dto: SetAiSettingsDto) => dto.speechModel != null)
+  @IsString()
+  @MaxLength(120)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9:@._-]*$/)
+  speechModel?: string | null;
+
   @price("The cost one credit covers; at least 1.", 1_000)
   @ValidateIf((dto: SetAiSettingsDto) => dto.creditMicroUsd !== null)
   @IsInt()
@@ -308,6 +354,15 @@ export class AiModelOptionsDto {
 
   @ApiProperty({ type: [AiModelOptionDto], description: "The live 3D models, by name." })
   model3d: AiModelOptionDto[];
+
+  @ApiProperty({ type: [AiModelOptionDto], description: "The live models that make a video from a picture, by name." })
+  video: AiModelOptionDto[];
+
+  @ApiProperty({ type: [AiModelOptionDto], description: "The live models that make sound from words, by name: the ones to choose a music model among. Whether one makes music, and can leave voices out, is checked when it is saved." })
+  music: AiModelOptionDto[];
+
+  @ApiProperty({ type: [AiModelOptionDto], description: "The live models that make sound from words, by name: the ones to choose a speech model among. Whether one speaks a text in a listed voice is checked when it is saved." })
+  speech: AiModelOptionDto[];
 }
 
 export class AiRatesRefreshDto {

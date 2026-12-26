@@ -13,16 +13,19 @@ export const homeMessages = defineMessages("home", {
     "greeting.afternoon.named": "Good afternoon, {name}",
     "greeting.evening.named": "Good evening, {name}",
     today: "{date} · {workspace}",
-    "action.chat": "Ask your Team lead",
+    "action.chat": "Ask in the Team chat",
     "action.campaigns": "Your campaigns",
     seeAll: "See all",
 
     "needsYou.title": "Waiting for you",
-    "needsYou.count": "{count} to review",
+    "needsYou.count": "{count} waiting",
+    "waiting.products": "Products your Store manager prepared, for you to review",
+    "waiting.proposal": "A proposal for your store's site, for you to approve or discard",
+    "waiting.pages": "Draft pages your team wrote, for you to publish",
     "needsYou.loading": "Loading what waits for you",
     "needsYou.failed": "What waits for you did not load.",
     "needsYou.empty": "Nothing waits for you right now.",
-    "needsYou.empty.hint": "When your team finishes a draft, it shows here for you to approve.",
+    "needsYou.empty.hint": "When your team finishes a draft, or work waits for something from you, it shows here.",
     "needsYou.more": "And {count} more",
 
     "team.title": "Your team now",
@@ -65,6 +68,8 @@ export const homeMessages = defineMessages("home", {
     "comingUp.empty": "Nothing is planned for the next 7 days.",
     "comingUp.open": "Open the calendar",
     "comingUp.anyChannel": "No channel picked",
+
+    "comingSoon.title": "Coming soon to Orvistra",
   },
   ar: {
     "greeting.morning": "صباح الخير",
@@ -74,16 +79,19 @@ export const homeMessages = defineMessages("home", {
     "greeting.afternoon.named": "مساء الخير يا {name}",
     "greeting.evening.named": "مساء الخير يا {name}",
     today: "{date} · {workspace}",
-    "action.chat": "اسأل قائد الفريق",
+    "action.chat": "اسأل في شات الفريق",
     "action.campaigns": "حملاتك",
     seeAll: "شوف الكل",
 
     "needsYou.title": "مستنياك",
-    "needsYou.count": "{count} للمراجعة",
+    "needsYou.count": "{count} مستنية",
+    "waiting.products": "منتجات مدير المتجر جهّزها، مستنية مراجعتك",
+    "waiting.proposal": "اقتراح لموقع متجرك، مستني توافق عليه أو تتجاهله",
+    "waiting.pages": "صفحات فريقك كتبها ولسه مسودة، مستنية تنشرها",
     "needsYou.loading": "بنحمّل اللي مستنياك",
     "needsYou.failed": "ما قدرناش نحمّل اللي مستنياك.",
     "needsYou.empty": "مفيش حاجة مستنياك دلوقتي.",
-    "needsYou.empty.hint": "لما فريقك يخلّص مسودة، هتظهر هنا عشان توافق عليها.",
+    "needsYou.empty.hint": "لما فريقك يخلّص مسودة، أو شغل يبقى مستني حاجة منك، هيظهر هنا.",
     "needsYou.more": "و{count} كمان",
 
     "team.title": "فريقك دلوقتي",
@@ -126,5 +134,7 @@ export const homeMessages = defineMessages("home", {
     "comingUp.empty": "مفيش حاجة متخططة في الـ 7 أيام الجايين.",
     "comingUp.open": "افتح التقويم",
     "comingUp.anyChannel": "من غير قناة",
+
+    "comingSoon.title": "جاي قريب في أورفيسترا",
   },
 });

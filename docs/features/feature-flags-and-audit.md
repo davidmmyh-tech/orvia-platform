@@ -30,6 +30,37 @@ sequenceDiagram
 - **Each process caches flags for 5 seconds**, so a switch reaches every API process and the worker within that time. Code checks the flag when new work starts, so turning it off stops new work and leaves work already started alone.
 - **An audit event commits with its change** (same transaction where there is one), so neither exists without the other.
 
+## The flags
+
+Every flag in `flag-registry.ts` (`FLAG_KEYS`), with what it does; each feature's own doc has the detail. Two are pauses that stop something when **on**; the rest close a feature when **off**.
+
+| Flag | Off (or, for a pause, on) | Feature doc |
+| --- | --- | --- |
+| `customer_signup` | off: new sign-ups are refused | customer-accounts/sign-up-and-sign-in.md |
+| `customer_invites` | off: no new invites; sent ones still work | customer-accounts/members-and-workspaces.md |
+| `account_purge_paused` | **on**: due account deletions wait; asking and cancelling still work | customer-accounts/deleting-accounts-and-users.md |
+| `account_recovery` | off: new lost-owner recovery requests are refused; waiting ones can still be decided | customer-accounts/admin-views-bounces-and-recovery.md |
+| `customer_subscriptions` | off: new subscriptions are refused, and the landing's packages say plans are not open (landing-cms.md) | billing/subscriptions-and-payments.md |
+| `add_ons` | off: nothing can be bought; add-ons bought keep counting | billing/add-ons-and-credits.md |
+| `sites` | off: no website slot is sold or switched on; slots already paid keep counting | billing/renewing-lines.md |
+| `storefront` | off: no store can be published and every published store answers "unavailable"; building and previews go on | sites/publishing.md |
+| `store_payments` | off: checkout offers cash only and connecting a gateway is closed | commerce/online-payment.md |
+| `site_pages` | off: no custom page is made, changed, published or shown; nothing is deleted | sites/custom-pages.md |
+| `own_domains` | off: no domain is connected or checked by a person; live domains stay | sites/own-domains.md |
+| `store_messages` | off: the store's contact form and chat take nothing and the dashboard's Messages page is closed | sites/messages.md |
+| `support_chat` | off: the dashboard has no Help button and nothing is sent; staff still read | support-chat.md |
+| `custom_designs` | off: no new design request; requests already sent go on | sites/custom-designs.md |
+| `onboarding` | off: nobody is held to the onboarding steps | onboarding.md |
+| `ai_chat` | off: no new replies in the workspace chat; conversations stay readable | ai-and-chat.md |
+| `ai_feedback` | off: no new ratings or reports | output-feedback.md |
+| `workspace_brief` | off: the preparation screen and its routes are closed; briefs stay and are still used | workspace-brief.md |
+| `brand_assets` | off: no upload and no delete of a workspace's files; stored files are still served | files-and-storage.md |
+| `ai_media` | off: no design or 3D model is started; one running finishes | ai-media.md |
+| `ai_video` | off: no video is started; one running finishes; videos made stay, play and go out in posts | videos.md |
+| `agents` | off: the team's routes are closed | team-roles.md |
+| `social_publishing` | off: nothing is sent to social channels and connecting is closed; posts stay scheduled | social-publishing.md |
+| `retention_paused` | **on**: the daily retention run deletes and clears nothing; dry runs still work | data-retention.md |
+
 ## Routes
 
 **Pages** (admin)
@@ -57,12 +88,12 @@ sequenceDiagram
 
 ## Rules and edge cases
 
-- **Flags are global for now.** Per-account overrides come with customer accounts, once accounts exist.
-- **The customer apps read the flags** (`flags_get`) to hide or disable what is off before anyone asks: sign-up and recovery requests say they are closed, invite buttons are disabled with why. It lists only the customer-facing flags (`CUSTOMER_FLAG_KEYS`), never staff-only switches. It is public because the sign-up page reads it before anyone signs in. The API still refuses on its own; the screen may lag a switch by the flags cache.
+- **Flags are global.** There is no per-account override.
+- **The customer apps read the flags** (`flags_get`) to hide or disable what is off before anyone asks: sign-up and recovery requests say they are closed, invite buttons are disabled with why. It lists only the flags the customer apps read (`CUSTOMER_FLAG_KEYS`): never the staff-only pauses (`account_purge_paused`, `retention_paused`), and not `storefront` or `onboarding`, whose effect reaches the dashboard through the store's state and the onboarding answers. It is public because the sign-up page reads it before anyone signs in. The API still refuses on its own; the screen may lag a switch by the flags cache.
 - **Setting a flag to its current value** changes nothing and writes no audit event.
 - **What an audit event holds:** actor (`staff`, `user` or `system` with no id, for scripts and jobs), action, target, the changed fields before and after, and the request id, which joins it to that request's log lines. Ids and enums only: never secrets, names, emails or content. A name change is recorded as `displayNameChanged: true`.
-- **Audit events are never changed or deleted**, and have no foreign keys, so they outlive the staff member or object they mention. Deleting a customer's personal data (customer-accounts, part C) must not need to touch them.
-- **What is audited today:** flag changes; staff created (including the first admin, with the `system` actor), password reset, role, status or name changed; content published, rolled back, landing refresh retried. Each new feature adds its actions to `audit-actions.ts`.
+- **Audit events are never changed by a person, and only retention removes them** (`audit.details` clears `before` and `after` after 1 year, `audit.events` deletes the event after 2). They have no foreign keys, so they outlive the staff member or object they mention. Deleting a customer's personal data (customer-accounts, part C) must not need to touch them.
+- **What is audited:** every action in `audit-actions.ts` (`AuditAction`), the one list; each feature's doc names its own. It began with flag changes, staff changes (the first admin is created by the `system` actor) and CMS publishes, and every feature since has added its actions there (accounts, members, billing and packages, stores, orders, products, support, retention and more).
 - **Writing:** `AuditLog` (`apps/api/src/infra/audit`) can be injected anywhere, API or worker; reading is only through the admin module.
 - **Language:** the admin is English only (decided 2026-12-12), so the flags page is too.
 
@@ -70,7 +101,7 @@ sequenceDiagram
 
 - Swagger operations: `flags_list`, `flags_set`, `audit_list`
 - Code: `apps/api/src/infra/audit/`, `apps/api/src/modules/core/flags/` (rules, jobs), `apps/api/src/modules/admin/flags/` (routes), `apps/api/src/modules/admin/audit/`, `apps/admin/src/modules/flags/`
-- Audit actions: `flag.changed`, `staff.created`, `staff.password_reset`, `staff.updated`, `content.published`, `content.rolled_back`, `content.refresh_retried`
+- Audit actions: the full list is `apps/api/src/infra/audit/audit-actions.ts`; this feature's own is `flag.changed`
 - Log events: `flag.changed`
 
 ## Code map

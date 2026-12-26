@@ -44,15 +44,15 @@ sequenceDiagram
 - A public store's pages say "index, follow". The store's "not found" page, the report form and the preview say "noindex"; so does every notice page the proxy answers (unavailable, no store).
 - **Stores are listed only where the sites app is told to** (`STORES_INDEXABLE=true`). Off by default: every page then says "noindex" and robots.txt refuses every crawler. Staging runs with it off, so test stores never reach a search result. It is turned on only on the server that serves real stores.
 - **robots.txt**, per host: every page allowed; `/api/` and the report form not; the sitemap's address.
-- **The sitemap**, per host: every page the platform lists, once per language, each with the same page in the store's other language and the day the store or its settings last changed (`StoreSiteDto.updatedAt`). Built from the site as it is kept for the store's pages, so the save that clears them clears it. A host that is no store's, and the preview host, have neither file.
-- **Structured data**, on the home page only: `Organization` (name, address, logo when there is one, what it sells, the social pages it lists) and `WebSite`. From the store's data only: no rating, no review, no price. Written so no text in it can end its `<script>`.
+- **The sitemap**, per host: every page the platform lists, once per language, each with the same page in the store's other language and the day the store or its settings last changed (`StoreSiteDto.updatedAt`); a custom page that is listed too, with its own day ([custom-pages.md](custom-pages.md)). Only the pages the store's template has (`uses`). Built from the site as it is kept for the store's pages, so the save that clears them clears it. A host that is no store's, and the preview host, have neither file.
+- **Structured data**, on the home page only: `Organization` (name, address, logo when there is one, what it sells, the social pages it lists, its phone and email, and its address as a `PostalAddress` only while the business shows it: [business-details.md](../business-details.md)) and `WebSite`. From the store's data only: no rating, no review, no price. Written so no text in it can end its `<script>`.
 
 **The catalog's pages** ([storefront-catalog.md](../commerce/storefront-catalog.md)).
 
 - A product's title is its name and the store's; its description is the product's own, or what the store sells. A shared link shows the product's first picture in place of the logo.
 - **One address per product and per list.** A variant, a sort, a price range and a spec are ways of looking at a page: such an address says "noindex" and names the product, or the list it narrows, as its canonical. A list's further pages are listed, each at its own address. A search's results are never listed.
 - **Structured data:** a product page carries `Product` (name, description, pictures, the store as its brand, and one `Offer`, or an `AggregateOffer` over its variants, with the price, the currency and whether it can be bought) and a `BreadcrumbList`; a category page the `BreadcrumbList`. When the address names a variant, the offer is that variant's: what is said is what the page shows. No rating, no review.
-- The sitemap also lists the products page (once the store shows a product), each category and each product, with the day each last changed. robots.txt closes `/search`, and the cart, checkout, account and order paths of later stages, in either language.
+- The sitemap also lists the products page (once the store shows a product), each category and each product, with the day each last changed. robots.txt closes `/search`, `/cart`, `/checkout`, `/account` and `/orders`, in either language. A placed order's page is at `/order`, which the `/orders` line does not match: it is kept out of search by the layout's `noindex` only.
 
 **The brief's link** ("where to send people", `business.sendTo`).
 
@@ -67,16 +67,16 @@ sequenceDiagram
 
 ### Pages
 
-| Path | What |
-| --- | --- |
-| `<slug>.<STORES_DOMAIN>/sitemap.xml` | the store's sitemap |
-| `<slug>.<STORES_DOMAIN>/robots.txt` | the store's robots.txt |
-| dashboard `/w/{workspaceId}/website` | the publishing card's note, on a public store |
-| dashboard `/w/{workspaceId}/website/editor` | "Search results and shared links" |
+| App | Path | Who can open it | Otherwise |
+| --- | --- | --- | --- |
+| sites | `<slug>.<STORES_DOMAIN>/sitemap.xml` (the store's sitemap) | anyone | 404 on a host that is no public store's, the preview's included |
+| sites | `<slug>.<STORES_DOMAIN>/robots.txt` (the store's robots.txt) | anyone | the same |
+| dashboard | `/w/{workspaceId}/website` (the publishing card's note, on a public store) | anyone who can open the workspace | home, for a workspace the user cannot open; a notice with `sites` off ([store.md](store.md)) |
+| dashboard | `/w/{workspaceId}/website/editor` ("Search results and shared links") | anyone who can open the workspace; the settings: owner and admins | as the editor ([editor.md](editor.md)) |
 
 ### API
 
-No new endpoint. `GET /v1/storefront/store/site` answers `updatedAt`; `store_publish`, `store_unpublish`, `store_save` and the admin's address take-back write the brief's link.
+No new endpoint. `GET /v1/storefront/store/site` answers `updatedAt`; `store_publish`, `store_unpublish`, `store_save` and the admin's address take-back write the brief's link; so does a store's own domain going live, being lost or being let go ([own-domains.md](own-domains.md)), since the store's address is then another.
 
 ## Settings
 
@@ -93,7 +93,6 @@ No new endpoint. `GET /v1/storefront/store/site` answers `updatedAt`; `store_pub
 
 ## Later
 
-- A sitemap of more than the platform's pages comes with the catalog (stage 13): products and categories, with each record's own date.
 - A share picture of the merchant's choosing, apart from the logo.
 - Entries in [later-decisions.md](../../later-decisions.md): submitting a sitemap for the merchant; a share picture of the merchant's choosing; the brief's link while a store is suspended or unavailable.
 

@@ -5,7 +5,7 @@
 
 ## Purpose
 
-An owner can buy more than the plan gives: extra people, or a pack of AI credits, paid like a subscription and theirs for good. An extra workspace is not an add-on: it is a renewing line ([renewing-lines.md](renewing-lines.md), decided 2026-12-18). Every account gets AI credits to spend: a monthly allowance from its plan, reset each month, plus the packs it bought and the free credits it was given at activation, which never expire ([free-account.md](free-account.md)). Credits pay for AI work at its real cost ([ai-and-chat.md](../ai-and-chat.md), Cost).
+An owner can buy more than the plan gives: extra people, or a pack of AI credits, paid like a subscription and theirs for good. An extra workspace is not an add-on: it is a renewing line ([renewing-lines.md](renewing-lines.md), decided 2026-12-18), and so are extra credits every month, sold in blocks beside the plan (same doc, decided 2026-12-26). A pack is bought once, and the apps say "once" beside it. Every account gets AI credits to spend: a monthly allowance from its plan, reset each month, plus the packs it bought and the free credits it was given at activation, which never expire ([free-account.md](free-account.md)). Credits pay for AI work at its real cost ([ai-and-chat.md](../ai-and-chat.md), Cost).
 
 ## Main flow: buying an add-on
 
@@ -39,9 +39,9 @@ stateDiagram-v2
 ```
 
 - **Two balances:** the monthly balance and the pack balance. Spending takes from the monthly balance first, then from packs.
-- **Monthly allowance:** the `aiCredits` of the current period's locked limits. Unlimited: nothing is counted against it, but every use is still recorded.
-- **The monthly reset** sets the monthly balance to the allowance (it does not add), on the same day of the month as the subscription started (the last day in shorter months), also on 3, 6 and 12-month billing. A daily job finds the accounts due. With rollover on, unused monthly credits carry into the next month, at most the package's cap. Packs are never touched by the reset.
-- **One record of every change:** an append-only credit ledger, per account: resets, rollover, the free credits given (`free_given`), packs bought, spending (with the provider's token counts once AI work exists), packs removed by a refund. The balances are always what the ledger adds up to.
+- **Monthly allowance:** the `aiCredits` of the current period's locked limits, plus the plan's blocks of extra monthly credits (renewing-lines.md). They are one allowance: one reset, one rollover, one cap, the package's. Unlimited: nothing is counted against it, but every use is still recorded.
+- **The monthly reset** sets the monthly balance to the allowance (it does not add), on the same day of the month as the subscription started (the last day in shorter months), also on 3, 6 and 12-month billing. An hourly job finds the accounts due. With rollover on, unused monthly credits carry into the next month, at most the package's cap. Packs are never touched by the reset. When a new paid period starts after its first month was already granted at the old allowance (the hourly job can come before the daily renewal), the difference is settled then, never below zero (`Credits.renewCycle`), so a period always opens with the credits it was paid for.
+- **One record of every change:** an append-only credit ledger, per account: resets, rollover, the free credits given (`free_given`), packs bought, gifts given and taken back, spending (a hold before each AI action and what it settled at, with its cost and the provider's token counts), packs removed by a refund. The balances are always what the ledger adds up to.
 - **Spending is checked and recorded at once**, locking the account's balance row, so two AI calls at once cannot both pass the last credit. An AI action holds the most it may cost before it runs and settles its real cost after, giving the rest back to packs first ([ai-and-chat.md](../ai-and-chat.md), Cost).
 - **At 0:** new AI work is refused (`credits_exhausted`); work already running finishes. The owner can buy a pack.
 
@@ -54,7 +54,7 @@ stateDiagram-v2
 | dashboard | `/accounts/{accountId}/billing`: credits (monthly and packs, next reset), add-ons bought, **Add more** on limited rows. `?buy=users\|aiCredits` opens that add-on's dialog | members; buying: owner | not a member: home |
 | dashboard | every signed-in page: the top bar's usage button shows the current account's AI credits left ([free-account.md](free-account.md)) | members | |
 | dashboard | `/accounts/{accountId}/billing/payments`: add-on payments listed with the others | owner | as part C |
-| admin | `/packages/add-ons`: add-on prices, and the pack size | staff, `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
+| admin | `/packages/add-ons`: add-on prices, and the sizes of a pack and of a monthly block | staff, `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
 | admin | `/accounts/{accountId}` Plan limits section gains add-ons, credit balances and the ledger | staff, `admin` | as part B |
 
 **API**
@@ -73,9 +73,9 @@ stateDiagram-v2
 
 | Action | Where, who | Calls | While waiting | Result, errors |
 | --- | --- | --- | --- | --- |
-| Add more | billing page, "Add to your plan" (shown while `add_ons` is on and a price is set) → dialog: quantity, total, pay; owner | `addOns_buy` | waits | added, usage updates; `add_on_unavailable`, `plan_required`, `payment_failed`, `add_ons_closed` |
-| See credits | billing page, stat cards, with a line that each action uses credits for what it costs; and the top bar's usage button ("AI credits: 820", its panel splits month and packs); members | `usage_get`, `auth_me` | loading | "320 left of 500", resets on its day; packs, which never expire. In the usage panel the owner buys credit packs (`?buy=aiCredits`), an admin opens billing, a member has neither; no credits left marks the button |
-| Buy more | at a limit, where the add button was (free-account.md); owner | none: billing with the dialog open | none | as Add more |
+| Add more | billing page, "Add to your plan" (shown while `add_ons` is on and a price is set) → dialog: quantity, total, pay; owner | `addOns_buy` | waits; with a real provider, its page | added, usage updates, the owner is emailed the receipt (`add_on_bought`); `add_on_unavailable` (no plan, unlimited for the account, or not sold), `payment_failed`, `payments_unavailable`, `add_ons_closed` |
+| See credits | billing page, stat cards, with a line that each action uses credits for what it costs; and the top bar's usage button ("AI credits: 820", its panel splits month and packs); members | `usage_get`, `auth_me` | loading | "320 left of 500", resets on its day; packs, which never expire. In the usage panel the owner buys credit packs (`?buy=aiCredits`) while packs are on sale to the account, and otherwise opens billing, as an admin does; a member has neither; no credits left marks the button |
+| Buy more | at a limit, where the add button was (free-account.md); owner | none: billing with the dialog open; for a workspace, the customise page ([customize-a-plan.md](customize-a-plan.md)) | none | as Add more |
 | Set add-on prices | admin `/packages/add-ons`, one Prices section (each feature's price, and the pack size) from a locked summary; `admin` | `addOnPrices_update` | waits | saved, applies to purchases from now; `validation_failed`, `conflict` |
 | Read the credit ledger | admin account page, "Show the credit ledger", then "Load older entries"; `admin` | `customerAccounts_listCreditLedger` | loading rows | every change, newest first, 100 at a time |
 
@@ -89,6 +89,7 @@ A refund of an add-on payment (part C's request and staff decision) removes the 
 - **No plan:** the monthly balance is 0 and is not reset. Packs, the free credits and given credits never expire, so they stay spendable (decided 2026-12-15).
 - **A package change at renewal** applies the new allowance from that renewal's reset.
 - **Overrides** (part B) can replace the monthly allowance for one account; they never touch packs.
+- **Running low** (2026-12-26): the account's credits answer `low`, and the owner is offered a pack or more every month: [customize-a-plan.md](customize-a-plan.md), Low credits.
 - **Gifts from staff** ([gifts.md](gifts.md)) add on top the same way, and gifted credits join the pack balance.
 - **Add-ons add on top** of the limit in force, an override included. They count with no plan too.
 - **Arabic:** the billing page, the dialog, errors and receipts in English and Arabic.
@@ -97,12 +98,12 @@ A refund of an add-on payment (part C's request and staff decision) removes the 
 
 - **Flag `add_ons`** (off by default): off, nothing can be bought; add-ons already bought keep counting. The kill switch for add-on payments.
 - **Credits are always enforced**, like limits: with none left, new AI work is refused with `credits_exhausted`, with a plan or with none (decided 2026-12-23: an account with no plan has credits of its own, so running short is said as that, never as needing a plan).
-- **Monitoring** (on `/packages/add-ons`): add-ons bought in the last 30 days per feature, totals in EGP, credits spent per day, accounts at 0 credits.
+- **Monitoring** (on `/packages/add-ons`): add-ons bought in the last 30 days per feature, totals in EGP, credits spent and AI work refused for credits (each a 30-day total; the API answers them per day), accounts at 0 credits; and the lines' numbers (renewing-lines.md).
 
 ## Audit and log events
 
 - **Audit:** `add_on_prices.updated` (before, after). Purchases and refunds keep their own payment records.
-- **Log:** `add_ons.bought`, `add_ons.removed` (refund), `credits.reset` (job summary: accounts, failures), `credits.spent` and `credits.refused` (account, amount, reason), `credits.pack_removed`.
+- **Log:** `add_ons.started`, `add_ons.bought`, `add_ons.failed`, `add_ons.removed` (refund), `packages.add_on_prices_saved`, `credits.reset` (one account's reset), `credits.job_ran` (job summary: accounts, failures) and `credits.job_failed`, `credits.spent` and `credits.refused` (account, amount, reason), `credits.pack_bought`, `credits.pack_removed`.
 
 ## Decided
 
@@ -110,7 +111,7 @@ From plan 05 (2026-12-12): add-on prices shared by all packages and set per regi
 
 ## Open questions
 
-None. Agreed 2026-12-13: credits are built now (balances, reset, ledger, spending service), with no caller until AI work exists; several of an add-on in one purchase; the global daily AI usage cap and its staff alert come with the AI plan ([later-decisions](../../later-decisions.md)). Buying ships behind `add_ons`, off by default.
+None. Agreed 2026-12-13: credits were built first (balances, reset, ledger, spending service) and AI work has spent them since plan 06; several of an add-on in one purchase (up to 100); the global daily AI usage cap and its staff alert come with the AI plan ([later-decisions](../../later-decisions.md)). Buying ships behind `add_ons`, off by default.
 
 ## Links
 
@@ -151,7 +152,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | File | What it is for |
 | --- | --- |
 | `add-on-prices/add-on-prices.page.tsx` | Add-on prices for every package (billing/add-ons-and-credits.md), and the numbers to watch. Buying opens with the flag add_ons. |
-| `add-on-prices/add-on-prices.schema.ts` | Add-on prices (billing/add-ons-and-credits.md): one unit price per feature, typed as the final amount in EGP; empty is not sold. And the credits in one pack. |
+| `add-on-prices/add-on-prices.schema.ts` | Add-on prices (billing/add-ons-and-credits.md): one unit price per feature, typed as the final amount in EGP; empty is not sold. And the credits in one pack, and in one monthly block. |
 | `add-on-prices/use-add-on-prices.ts` | The add-on prices page: prices and pack size from a locked summary, saved with the revision read. Waits for the API. |
 
 **`apps/api/src/modules/admin/packages/features/`**

@@ -39,11 +39,17 @@ export const HIDDEN_KINDS = ["variant", "channel_picture", "chat_picture", "supp
 /** The longest side of a picture sent in a store's chat (sites/messages.md) or in support (support-chat.md), in pixels: enough to see a damage or a label. */
 export const CHAT_PICTURE_SIDE = 1600;
 
-/** The kinds that are pictures: what a model can read and a message can carry. A 3D model is not one. */
+/** The kinds that are pictures: what a model can read and a message can carry. A 3D model is not one, nor a video. */
 export const PICTURE_KINDS = ["logo", "photo", "generated_design"] as const;
 
 /** The kinds that are 3D models: what a template's model setting names (a GLB file the team made). */
 export const MODEL_KINDS = ["generated_model"] as const;
+
+/** The kinds that are videos: what a post sends and a store's video setting names (an MP4 file the team made, docs/features/videos.md). */
+export const VIDEO_KINDS = ["generated_video"] as const;
+
+/** Whether a role of the team made the file with a model, rather than a person uploading it: what a channel that labels such media is told (docs/features/social-publishing.md). */
+export const madeByModel = (kind: string): boolean => kind.startsWith("generated_");
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export type ImageType = (typeof IMAGE_TYPES)[number];
@@ -77,16 +83,21 @@ export function sniffImageType(bytes: Uint8Array): ImageType | null {
 /** Where a file's blob lives: built from ids only, so a person's file name never reaches the disk. */
 export const storageKeyOf = (workspaceId: string, fileId: string, type: ImageType): string => `workspaces/${workspaceId}/${fileId}.${FILE_EXTENSION[type]}`;
 
-/** What the team makes: a picture in one of the image types, or a 3D model as a GLB file. */
 /** Days a file the team made waits to be saved before it is deleted, until staff set another number (decided 2026-12-15). */
 export const DEFAULT_MADE_FILE_KEEP_DAYS = 4;
 export const MAX_MADE_FILE_KEEP_DAYS = 365;
 /** When a file made now is deleted unless it is saved. Pure. */
 export const madeFileExpiry = (now: Date, keepDays: number): Date => new Date(now.getTime() + keepDays * 24 * 60 * 60 * 1000);
 
+/** What the team makes: a picture in one of the image types, a 3D model as a GLB file, or a video as an MP4 file. */
 export const GLB_TYPE = "model/gltf-binary";
-export type MadeType = ImageType | typeof GLB_TYPE;
-const MADE_EXTENSION: Record<MadeType, string> = { ...FILE_EXTENSION, [GLB_TYPE]: "glb" };
+export const VIDEO_TYPE = "video/mp4";
+export type MadeType = ImageType | typeof GLB_TYPE | typeof VIDEO_TYPE;
+const MADE_EXTENSION: Record<MadeType, string> = { ...FILE_EXTENSION, [GLB_TYPE]: "glb", [VIDEO_TYPE]: "mp4" };
+/** The largest video the team makes that is kept: 200 MB, far above what 30 seconds take. */
+export const MAX_MADE_VIDEO_BYTES = 200 * 1024 * 1024;
+/** Whether the bytes open as an MP4 file: after four bytes of length, its first box is `ftyp`. Read from the content, like an image's type. */
+export const isMp4 = (bytes: Uint8Array): boolean => bytes.length >= 12 && startsWith(bytes, [0x66, 0x74, 0x79, 0x70], 4);
 export const isImageType = (type: string): type is ImageType => (IMAGE_TYPES as readonly string[]).includes(type);
 
 /** Where a made file's blob lives: the same folder as uploads, from ids only. */
@@ -130,4 +141,32 @@ export function thumbnailSize(width: number, height: number): { width: number; h
   if (longest <= THUMBNAIL_SIDE) return { width, height };
   const scale = THUMBNAIL_SIDE / longest;
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}
+
+/** A part of a file, by its first and last byte, both counted from 0 and both included. */
+export interface ByteRange {
+  start: number;
+  end: number;
+}
+
+/**
+ * The part of a file a request's `Range` header asks for, in a file of `sizeBytes`: `bytes=a-b`,
+ * `bytes=a-` (to the end) or `bytes=-n` (the last n), the end cut to the file's. Null: no header, or
+ * one that is not understood or asks for several parts, which is answered with the whole file as if
+ * it were not there. `unsatisfiable`: it starts past the end of the file, or asks for no byte.
+ */
+export function parseRange(header: string | undefined | null, sizeBytes: number): ByteRange | "unsatisfiable" | null {
+  const match = /^bytes=(\d*)-(\d*)$/.exec((header ?? "").trim());
+  if (!match || (match[1] === "" && match[2] === "")) return null;
+  const [first, last] = [match[1] === "" ? null : Number(match[1]), match[2] === "" ? null : Number(match[2])];
+  if ((first !== null && !Number.isSafeInteger(first)) || (last !== null && !Number.isSafeInteger(last))) return null;
+  if (first === null) {
+    // The last n bytes.
+    if (last === 0 || sizeBytes === 0) return "unsatisfiable";
+    return { start: Math.max(0, sizeBytes - last!), end: sizeBytes - 1 };
+  }
+  // An end before its start is not a range: the header is ignored.
+  if (last !== null && last < first) return null;
+  if (first >= sizeBytes) return "unsatisfiable";
+  return { start: first, end: last === null ? sizeBytes - 1 : Math.min(last, sizeBytes - 1) };
 }

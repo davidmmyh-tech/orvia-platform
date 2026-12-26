@@ -88,6 +88,7 @@ export class LogoRedraws {
         role: LOGO_REDRAW_ROLE,
         working: true,
         prompt: LOGO_PROMPTS[slot],
+        lettering: true,
         width: LOGO_SIDE,
         height: LOGO_SIDE,
         format: "png",

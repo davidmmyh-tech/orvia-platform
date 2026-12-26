@@ -1,8 +1,12 @@
 /** What the plan routes take and answer (docs/features/plan-and-tasks.md). */
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
-import { IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { Type } from "class-transformer";
+import { IsOptional, IsString, MaxLength, MinLength, ValidateNested } from "class-validator";
+import { DROPPED_PARTS, type DroppedPart } from "@/modules/core/ai/ai.module";
 import { TASK_WHAT_MAX } from "./plan-rules";
+import { DIRECTION_MAX } from "./task-brief-rules";
+import { TaskBriefDto } from "./task-brief.dto";
 import { ROLE_IDS, type RoleId } from "./roles";
 import { TASK_ERRORS, type TaskError } from "./task-rules";
 
@@ -48,6 +52,12 @@ export class PlanTaskDto {
 
   @ApiProperty({ description: "The AI credits its drafts used so far. 0 before it ran.", example: 4 })
   credits: number;
+
+  @ApiProperty({ type: TaskBriefDto, nullable: true, description: "What was decided for it before it is made: the Designer's pictures, the Videographer's storyboard or the Web designer's page. Null for a role with none (the Social manager), and for a task planned with none. Changed with `plan_editTask` while the plan is a draft; read-only once approved." })
+  brief: TaskBriefDto | null;
+
+  @ApiProperty({ enum: DROPPED_PARTS, enumName: "DroppedPart", isArray: true, description: "Of a draft plan's task: what was decided for it and could not be prepared, also after the Team chat was asked again once (the keys of a chat's proposal). Empty once the person changes its brief, and on an approved plan." })
+  dropped: DroppedPart[];
 }
 
 export class PlanDto {
@@ -56,6 +66,9 @@ export class PlanDto {
 
   @ApiProperty({ enum: PLAN_STATES, enumName: "PlanState", description: "`none`: no plan was asked for yet. `draft`: the person can edit it, ask again or approve it. `approved`: its lines are tasks." })
   status: PlanState;
+
+  @ApiProperty({ maxLength: DIRECTION_MAX, description: "The campaign's direction: the idea, the mood, the setting and the occasion, in a few lines, written by the Team chat with the plan and given to every role that makes something for the campaign. Empty when there is none. Changed with `plan_editDirection` while the plan is a draft.", example: "A warm winter evening at home: gifts being wrapped at a table, soft lamp light, the first cold week of the year." })
+  direction: string;
 
   @ApiProperty({ type: [PlanTaskDto], description: "In the plan's order." })
   tasks: PlanTaskDto[];
@@ -82,6 +95,19 @@ export class EditPlanTaskDto {
   @MinLength(1)
   @MaxLength(TASK_WHAT_MAX)
   what: string;
+
+  @ApiPropertyOptional({ type: TaskBriefDto, description: "What is decided for the task, in place of what was: the part of the task's own role (`pictures`, `video` or `page`). Left out: the brief stays as it is." })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => TaskBriefDto)
+  brief?: TaskBriefDto;
+}
+
+export class EditPlanDirectionDto {
+  @ApiProperty({ maxLength: DIRECTION_MAX, description: "The campaign's direction as the person wants it. Kept when the plan is asked for again. Empty: cleared, and the next plan writes one anew.", example: "A warm winter evening at home: gifts being wrapped at a table, soft lamp light." })
+  @IsString()
+  @MaxLength(DIRECTION_MAX)
+  direction: string;
 }
 
 export class DraftPlanDto {

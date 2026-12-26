@@ -8,6 +8,7 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { BrandKits } from "@/modules/core/brand/brand.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { compileBrief } from "./brief-compiler";
+import { BusinessDetails } from "./business-details";
 import {
   audienceProblems,
   BRIEF_CAPS,
@@ -61,6 +62,7 @@ export class Briefs {
     private readonly prisma: PrismaService,
     private readonly flags: FeatureFlags,
     private readonly brands: BrandKits,
+    private readonly details: BusinessDetails,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -86,9 +88,9 @@ export class Briefs {
 
   /** The block that goes first in an agent call. Refused with `brief_incomplete` until the required sections are done. */
   async compiled(workspaceId: string): Promise<string> {
-    const [{ sections, products }, brand, workspaceName] = await Promise.all([this.load(this.prisma, workspaceId), this.brands.facts(workspaceId), this.workspaceName(workspaceId)]);
+    const [{ sections, products }, brand, workspaceName, contact] = await Promise.all([this.load(this.prisma, workspaceId), this.brands.facts(workspaceId), this.workspaceName(workspaceId), this.details.public(workspaceId)]);
     if (!isReady(completion(sections, products.length))) throw briefIncomplete();
-    return compileBrief(sections, products, brand, brandNameOf(sections.business, workspaceName));
+    return compileBrief(sections, products, brand, brandNameOf(sections.business, workspaceName), contact);
   }
 
   private async workspaceName(workspaceId: string): Promise<string> {

@@ -1,7 +1,7 @@
 import { MapPin, PackageCheck, Truck } from "lucide-react";
 import type { ReactNode } from "react";
+import { ComingPage } from "@/lib/coming-page";
 import { useT } from "@/lib/i18n";
-import { ComingPage } from "../../shared/coming-page";
 
 const POINTS = [
   { title: "catalog.couriers.book.title", body: "catalog.couriers.book.body", icon: Truck },

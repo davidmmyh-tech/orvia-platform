@@ -1,7 +1,7 @@
 # Subscriptions and payments (billing, part C)
 
 **Apps:** api, dashboard, admin
-**Status:** built (2026-12-12), with the simulator in both slots; no real provider yet
+**Status:** built (2026-12-12); the owner pays each period and nothing renews by itself since 2026-12-20 (plan 13); one provider since 2026-12-20 (plan 14): the xPay adapter is built and not yet switched on anywhere, so everything runs on the simulator
 
 ## Purpose
 
@@ -44,7 +44,7 @@ stateDiagram-v2
     canceled --> [*]
 ```
 
-- **One live subscription per account** (`pending_payment`, `active` or `past_due`; `past_due` is kept for a provider that renews by itself, plan 13 stage 4, and nothing reaches it now). A canceled one stays as history; subscribing again starts a new one under the current price.
+- **One live subscription per account** (`pending_payment`, `active` or `past_due`; `past_due`, and the end reason `renewal_failed`, are kept for a provider that renews by itself, plan 13 stage 4, and nothing reaches them now). A canceled one stays as history; subscribing again starts a new one under the current price.
 - **Cancel at period end** keeps the subscription `active` until its period ends, then `canceled`. **Resume** undoes it before then. Canceling clears a scheduled change.
 - **Change package or period:** recorded as the scheduled change and applied at the next renewal. No proration.
 - **Once the next period is paid** its terms are fixed until it starts: changing, cancelling and buying a line are refused (`subscription_state_invalid`, `line_unavailable` with `next_period_paid`). The owner asks for a refund instead.
@@ -58,7 +58,7 @@ Nothing renews by itself, and no card is kept (plan 13, decided 2026-12-20): the
 ```mermaid
 flowchart TD
     O[Owner: Pay for the next period, any time while active and not ending] --> Q[Renewal quote: scheduled change, else same package; archived: its replacement. Plan and kept slots]
-    Q --> C[Checkout through the account's slot]
+    Q --> C[Checkout through the payments provider]
     C -- paid --> W[nextPeriod paid: receipt email now; terms fixed]
     C -- pending --> P[nextPeriod pending: paying again opens the same checkout]
     C -- failed --> O
@@ -72,13 +72,13 @@ flowchart TD
     S -- no --> Y[canceled: renewal_unpaid, or package_ended. No grace; nothing deleted]
 ```
 
-- **Paying ahead** (`subscriptions_payNext`) charges what the renewal quote says, the plan and every slot that renews (renewing-lines.md), at the prices in force when the owner pays. The paid period waits and starts exactly when the current one ends; a payment confirmed after the end starts it at once, from the old end.
+- **Paying ahead** (`subscriptions_payNext`) charges what the renewal quote says, the plan, every slot that renews and the blocks of extra credits (renewing-lines.md), at the prices in force when the owner pays. A number of blocks changed while the owner was paying refuses that payment (`subscription_state_invalid`), so what they saw is what is charged. The paid period waits and starts exactly when the current one ends; a payment confirmed after the end starts it at once, from the old end.
 - **One renewal payment at a time:** while one is pending, paying again answers that payment's checkout page again (kept on the payment until it settles). A failed one changes nothing; the owner can pay again until the period ends.
-- **Reminders:** 7 days and 1 day before the end, the owner is emailed what the next period costs, line by line (`renewal_due`); not once it is paid, not when the plan is set to end. When its package is no longer offered, one email says the plan ends (`subscription_ending`).
+- **Reminders:** 7 days and 1 day before the end, the owner is emailed what the next period costs, line by line (`renewal_due`); not once it is paid, not when the plan is set to end. When its package is no longer offered, one email says the plan ends (`subscription_ending`). The billing page is calm until the same 7 days (`endsSoon`), then warns.
 - **Unpaid at the end, the plan ends** (`renewal_unpaid`): workspaces beyond the one kept are locked, nothing is deleted. A payment still pending at the end keeps the plan until it settles or expires (24 hours).
 - **Refunding a period paid ahead** voids it: the current period runs to its end, and the plan ends then unless paid again. Refunding a period that started cancels the subscription, as before.
-- **A disabled slot** refuses the payment (`payments_unavailable`); the plan ends at its end if nothing is paid.
-- **Jobs:** renewals run daily (they first give up on payments pending over 24 hours, asking each one's provider first so one paid at the last minute is kept, then start or end each period that ended, then send the reminders); reconciliation runs every 10 minutes. Both record their last run, shown to staff.
+- **Payments disabled** (`PAYMENTS_PROVIDER=disabled`) refuse the payment (`payments_unavailable`); the plan ends at its end if nothing is paid.
+- **Jobs:** renewals run daily (they first give up on payments pending over 24 hours, asking each one's provider first so one paid at the last minute is kept, then start or end each period that ended, then send the reminders, the one for a plan chosen and not paid for included); reconciliation runs every 10 minutes. Both record their last run, shown to staff.
 
 ## Payments
 
@@ -117,7 +117,8 @@ stateDiagram-v2
 - **By request only.** The owner asks from a payment, with a reason. One open request per payment.
 - **No amount is calculated.** Staff see the payment, its period and how much of it has passed (what the account used in it comes with usage, part B); they type the amount (up to what is left of the payment) or refuse, with a reason the owner does not see. How time and use set the amount is decided later.
 - **Approving** refunds through the adapter that took the payment and writes a refund row. A refund of a subscription payment **cancels the subscription at once**; access ends then.
-- A lost chargeback (reported by a provider's event) cancels the same way, recorded as a refund row.
+- **What a refund does besides** depends on what the payment bought: a line's payment ends only its slot (renewing-lines.md), an add-on's removes the add-on (add-ons-and-credits.md), a custom design's cancels its request if not delivered (sites/custom-designs.md), a period paid ahead is voided (Renewals).
+- A lost chargeback (reported by a provider's event) is recorded as a refund row and cancels the subscription at once, whichever of its payments it was on, a period paid ahead included; on a line's payment it ends only that slot. xPay documents no dispute event, so today only the simulator can send one.
 
 ## Routes
 
@@ -126,9 +127,10 @@ stateDiagram-v2
 | App | Path | Who can open it | Otherwise |
 | --- | --- | --- | --- |
 | dashboard | `/accounts/{accountId}/billing` (package, period, renewal date, state) | members of the account; actions for the owner | not a member: home |
-| dashboard | `/accounts/{accountId}/billing/plans` (choose package and period, subscribe or schedule a change; `?plan=&period=` shows that period and opens that package's pay dialog when it is on sale: customer-accounts/sign-up-and-sign-in.md, A plan chosen first) | the owner | others: `/accounts/{accountId}/billing` |
+| dashboard | `/accounts/{accountId}/billing/plans` (a card per package, for the period on show) | the owner | others: `/accounts/{accountId}/billing` |
+| dashboard | `/accounts/{accountId}/billing/customize` (put a plan together and pay, or change a live one: [customize-a-plan.md](customize-a-plan.md)) | the owner | others: told that the owner pays |
 | dashboard | `/accounts/{accountId}/billing/payments` and `…/payments/{paymentId}` (receipt, Request a refund) | the owner | others: `/accounts/{accountId}/billing` |
-| admin | `/billing/payments` (the billing numbers, then all payments, by provider and state) | staff, `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
+| admin | `/billing/payments` (the billing numbers, then all payments, filtered by state) | staff, `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
 | admin | `/billing/refunds` (requests waiting first) and `/billing/refunds/{requestId}` | staff, `admin` | as above |
 | admin | `/accounts/{accountId}` (part D page) gains a Billing section: subscription (with its next period's payment), periods, payments, refund requests | staff, `admin` | as part D |
 
@@ -138,6 +140,8 @@ stateDiagram-v2
 | --- | --- | --- |
 | `GET /v1/accounts/{accountId}/subscription` | `subscriptions_get` | members |
 | `POST /v1/accounts/{accountId}/subscription` | `subscriptions_start` | owner |
+| `POST /v1/accounts/{accountId}/subscription/quote` | `subscriptions_quote` (what a first purchase would charge; renewing-lines.md) | members |
+| `POST /v1/accounts/{accountId}/subscription/next-period` | `subscriptions_payNext` | owner |
 | `PUT /v1/accounts/{accountId}/subscription/scheduled-change` | `subscriptions_scheduleChange` | owner |
 | `DELETE /v1/accounts/{accountId}/subscription/scheduled-change` | `subscriptions_clearScheduledChange` | owner |
 | `POST /v1/accounts/{accountId}/subscription/cancel-payment` | `subscriptions_cancelPayment` | owner |
@@ -162,8 +166,8 @@ The account's billing is its own call (`customerAccounts_getBilling`), so the pa
 ```mermaid
 flowchart LR
     billing["/accounts/{id}/billing"] -- "Choose a plan (owner)" --> plans["…/billing/plans"]
-    plans -- "Subscribe: confirm dialog" --> active[active, test receipt]
-    billing -- "Change plan: confirm" --> scheduled[scheduled for renewal]
+    plans -- "Customise, then Pay" --> active[active, test receipt]
+    billing -- "Customise, or Change plan, then Save" --> scheduled[scheduled for renewal]
     billing -- "Cancel at period end: confirm" --> ending[ends on date]
     ending -- Resume --> billing
     billing -- "Cancel this payment: confirm (first payment waiting)" --> choose[ended: choose a plan again]
@@ -174,22 +178,22 @@ flowchart LR
 
 | Action | Where, who | Calls | While waiting | Result, errors |
 | --- | --- | --- | --- | --- |
-| Subscribe | `…/billing/plans`, pick package and period (each period with its discount), confirm dialog (price, VAT note, "test payment"); owner | `subscriptions_start` | waits; dialog cannot close | active, receipt; with a real provider, its page (the answer carries `checkoutUrl`); `subscriptions_closed`, `subscription_exists`, `package_unavailable` (not active, or period not sold), `payment_failed`, `payments_unavailable` |
-| Change plan | `…/billing/plans` while active, confirm; owner | `subscriptions_scheduleChange` | waits | "From {date}: {package}, {period}"; `package_unavailable`, `subscription_state_invalid` |
+| Subscribe | `…/billing/plans`, pick a package and period (each period with its discount), then `…/billing/customize` (extras, total, VAT note, "test payment"), Pay; owner | `subscriptions_start` | waits; button busy | active, receipt; with a real provider, its page (the answer carries `checkoutUrl`); `subscriptions_closed`, `subscription_exists`, `package_unavailable` (not active, or period not sold), `payment_failed`, `payments_unavailable` |
+| Change plan | `…/billing/customize` while active, another package or period, Save; owner | `subscriptions_scheduleChange` | waits | "From {date}: {package}, {period}"; `package_unavailable`, `subscription_state_invalid` |
 | Undo a change | `…/billing`, scheduled change row; owner | `subscriptions_clearScheduledChange` | waits | cleared |
 | Cancel this payment | `…/billing`, plan card, while the first payment waits, confirm (the page closes, nothing is charged); owner | `subscriptions_cancelPayment` | waits; dialog cannot close | the plan ended (`payment_failed`), or `active` if it was paid just before; `subscription_state_invalid` (nothing waiting, or the provider is still completing it), `payments_unavailable` |
 | Pay for the next period | `…/billing`, plan card, while active and not ending, until it is paid ("Continue paying" while one is pending); owner | `subscriptions_payNext` | button busy | "Your next period is paid. It starts on {date}.", or the provider's page; `package_unavailable`, `payment_failed`, `payments_unavailable`, `subscription_state_invalid` |
 | Cancel at period end | `…/billing`, confirm (what ends, and when); owner; not once the next period is paid | `subscriptions_cancel` | waits | "Ends on {date}"; `subscription_state_invalid` |
 | Resume | `…/billing`; owner | `subscriptions_resume` | waits | can be paid again |
 | Read receipts | `…/billing/payments`; owner | `payments_list`, `payments_get` | loading rows | list, receipt with the VAT note and the test label |
-| Request a refund | receipt, dialog: reason; owner | `refunds_request` | waits; dialog cannot close | "We received your request"; `refund_request_open` |
+| Request a refund | receipt, dialog: reason; owner | `refunds_request` | waits; dialog cannot close | "We received your request"; `refund_request_open`, `refund_too_large` (nothing is left of the payment to refund) |
 | Decide a refund | admin `/billing/refunds/{id}`, Approve (amount) or Refuse (reason) dialog; `admin` | `refundRequests_approve` / `_refuse` | waits; dialog cannot close | refunded (subscription canceled) or refused, owner emailed; `refund_too_large`, `conflict` (already decided), `payments_unavailable` |
-| Watch payments | admin `/billing/payments`, provider and state filters, pages; `admin` | `billingOverview_get`, `adminPayments_list` | loading rows | numbers, then payments newest first |
+| Watch payments | admin `/billing/payments`, a state filter, pages of 50 (`adminPayments_list` also takes a provider and a kind, which the page does not offer); `admin` | `billingOverview_get`, `adminPayments_list` | loading rows | numbers, then payments newest first |
 
 ## Rules and edge cases
 
 - **The owner pays.** Admins and members see the package, its state and renewal date; every write and the payments are the owner's (`forbidden` for others).
-- **Suspended accounts** (plan 01, part D) can still see billing, pay and subscribe, so a payment problem can be fixed, and a period paid ahead still starts. Suspension never changes the subscription. Billing routes open during a suspension (`@WhenSuspended()`), not during a deletion.
+- **Suspended accounts** (plan 01, part D) can still see billing, pay and subscribe, so a payment problem can be fixed, and a period paid ahead still starts. Suspension never changes the subscription. The subscription's routes and the refund request stay open during a suspension (`@WhenSuspended()`), not during a deletion; the reads stay open during both. Buying an add-on or a line, the renewal list, the website switch and unlocking a workspace are not marked so, and are refused (`account_suspended`) while suspended.
 - **An account being deleted** cancels its subscription at once with no refund (plan 01, part C); billing writes are refused (`account_pending_deletion`), receipts stay readable until the purge.
 - **Double submit:** starting a subscription while one is live is refused (`subscription_exists`). The start call is idempotent per `startKey`: a repeat answers as the first call did, the subscription with its payment page while the first payment waits, or `payment_failed` when it failed. After `payment_failed` the dialog uses a new key, so paying again is a new attempt.
 - **A first payment still waiting:** the billing page says so and gives the owner "Continue paying" (the payment page, `checkoutUrl` on the subscription) and "Cancel this payment"; the plans page says to finish or cancel it first. Otherwise it ends when the provider says so, or after 24 hours.
@@ -197,31 +201,32 @@ flowchart LR
 - **Webhook security:** the event endpoints skip session and CSRF, and are protected by the provider's signature, a size limit and the event-id rule.
 - **After a plan changes, the dashboard reads everything again** (decided 2026-12-23). The plan decides much of what the API answers outside billing (the store's state, social channels, locked workspaces, credits, storage), so a subscription started, paid, switched or ended, a line or add-on bought, or a refund marks every cached read stale and reads again those on screen (`refreshBilling`). Back from the payment page, the receipt does it once the payment settles. Another open tab reads again when it is next looked at.
 - **Simulated money is labelled** "test" in the dashboard, the admin, receipts, emails and logs.
-- **Logs** hold ids, provider, slot, amounts and outcomes; never card data, tokens or personal details.
+- **Logs** hold ids, provider, amounts and outcomes; never card data, tokens or personal details.
 - **Arabic:** every dashboard page, error and email exists in English and Arabic; amounts and dates are formatted in the reader's language. The admin is English only.
 
 ## Admin controls
 
 - **Flag `customer_subscriptions`** (off by default): off, starting a subscription answers `subscriptions_closed`; existing ones can still pay for their next period.
 - **Kill switch:** set `PAYMENTS_PROVIDER=disabled` (config); paying is refused (`payments_unavailable`) and the plan page says so.
-- **Monitoring** (top of `/billing/payments`, per day for 30 days): subscriptions started, renewed, and canceled; payments succeeded and failed; refunds requested and decided; revenue **per currency**, marked when it includes test payments; live counts by state; payments pending over 30 minutes; refund requests waiting; when the renewal and reconciliation jobs last ran.
+- **Monitoring** (top of `/billing/payments`): live counts by state (active, past due, waiting for a first payment); refund requests waiting; a warning when payments are pending over 30 minutes; revenue of the last 30 days **per currency**, test payments apart; when the renewal and reconciliation jobs last ran. `billingOverview_get` also answers, per day for 30 days: subscriptions started, renewed and canceled, renewal payments that failed (named `subscriptions_past_due`), payments succeeded and failed, refunds requested and decided; the page does not draw these yet.
 - **Recovery:** stuck payments are reconciled every 10 minutes and failed after 24 hours; an unpaid period ends its plan at its end. Refunds are decided by hand from `/billing/refunds`.
 
 ## Audit and log events
 
 - **Audit:** `refund_request.approved` (staff; amount), `refund_request.refused` (staff). Subscriptions and payments are their own append-only history.
-- **Log:** `payments.checkout_started`, `payments.confirmed`, `payments.failed`, `payments.event_received`, `payments.event_refused`, `payments.event_duplicate`, `payments.reconciled`, `subscriptions.activated`, `subscriptions.renewed`, `subscriptions.pay_started`, `subscriptions.first_payment_canceled`, `subscriptions.renewal_paid`, `subscriptions.reminder_sent`, `subscriptions.canceled`, `refunds.requested`, `refunds.decided`.
+- **Log:** `payments.confirmed`, `payments.failed`, `payments.event_received`, `payments.event_refused`, `payments.event_duplicate`, `payments.reconciled`, `payments.reconcile_ran`, `payments.reconcile_failed`, `subscriptions.started`, `subscriptions.activated`, `subscriptions.renewed`, `subscriptions.pay_started`, `subscriptions.first_payment_canceled`, `subscriptions.renewal_paid`, `subscriptions.reminder_sent`, `subscriptions.change_scheduled`, `subscriptions.change_cleared`, `subscriptions.cancel_at_period_end`, `subscriptions.resumed`, `subscriptions.canceled`, `subscriptions.renewals_ran`, `subscriptions.renewal_job_failed`, `refunds.requested`, `refunds.decided`. (`payments.checkout_started` is named in `billing.events.ts` and never logged.)
 
 ## Emails (to the owner, English and Arabic)
 
 | Email | When |
 | --- | --- |
 | Subscription started, with the receipt | first payment confirmed |
-| Pay for the next period: the plan, each slot by its workspace's name ([renewing-lines.md](renewing-lines.md)), the total, what would be locked | 7 days and 1 day before the end, unless paid |
+| Pay for the next period: the plan, each slot by its workspace's name, the extra monthly credits as one line ([renewing-lines.md](renewing-lines.md)), the total, what would be locked | 7 days and 1 day before the end, unless paid |
 | Subscription ending (package archived, no replacement) | once, from 7 days before |
 | Next period paid, with the receipt and its dates | when the payment is confirmed |
 | Subscription canceled | at the end (unpaid, or set to end), or at once (refund, chargeback) |
 | Refund request received, refunded ({amount}), refused | at each step |
+| Add-on bought, slot bought, each with its receipt ([add-ons-and-credits.md](add-ons-and-credits.md), [renewing-lines.md](renewing-lines.md)) | when that payment is confirmed |
 
 ## Decided
 
@@ -237,7 +242,7 @@ Agreed 2026-12-12:
 6. Subscriptions come before the limits (part B). The trial of part B was removed 2026-12-21: an account with no plan is the free account.
 7. A suspended account can still see billing, pay and subscribe.
 8. Receipts are numbered in sequence per year, for now; legal invoices are reviewed before real money.
-9. A renewal is one payment for the plan and the slots, and every reminder to pay shows its list ([renewing-lines.md](renewing-lines.md)). A first purchase can include slots the same way, and when it is confirmed workspaces beyond what was paid for are locked.
+9. A renewal is one payment for the plan and the slots, and every reminder to pay shows its list ([renewing-lines.md](renewing-lines.md)). A first purchase can include slots and blocks of extra credits the same way (chosen on the package's card, 2026-12-26), a receipt lists each part with its amount, and when it is confirmed workspaces beyond what was paid for are locked.
 10. The plan page shows each period's discount, as on the landing (part A).
 
 ## Open questions
@@ -248,6 +253,7 @@ Agreed 2026-12-12:
 
 - Plan: `plans/05-packages-and-subscriptions.md` (local)
 - Part A, which sets the prices charged here: [packages-and-prices.md](packages-and-prices.md)
+- Paying each period, no card data: `plans/13-payment-providers.md` (local); one provider: `plans/14-egypt-only.md` (local); the provider: [docs/providers/xpay](../../providers/xpay/README.md)
 - Provider research: `plans/payment-providers.md` (local); provider layout: `plans/04-provider-structure.md` (local)
 
 ## Code map
@@ -260,9 +266,12 @@ files:
   apps/api/src/modules/core/billing/**
   !apps/api/src/modules/core/billing/domain/add-ons/**
   !apps/api/src/modules/core/billing/domain/lines/**
+  !apps/api/src/modules/core/billing/domain/better-deal*
+  !apps/api/src/modules/core/billing/domain/chosen-plans.ts
   apps/api/src/modules/customer/billing/**
   !apps/api/src/modules/customer/billing/features/add-ons/**
   !apps/api/src/modules/customer/billing/features/lines/**
+  !apps/api/src/modules/customer/billing/features/chosen-plan/**
   !apps/api/src/modules/customer/billing/features/gift-notices/**
   !apps/api/src/modules/customer/billing/features/usage/**
   !apps/api/src/modules/customer/billing/features/plan-request/**
@@ -279,13 +288,19 @@ files:
   !apps/dashboard/src/modules/billing/features/overview/usage-list.tsx
   !apps/dashboard/src/modules/billing/shared/use-add-on-text.ts
   !apps/dashboard/src/modules/billing/shared/use-line-text.ts
-  !apps/dashboard/src/modules/billing/features/lines/**
+  !apps/dashboard/src/modules/billing/shared/bill-lines.tsx
+  !apps/dashboard/src/modules/billing/shared/credits.rules.ts
+  !apps/dashboard/src/modules/billing/features/customize/**
+  !apps/dashboard/src/modules/billing/features/plans/**
+  !apps/dashboard/src/modules/billing/features/overview/finish-plan.card.tsx
+  !apps/dashboard/src/modules/billing/features/overview/next-payment.card.tsx
+  !apps/dashboard/src/modules/billing/features/overview/locked-workspaces.tsx
   apps/api/test/integration/subscriptions-and-payments.int-spec.ts
   apps/dashboard/e2e/billing.spec.ts
 uses:
   core/accounts: who is a member of the account or workspace, and with which role
   core/auth: the signed-in person who acts
-  core/notifications: receipts, failed-payment and renewal emails
+  core/notifications: the owner's emails: a payment received, the plan started, cancelled or ending, a renewal due, and a refund asked, paid back or refused
   core/entitlements: a paid period sets the limits and the credits
   core/flags: `customer_subscriptions` turns subscribing on
 -->
@@ -384,10 +399,10 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `billing-records.ts` | Reading payments and billing facts: the owner's receipts, and staff's lists and numbers. |  |
 | `billing-rules.ts` | Egypt only (plan 14): every price and payment is in EGP. The one value is @orvistra/content's. |  |
 | `billing-views.ts` | The dates a payment's period covers: its period's, or for a renewal paid ahead, the ones it will cover. |  |
-| `billing.dto.ts` | Slots bought with the plan in a first purchase (renewing-lines.md). |  |
+| `billing.dto.ts` | Slots and credit blocks bought with the plan in a first purchase (renewing-lines.md). |  |
 | `billing.events.ts` | Log event names for subscriptions and payments (backend-logging skill). Ids, provider, slot, amounts and outcomes only. |  |
 | `errors.ts` | The refusals of billing, each with its `errorCode`. |  |
-| `subscriptions.ts` | Subscriptions (subscriptions-and-payments.md). | `Subscription`, `SubscriptionLine`, `SubscriptionPeriod`, `Workspace` |
+| `subscriptions.ts` | Subscriptions (subscriptions-and-payments.md). | `ChosenPlan`, `Subscription`, `SubscriptionLine`, `SubscriptionPeriod`, `Workspace` |
 
 **`apps/api/src/modules/core/billing/domain/payments/`**
 
@@ -403,7 +418,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | File | What it is for |
 | --- | --- |
 | `reconcile-payments.processor.ts` | Asks providers about payments pending for over 30 minutes, every 10 minutes (Rules, Reconciliation). |
-| `renewals.processor.ts` | Starts paid periods, ends unpaid ones and sends the reminders to pay, once a day (subscriptions-and-payments.md, Renewals). |
+| `renewals.processor.ts` | Starts paid periods, ends unpaid ones and sends the reminders to pay, once a day (subscriptions-and-payments.md, Renewals; customize-a-plan.md, Finish your plan). |
 
 **`apps/api/src/modules/customer/billing/`**
 
@@ -431,17 +446,12 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 | File | What it is for |
 | --- | --- |
-| `overview/billing.page.tsx` | The account's plan: package, period, renewal and state; with none, the free account or the plan that ended (billing/free-account.md). Everyone in the account reads it; only the owner acts. |
+| `overview/billing.page.tsx` | Billing in three parts (billing/customize-a-plan.md, Billing): the plan, the next payment, and what is used. Everyone in the account reads it; only the owner acts. |
 | `overview/cancel-payment.dialog.tsx` | Gives up on a first payment still waiting: says the payment page closes and nothing is charged, then waits for the API. The plan page shows how it ended. |
 | `overview/cancel-plan.dialog.tsx` | Cancel at period end: says what ends and when, then waits for the API. UI only. |
+| `overview/plan.card.tsx` | The live plan: what it is, what it costs, and changing, customising or ending it. The next payment has its own card. |
 | `overview/use-billing-overview.ts` | The account's plan and usage, and the owner's actions on it: pay the next period, cancel, give up on a waiting first payment, resume, undo a scheduled change. Each waits for the API. |
 | `payments/payments.page.tsx` | Every payment and refund of the account, newest first, each opening its receipt. The owner only. |
-| `plans/first-purchase.rules.ts` | The request for a package, a period and the extras. Nothing extra is sent when none was chosen. |
-| `plans/plans.page.tsx` | Choosing a package and period, at the prices the API answers (EGP). With a live plan, a choice switches at renewal. |
-| `plans/subscribe.dialog.tsx` | Confirms the price and period before paying, or before switching at renewal. Cannot close while it waits. |
-| `plans/use-first-purchase.ts` | What a first purchase comes to (billing/renewing-lines.md): the plan and the slots the owner adds, as the API quotes it, and which workspaces keep their place. Asked only while the dialog is open. |
-| `plans/use-plans.ts` | The packages on sale, and the period being looked at: the one picked here, else the one chosen on the landing while some package is sold for it, else the live plan's, else a month. No markup. |
-| `plans/use-subscribe.ts` | Subscribing, or switching at the next renewal when a plan is live. Waits for the API. |
 | `receipt/receipt.page.tsx` | One payment's receipt, with the VAT note and the test label. The owner only. |
 | `receipt/use-receipt.ts` | One payment, asked about again while it is pending (each read has the API check with the provider), for a few minutes. Once it settles, the rest of billing is read again: the plan may have changed. |
 | `refund/refund.dialog.tsx` | Request a refund: a reason, then a note that staff decide. Cannot close while it waits. |
@@ -467,7 +477,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `core/auth` | the signed-in person who acts | `AuthenticatedUser`, `CurrentUser`, `DashboardLinks` |
 | `core/entitlements` | a paid period sets the limits and the credits | `AccountAddOnDto`, `BOUGHT_ADD_ON_FEATURES`, `BoughtAddOnFeature`, `Credits` |
 | `core/flags` | `customer_subscriptions` turns subscribing on | `FeatureFlags` |
-| `core/notifications` | receipts, failed-payment and renewal emails | `EmailMessage`, `Notifications` |
+| `core/notifications` | the owner's emails: a payment received, the plan started, cancelled or ending, a renewal due, and a refund asked, paid back or refused | `EmailMessage`, `Notifications` |
 
 **Tests**
 
@@ -479,8 +489,6 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 - `apps/dashboard/e2e/billing.spec.ts`
 - `apps/dashboard/src/modules/billing/features/overview/add-ons.section.test.tsx`
 - `apps/dashboard/src/modules/billing/features/overview/billing.page.test.tsx`
-- `apps/dashboard/src/modules/billing/features/plans/first-purchase.rules.test.ts`
-- `apps/dashboard/src/modules/billing/features/plans/plans.page.test.tsx`
 - `apps/dashboard/src/modules/billing/features/receipt/receipt.page.test.tsx`
 - `apps/dashboard/src/modules/billing/features/refund/refund.dialog.test.tsx`
 - `apps/dashboard/src/modules/billing/shared/billing-queries.test.ts`

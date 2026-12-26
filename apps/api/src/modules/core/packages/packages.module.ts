@@ -15,8 +15,7 @@ export { packagesRules } from "./retention";
 
 /** Public surface: the public read (modules/public/packages) and, later, subscriptions. */
 export { Packages, PUBLIC_PACKAGES_CACHE_KEY } from "./domain/packages";
-export { KEY_PATTERN as PACKAGE_KEY_PATTERN } from "./domain/package-rules";
-export { PublicPackagesDto } from "./domain/package.dto";
+export { PackageQuoteDto, PackageQuoteQueryDto, PlanChoiceDto, PublicPackagesDto } from "./domain/package.dto";
 
 /**
  * Packages and prices (docs/features/billing/packages-and-prices.md): the one source of prices,

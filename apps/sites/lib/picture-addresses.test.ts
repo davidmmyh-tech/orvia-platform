@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isCopyAddress, typeOfCopy } from "./public-file-rules";
-import { logoPictures, shownPicture } from "./picture-addresses";
+import { isCopyAddress, rangeOf, typeOfCopy } from "./public-file-rules";
+import { logoPictures, shownPicture, shownVideo } from "./picture-addresses";
 
 const FILE = "00000000-0000-4000-8000-0000000000a1";
 const STORE = "00000000-0000-4000-8000-0000000000c1";
@@ -39,7 +39,43 @@ describe("where a store's pictures are asked for (docs/features/sites/pictures.m
     expect(logoPictures("", FILE, size)).toEqual({ icons: [{ url: plain }], touch: plain, share: { url: plain }, mark: plain });
   });
 
+  it("plays a video through the API by its id until it has a copy, its poster a picture at the id alone", () => {
+    const facts = { width: 720, height: 1280, durationMs: 10_000, poster: { width: 270, height: 480 } };
+    expect(shownVideo("", FILE, facts)).toEqual({ src: `/media/${FILE}/video`, poster: { src: `/media/${FILE}`, width: 270, height: 480 }, width: 720, height: 1280 });
+    expect(shownVideo("/a-token", FILE, facts).src).toBe(`/a-token/media/${FILE}/video`);
+    // One with sound says so, so the page offers to turn it on.
+    expect(shownVideo("", FILE, { ...facts, sound: true }).sound).toBe(true);
+    expect(shownVideo("", FILE, { ...facts, sound: false })).not.toHaveProperty("sound");
+    // Copied: the video and its poster from the public folder, the version in the address.
+    expect(shownVideo("", FILE, { ...facts, copies: { version: "v1", names: ["270.webp", "video.mp4"] } })).toEqual({
+      src: `/media/${FILE}/v1/video.mp4`,
+      poster: { src: `/media/${FILE}/v1/270.webp`, srcSet: `/media/${FILE}/v1/270.webp 270w`, width: 270, height: 480 },
+      width: 720,
+      height: 1280,
+    });
+    // A row with the poster's copies and no video's (never written so, but read safely): the video through the API.
+    expect(shownVideo("", FILE, { ...facts, copies: { version: "v1", names: ["270.webp"] } }).src).toBe(`/media/${FILE}/video`);
+    expect(shownVideo("", FILE, { ...facts, poster: null }).poster).toBeNull();
+  });
+
+  it("reads the part of a file a player asks for as the API does", () => {
+    expect(rangeOf("bytes=0-99", 1000)).toEqual({ start: 0, end: 99 });
+    expect(rangeOf("bytes=500-", 1000)).toEqual({ start: 500, end: 999 });
+    expect(rangeOf("bytes=-100", 1000)).toEqual({ start: 900, end: 999 });
+    expect(rangeOf("bytes=-5000", 1000)).toEqual({ start: 0, end: 999 });
+    expect(rangeOf("bytes=900-5000", 1000)).toEqual({ start: 900, end: 999 });
+    expect(rangeOf(" bytes=0-0 ", 1000)).toEqual({ start: 0, end: 0 });
+    // Not in the file.
+    for (const header of ["bytes=1000-", "bytes=1000-1001", "bytes=-0"]) expect(rangeOf(header, 1000), header).toBe("unsatisfiable");
+    expect(rangeOf("bytes=-1", 0)).toBe("unsatisfiable");
+    // No header, or one that is not understood: the whole file.
+    for (const header of [null, undefined, "", "bytes=", "bytes=-", "bytes=5-2", "bytes=0-1,5-9", "items=0-5", "bytes=a-b", "bytes=99999999999999999999-"]) expect(rangeOf(header, 1000), String(header)).toBeNull();
+  });
+
   it("takes only the addresses the worker writes, so none leaves the public folder", () => {
+    expect(isCopyAddress(STORE, FILE, "v1", "video.mp4")).toBe(true);
+    expect(typeOfCopy("video.mp4")).toBe("video/mp4");
+    for (const name of ["video.mov", "video.mp4.webp", "x.mp4", "video.MP4", "../video.mp4"]) expect(isCopyAddress(STORE, FILE, "v1", name), name).toBe(false);
     expect(isCopyAddress(STORE, FILE, "v1", "640.webp")).toBe(true);
     expect(isCopyAddress(STORE, FILE, "v1-0a7f5b", "icon-180.png")).toBe(true);
     expect(isCopyAddress(STORE, FILE, "v1", "share.jpg")).toBe(true);

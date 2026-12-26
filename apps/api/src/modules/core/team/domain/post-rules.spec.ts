@@ -1,4 +1,4 @@
-import { hashtagsOf, plannedDays, plannedInstant, POST_CAPTION_MAX, POST_HASHTAGS_MAX, POSTS_PER_DRAFT_MAX, splitPosts, type SplitPost } from "./post-rules";
+import { type ChainTask, getsVideo, hashtagsOf, plannedDays, plannedInstant, POST_CAPTION_MAX, POST_HASHTAGS_MAX, POSTS_PER_DRAFT_MAX, splitPosts, type SplitPost, VIDEO_FIRST_CHANNELS, videoTaskFor } from "./post-rules";
 import { ROLES } from "./roles";
 
 const post = (over: Partial<SplitPost>): SplitPost => ({ channel: null, caption: "x", callToAction: null, hashtags: [], day: null, time: null, ...over });
@@ -136,5 +136,55 @@ describe("post rules", () => {
     expect(ROLES.social.instructions).toContain("You set the schedule");
     expect(ROLES.social.instructions).toContain("Never write a weekday name, a choice of times, a bracket or a blank to fill in.");
     expect(ROLES.web.instructions).not.toContain("### Post:");
+  });
+});
+
+describe("a campaign's video on its posts", () => {
+  const everyChannel = () => true;
+
+  it("goes on every post of a video-first channel, and elsewhere only on a post with no picture", () => {
+    expect(VIDEO_FIRST_CHANNELS).toEqual(["instagram", "tiktok"]);
+    const gets = (channel: SplitPost["channel"], hasPicture: boolean) => getsVideo({ channel, hasPicture }, everyChannel);
+    expect([gets("instagram", true), gets("instagram", false), gets("tiktok", true), gets("tiktok", false)]).toEqual([true, true, true, true]);
+    expect([gets("facebook", true), gets("linkedin", true)]).toEqual([false, false]);
+    expect([gets("facebook", false), gets("linkedin", false)]).toEqual([true, true]);
+  });
+
+  it("never goes on a post with no channel, nor on a channel that takes no video", () => {
+    expect(getsVideo({ channel: null, hasPicture: false }, everyChannel)).toBe(false);
+    expect(getsVideo({ channel: "instagram", hasPicture: false }, (channel) => channel !== "instagram")).toBe(false);
+    expect(getsVideo({ channel: "linkedin", hasPicture: false }, (channel) => channel !== "linkedin")).toBe(false);
+  });
+
+  const task = (id: string, role: string, waitsForId: string | null = null): ChainTask => ({ id, role, waitsForId });
+
+  it("is the video that waits for the Designer's task of the same posts, whichever of the two came first", () => {
+    // The usual plan: posts, then their pictures, then the video of those pictures.
+    const after = [task("social-1", "social"), task("designer-1", "designer", "social-1"), task("video-1", "video", "designer-1")];
+    expect(videoTaskFor(after, "social-1")?.id).toBe("video-1");
+    // Pictures first, the posts written for them.
+    const before = [task("designer-1", "designer"), task("social-1", "social", "designer-1"), task("video-1", "video", "designer-1")];
+    expect(videoTaskFor(before, "social-1")?.id).toBe("video-1");
+    // A video that waits for the posts themselves.
+    expect(videoTaskFor([task("social-1", "social"), task("video-1", "video", "social-1")], "social-1")?.id).toBe("video-1");
+  });
+
+  it("keeps a video with its own posts when a campaign has two sets, and leaves the other set without one", () => {
+    const tasks = [task("social-1", "social"), task("designer-1", "designer", "social-1"), task("social-2", "social"), task("designer-2", "designer", "social-2"), task("video-2", "video", "designer-2")];
+    expect(videoTaskFor(tasks, "social-2")?.id).toBe("video-2");
+    expect(videoTaskFor(tasks, "social-1")).toBeNull();
+  });
+
+  it("a video tied to no posts (made of the person's own photos) serves every post of the campaign", () => {
+    const tasks = [task("social-1", "social"), task("social-2", "social"), task("video-1", "video")];
+    expect(videoTaskFor(tasks, "social-1")?.id).toBe("video-1");
+    expect(videoTaskFor(tasks, "social-2")?.id).toBe("video-1");
+    // One that waits for a task that is neither the posts' nor their pictures' is tied to none as well.
+    expect(videoTaskFor([task("web-1", "web"), task("social-1", "social"), task("video-1", "video", "web-1")], "social-1")?.id).toBe("video-1");
+  });
+
+  it("is the campaign's first video for a post whose task is gone, and none in a campaign with no video", () => {
+    expect(videoTaskFor([task("social-1", "social"), task("video-1", "video", "social-1"), task("video-2", "video")], null)?.id).toBe("video-1");
+    expect(videoTaskFor([task("social-1", "social"), task("designer-1", "designer", "social-1")], "social-1")).toBeNull();
   });
 });

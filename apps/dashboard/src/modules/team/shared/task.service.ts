@@ -11,6 +11,13 @@ export async function getTaskWork(workspaceId: string, taskId: string, signal?: 
   return unwrap(await api.GET("/v1/workspaces/{workspaceId}/team/tasks/{taskId}", { ...forTask(workspaceId, taskId), signal }));
 }
 
+export type TaskApproval = components["schemas"]["TaskApprovalDto"];
+
+/** What approving the draft in review would do, asked before the person decides: nothing changes. The clock is the person's, as in approving. */
+export async function getTaskApproval(workspaceId: string, taskId: string, signal?: AbortSignal): Promise<TaskApproval> {
+  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/team/tasks/{taskId}/approval", { params: { path: { workspaceId, taskId }, query: { utcOffsetMinutes: new Date().getTimezoneOffset() } }, signal }));
+}
+
 export async function approveTask(workspaceId: string, taskId: string): Promise<TaskWork> {
   // The person's clock: when this approval creates the campaign, its posts are scheduled on it.
   return unwrap(await api.POST("/v1/workspaces/{workspaceId}/team/tasks/{taskId}/approve", { ...forTask(workspaceId, taskId), body: { utcOffsetMinutes: new Date().getTimezoneOffset() } }));

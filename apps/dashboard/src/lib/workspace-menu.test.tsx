@@ -124,7 +124,7 @@ describe("WorkspaceMenu", () => {
     expect(screen.queryByRole("menuitem", { name: "Add workspace" })).not.toBeInTheDocument();
     expect(await screen.findByRole("menuitem", { name: "Buy more workspaces" })).toHaveAttribute(
       "href",
-      "/accounts/a-own/billing?buy=workspaces",
+      "/accounts/a-own/billing/customize",
     );
     unmount();
 

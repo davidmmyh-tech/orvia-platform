@@ -1,10 +1,12 @@
 /** The site module's reads with their cache keys. */
 import { queryOptions } from "@tanstack/react-query";
+import { BEING_EDITED } from "@/lib/files/files-queries";
 import {
   checkSlug,
   getPreviewLink,
   getSite,
   getSiteFill,
+  getSiteFillById,
   getSiteTemplates,
   getStore,
   type SiteFill,
@@ -39,6 +41,8 @@ export const siteQuery = (workspaceId: string) =>
   queryOptions({
     queryKey: siteKey(workspaceId),
     queryFn: ({ signal }) => getSite(workspaceId, signal),
+    // A file added from the editor (a picture uploaded in its own window) reads nothing of this again.
+    meta: BEING_EDITED,
     staleTime: Infinity,
     gcTime: 0,
     refetchOnWindowFocus: false,
@@ -67,6 +71,15 @@ export const siteFillQuery = (workspaceId: string) =>
   queryOptions({
     queryKey: siteFillKey(workspaceId),
     queryFn: ({ signal }) => getSiteFill(workspaceId, signal),
+    refetchInterval: (query) => (isFillRunning(query.state.data) ? FILL_POLL_MS : false),
+  });
+
+/** One run by its id, the last one or not, asked again while it is going. */
+export const siteFillByIdQuery = (workspaceId: string, fillId: string) =>
+  queryOptions({
+    queryKey: [...siteFillKey(workspaceId), fillId] as const,
+    queryFn: ({ signal }) => getSiteFillById(workspaceId, fillId, signal),
+    staleTime: 0,
     refetchInterval: (query) => (isFillRunning(query.state.data) ? FILL_POLL_MS : false),
   });
 

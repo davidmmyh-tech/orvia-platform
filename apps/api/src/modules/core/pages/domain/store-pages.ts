@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { type Language, picturesInPage } from "@orvistra/templates";
+import { type Language, picturesInPage, videosInPage } from "@orvistra/templates";
 import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "@/generated/prisma/client";
 import { AuditAction, AuditLog, AuditTarget, systemActor, userActor } from "@/infra/audit/audit.module";
@@ -22,6 +22,13 @@ type Row = Prisma.StorePageGetPayload<{ select: typeof pageSelect }>;
 type Tx = Prisma.TransactionClient;
 /** Nobody: a campaign's task whose person was deleted since. */
 const actorOf = (actorId: string | null) => (actorId ? userActor(actorId) : systemActor());
+
+/**
+ * A page the team wrote that waits for a person to publish it: never public, and written by the Web
+ * designer, asked from the editor (a run that ended `done` and was not put back) or by a campaign's
+ * task whose draft was approved (before that, the task itself is what waits).
+ */
+const TEAM_DRAFT: Prisma.StorePageWhereInput = { publishedAt: null, OR: [{ runs: { some: { status: "done", revision: { not: null } } } }, { taskDrafts: { some: { task: { status: "approved" } } } }] };
 
 const summaryOf = (row: SummaryRow): StorePageSummaryDto => ({
   id: row.id,
@@ -65,8 +72,17 @@ export class StorePages {
 
   async list(workspaceId: string): Promise<Omit<StorePagesDto, "canEdit">> {
     const store = await this.catalogs.storeOf(workspaceId);
-    const rows = await this.prisma.storePage.findMany({ where: { storeId: store.id }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], select: summarySelect });
-    return { items: rows.map(summaryOf), canAdd: rows.length < PAGE_LIMITS.perStore };
+    const [rows, teamDrafts] = await Promise.all([
+      this.prisma.storePage.findMany({ where: { storeId: store.id }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], select: summarySelect }),
+      this.prisma.storePage.count({ where: { storeId: store.id, ...TEAM_DRAFT } }),
+    ]);
+    return { items: rows.map(summaryOf), canAdd: rows.length < PAGE_LIMITS.perStore, teamDrafts };
+  }
+
+  /** The pages the list counts as `teamDrafts`, newest first. */
+  async teamDrafts(workspaceId: string): Promise<StorePageSummaryDto[]> {
+    const store = await this.catalogs.storeOf(workspaceId);
+    return (await this.prisma.storePage.findMany({ where: { storeId: store.id, ...TEAM_DRAFT }, orderBy: [{ updatedAt: "desc" }, { id: "asc" }], select: summarySelect })).map(summaryOf);
   }
 
   async get(workspaceId: string, pageId: string): Promise<Omit<StorePageDto, "canEdit">> {
@@ -135,7 +151,14 @@ export class StorePages {
       this.logger.warn({ event: PagesEvent.refused, workspaceId, storeId: store.id, pageId, reason: cleaned.rule, actorId }, "A custom page's draft was refused");
       throw refused("html", cleaned.rule);
     }
-    await this.files.keepAmong(workspaceId, picturesInPage(cleaned.body.tree), actorId);
+    // A video block names a ready video of this workspace (one the team made), now: nothing is saved with another file in its place.
+    const videos = videosInPage(cleaned.body.tree);
+    const ready = await this.files.videosAmong(workspaceId, videos);
+    if (videos.some((id) => !ready.has(id))) {
+      this.logger.warn({ event: PagesEvent.refused, workspaceId, storeId: store.id, pageId, reason: "not_a_video", actorId }, "A custom page's draft was refused");
+      throw refused("html", "not_a_video");
+    }
+    await this.files.keepAmong(workspaceId, [...picturesInPage(cleaned.body.tree), ...videos], actorId);
     // Visitors see nothing of a draft, so the store's pages are not told.
     const row = await this.changing(store.id, false, async (tx) => {
       const before = await this.find(tx, store.id, pageId);

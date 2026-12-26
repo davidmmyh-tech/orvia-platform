@@ -23,6 +23,14 @@ export const STORE_TEXT_KEYS = [
   "policy.terms",
   "policy.empty",
   "contact.empty",
+  "contact.label",
+  "contact.phone",
+  "contact.whatsapp",
+  "contact.email",
+  "contact.address",
+  "contact.map",
+  "contact.hours",
+  "contact.closed",
   "notFound.title",
   "notFound.text",
   "notFound.back",
@@ -77,6 +85,10 @@ export const STORE_TEXT_KEYS = [
   "page.buy",
   "page.chat",
   "page.video",
+  "video.label",
+  "video.play",
+  "video.unmute",
+  "video.mute",
   "page.offerOver",
   "page.offerSoon",
 ] as const;
@@ -105,6 +117,17 @@ export interface ShownModel {
   sample?: boolean;
 }
 
+/** A video of the store as a template is handed it: an MP4 file's address, the picture shown before it plays, and its size. */
+export interface ShownVideo {
+  src: string;
+  /** The video's own first picture. Null: it has none, and the template shows its own picture or nothing until it plays. */
+  poster: ShownPicture | null;
+  width: number;
+  height: number;
+  /** It has sound (music, a voice). It still starts muted: the visitor turns the sound on (`StoreVideo`). Absent: none. */
+  sound?: boolean;
+}
+
 /** What a live block shows, ready to draw: texts in the page's language, prices written, links as addresses. */
 export type PageBlockView =
   | { block: "product"; card: ProductCardView }
@@ -112,7 +135,9 @@ export type PageBlockView =
   | { block: "products"; items: ProductCardView[] }
   | { block: "discount"; title: string; code: string | null; lines: string[]; state: "active" | "scheduled" | "over" }
   | { block: "chat"; href: string }
-  | { block: "video"; src: string };
+  /** A video another host plays (`src`: its player's address), or one of the store's own (`video`). */
+  | { block: "video"; src: string }
+  | { block: "video"; video: ShownVideo };
 
 /** A custom page as a template is handed it. */
 export interface CustomPageView {
@@ -160,6 +185,12 @@ export interface ViewProps<S> {
    * the viewer's picture in its place.
    */
   model: (fileId: string | null) => ShownModel | null;
+  /**
+   * A video setting's file (`video` fields): where the browser loads it from, with its poster and
+   * size, or null when none is set or the store has no such video any more. Drawn with the kit's
+   * `StoreVideo`. The platform serves only a video the store's settings or pages name.
+   */
+  video: (fileId: string | null) => ShownVideo | null;
   /** One of the platform's fixed words, in the page's language. */
   text: (key: StoreTextKey) => string;
   /**

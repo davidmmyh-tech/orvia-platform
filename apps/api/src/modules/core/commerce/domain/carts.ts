@@ -5,7 +5,7 @@ import { ErrorCode } from "@/common/errors/error-codes";
 import type { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { type StoreScope, StoreSites, Stores } from "@/modules/core/sites/sites.module";
+import { StoreOrderNumbers, type StoreScope, StoreSites, Stores } from "@/modules/core/sites/sites.module";
 import { CHECKOUT_BOUNDS, readTouch } from "@orvistra/templates";
 import { STORE_CURRENCY, STORE_MINOR_UNITS, textOf } from "./catalog-rules";
 import type { AddToCartDto, CartDto, CartLineDto, CartQueryDto, CheckoutBlock } from "./checkout.dto";
@@ -94,6 +94,7 @@ const notOpen = () => new AppException(ErrorCode.store_not_open, HttpStatus.CONF
 export class Carts {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly orderNumbers: StoreOrderNumbers,
     private readonly stores: Stores,
     private readonly sites: StoreSites,
     private readonly discounts: Discounts,
@@ -159,8 +160,8 @@ export class Carts {
   /** The cart priced now, with the ways that reach `zone` and the total for the chosen one. No cart is the empty cart. */
   async view(scope: StoreScope, token: CartKey, query: CartQueryDto = {}, given: string | null = null): Promise<CartDto> {
     const cart = await this.find(scope, given ?? token);
-    const [store, rows, ways, online] = await Promise.all([
-      this.prisma.store.findUniqueOrThrow({ where: { id: scope.storeId }, select: { orderChatPhone: true } }),
+    const [orderNumber, rows, ways, online] = await Promise.all([
+      this.orderNumbers.of({ storeId: scope.storeId }),
       cart ? this.prisma.cartLine.findMany({ where: { cartId: cart.id }, orderBy: { createdAt: "asc" }, select: LINE_SELECT }) : Promise.resolve([]),
       this.prisma.shippingWay.findMany({ where: { storeId: scope.storeId }, orderBy: { position: "asc" }, select: { id: true, kind: true, name: true, price: true, freeOver: true, zones: true, deliveryTime: true, pickupAddress: true } }),
       this.gateways.live(scope.storeId),
@@ -192,7 +193,7 @@ export class Carts {
       shipping,
       total: subtotal - discount + shipping,
       blocked,
-      chatOffered: store.orderChatPhone !== null,
+      chatOffered: orderNumber !== null,
       onlinePayment: online ? { simulated: online.simulated } : null,
       pictureFacts: pictures,
     };

@@ -7,11 +7,13 @@ import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/au
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
-import { ADD_ON_FEATURES, ADD_ON_SETTING_ID, LINE_FEATURES, parseAddOnPrices, parseLinePrices } from "@/modules/core/billing/billing.module";
+import { ADD_ON_FEATURES, ADD_ON_SETTING_ID, LINE_FEATURES, lineTerms, parseAddOnPrices, parseLinePrices, undercut } from "@/modules/core/billing/billing.module";
 import type { BoughtAddOnFeature } from "@/modules/core/entitlements/entitlements.module";
-import type { AddOnPriceSettingDto, AddOnPricesStateDto, SetAddOnPricesDto } from "./add-on-prices.dto";
+import type { AddOnPriceSettingDto, AddOnPricesStateDto, SetAddOnPricesDto, UndercutDto } from "./add-on-prices.dto";
+import type { PackageNameDto } from "./package.dto";
 import { invalidFields } from "./errors";
-import { flatten } from "./package-rules";
+import { flatten, storedLimits } from "./package-rules";
+import { Packages } from "./packages";
 import { PackagesEvent } from "./packages.events";
 
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
@@ -26,6 +28,7 @@ const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 export class AddOnPrices {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly packages: Packages,
     private readonly audit: AuditLog,
     private readonly counters: DailyCounters,
     private readonly clock: Clock,
@@ -62,19 +65,49 @@ export class AddOnPrices {
       lines: {
         workspaces: { paid: slotCount("workspaces"), stopping: slotCount("workspaces", false) },
         websites: { paid: slotCount("websites"), stopping: slotCount("websites", false) },
+        aiCredits: { paid: slotCount("aiCredits"), stopping: slotCount("aiCredits", false) },
         lockedWorkspaces,
       },
+      undercuts: await this.undercuts(row),
     };
+  }
+
+  /**
+   * Where the saved block price makes a package with blocks cheaper than the next package up by
+   * credits, for a period both sell: nobody would buy the next one. Said to staff, never refused.
+   */
+  private async undercuts(setting: AddOnSetting | null): Promise<UndercutDto[]> {
+    const { prices, creditBlockSize } = lineTerms(setting);
+    if (prices.aiCredits === null || creditBlockSize === null) return [];
+    const block = { credits: creditBlockSize, monthlyPrice: prices.aiCredits };
+    const rows = await this.prisma.package.findMany({ where: { status: "active" }, select: { currentVersion: true, versions: { select: { version: true, name: true, limits: true, prices: { select: { period: true, amount: true } } } } } });
+    const packages = rows
+      .flatMap((row) => {
+        const version = row.versions.find((each) => each.version === row.currentVersion);
+        const credits = version && storedLimits(version.limits).aiCredits;
+        return version && credits && !credits.unlimited ? [{ name: version.name as unknown as PackageNameDto, credits: credits.max, prices: version.prices }] : [];
+      })
+      .sort((a, b) => a.credits - b.credits);
+    return packages.flatMap((small, i) => {
+      const next = packages.slice(i + 1).find((each) => each.credits > small.credits);
+      if (!next) return [];
+      return small.prices.flatMap(({ period, amount }) => {
+        const nextAmount = next.prices.find((price) => price.period === period)?.amount;
+        const found = nextAmount === undefined ? null : undercut({ credits: small.credits, amount }, { credits: next.credits, amount: nextAmount }, block, period);
+        return found ? [{ package: small.name, next: next.name, period, ...found, nextAmount: nextAmount! }] : [];
+      });
+    });
   }
 
   async save(body: SetAddOnPricesDto, actorId: string): Promise<AddOnPricesStateDto> {
     if (body.prices.aiCredits !== null && body.creditPackSize === null) throw invalidFields([{ field: "creditPackSize", rule: "required" }]);
+    if (body.linePrices && body.linePrices.aiCredits !== null && !body.creditBlockSize) throw invalidFields([{ field: "creditBlockSize", rule: "required" }]);
     const prices = Object.fromEntries(ADD_ON_FEATURES.map((f) => [f, body.prices[f]]));
     // Left out: the lines' prices stay as they are (an older admin page does not send them).
     const linePrices = body.linePrices && Object.fromEntries(LINE_FEATURES.map((f) => [f, body.linePrices![f]]));
-    const data = { prices: prices as Prisma.InputJsonValue, creditPackSize: body.creditPackSize, ...(linePrices ? { linePrices: linePrices as Prisma.InputJsonValue } : {}), updatedAt: this.clock.now(), updatedById: actorId };
+    const data = { prices: prices as Prisma.InputJsonValue, creditPackSize: body.creditPackSize, ...(linePrices ? { linePrices: linePrices as Prisma.InputJsonValue, creditBlockSize: body.creditBlockSize ?? null } : {}), updatedAt: this.clock.now(), updatedById: actorId };
 
-    const saved = await this.prisma.$transaction(async (tx) => {
+    const { saved, linesChanged } = await this.prisma.$transaction(async (tx) => {
       const current = await tx.addOnSetting.findUnique({ where: { id: ADD_ON_SETTING_ID } });
       if ((current?.revision ?? 0) !== body.revision) throw new AppException(ErrorCode.conflict, HttpStatus.CONFLICT, "The add-on prices changed since they were read");
       const after = current
@@ -95,8 +128,10 @@ export class AddOnPrices {
           tx,
         );
       }
-      return after;
+      return { saved: after, linesChanged: changed.some((key) => key.startsWith("linePrices.") || key === "creditBlockSize") };
     });
+    // The packages' cards show what the extras cost.
+    if (linesChanged) await this.packages.refreshPublic(actorId);
     this.logger.info({ event: PackagesEvent.addOnPricesSaved, actorId, revision: saved.revision }, "Add-on prices saved");
     return this.state();
   }
@@ -107,6 +142,7 @@ export class AddOnPrices {
       prices: parseAddOnPrices(row.prices),
       linePrices: parseLinePrices(row.linePrices),
       creditPackSize: row.creditPackSize,
+      creditBlockSize: row.creditBlockSize,
       revision: row.revision,
       updatedAt: row.updatedAt.toISOString(),
       updatedBy: staff?.displayName ?? null,
@@ -114,6 +150,6 @@ export class AddOnPrices {
   }
 }
 
-/** The prices as flat audit fields: `prices.users`, `linePrices.workspaces`, `creditPackSize`. */
+/** The prices as flat audit fields: `prices.users`, `linePrices.workspaces`, `creditPackSize`, `creditBlockSize`. */
 const audited = (row: AddOnSetting) =>
-  flatten({ prices: parseAddOnPrices(row.prices) as unknown as Record<string, unknown>, linePrices: parseLinePrices(row.linePrices) as unknown as Record<string, unknown>, creditPackSize: row.creditPackSize });
+  flatten({ prices: parseAddOnPrices(row.prices) as unknown as Record<string, unknown>, linePrices: parseLinePrices(row.linePrices) as unknown as Record<string, unknown>, creditPackSize: row.creditPackSize, creditBlockSize: row.creditBlockSize });

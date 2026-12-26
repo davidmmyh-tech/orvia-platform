@@ -1,5 +1,8 @@
 import type { Me } from "./session";
 
+/** A plan's storage is counted in megabytes; it is shown as a size ("5 GB"). */
+export const MB = 1024 * 1024;
+
 type Account = Me["accounts"][number];
 export type CountedFeature = "users" | "workspaces";
 

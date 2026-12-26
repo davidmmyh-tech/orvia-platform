@@ -65,7 +65,9 @@ export function robotsTxt(origin: string, indexable: boolean): string {
 /**
  * The home page's structured data: who the store is and that this is its site. From the store's
  * data only (plan 10 shared rules, section 8): its name, its address, its logo when it has one,
- * what it sells, and the social pages it lists. No rating, review or price.
+ * what it sells, the social pages it lists, and how it is reached as it lets the public know
+ * (docs/features/business-details.md): its phone, its email and, only while it shows it, its
+ * address in the page's language. No rating, review or price.
  */
 export function structuredData(site: Site, origin: string): object[] {
   const { facts } = site;
@@ -73,6 +75,8 @@ export function structuredData(site: Site, origin: string): object[] {
   const logo = facts.logo.main && Object.hasOwn(site.pictures, facts.logo.main) ? `${origin}${logoPictures("", facts.logo.main, site.pictures[facts.logo.main]!).mark}` : null;
   const content: SiteContent = readSiteContent((site.settings as { site?: unknown } | null)?.site);
   const sameAs = content.social.map((link) => link.url);
+  const contact = facts.contact ?? null;
+  const place = contact?.address ?? null;
   return [
     {
       "@context": "https://schema.org",
@@ -83,6 +87,9 @@ export function structuredData(site: Site, origin: string): object[] {
       ...(logo ? { logo } : {}),
       ...(facts.offer ? { description: facts.offer } : {}),
       ...(sameAs.length > 0 ? { sameAs } : {}),
+      ...(contact?.phone ? { telephone: contact.phone } : {}),
+      ...(contact?.email ? { email: contact.email } : {}),
+      ...(place ? { address: { "@type": "PostalAddress", streetAddress: place.street, addressLocality: place.area.name[site.language], addressRegion: place.governorate.name[site.language], addressCountry: facts.country } } : {}),
     },
     { "@context": "https://schema.org", "@type": "WebSite", "@id": `${origin}/#website`, name: facts.name, url: home, inLanguage: site.language, publisher: { "@id": `${origin}/#organization` } },
   ];

@@ -48,6 +48,13 @@ export function monthlyAfterReset(allowance: number | null, before: number, roll
 }
 
 /**
+ * The monthly balance when a month was granted under the period before (the hourly reset ran before
+ * the renewal did) and the new period's allowance is another: the difference is added, or taken
+ * back down to zero at most. Unlimited (null) keeps no monthly count.
+ */
+export const monthlyAfterRenewal = (monthly: number, granted: number | null, allowance: number | null): number => (allowance === null ? 0 : Math.max(0, monthly + allowance - (granted ?? 0)));
+
+/**
  * Takes `amount` from the monthly balance first, then packs. Null when both together are short.
  * Unlimited monthly credits take nothing.
  */
@@ -68,6 +75,12 @@ export function giveBack(balances: Balances, amount: number, fromPacks: number):
   const toMonthly = amount - toPacks;
   return { monthly: balances.monthly + toMonthly, packs: balances.packs + toPacks, toMonthly, toPacks };
 }
+
+/** The share of the monthly allowance at which what is left counts as low (the storage bar warns at the same fifth). */
+export const LOW_CREDITS_SHARE = 0.2;
+
+/** Whether an account should be told how to get more credits: both balances together, against the monthly allowance (null: unlimited, never low). With no allowance, only when nothing is left. */
+export const creditsLow = ({ monthly, packs }: Balances, allowance: number | null): boolean => allowance !== null && monthly + packs <= allowance * LOW_CREDITS_SHARE;
 
 /** A refunded pack takes back what is left of it: never more than the pack balance holds. */
 export const packTakenBack = (packs: number, bought: number): number => Math.min(packs, bought);

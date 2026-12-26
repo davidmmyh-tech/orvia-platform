@@ -1,14 +1,15 @@
 import { FormError, TextField } from "@orvistra/ui/app/form-field";
 import { Button } from "@orvistra/ui/ui/button";
+import type { ChosenPlan } from "@/lib/chosen-plan";
 import { useT } from "@/lib/i18n";
 import { AuthPage } from "../../shared/auth-page";
 import { AuthFooterLink } from "../../shared/auth-links";
 import { useForgotPassword } from "./use-forgot-password";
 
 /** UI only; see useForgotPassword. */
-export function ForgotPasswordPage() {
+export function ForgotPasswordPage({ chosen }: { chosen?: ChosenPlan }) {
   const { t } = useT();
-  const { form, submit, pending, sentTo } = useForgotPassword();
+  const { form, submit, pending, sentTo } = useForgotPassword(chosen);
 
   return (
     <AuthPage
@@ -38,7 +39,7 @@ export function ForgotPasswordPage() {
         <AuthFooterLink question={t("auth.signIn.lostEmail")} to="/recover-account">
           {t("auth.signIn.recoverLink")}
         </AuthFooterLink>
-        <AuthFooterLink to="/sign-in">{t("auth.forgot.back")}</AuthFooterLink>
+        <AuthFooterLink to="/sign-in" chosen={chosen}>{t("auth.forgot.back")}</AuthFooterLink>
       </div>
     </AuthPage>
   );

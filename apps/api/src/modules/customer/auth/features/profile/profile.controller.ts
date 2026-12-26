@@ -1,4 +1,4 @@
-/** The signed-in person changes their name, language or password (sign-up-and-sign-in.md). */
+/** The signed-in person changes their name, mobile, language or password (sign-up-and-sign-in.md). */
 import { Body, Controller, HttpCode, Patch, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiOperation, ApiPropertyOptional, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
@@ -7,7 +7,7 @@ import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { Locale } from "@/generated/prisma/enums";
 import { ProfileService } from "../../domain/profile.service";
-import { type AuthenticatedUser, CurrentPasswordField, CurrentUser, MeUserDto, NewPasswordField } from "@/modules/core/auth/auth.module";
+import { type AuthenticatedUser, CurrentPasswordField, CurrentUser, MeUserDto, NewPasswordField, PersonPhoneField } from "@/modules/core/auth/auth.module";
 
 export class UpdateMeDto {
   @ApiPropertyOptional({ example: "Test Owner", minLength: 1, maxLength: 80 })
@@ -16,6 +16,9 @@ export class UpdateMeDto {
   @MinLength(1)
   @MaxLength(80)
   name?: string;
+
+  @PersonPhoneField()
+  phone?: string | null;
 
   @ApiPropertyOptional({ description: "The dashboard's and emails' language.", enum: Locale, enumName: "Locale", example: "ar" })
   @IsOptional()
@@ -38,7 +41,7 @@ export class ProfileController {
   constructor(private readonly profile: ProfileService) {}
 
   @Patch()
-  @ApiOperation({ operationId: "users_updateMe", summary: "Change your name or language" })
+  @ApiOperation({ operationId: "users_updateMe", summary: "Change your name, mobile or language" })
   @ApiDataResponse(MeUserDto, { description: "The profile as saved." })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
   @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })

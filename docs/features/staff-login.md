@@ -42,7 +42,7 @@ sequenceDiagram
 | --- | --- | --- |
 | `/login?redirect=<path>` | signed out | signed in: the `redirect` path (same site only), else `/`; no staff account yet: `/setup` |
 | `/` | signed-in staff | sends an `admin` to `/monitoring`, an `editor` to `/cms`; `support` staff open only `/support` and its pages, and every other page sends them there |
-| `/staff` | signed-in `admin` | signed out: `/login?redirect=/staff`; `editor`: `/cms` |
+| `/staff` | signed-in `admin` | signed out: `/login?redirect=/staff`; `editor`: `/cms`; `support`: `/support` |
 | every other admin page | signed-in staff | signed out: `/login?redirect=<path>`; API unreachable: an error page with Retry |
 
 **API**
@@ -51,7 +51,7 @@ sequenceDiagram
 | --- | --- | --- |
 | `GET /v1/csrf` | `security_csrf` | anyone (sets the CSRF cookie before any write) |
 | `POST /v1/admin/auth/staff/login` | `auth_staffLogin` | anyone, rate limited |
-| `POST /v1/admin/auth/staff/logout` | `auth_staffLogout` | signed-in staff |
+| `POST /v1/admin/auth/staff/logout` | `auth_staffLogout` | anyone (public, so a stale cookie can always be cleared); ends the session the cookie names |
 | `GET /v1/admin/auth/staff/me` | `auth_staffMe` | signed-in staff (401 when signed out) |
 | `GET /v1/admin/staff` | `staff_list` | staff, `admin` |
 | `POST /v1/admin/staff` | `staff_create` | staff, `admin` |
@@ -63,7 +63,7 @@ sequenceDiagram
 ```mermaid
 flowchart LR
     login["/login"] -- Sign in --> back[the page you opened]
-    shell[any page header] -- Sign out --> login
+    shell[side bar foot, any page] -- Sign out --> login
     staff["/staff"] -- New account --> create[dialog: create] --> shown[generated password shown once]
     staff -- Reset password --> reset[dialog: reset] --> shown
     staff -- Make admin / Make editor / Make support --> row[row updated]
@@ -73,7 +73,7 @@ flowchart LR
 | Action | Where, who | Calls | While waiting | Result, errors |
 | --- | --- | --- | --- | --- |
 | Sign in | `/login` form, anyone | `POST /v1/admin/auth/staff/login` | waits; the button shows "Signing in" | session cookie, back to the `redirect` path; `invalid_credentials`, `rate_limited`, `validation_failed` |
-| Sign out | header button, any staff | `POST /v1/admin/auth/staff/logout` | waits | cached data dropped, `/login` |
+| Sign out | the button at the foot of the side bar, or the command search; any staff | `POST /v1/admin/auth/staff/logout` | waits | cached data dropped, `/login` |
 | Create account | `/staff`, New account dialog, `admin` | `POST /v1/admin/staff` | waits; the dialog cannot close | list refreshed; with an empty password, the generated one is shown once; `username_taken` under Username, `validation_failed` under the fields |
 | Reset password | `/staff`, row dialog, `admin` | `POST /v1/admin/staff/{staffId}/password` | waits; the dialog cannot close | their sessions end; a generated password is shown once if left empty; `not_found`, `validation_failed` |
 | Make admin / Make editor / Make support (a button per role the account does not have) | `/staff`, row buttons, `admin`, not on their own row | `PATCH /v1/admin/staff/{staffId}` | optimistic: the row changes at once, goes back on refusal | list refetched; `cannot_change_own_account`, `not_found`, `forbidden`, shown in the row |

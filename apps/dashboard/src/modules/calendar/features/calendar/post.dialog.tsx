@@ -14,27 +14,30 @@ import { Controller } from "react-hook-form";
 import { PictureTile } from "@/lib/files/picture-tile";
 import { useFlag } from "@/lib/flags";
 import { useT } from "@/lib/i18n";
+import type { Me } from "@/lib/session";
 import { type Post, POST_CHANNELS } from "../../shared/posts.service";
 import { PostNumbers } from "@/modules/analytics";
 import { PostStatus } from "./post-status";
+import { PostVideo } from "./post-video";
 import { NO_CHANNEL, POST_CAPTION_MAX, POST_CTA_MAX } from "./post.schema";
 import { usePostForm } from "./use-calendar";
 
 /**
- * One post in full (posts-and-calendar.md, The calendar): its picture, its channel and its parts
+ * One post in full (posts-and-calendar.md, The calendar): its picture, its video with the choice
+ * to send the picture in its place (PostVideo), its channel and its parts
  * (caption, call to action, hashtags) to change, and the day and time it is planned for, to move it.
  * Its way out to its channel stands above them (PostStatus); a post that went out, or is going
  * out, can no longer be changed. Removing asks once more. UI only; see usePostForm.
  */
-export function PostDialog({ workspaceId, post, onClose }: { workspaceId: string; post: Post; onClose: () => void }) {
+export function PostDialog({ workspaceId, post, account, onClose }: { workspaceId: string; post: Post; account?: Me["accounts"][number]; onClose: () => void }) {
   const { t } = useT();
-  const { form, submit, saving, remove, removing, removeError, sendAgain, sending, sendError } = usePostForm(workspaceId, post, onClose);
+  const { form, submit, saving, remove, removing, removeError, sendAgain, sending, sendError, setVideo, settingVideo, videoError } = usePostForm(workspaceId, post, onClose);
   const publishing = useFlag("social_publishing");
   /** Out, or on its way: nothing of it can be changed any more. */
   const locked = post.publish.state === "published" || post.publish.state === "publishing";
   const [confirming, setConfirming] = useState(false);
   const { errors } = form.formState;
-  const busy = saving || removing || sending;
+  const busy = saving || removing || sending || settingVideo;
   const captionHint = t("calendar.post.caption.hint", { max: String(POST_CAPTION_MAX) });
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
@@ -48,7 +51,7 @@ export function PostDialog({ workspaceId, post, onClose }: { workspaceId: string
           </DialogDescription>
         </DialogHeader>
         <form className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto" onSubmit={submit} noValidate>
-          <PostStatus workspaceId={workspaceId} post={post} sending={sending} sendError={sendError} onSendAgain={sendAgain} />
+          <PostStatus workspaceId={workspaceId} post={post} account={account} sending={sending} sendError={sendError} onSendAgain={sendAgain} />
           {post.publish.state === "published" && <PostNumbers workspaceId={workspaceId} postId={post.id} />}
           <FormError error={errors.root} />
           {removeError && (
@@ -56,7 +59,10 @@ export function PostDialog({ workspaceId, post, onClose }: { workspaceId: string
               <AlertDescription>{t(`error.${removeError}` as never)}</AlertDescription>
             </Alert>
           )}
-          {post.fileId && <PictureTile workspaceId={workspaceId} fileId={post.fileId} name={t("calendar.post.picture")} className="size-40" />}
+          <div className="flex flex-wrap items-start gap-4">
+            {post.fileId && <PictureTile workspaceId={workspaceId} fileId={post.fileId} name={t("calendar.post.picture")} className="size-40" />}
+            <PostVideo workspaceId={workspaceId} post={post} locked={locked} changing={settingVideo} error={videoError} onChange={setVideo} />
+          </div>
           <Field id="post-channel" label={t("calendar.post.channel")} hint={t("calendar.post.channel.hint")} error={errors.channel}>
             <Controller
               control={form.control}

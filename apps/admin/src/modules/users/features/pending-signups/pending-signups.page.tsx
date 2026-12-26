@@ -78,6 +78,11 @@ export function PendingSignupsPage({ email, onSearch, action }: Props) {
                   <bdi dir="ltr" className="block text-sm text-muted-foreground">
                     {signup.email}
                   </bdi>
+                  {signup.phone && (
+                    <bdi dir="ltr" className="block text-sm text-muted-foreground">
+                      {signup.phone}
+                    </bdi>
+                  )}
                 </TableRowHeader>
                 <TableCell>
                   <span className="block">{signup.businessName}</span>

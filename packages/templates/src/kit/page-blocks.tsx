@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import type { ProductCardView } from "./catalog.ts";
 import { LIVE_BLOCK } from "./custom-page-css.ts";
+import { StoreVideo } from "./motion/store-video.tsx";
 import { CustomPage } from "./page-view.tsx";
 import { ButtonLink } from "./parts.tsx";
 import type { PageBlockView, ViewProps } from "./view-types.ts";
@@ -42,6 +43,8 @@ export function customPageView({ custom, text, address, picture }: Pick<ViewProp
           {view.state === "active" && view.lines.map((line, index) => <p key={index} className="text-sm text-s-muted">{line}</p>)}
         </div>
       );
+    // One of the store's own videos: something to watch, so it has the browser's controls and waits for the visitor.
+    if ("video" in view) return <StoreVideo video={view.video} label={text("video.label")} playLabel={text("video.play")} soundLabels={{ on: text("video.unmute"), off: text("video.mute") }} controls className="rounded-store" />;
     // Loaded only once it is opened: a lazy frame inside a closed `details` asks its host for nothing.
     return (
       <details className="group overflow-hidden rounded-store border border-s-line bg-s-soft p-0">

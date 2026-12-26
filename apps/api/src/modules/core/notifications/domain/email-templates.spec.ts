@@ -72,17 +72,18 @@ describe("renderEmail", () => {
 
   it("renders the email for a line bought inside a period: what it adds, the days paid and when it renews", () => {
     const params = { name: "Test Owner", days: 15, endsOn: "2026-04-05T09:00:00.000Z", amount: 9_950, currency: "EGP", receiptNumber: "2026-000002", test: true, link: "http://dashboard.test/l" };
-    const line = (feature: string, locale: "en" | "ar", extra: object = {}) => renderEmail({ template: "line_bought", to: "owner@example.test", locale, params: { ...params, feature, ...extra } } as unknown as EmailMessage);
+    const line = (feature: "workspaces" | "websites", locale: "en" | "ar", extra: object = {}) => renderEmail({ template: "line_bought", to: "owner@example.test", locale, params: { ...params, workspaces: 0, websites: 0, [feature]: 1, ...extra } } as unknown as EmailMessage);
     const workspace = line("workspaces", "en").text;
     expect(workspace).toContain("room for one more workspace");
     expect(workspace).toContain("15 days left until April 5, 2026");
-    expect(workspace).toContain("renews with your plan");
+    expect(workspace).toContain("part of your plan's next payment");
     expect(workspace).toContain("Receipt 2026-000002");
     expect(workspace).toContain("99.5");
     expect(workspace).toContain("TEST: no money was taken");
     expect(line("workspaces", "en", { days: 1 }).text).toContain("1 day left");
     expect(line("websites", "en").text).toContain("one more workspace's website");
-    for (const feature of ["workspaces", "websites"]) {
+    expect(line("workspaces", "en", { workspaces: 3, websites: 1 }).text).toMatch(/room for 3 more workspaces[\s\S]*one more workspace's website/);
+    for (const feature of ["workspaces", "websites"] as const) {
       const { subject, text } = line(feature, "ar");
       expect(subject).toBe("الإضافة وصلت لباقتك في أورفيسترا");
       expect(text).toContain("Test Owner");
@@ -119,11 +120,24 @@ describe("renderEmail", () => {
     expect(notice("en", { locking: 1 }).text).toContain("1 workspace is not in this payment and will be locked when the new period starts. Nothing is deleted");
     expect(notice("en", { locking: 2 }).text).toContain("2 workspaces are not in this payment");
     expect(notice("en", { last: true }).subject).toBe("Your Orvistra plan ends tomorrow unless you pay");
+    const blocks = { lines: [{ feature: "aiCredits", credits: 1_000, amount: 19_800 }] };
+    expect(notice("en", blocks).text).toContain("1,000 extra AI credits a month:");
+    expect(notice("ar", blocks).text).toContain("رصيد ذكاء اصطناعي إضافي كل شهر");
     const arabic = notice("ar", { locking: 1 });
     expect(arabic.subject).toBe("ادفع المدة الجاية في أورفيسترا");
     expect(arabic.text).toContain("Test Owner");
     expect(arabic.text).toContain("مساحة عمل إضافية (Second shop)");
     expect(arabic.text).toContain("مفيش حاجة هتتحذف");
+  });
+
+  it("reminds of a plan chosen and not paid for: what it is, what it comes to, and that it is the only reminder", () => {
+    const params = { name: "Test Owner", packageName: "Test starter", period: "month_1", extras: false, total: 34_900, currency: "EGP", link: "http://dashboard.test/l" };
+    const mail = (locale: "en" | "ar", extra: object = {}) => renderEmail({ template: "plan_unfinished", to: "owner@example.test", locale, params: { ...params, ...extra } } as unknown as EmailMessage);
+    expect(mail("en").text).toMatch(/You chose Test starter for 1 month and haven't paid yet\. It comes to .*349/);
+    expect(mail("en", { extras: true }).text).toContain("with what you added to it");
+    expect(mail("en").text).toContain("the only reminder");
+    expect(mail("ar").subject).toBe("كمّل باقتك في أورفيسترا");
+    expect(mail("ar", { extras: true }).text).toContain("ومعاها اللي ضفته");
   });
 
   it("renders every billing email in both languages, with the amount and the test label", () => {

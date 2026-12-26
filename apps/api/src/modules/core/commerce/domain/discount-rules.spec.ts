@@ -1,4 +1,4 @@
-import { amountAgain, amountOf, bestOf, type DiscountRule, isCode, normalCode, pageDiscount, stateOf, unitOff, windowOf } from "./discount-rules";
+import { offerLine, amountAgain, amountOf, bestOf, type DiscountRule, isCode, normalCode, pageDiscount, stateOf, unitOff, windowOf } from "./discount-rules";
 
 const rule = (over: Partial<DiscountRule> = {}): DiscountRule => ({ id: "d1", kind: "automatic", valueKind: "percent", value: 10, target: "order", productIds: [], minimumSubtotal: null, ...over });
 const lines = [
@@ -69,5 +69,28 @@ describe("discount rules", () => {
   it("prices an edited order again with its copy, whatever the minimum", () => {
     const copy = { id: "d1", kind: "code" as const, code: "SAVE", name: { en: "", ar: "" }, valueKind: "percent" as const, value: 10, target: "order" as const, productIds: [] };
     expect(amountAgain(copy, lines, 1000)).toBe(100);
+  });
+});
+
+describe("offerLine", () => {
+  const money = (amount: number, language: "en" | "ar") => (language === "ar" ? `${String(amount / 100)} ج.م.` : `EGP ${String(amount / 100)}`);
+
+  it("says what a discount takes off, from its own facts", () => {
+    expect(offerLine({ valueKind: "percent", value: 20, code: null, minimumSubtotal: null }, "en", money)).toBe("20% off");
+    expect(offerLine({ valueKind: "fixed", value: 5000, code: null, minimumSubtotal: null }, "en", money)).toBe("EGP 50 off");
+  });
+
+  it("adds the smallest order and the code, in that order", () => {
+    expect(offerLine({ valueKind: "percent", value: 15, code: "EID15", minimumSubtotal: 50000 }, "en", money)).toBe("15% off on orders over EGP 500 with code EID15");
+    expect(offerLine({ valueKind: "percent", value: 15, code: "EID15", minimumSubtotal: 0 }, "en", money)).toBe("15% off with code EID15");
+  });
+
+  it("writes Egyptian Arabic, with the code as it is typed", () => {
+    const line = offerLine({ valueKind: "percent", value: 20, code: "WINTER", minimumSubtotal: 30000 }, "ar", money);
+    expect(line.startsWith("خصم ")).toBe(true);
+    expect(line).toContain("٢٠");
+    expect(line).toContain("على الطلبات فوق 300 ج.م.");
+    expect(line.endsWith("بكود WINTER")).toBe(true);
+    expect(offerLine({ valueKind: "fixed", value: 5000, code: null, minimumSubtotal: null }, "ar", money)).toBe("خصم 50 ج.م.");
   });
 });

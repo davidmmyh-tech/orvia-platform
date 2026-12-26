@@ -1,3 +1,4 @@
+import type { Readable } from "node:stream";
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";
@@ -7,10 +8,10 @@ import { AuditAction, type AuditActor, AuditLog, AuditTarget, staffActor, userAc
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { ProviderErrorCode, ProviderRejected } from "@/infra/providers/provider-error";
-import { SOCIAL_CHANNELS, SOCIAL_PROVIDER, type SocialChannel, SocialErrorCode, type SocialPicture, type SocialPost, type SocialProvider, type SocialSlot, type SocialWebhookEvent } from "@/infra/providers/social/social.port";
+import { SOCIAL_CHANNELS, SOCIAL_COVER_CHANNELS, SOCIAL_PROVIDER, type SocialChannel, SocialErrorCode, type SocialPicture, type SocialPost, type SocialProvider, type SocialSlot, type SocialVideo, type SocialWebhookEvent } from "@/infra/providers/social/social.port";
 import { LINK_CODE_LENGTH } from "@orvistra/templates";
 import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
-import { asJpeg, Files } from "@/modules/core/files/files.module";
+import { asJpeg, Files, madeByModel, VIDEO_KINDS, VIDEO_TYPE } from "@/modules/core/files/files.module";
 import {
   type AccountFacts,
   blockerFor,
@@ -27,6 +28,7 @@ import {
   RETRY_AFTER_MINUTES,
   SEND_ATTEMPTS,
   takesStoreLink,
+  type VideoFacts,
 } from "./channel-rules";
 import { PostLinks } from "./post-links";
 import { SocialAccounts } from "./social-accounts";
@@ -49,9 +51,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const accountSelect = { channel: true, provider: true, accountRef: true, state: true, tiktokAudience: true, tiktokAllowComments: true } as const;
 type AccountRow = Prisma.SocialAccountGetPayload<{ select: typeof accountSelect }>;
 
-const fileFacts = { select: { width: true, height: true, status: true } } as const;
-const sendSelect = { id: true, workspaceId: true, campaignId: true, channel: true, caption: true, callToAction: true, hashtags: true, fileId: true, publishRound: true, publishAttempts: true, file: fileFacts } as const;
+const fileFacts = { select: { width: true, height: true, status: true, kind: true } } as const;
+const videoFileFacts = { select: { width: true, height: true, status: true, kind: true, durationMs: true, sizeBytes: true } } as const;
+const sendSelect = { id: true, workspaceId: true, campaignId: true, channel: true, caption: true, callToAction: true, hashtags: true, fileId: true, videoFileId: true, publishRound: true, publishAttempts: true, file: fileFacts, videoFile: videoFileFacts } as const;
 type SendRow = Prisma.PostGetPayload<{ select: typeof sendSelect }>;
+
+/** A file as a post's video: ready, a video, and stored with its size and length. Null for anything else, which a post does not send. */
+const videoFactsOf = (file: { width: number | null; height: number | null; status: string; kind: string; durationMs: number | null; sizeBytes: number } | null | undefined): VideoFacts | null =>
+  file && file.status === "ready" && (VIDEO_KINDS as readonly string[]).includes(file.kind) && file.width && file.height && file.durationMs ? { width: file.width, height: file.height, durationMs: file.durationMs, sizeBytes: file.sizeBytes } : null;
 
 /** Stands for a link's code where only the text's length matters: every code is as long. */
 const ANY_CODE = "a".repeat(LINK_CODE_LENGTH);
@@ -64,6 +71,7 @@ export interface StandingPost {
   callToAction: string | null;
   hashtags: string[];
   fileId: string | null;
+  videoFileId: string | null;
   publishState: (typeof PUBLISH_STATES)[number];
   publishReason: string | null;
   publishedAt: Date | null;
@@ -165,18 +173,19 @@ export class PostPublisher {
     const open = scheduled.length > 0 && (await this.accounts.isOpen());
     // With no plan that includes marketing nothing goes live: that is what stands in the way first.
     const live = !open || (await this.entitlements.marketingFor(workspaceId));
-    const fileIds = open ? [...new Set(scheduled.flatMap((post) => (post.fileId ? [post.fileId] : [])))] : [];
+    const fileIds = open ? [...new Set(scheduled.flatMap((post) => [post.fileId, post.videoFileId].filter((id): id is string => id !== null)))] : [];
     const [accounts, files, address] = await Promise.all([
       open ? this.prisma.socialAccount.findMany({ where: { workspaceId }, select: accountSelect }) : [],
-      fileIds.length > 0 ? this.prisma.workspaceFile.findMany({ where: { id: { in: fileIds }, workspaceId, status: "ready" }, select: { id: true, width: true, height: true } }) : [],
+      fileIds.length > 0 ? this.prisma.workspaceFile.findMany({ where: { id: { in: fileIds }, workspaceId, status: "ready" }, select: { id: true, ...videoFileFacts.select } }) : [],
       open && scheduled.some((post) => takesStoreLink(post.channel)) ? this.links.address(workspaceId) : null,
     ]);
     const picture = new Map(files.map((file) => [file.id, { width: file.width, height: file.height }]));
+    const video = new Map(files.flatMap((file) => (videoFactsOf(file) ? [[file.id, videoFactsOf(file)!] as const] : [])));
     return new Map(
       posts.map((post) => {
         const storeLink = address !== null && post.publishState === "scheduled" && takesStoreLink(post.channel);
         const text = postText(post, storeLink ? { address, code: ANY_CODE } : null);
-        const blocker = open && post.publishState === "scheduled" ? (!live ? "plan_required" : blockerFor({ channel: post.channel, text, picture: (post.fileId && picture.get(post.fileId)) || null }, this.factsOf(accounts.find((account) => account.channel === post.channel)))) : null;
+        const blocker = open && post.publishState === "scheduled" ? (!live ? "plan_required" : blockerFor({ channel: post.channel, text, picture: (post.fileId && picture.get(post.fileId)) || null, video: (post.videoFileId && video.get(post.videoFileId)) || null }, this.factsOf(accounts.find((account) => account.channel === post.channel)))) : null;
         return [post.id, { state: post.publishState, reason: post.publishState === "scheduled" ? blocker : asReason(post.publishReason), publishedAt: post.publishedAt, url: post.publishUrl, storeLink }];
       }),
     );
@@ -260,15 +269,33 @@ export class PostPublisher {
     const link = post.channel && takesStoreLink(post.channel) ? await this.links.forPost({ id: post.id, workspaceId: post.workspaceId, campaignId: post.campaignId, channel: post.channel }) : null;
     const text = postText(post, link);
     const facts = post.file?.status === "ready" ? { width: post.file.width, height: post.file.height } : null;
-    const blocker = blockerFor({ channel: post.channel, text, picture: facts }, this.factsOf(account ?? undefined));
+    // A video whose file is no longer one a post sends: the post goes out with its picture, as it would with no video.
+    let videoFacts = videoFactsOf(post.videoFile);
+    if (post.videoFileId && !videoFacts) this.videoGone(post);
+    const blocked = (video: VideoFacts | null) => blockerFor({ channel: post.channel, text, picture: facts, video }, this.factsOf(account ?? undefined));
+    const blocker = blocked(videoFacts);
     if (blocker || !post.channel || !account) {
       await this.fail(post, blocker ?? "no_account");
       return true;
     }
 
+    let video: Awaited<ReturnType<PostPublisher["videoFor"]>> = null;
     try {
-      const picture = facts && post.fileId ? await this.pictureFor(post.workspaceId, post.fileId, post.channel) : null;
-      if (picture === "unfit" || (!picture && CHANNEL_RULES[post.channel].pictureRequired)) {
+      video = videoFacts && post.videoFileId ? await this.videoFor(post.workspaceId, post.videoFileId, videoFacts, post.videoFile!.kind) : null;
+      if (videoFacts && !video) {
+        // Its row is there and its bytes are not: the same fall back, checked as the picture post it now is.
+        this.videoGone(post);
+        videoFacts = null;
+        const withoutVideo = blocked(null);
+        if (withoutVideo) {
+          await this.fail(post, withoutVideo);
+          return true;
+        }
+      }
+      // With a video the picture is only its cover: read where the channel shows one, and left out when it cannot be made to fit.
+      const wanted = facts && post.fileId && (!video || SOCIAL_COVER_CHANNELS.includes(post.channel));
+      const picture = wanted ? await this.pictureFor(post.workspaceId, post.fileId!, post.channel, madeByModel(post.file!.kind)) : null;
+      if (!video && (picture === "unfit" || (!picture && CHANNEL_RULES[post.channel].pictureRequired))) {
         await this.fail(post, picture === "unfit" ? "picture_shape" : "picture_needed");
         return true;
       }
@@ -276,7 +303,8 @@ export class PostPublisher {
         accountRef: account.accountRef,
         channel: post.channel,
         text,
-        picture,
+        picture: picture === "unfit" ? null : picture,
+        video: video?.video ?? null,
         // The same for every try of this send: the provider answers a repeat with the first post.
         idempotencyKey: `${post.id}:${String(post.publishRound)}`,
         reference: post.id,
@@ -286,8 +314,39 @@ export class PostPublisher {
     } catch (error) {
       if (error instanceof ProviderRejected) await this.refused(post, error, account, provider);
       else await this.later(post, error);
+    } finally {
+      video?.close();
     }
     return true;
+  }
+
+  private videoGone(post: SendRow): void {
+    this.logger.warn({ event: SocialEvent.postVideoGone, workspaceId: post.workspaceId, postId: post.id, channel: post.channel, fileId: post.videoFileId }, "A post's video is gone: its picture goes out instead");
+  }
+
+  /**
+   * The post's video as the provider takes it: a stream of its bytes from our storage, opened here
+   * once to know it is there (and how large it really is), and again for each further try of an
+   * upload. Never read into memory. Null: its bytes are gone. Storage that cannot be reached
+   * throws, and the send is tried again. `close` lets go of a stream nobody read.
+   */
+  private async videoFor(workspaceId: string, fileId: string, facts: VideoFacts, kind: string): Promise<{ video: SocialVideo; close: () => void } | null> {
+    let first: Readable | null;
+    let sizeBytes: number;
+    try {
+      const opened = await this.files.open(workspaceId, fileId);
+      first = opened.stream;
+      sizeBytes = opened.sizeBytes;
+    } catch (error) {
+      if (error instanceof AppException && error.errorCode === ErrorCode.not_found) return null;
+      throw error;
+    }
+    const open = async (): Promise<Readable> => {
+      const stream = first ?? (await this.files.open(workspaceId, fileId)).stream;
+      first = null;
+      return stream;
+    };
+    return { video: { open, sizeBytes, mimeType: VIDEO_TYPE, durationMs: facts.durationMs, width: facts.width, height: facts.height, generated: madeByModel(kind) }, close: () => first?.destroy() };
   }
 
   /** The provider refused the call: trying the same again would not help. */
@@ -297,6 +356,8 @@ export class PostPublisher {
       return this.fail(post, "reconnect_needed");
     }
     if (error.errorCode === SocialErrorCode.duplicate) return this.fail(post, "duplicate");
+    // The video is what was refused: the person can send the picture in its place.
+    if (error.errorCode === SocialErrorCode.videoRefused) return this.fail(post, "video_not_taken");
     // Our key or our plan at the provider: ours to fix, not the person's.
     if (error.errorCode === SocialErrorCode.planRefused || error.errorCode === ProviderErrorCode.authFailed) return this.fail(post, "service_down", provider.name);
     return this.fail(post, "channel_refused");
@@ -344,14 +405,14 @@ export class PostPublisher {
    * The picture as the channel takes it: as it is stored when its type and size fit; otherwise a
    * JPEG, at the best quality that fits. Null: its file is gone. `unfit`: no quality fits.
    */
-  private async pictureFor(workspaceId: string, fileId: string, channel: SocialChannel): Promise<SocialPicture | null | "unfit"> {
+  private async pictureFor(workspaceId: string, fileId: string, channel: SocialChannel, generated: boolean): Promise<SocialPicture | null | "unfit"> {
     const stored = await this.files.pictureBytes(workspaceId, fileId);
     if (!stored) return null;
     const max = CHANNEL_RULES[channel].pictureMaxBytes;
-    if ((stored.mimeType === "image/png" || stored.mimeType === "image/jpeg") && stored.bytes.length <= max) return { bytes: stored.bytes, mimeType: stored.mimeType };
+    if ((stored.mimeType === "image/png" || stored.mimeType === "image/jpeg") && stored.bytes.length <= max) return { bytes: stored.bytes, mimeType: stored.mimeType, generated };
     for (const quality of JPEG_QUALITIES) {
       const bytes = await asJpeg(stored.bytes, quality);
-      if (bytes.length <= max) return { bytes, mimeType: "image/jpeg" };
+      if (bytes.length <= max) return { bytes, mimeType: "image/jpeg", generated };
     }
     return "unfit";
   }

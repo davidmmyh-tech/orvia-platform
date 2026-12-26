@@ -3,6 +3,9 @@
 The one payments provider (EGP), for Orvistra's own plans (plan 13, stage 3; plan 14). Adapter:
 `apps/api/src/infra/providers/payments/adapters/xpay.adapter.ts`. Docs: https://docs.xpay.app/en
 (a site map at https://docs.xpay.app/llms.txt; the API reference has no authentication page).
+Built and run in test mode from a developer's machine; not yet switched on anywhere
+(`PAYMENTS_PROVIDER` is `simulated` locally and `disabled` in the deploy example). What it is used for:
+[subscriptions-and-payments.md](../../features/billing/subscriptions-and-payments.md).
 
 ## How we use it
 
@@ -49,7 +52,9 @@ endpoints (`GET /webhook-endpoints`), though its docs only describe the dashboar
 - `GET /account` with the test key: a `secret` key, mode `test`, default currency EGP.
 - `POST /checkout/sessions`: 201, the session unwrapped (`id`, `url`, `status: open`,
   `paymentStatus: unpaid`, `paymentIntentId: null`, `expiresAt`); a `http://localhost` way back is
-  accepted. Card's smallest amount: 50 EGP. The same key twice: the same session.
+  accepted. Card's smallest amount: 50 EGP. The same key twice: the same session. Nothing in the API
+  checks a charge against that smallest amount yet: a smaller one would be refused here and end as
+  `payment_failed`.
 - Errors: `{ error: { type, code, message, doc_url }, request_id }`; an unknown session is 404
   `resource_missing`, a wrong key 401 `invalid_api_key`.
 

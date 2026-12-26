@@ -25,7 +25,8 @@ const withOpen = (choices: Choices, group: NavGroup | undefined): Choices =>
 /**
  * Which side-menu groups are open (decided 2026-12-22): what the person chose, kept in this
  * browser; a group they never touched is open only while it holds the page they are on, and
- * reaching a page opens its group, so the current page is never hidden.
+ * reaching a page opens its group, so the current page is never hidden. The "soon" group is not
+ * asked about: it is always open (root-route.tsx).
  */
 export function useNavGroups(currentGroup: NavGroup | undefined) {
   const [choices, setChoices] = useState<Choices>(() => withOpen(readChoices(), currentGroup));

@@ -80,6 +80,8 @@ model Subscription {
   scheduledPeriod    BillingPeriod?         @map("scheduled_period")
   /// Reminders to pay the next period sent during this one (7 days, then 1 day before its end).
   remindersSent      Int                    @default(0) @map("reminders_sent")
+  /// Blocks of extra monthly credits the owner chose for the next period. Null: as many as now.
+  nextCreditBlocks   Int?                   @map("next_credit_blocks")
   /// The client's key for the start request: a repeat answers the same subscription.
   startKey           String                 @map("start_key") @db.Uuid
   createdAt          DateTime               @map("created_at")
@@ -97,6 +99,26 @@ model Subscription {
   @@unique([accountId, startKey])
   @@index([status, periodEndsAt])
   @@map("subscriptions")
+}
+
+/// The plan an owner chose and has not paid for (customize-a-plan.md, Finish your plan): one per
+/// account. A wish, by key and with no price: it is checked and priced again whenever it is read.
+model ChosenPlan {
+  id           String        @id @default(uuid()) @db.Uuid
+  accountId    String        @unique @map("account_id") @db.Uuid
+  packageKey   String        @map("package_key")
+  period       BillingPeriod
+  workspaces   Int
+  websites     Int
+  creditBlocks Int           @map("credit_blocks")
+  chosenAt     DateTime      @map("chosen_at")
+  /// When the owner was emailed about it: once, also when they choose something else after.
+  remindedAt   DateTime?     @map("reminded_at")
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([chosenAt])
+  @@map("chosen_plans")
 }
 
 /// One paid period: what was bought, copied from the package version at that moment (the snapshot).
@@ -228,10 +250,12 @@ model ReceiptCounter {
 
 // ---- Renewing lines (docs/features/billing/renewing-lines.md) ----
 
-/// What a renewing line pays for: one more workspace, or one workspace's website.
+/// What a renewing line pays for: one more workspace, one workspace's website, or one block of
+/// extra AI credits every month.
 enum LineFeature {
   workspaces
   websites
+  aiCredits
 
   @@map("line_feature")
 }
@@ -248,6 +272,8 @@ model SubscriptionLine {
   monthlyPrice   Int         @map("monthly_price")
   currency       Currency
   startedAt      DateTime    @map("started_at")
+  /// A credit block: the credits it adds each month, as charged. Null: not a credit block.
+  credits        Int?
   /// The end of the period it is paid for.
   paidUntil      DateTime    @map("paid_until")
   /// The owner's tick in the renewal list. False: it ends at `paidUntil`.
@@ -275,6 +301,8 @@ model PaymentLine {
   amount        Int
   /// Slots: the monthly price used.
   monthlyPrice  Int?         @map("monthly_price")
+  /// A credit block: the credits it adds each month. Null: not a credit block.
+  credits       Int?
   /// Slots bought mid-period: the days charged. Null: a whole period.
   days          Int?
   /// The workspace that used the slot when it was charged, as it was named then. Null: a free slot, or the plan.

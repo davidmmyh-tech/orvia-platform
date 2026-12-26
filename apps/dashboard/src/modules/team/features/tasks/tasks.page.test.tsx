@@ -5,7 +5,7 @@ import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
 import { TasksPage } from "./tasks.page";
 
 const base = "GET /v1/workspaces/w1/team/tasks";
-const task = (taskId: string, role: string, status: string, extra: object = {}) => ({ taskId, role, campaignId: "k1", campaignTitle: "Winter launch", chatId: "c1", approvedAutomatically: false, make: null, sourceFileIds: [], cleanFileIds: [], full: false, what: `Work ${taskId}`, status, error: null, changeNote: null, changePicture: null, draft: null, updatedAt: "2026-01-12T09:00:00.000Z", ...extra });
+const task = (taskId: string, role: string, status: string, extra: object = {}) => ({ taskId, role, campaignId: "k1", campaignTitle: "Winter launch", chatId: "c1", approvedAutomatically: false, make: null, sourceFileIds: [], cleanFileIds: [], videoFrom: null, scenes: null, sceneFileId: null, faceFileIds: [], full: false, what: `Work ${taskId}`, status, error: null, changeNote: null, changePicture: null, draft: null, updatedAt: "2026-01-12T09:00:00.000Z", ...extra });
 
 function page(group?: "needs_you" | "working" | "done", role?: "web") {
   const onFilter = vi.fn();
@@ -26,9 +26,19 @@ describe("TasksPage", () => {
     const rows = await screen.findAllByRole("listitem");
     expect(rows.map((row) => within(row).getAllByText(/./).at(-1)?.textContent)).toEqual(["Needs review", "Working", "Approved"]);
     expect(within(rows[2]!).getByText("Approved automatically")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Needs you/ })).toHaveTextContent("(1)");
-    fireEvent.mouseDown(screen.getByRole("tab", { name: /Needs you/ }), { button: 0 });
+    expect(screen.getByRole("tab", { name: /Waiting for you/ })).toHaveTextContent("(1)");
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /Waiting for you/ }), { button: 0 });
     expect(onFilter).toHaveBeenCalledWith({ group: "needs_you", role: undefined });
+  });
+
+  it("says a paused task is paused, with why as a second line; never as Queued", async () => {
+    mockApi({ [base]: () => ok({ items: [task("t1", "designer", "queued", { error: "credits_exhausted" }), task("t2", "social", "queued")], needsYou: 1 }) });
+    page();
+    const rows = await screen.findAllByRole("button", { name: /^Work t/ });
+    expect(within(rows[0]!).getByText("Paused")).toBeInTheDocument();
+    expect(within(rows[0]!).queryByText("Queued")).not.toBeInTheDocument();
+    expect(within(rows[0]!).getByText("Your AI credits ran out. It starts by itself once you have credits.")).toBeInTheDocument();
+    expect(within(rows[1]!).getByText("Queued")).toBeInTheDocument();
   });
 
   it("opens a task's review from its row", async () => {
@@ -55,5 +65,6 @@ describe("TasksPage", () => {
     page();
     expect(await screen.findByRole("heading", { level: 1, name: "المهام" })).toBeInTheDocument();
     expect(await screen.findByText(/لسه مفيش مهام/)).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /مستنياك/ })).toBeInTheDocument();
   });
 });

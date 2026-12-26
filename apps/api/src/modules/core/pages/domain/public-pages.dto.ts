@@ -2,7 +2,7 @@
 import { ApiExtraModels, ApiProperty, getSchemaPath } from "@nestjs/swagger";
 import type { PageBody } from "@orvistra/templates";
 import { StoreProductCardDto } from "@/modules/core/commerce/commerce.module";
-import { StorePictureDto } from "@/modules/core/sites/sites.module";
+import { StorePictureDto, StoreVideoDto } from "@/modules/core/sites/sites.module";
 import { PageTextDto } from "./store-pages.dto";
 
 export class PublicPageRefDto {
@@ -81,7 +81,7 @@ export class PageDiscountDto {
   endsAt!: string | null;
 }
 
-@ApiExtraModels(StorePictureDto)
+@ApiExtraModels(StorePictureDto, StoreVideoDto)
 export class PublicPageDto extends PublicPageRefDto {
   @ApiProperty({ type: PageTextDto })
   description!: PageTextDto;
@@ -103,4 +103,7 @@ export class PublicPageDto extends PublicPageRefDto {
 
   @ApiProperty({ type: "object", additionalProperties: { $ref: getSchemaPath(StorePictureDto) }, description: "The size and public copies of every picture this answer names, by file id." })
   pictureFacts!: Record<string, StorePictureDto>;
+
+  @ApiProperty({ type: "object", additionalProperties: { $ref: getSchemaPath(StoreVideoDto) }, description: "The size, length, poster and public copies of every video of the workspace its video blocks name, by file id. One that is gone is not here, and its block is not drawn." })
+  videoFacts!: Record<string, StoreVideoDto>;
 }
