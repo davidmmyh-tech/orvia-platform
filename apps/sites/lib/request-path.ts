@@ -4,7 +4,7 @@ import type { PreviewLookup } from "./preview-lookup";
 import { isPreviewHost, previewPath, previewRequest } from "./preview-rules";
 import { splitLanguage } from "@orvistra/templates";
 import type { Lookup, StoreLanguages } from "./store-lookup";
-import { CATALOG_PREFIX, LIST_API, MEDIA_PREFIX, MISSING_PATH, routeOf } from "./store-routes";
+import { CATALOG_PREFIX, LIST_API, MEDIA_PREFIX, MISSING_PATH, PRODUCT_API, routeOf } from "./store-routes";
 
 /**
  * What the proxy does with a request (docs/features/sites/request-path.md): send it to its store's
@@ -97,8 +97,8 @@ export async function decide({ host, pathname, method }: Asked, storesDomain: st
     if (!looking) return { kind: "refuse", status: 403, notice: null };
     if (asked.kind === "root") return { kind: "redirect", to: DEMO_HOME, kept: false };
     if (asked.kind === "unknown") return { kind: "refuse", status: 404, notice: "noStore" };
-    // A sample list for its page in the browser, as a store's own (`LIST_API`).
-    if (asked.rest === LIST_API) return { kind: "demo", pathname: demoPath(asked.template, LIST_API), missing: false };
+    // A sample list, or one product's choices, for its page in the browser, as a store's own (`LIST_API`, `PRODUCT_API`).
+    if (asked.rest === LIST_API || asked.rest === PRODUCT_API) return { kind: "demo", pathname: demoPath(asked.template, asked.rest), missing: false };
     // A sample picture: one address whatever the language, answered from the template's own files.
     if (asked.rest.startsWith(MEDIA_PREFIX)) return { kind: "demo", pathname: demoPath(asked.template, asked.rest), missing: false };
     const placed = place(asked.rest || "/", { language: DEMO_LANGUAGE, languages: DEMO_LANGUAGES }, "demo");

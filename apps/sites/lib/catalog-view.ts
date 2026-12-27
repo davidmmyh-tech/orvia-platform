@@ -1,8 +1,8 @@
 import type { StorefrontKey, Translator } from "@orvistra/i18n";
 import { catalogPath, type CatalogRoute, formatMoney, type Language, languagePrefix, LIST_SORTS, type ListSort, type Localized, type PictureFacts, PRODUCTS_PATH, richTextOf, SEARCH_PATH, textIn, VARIANT_PARAM } from "@orvistra/templates";
-import type { CatalogLinkView, CatalogListView, CatalogView, ProductCardView, ProductView, ShelfView, ShownPicture } from "@orvistra/templates/view";
+import type { CatalogLinkView, CatalogListView, CatalogView, ProductCardView, ProductPickView, ProductView, ShelfView, ShownPicture } from "@orvistra/templates/view";
 import { ANSWER_PREFIX } from "./cart-rules";
-import { CART_COUNT_API } from "./store-routes";
+import { CART_COUNT_API, PRODUCT_API } from "./store-routes";
 import { shownPicture } from "./picture-addresses";
 import { productsAddress, type Site, usesOf } from "./site";
 
@@ -212,7 +212,7 @@ export function cardTools(context: CatalogContext, pictures: Record<string, Pict
     saving: saving(item.price, item.compareAt),
     from: item.from,
     available: item.available,
-    quickBuy: cart && item.buyVariantId ? { action: context.cartAction ?? CART_ACTION, next: cart, variantId: item.buyVariantId } : null,
+    quickBuy: cart && item.available ? { action: context.cartAction ?? CART_ACTION, next: cart, variantId: item.buyVariantId, choices: `${base}${PRODUCT_API}?key=${item.key}&lang=${site.language}` } : null,
   });
   return { say, money, saving, picture, card };
 }
@@ -330,7 +330,7 @@ export function productView(context: CatalogContext, product: ProductData, asked
         const others = (chosen?.valueIds ?? []).filter((id) => !option.values.some((item) => item.id === id));
         const exact = product.variants.find((variant) => variant.valueIds.includes(value.id) && others.every((id) => variant.valueIds.includes(id)));
         const target = exact ?? product.variants.find((variant) => variant.valueIds.includes(value.id));
-        return { label: say(value.label), href: target ? `${address}?${VARIANT_PARAM}=${target.id}` : null, chosen: chosen?.valueIds.includes(value.id) ?? false, available: target?.available ?? false };
+        return { label: say(value.label), href: target ? `${address}?${VARIANT_PARAM}=${target.id}` : null, variantId: target?.id ?? null, chosen: chosen?.valueIds.includes(value.id) ?? false, available: target?.available ?? false };
       }),
     })),
     price: money(chosen?.price ?? null),
@@ -359,6 +359,13 @@ export function productView(context: CatalogContext, product: ProductData, asked
     others: product.others.map(card),
     share: { whatsapp: `https://wa.me/?text=${encodeURIComponent(`${t("storefront.product.share.text", { title, store: site.facts.name })} ${publicAddress}`)}`, url: publicAddress },
   };
+}
+
+/** What a card's dialog is told of a product: the page's own answer for that variant, and nothing more of it. */
+export function pickView(context: CatalogContext, product: ProductData, asked: string | null): ProductPickView {
+  const { title, options, price, compareAt, saving, available, buy, pictures } = productView(context, product, asked, "");
+  const first = pictures[0];
+  return { title, options, price, compareAt, saving, available, buy, href: catalogAddress(context, { page: "product", slug: product.slug, key: product.key }), picture: first?.picture ?? null, alt: first?.alt ?? title };
 }
 
 export { PRODUCTS_PATH, SEARCH_PATH };

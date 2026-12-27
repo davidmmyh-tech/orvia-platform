@@ -32,6 +32,7 @@ describe("the demo host (docs/features/sites/demo.md)", () => {
 
   it("answers a sample list for its page in the browser", async () => {
     expect(await ask("/showcase/api/products")).toMatchObject({ kind: "demo", pathname: "/demo/showcase/api/products" });
+    expect(await ask("/bazaar/api/product")).toMatchObject({ kind: "demo", pathname: "/demo/bazaar/api/product" });
   });
 
   it("answers no other template", async () => {

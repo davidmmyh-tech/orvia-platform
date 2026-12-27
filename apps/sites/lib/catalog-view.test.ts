@@ -1,7 +1,7 @@
 import { createTranslator, storefrontMessages } from "@orvistra/i18n";
 import { catalogRouteUsed, type StoreFacts, templates, usedQuery } from "@orvistra/templates";
 import { afterEach, describe, expect, it } from "vitest";
-import { apiListSearch, type CardData, type CatalogContext, type CatalogData, chosenVariant, isKeptList, isNarrowed, listHref, listView, NO_QUERY, type ProductData, productView, percentOff, readListQuery, shelvesView, shopView } from "./catalog-view";
+import { apiListSearch, type CardData, type CatalogContext, type CatalogData, chosenVariant, isKeptList, isNarrowed, listHref, listView, NO_QUERY, type ProductData, pickView, productView, percentOff, readListQuery, shelvesView, shopView } from "./catalog-view";
 
 const A = "00000000-0000-4000-8000-00000000000a";
 const B = "00000000-0000-4000-8000-00000000000b";
@@ -97,9 +97,13 @@ describe("what a card says and does by itself", () => {
     expect(shopView(arabic(), page([card()]), 1).featured[0]!.saving).toMatch(/^خصم .*١٧/);
   });
 
-  it("adds a product with nothing to choose to the cart, on a page that has one", () => {
-    const quick = page([card({ buyVariantId: C }), card()]);
-    expect(shopView(context({ cart: "/cart" }), quick, 2).featured.map((item) => item.quickBuy)).toEqual([{ action: "/api/cart", next: "/cart", variantId: C }, null]);
+  it("adds a product to the cart at once, or asks its choices first, on a page that has a cart", () => {
+    const quick = page([card({ buyVariantId: C }), card(), card({ available: false })]);
+    expect(shopView(context({ cart: "/cart" }), quick, 3).featured.map((item) => item.quickBuy)).toEqual([
+      { action: "/api/cart", next: "/cart", variantId: C, choices: "/api/product?key=0a1b2c3d&lang=en" },
+      { action: "/api/cart", next: "/cart", variantId: null, choices: "/api/product?key=0a1b2c3d&lang=en" },
+      null,
+    ]);
     expect(shopView(context(), quick, 1).featured[0]!.quickBuy).toBeNull();
   });
 });
@@ -224,14 +228,23 @@ describe("a product's page", () => {
     const [size, colour] = productView(context(), product, B, ORIGIN).options;
     const at = (id: string) => `/products/test-bag-0a1b2c3d?variant=${id}`;
     expect(size!.values).toEqual([
-      { label: "S", href: at(A), chosen: false, available: false },
-      { label: "L", href: at(B), chosen: true, available: true },
+      { label: "S", href: at(A), variantId: A, chosen: false, available: false },
+      { label: "L", href: at(B), variantId: B, chosen: true, available: true },
     ]);
     // Large and blue does not exist: blue leads to the variant that has it.
     expect(colour!.values).toEqual([
-      { label: "Red", href: at(B), chosen: true, available: true },
-      { label: "Blue", href: at(C), chosen: false, available: true },
+      { label: "Red", href: at(B), variantId: B, chosen: true, available: true },
+      { label: "Blue", href: at(C), variantId: C, chosen: false, available: true },
     ]);
+  });
+
+  it("tells a card's dialog the same as the product's page, for the variant asked", () => {
+    const shop = context({ cart: "/cart" });
+    for (const asked of [null, A]) {
+      const { title, options, price, compareAt, saving, available, buy } = productView(shop, product, asked, ORIGIN);
+      expect(pickView(shop, product, asked)).toMatchObject({ title, options, price, compareAt, saving, available, buy, href: "/products/test-bag-0a1b2c3d", picture: { src: `/media/${PHOTO}` }, alt: "Test bag" });
+    }
+    expect(pickView(shop, product, A).buy).toBeNull();
   });
 
   it("states its specs and its formatted sections, leaving out what has nothing to show", () => {

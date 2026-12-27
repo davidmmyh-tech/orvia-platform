@@ -92,11 +92,12 @@ export interface ProductCardView {
   from: boolean;
   available: boolean;
   /**
-   * Adds the product to the cart from its card: a form posted to `action` with `variantId`, `next`
-   * and `quantity` (the kit's `QuickAdd`). Null where the shopper has something to choose first, it
-   * is out of stock, or nothing is bought from this page.
+   * Adds the product to the cart from its card (the kit's `QuickAdd`): a form posted to `action`
+   * with `variantId`, `next` and `quantity`; or, where the shopper has something to choose first
+   * (`variantId` null), its choices asked at `choices` (`ProductPickView`). Null where it is out
+   * of stock or nothing is bought from this page.
    */
-  quickBuy: { action: string; next: string; variantId: string } | null;
+  quickBuy: { action: string; next: string; variantId: string | null; choices: string } | null;
 }
 
 /** One row of a home page's products: a category, or what is on sale. */
@@ -139,8 +140,8 @@ export interface CatalogListView {
 
 export interface ProductOptionView {
   name: string;
-  /** `href`: the same page with this value chosen; null when no variant has it with the other choices. */
-  values: Array<{ label: string; href: string | null; chosen: boolean; available: boolean }>;
+  /** `href`: the same page with this value chosen, `variantId` the variant it then shows; null when no variant has it with the other choices. */
+  values: Array<{ label: string; href: string | null; variantId: string | null; chosen: boolean; available: boolean }>;
 }
 
 /** A question the product asks when it is added to the cart: an input named `name`, up to `maxLength`. */
@@ -187,6 +188,9 @@ export interface ProductView {
   others: ProductCardView[];
   share: { whatsapp: string; url: string };
 }
+
+/** What a card's dialog is answered (`AddInPlace`): what is chosen before a product is added, for the variant asked. */
+export type ProductPickView = Pick<ProductView, "title" | "options" | "price" | "compareAt" | "saving" | "available" | "buy"> & { href: string; picture: ShownPicture | null; alt: string };
 
 /** What a catalog page, the header and the home page are handed. Null in a store's page that reads no catalog. */
 export interface CatalogView {

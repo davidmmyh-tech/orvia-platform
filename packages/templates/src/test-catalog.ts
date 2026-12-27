@@ -33,8 +33,8 @@ export const product: NonNullable<CatalogView["product"]> = {
     {
       name: "Size",
       values: [
-        { label: "S", href: "/products/test-bag-0a1b2c3d?variant=v1", chosen: true, available: true },
-        { label: "L", href: null, chosen: false, available: false },
+        { label: "S", href: "/products/test-bag-0a1b2c3d?variant=v1", variantId: "v1", chosen: true, available: true },
+        { label: "L", href: null, variantId: null, chosen: false, available: false },
       ],
     },
   ],

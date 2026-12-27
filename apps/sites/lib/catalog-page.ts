@@ -4,10 +4,10 @@
  */
 import "server-only";
 import { catalogPath, catalogRouteOf, catalogRouteUsed, languagePrefix, type PictureFacts, type ShownPage, usedQuery, VARIANT_PARAM } from "@orvistra/templates";
-import type { CatalogView, CustomPageView } from "@orvistra/templates/view";
+import type { CatalogView, CustomPageView, ProductPickView } from "@orvistra/templates/view";
 import { after } from "next/server";
 import { cache } from "react";
-import { catalogAddress, type CatalogContext, chosenVariant, isNarrowed, type ListQuery, type ListRoute, listHref, listView, NO_QUERY, pictureFactsOf, productView, shelvesView, shopView } from "./catalog-view";
+import { catalogAddress, type CatalogContext, chosenVariant, isNarrowed, type ListQuery, type ListRoute, listHref, listView, NO_QUERY, pickView, pictureFactsOf, productView, shelvesView, shopView } from "./catalog-view";
 import { type LiveListAnswer, liveQuery } from "./live-list-rules";
 import { asking, readCatalog, readProduct, readProducts, readShelves, readSite } from "./page-data";
 import { breadcrumbData, productData } from "./seo";
@@ -98,6 +98,15 @@ export async function readList(storeId: string, how: "kept" | "now", route: List
   const answer = await readProducts(storeId, how, query, catalog.minorUnits, category?.slug ?? null);
   if (answer.kind === "missing") return { kind: "missing" };
   return { kind: "list", notice: answer.kind === "limited" ? "limited" : null, data: answer.kind === "found" ? answer.data : null };
+}
+
+/** One product's choices for a card's dialog (`app/[store]/api/product`): read and written as its page is, so the two never differ. Null: no such product, or nothing is bought from here. */
+export async function readPick(storeId: string, how: "kept" | "now", base: string, search: URLSearchParams): Promise<ProductPickView | null> {
+  const key = search.get("key") ?? "";
+  if (!/^[0-9a-f]{8}$/.test(key)) return null;
+  const context = await contextOf(storeId, how, search.get("lang") ?? "", base);
+  const product = context.cart ? await readProduct(storeId, how, key) : null;
+  return product ? pickView(context, product, search.get(VARIANT_PARAM)) : null;
 }
 
 /**

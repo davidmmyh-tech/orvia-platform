@@ -26,12 +26,14 @@ export const MISSING_PATH = "/-/missing";
 export const CATALOG_PREFIX = "/-/catalog";
 /** Where a store's page asks for one of its lists in the browser (`app/[store]/api/products`, docs/features/commerce/storefront-catalog.md). */
 export const LIST_API = "/api/products";
+/** Where a card's dialog asks for one product's choices (`app/[store]/api/product`, `AddInPlace`). */
+export const PRODUCT_API = "/api/product";
 /** How many items the shopper's cart holds, asked by the browser for the mark on the cart's link (`app/[store]/api/cart/count`). */
 export const CART_COUNT_API = "/api/cart/count";
 /** Where the contact page's form sends a shopper's message (`app/[store]/api/messages`, docs/features/sites/messages.md). */
 export const MESSAGES_API = "/api/messages";
 /** The calls a store's page makes to its own host (`app/[store]/api`). A new route is added here. */
-const API_PATHS = new Set(["/api/reports", MESSAGES_API, CHAT_API, CHAT_LINES_API, CHAT_CONTACT_API, CHAT_TICKET_API, "/api/store", "/api/cart", "/api/orders", "/api/account", LIST_API, CART_COUNT_API]);
+const API_PATHS = new Set(["/api/reports", MESSAGES_API, CHAT_API, CHAT_LINES_API, CHAT_CONTACT_API, CHAT_TICKET_API, "/api/store", "/api/cart", "/api/orders", "/api/account", LIST_API, PRODUCT_API, CART_COUNT_API]);
 /** What a search engine asks a store's host for (docs/features/sites/seo.md): one of each per host, whatever the language. */
 export const SITEMAP_PATH = "/sitemap.xml";
 export const ROBOTS_PATH = "/robots.txt";

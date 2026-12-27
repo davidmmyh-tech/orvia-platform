@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import type { CatalogView } from "../catalog.ts";
 
+/** Told to the page by what changed the cart in place (`AddInPlace`), with how many items it holds now. */
+export const CART_CHANGED = "orvistra:cart";
+
 /**
  * The mark on the cart's link: how many items the shopper's cart holds, drawn only when it holds
  * some (`CatalogView.cartCount`). Where every visitor's page shows the same cart (the demo) the
@@ -31,10 +34,16 @@ export function CartCount({ count, className = "" }: { count: CatalogView["cartC
     const again = () => {
       if (document.visibilityState === "visible") ask();
     };
+    const changed = (event: Event) => {
+      const now: unknown = event instanceof CustomEvent ? event.detail : null;
+      if (typeof now === "number") setAsked(now);
+    };
+    window.addEventListener(CART_CHANGED, changed);
     window.addEventListener("pageshow", ask);
     document.addEventListener("visibilitychange", again);
     return () => {
       live = false;
+      window.removeEventListener(CART_CHANGED, changed);
       window.removeEventListener("pageshow", ask);
       document.removeEventListener("visibilitychange", again);
     };

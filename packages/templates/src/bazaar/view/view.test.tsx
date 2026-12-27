@@ -54,8 +54,11 @@ describe("Bazaar's home page", () => {
     expect(render({ shelves: [], offers }, { offers: { show: false } })).not.toContain('id="offers-title"');
   });
 
-  it("puts a product in the cart from its card only where there is nothing to choose", () => {
-    const quick = card(1, { quickBuy: { action: "/cart/add", next: "/", variantId: "v1" } });
+  it("adds from a card with no script where there is nothing to choose, and leads to the product where there is", () => {
+    const quick = card(1, { quickBuy: { action: "/cart/add", next: "/", variantId: "v1", choices: "/api/product?key=1" } });
+    const chosen = render({ featured: [card(3, { quickBuy: { action: "/cart/add", next: "/", variantId: null, choices: "/api/product?key=3" } })], shelves: [], offers: null });
+    expect(chosen).toContain('href="/products/test-3" rel="nofollow" data-pick="/api/product?key=3"');
+    expect(chosen).not.toContain('action="/cart/add"');
     expect(render({ featured: [quick], shelves: [], offers: null })).toContain('value="v1"');
     expect(render({ featured: [card(2)], shelves: [], offers: null })).not.toContain('action="/cart/add"');
   });

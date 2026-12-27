@@ -44,6 +44,8 @@ export const SUSPENDED_STORE = { id: "00000000-0000-4000-8000-0000000000c6", slu
 export const DOMAIN_STORE = { id: "00000000-0000-4000-8000-0000000000c7", slug: "test-store-7", hostname: "www.test-brand-7.com" };
 /** Published in the one-product template, Showcase, with a small catalog of its own: it sells the first of it (docs/features/sites/templates.md). */
 export const SHOWCASE_STORE = { id: "00000000-0000-4000-8000-0000000000c8", slug: "test-showcase", bowl: "/products/test-bowl-0a1b2d01", page: "/pages/test-gifts" };
+/** Published in the template for many products, Bazaar: a lamp with nothing to choose, and a shirt in two sizes that asks a name to print. */
+export const BAZAAR_STORE = { id: "00000000-0000-4000-8000-0000000000ca", slug: "test-bazaar" };
 /** Published in English and Arabic with its chat on all day, for shoppers' messages and chats (docs/features/sites/messages.md): no other test visits it. */
 export const MESSAGES_STORE = { id: "00000000-0000-4000-8000-0000000000c9", slug: "test-messages" };
 /** The first store's custom pages: one public and in its menu, one still a draft. */

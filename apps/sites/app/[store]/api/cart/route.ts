@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { SHOPPER_COOKIE, shopperToken } from "@/lib/account-rules";
-import { CART_COOKIE, cartCookie, cartProblemOf, cartToken, readCartForm, withProblem } from "@/lib/cart-rules";
+import { CART_COOKIE, type CartProblem, cartCookie, cartProblemOf, cartToken, readCartForm, withProblem } from "@/lib/cart-rules";
 import { forward } from "@/lib/forward";
 import { settings } from "@/lib/settings";
 import { fromOwnOrigin, shopperIp } from "@/lib/shopper-request";
@@ -17,6 +17,11 @@ export async function GET(request: Request, { params }: Params): Promise<Respons
   return forward(request, (await params).store, `/cart${new URL(request.url).search}`, cartToken(jar.get(CART_COOKIE)?.value), shopperToken(jar.get(SHOPPER_COOKIE)?.value));
 }
 
+/** A page that adds in place (`AddInPlace`) asks for JSON: how many items the cart holds now, or what went wrong. A form with no script is sent on instead. */
+const asksJson = (request: Request): boolean => (request.headers.get("accept") ?? "").includes("application/json");
+const told = (status: number, body: { count: number } | { problem: CartProblem }, cookie?: string): Response =>
+  Response.json(body, { status, headers: { "cache-control": "no-store", ...(cookie ? { "set-cookie": cookie } : {}) } });
+
 const goTo = (location: string, cookie?: string): Response =>
   new Response(null, { status: 303, headers: { location, "cache-control": "no-store", ...(cookie ? { "set-cookie": cookie } : {}) } });
 
@@ -29,9 +34,10 @@ export async function POST(request: Request, { params }: Params): Promise<Respon
   const fallback = CART_PATH;
   if (!fromOwnOrigin(request.method, request.headers.get("origin"), request.headers.get("host"))) return new Response(null, { status: 403 });
   const form = readCartForm(await request.formData().catch(() => new FormData()), fallback);
-  if (!form) return goTo(withProblem(fallback, "failed"));
+  const refused = (next: string, problem: CartProblem): Response => (asksJson(request) ? told(409, { problem }) : goTo(withProblem(next, problem)));
+  if (!form) return refused(fallback, "failed");
   const found = await resolveStore((await params).store);
-  if (found.kind !== "store") return goTo(withProblem(form.next, "store_not_open"));
+  if (found.kind !== "store") return refused(form.next, "store_not_open");
 
   const jar = await cookies();
   const call = {
@@ -53,13 +59,14 @@ export async function POST(request: Request, { params }: Params): Promise<Respon
             ? await callApi("/cart/code", { ...call, method: "PUT", body: JSON.stringify({ code: form.code }) })
             : await callApi("/cart/code", { ...call, method: "DELETE" });
   } catch {
-    return goTo(withProblem(form.next, "failed"));
+    return refused(form.next, "failed");
   }
   if (!res.ok) {
     const errorCode = res.status === 429 ? "rate_limited" : ((await res.json().catch(() => null)) as { errorCode?: string } | null)?.errorCode;
-    return goTo(withProblem(form.next, cartProblemOf(errorCode)));
+    return refused(form.next, cartProblemOf(errorCode));
   }
-  const made = ((await res.json()) as { data: { token: string | null } }).data.token;
+  const { token: made, count } = ((await res.json()) as { data: { token: string | null; count: number } }).data;
   const secure = new URL(request.url).protocol === "https:" || request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() === "https";
-  return goTo(form.next, made ? cartCookie(made, secure) : undefined);
+  const cookie = made ? cartCookie(made, secure) : undefined;
+  return asksJson(request) ? told(200, { count }, cookie) : goTo(form.next, cookie);
 }

@@ -138,11 +138,22 @@ export function ListPages({ list, text }: { list: CatalogListView; text: Text })
   );
 }
 
-/** One of the product to the cart, straight from its card: a plain form. Nothing where the shopper has something to choose first. */
+/**
+ * The product to the cart, straight from its card: a plain form, or where the shopper has
+ * something to choose first, a link to its page. On a page with `AddInPlace` the form is sent
+ * without leaving the page and the link opens the choices there.
+ */
 export function QuickAdd({ card, text, className, children }: { card: ProductCardView; text: Text; className: string; children: ReactNode }) {
   if (!card.quickBuy) return null;
+  if (!card.quickBuy.variantId) {
+    return (
+      <a href={card.href} rel="nofollow" data-pick={card.quickBuy.choices} data-pick-title={card.title} aria-label={`${text("pick.title")}: ${card.title}`} className={className}>
+        {children}
+      </a>
+    );
+  }
   return (
-    <form method="post" action={card.quickBuy.action}>
+    <form method="post" action={card.quickBuy.action} data-add-to-cart={card.title} className="transition-opacity aria-busy:opacity-50">
       <input type="hidden" name="variantId" value={card.quickBuy.variantId} />
       <input type="hidden" name="next" value={card.quickBuy.next} />
       <input type="hidden" name="quantity" value="1" />
@@ -184,7 +195,7 @@ export function Options({ product }: { product: ProductView }) {
 
 /** What buys the chosen variant, or a button that takes no press and says why. */
 export function BuyBox({ product, text }: { product: ProductView; text: Text }) {
-  if (product.buy) return <BuyForm buy={product.buy} text={text} />;
+  if (product.buy) return <BuyForm buy={product.buy} title={product.title} id="buy" text={text} />;
   return (
     <div className="space-y-2">
       {/* Nothing is bought from this page: the button says so and takes no press. */}
@@ -199,27 +210,27 @@ export function BuyBox({ product, text }: { product: ProductView; text: Text }) 
 }
 
 /** The chosen variant to the cart: a plain form the store's host takes, then shows the cart. The browser checks what is required and how long. */
-function BuyForm({ buy, text }: { buy: ProductBuyView; text: Text }) {
+export function BuyForm({ buy, title, id, text }: { buy: ProductBuyView; title: string; id: string; text: Text }) {
   const field = "min-h-11 w-full rounded-store border border-s-line bg-s-bg px-3 py-2 text-s-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-s-main";
   return (
-    <form method="post" action={buy.action} className="space-y-4">
+    <form method="post" action={buy.action} data-add-to-cart={title} className="space-y-4 transition-opacity aria-busy:opacity-60">
       <input type="hidden" name="variantId" value={buy.variantId} />
       <input type="hidden" name="next" value={buy.next} />
       {buy.questions.map((question) => (
         <div key={question.name} className="space-y-1.5">
-          <label htmlFor={`buy-${question.name}`} className="block text-sm font-medium">
+          <label htmlFor={`${id}-${question.name}`} className="block text-sm font-medium">
             {question.label}
             {!question.required && <span className="font-normal text-s-muted"> ({text("product.optional")})</span>}
           </label>
-          <input id={`buy-${question.name}`} name={question.name} required={question.required} maxLength={question.maxLength} autoComplete="off" className={field} />
+          <input id={`${id}-${question.name}`} name={question.name} required={question.required} maxLength={question.maxLength} autoComplete="off" className={field} />
         </div>
       ))}
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1.5">
-          <label htmlFor="buy-quantity" className="block text-sm font-medium">
+          <label htmlFor={`${id}-quantity`} className="block text-sm font-medium">
             {text("product.quantity")}
           </label>
-          <input id="buy-quantity" name="quantity" type="number" inputMode="numeric" min={1} max={buy.maxQuantity} defaultValue={1} required className={`${field} w-24`} />
+          <input id={`${id}-quantity`} name="quantity" type="number" inputMode="numeric" min={1} max={buy.maxQuantity} defaultValue={1} required className={`${field} w-24`} />
         </div>
         <button type="submit" className="inline-flex min-h-12 w-full items-center justify-center rounded-store bg-s-main px-7 py-3 font-semibold text-s-on-main transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-s-main sm:w-auto">
           {text("product.addToCart")}

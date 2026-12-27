@@ -1,7 +1,7 @@
 import { createCipheriv, randomBytes } from "node:crypto";
 import { resetE2eStores, runSql } from "@orvistra/testing/e2e";
 import { CATALOG, CUSTOM_PAGE, STORE_1_GATEWAY_KEY, STORE_1_PREVIEW_TOKEN, STORE_SECRETS_KEY } from "./env";
-import { API_DIR, DOMAIN_STORE, DRAFT_STORE, E2E_DATABASE_URL, E2E_REDIS_URL, OLD_SLUG,
+import { API_DIR, BAZAAR_STORE, DOMAIN_STORE, DRAFT_STORE, E2E_DATABASE_URL, E2E_REDIS_URL, OLD_SLUG,
   MESSAGES_STORE, SHOWCASE_STORE, STORE_1, STORE_2, SUSPENDED_STORE, TOGGLED_STORE, UNAVAILABLE_STORE } from "./env";
 
 /**
@@ -175,6 +175,31 @@ INSERT INTO shipping_ways (id, store_id, kind, position, name, price, free_over,
 INSERT INTO store_pages (id, store_id, kind, title, description, slug, in_menu, draft, revision, live, live_revision, published_at, first_published_at, created_at, updated_at)
   SELECT '00000000-0000-4000-8000-000000000408', '${SHOWCASE_STORE.id}', 'extra', '{"en":"Test gifts","ar":"هدايا اختبار"}', '{"en":"","ar":""}', 'test-gifts', true, page, 1, page, 1, now(), now(), now(), now()
   FROM (VALUES ('{"en":{"css":"","tree":[{"tag":"section","attrs":{"class":"cp-center"},"children":[{"tag":"h1","children":["Gifts from the shelf"]},{"tag":"p","attrs":{"class":"cp-lead"},"children":["Small things."]}]},{"tag":"section","children":[{"block":"products","category":"00000000-0000-4000-8000-000000000381","count":4}]},{"tag":"section","attrs":{"class":"cp-strong cp-center"},"children":[{"tag":"h2","children":["Ready?"]}]}]}}'::jsonb)) AS written(page);
+-- A store in the Bazaar template: what is added to the cart without leaving the page (docs/features/commerce/storefront-catalog.md).
+INSERT INTO accounts (id, activated_at, created_at) VALUES ('00000000-0000-4000-8000-0000000000a6', now(), now());
+INSERT INTO workspaces (id, account_id, name, created_at, website_given_at) VALUES ('00000000-0000-4000-8000-0000000000ba', '00000000-0000-4000-8000-0000000000a6', 'Test Business 10', now(), now());
+INSERT INTO subscriptions (id, account_id, status, package_id, period, start_key, created_at, activated_at) VALUES
+  ('00000000-0000-4000-8000-0000000000fa', '00000000-0000-4000-8000-0000000000a6', 'active', '00000000-0000-4000-8000-0000000000e1', 'month_1', '00000000-0000-4000-8000-0000000000fa', now(), now());
+INSERT INTO stores (id, workspace_id, slug, languages, default_language, template_key, set_up_at, published_at, created_at, updated_at) VALUES
+  ('${BAZAAR_STORE.id}', '00000000-0000-4000-8000-0000000000ba', '${BAZAAR_STORE.slug}', ARRAY['en','ar'], 'en', 'bazaar', now(), now(), now(), now());
+INSERT INTO products (id, store_id, slug, title, description, featured, published_at, created_at, updated_at) VALUES
+  ('0a1b2e01-0000-4000-8000-000000000001', '${BAZAAR_STORE.id}', 'test-lamp', '{"en":"Test lamp","ar":"لمبة اختبار"}', '{"en":"","ar":""}', true, now() - interval '2 hours', now(), now()),
+  ('0a1b2e02-0000-4000-8000-000000000001', '${BAZAAR_STORE.id}', 'test-shirt', '{"en":"Test shirt","ar":"قميص اختبار"}', '{"en":"","ar":""}', false, now() - interval '1 hour', now(), now());
+INSERT INTO product_options (id, product_id, position, name) VALUES ('00000000-0000-4000-8000-000000000395', '0a1b2e02-0000-4000-8000-000000000001', 0, '{"en":"Size","ar":"المقاس"}');
+INSERT INTO product_option_values (id, option_id, position, label) VALUES
+  ('00000000-0000-4000-8000-000000000396', '00000000-0000-4000-8000-000000000395', 0, '{"en":"Small","ar":"صغير"}'),
+  ('00000000-0000-4000-8000-000000000397', '00000000-0000-4000-8000-000000000395', 1, '{"en":"Large","ar":"كبير"}');
+INSERT INTO product_variants (id, product_id, store_id, combination, price, sale_price, cost, stock, position, created_at, updated_at) VALUES
+  ('0a1b2e01-0000-4000-8000-0000000000a1', '0a1b2e01-0000-4000-8000-000000000001', '${BAZAAR_STORE.id}', '', 15000, NULL, NULL, 9, 0, now(), now()),
+  ('0a1b2e02-0000-4000-8000-0000000000a1', '0a1b2e02-0000-4000-8000-000000000001', '${BAZAAR_STORE.id}', '00000000-0000-4000-8000-000000000396', 30000, NULL, NULL, 9, 0, now(), now()),
+  ('0a1b2e02-0000-4000-8000-0000000000a2', '0a1b2e02-0000-4000-8000-000000000001', '${BAZAAR_STORE.id}', '00000000-0000-4000-8000-000000000397', 35000, NULL, NULL, 1, 1, now(), now());
+INSERT INTO product_variant_values (variant_id, option_id, value_id) VALUES
+  ('0a1b2e02-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-000000000395', '00000000-0000-4000-8000-000000000396'),
+  ('0a1b2e02-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-000000000395', '00000000-0000-4000-8000-000000000397');
+INSERT INTO product_buyer_fields (id, product_id, position, label, required, max_length) VALUES
+  ('00000000-0000-4000-8000-000000000399', '0a1b2e02-0000-4000-8000-000000000001', 0, '{"en":"Name to print","ar":"الاسم المطبوع"}', true, 40);
+INSERT INTO shipping_ways (id, store_id, kind, position, name, price, free_over, zones, delivery_time, pickup_address, created_at, updated_at) VALUES
+  ('00000000-0000-4000-8000-000000000398', '${BAZAAR_STORE.id}', 'pickup', 0, '{"en":"Pick up","ar":"استلام"}', 0, NULL, ARRAY[]::text[], '{"en":"","ar":""}', '{"en":"Test shop, 10 Test Street","ar":"متجر الاختبار"}', now(), now());
 COMMIT;`;
 
 export default async function globalSetup(): Promise<void> {

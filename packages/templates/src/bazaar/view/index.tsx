@@ -1,4 +1,6 @@
+import { addInPlace } from "../../kit/add-words.ts";
 import { isPlatformPage } from "../../kit/catalog.ts";
+import { AddInPlace } from "../../kit/motion/add-in-place.tsx";
 import { customPageView } from "../../kit/page-blocks.tsx";
 import { POLICY_KEYS } from "../../kit/pages.ts";
 import type { TemplateView } from "../../kit/view-types.ts";
@@ -27,9 +29,10 @@ function Custom(props: Props) {
   });
 }
 
-/** Bazaar's markup for every page a store has, drawn on the server from what it is handed. In the browser only the shelves' buttons and the cart's number run. */
+/** Bazaar's markup for every page a store has, drawn on the server from what it is handed. In the browser run the shelves' buttons, the cart's number and adding to the cart without leaving the page. */
 function Page(props: Props) {
   const { page } = props;
+  const add = addInPlace(props.catalog, props.text);
   const policy = POLICY_KEYS.find((key) => key === page);
   return (
     <>
@@ -52,6 +55,7 @@ function Page(props: Props) {
         </main>
       )}
       <Footer {...props} />
+      {add && <AddInPlace {...add} />}
     </>
   );
 }

@@ -26,6 +26,7 @@ Do not build these again in a template:
 **Adding to the cart.**
 - Server: `product.buy` is a form posted as it is; the platform answers with the cart.
 - Better: the same form, with the button showing it is working while the platform answers, then a short confirmation (the cart's link in the header reacts, a line says what was added, with the way to the cart). The shopper stays on the product. Every answer the platform gives is shown: added, fewer left than asked, no longer available, failed with a way to try again.
+- The kit has it: `QuickAdd` on a card, `BuyBox` on a product, and one `AddInPlace` for the page (`addInPlace(catalog, text)` gives its words), which also opens a dialog for a card with something to choose. Bazaar's `view/index.tsx` is the example.
 - Never a quantity the platform did not answer, never a total worked out in the browser.
 
 **A buy bar on phones.** Once the product's own buy button has scrolled away, a bar at the bottom carries the price and the button; it leaves when the original is back on screen, never covers the footer's links, and is not there on a wide screen.

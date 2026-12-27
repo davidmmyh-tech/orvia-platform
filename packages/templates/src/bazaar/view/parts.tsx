@@ -56,7 +56,7 @@ export function WholePicture({ picture, alt = "", sizes, eager = false, classNam
 /** How much is off, on a flag in the accent colour. */
 export const Saving = ({ children, className = "" }: { children: ReactNode; className?: string }) => <span className={`inline-flex items-center rounded-store bg-s-accent px-2 py-0.5 text-xs font-bold text-s-on-accent tabular-nums ${className}`}>{children}</span>;
 
-/** One product on a counter: its picture whole, its name in two lines at most, its price, and a button that puts it in the cart where there is nothing to choose. */
+/** One product on a counter: its picture whole, its name in two lines at most, its price, and a button that puts it in the cart, or opens its choices first. */
 export function ProductCard({ card, name, text, sizes = "(min-width: 1280px) 14rem, (min-width: 640px) 30vw, 45vw", className = "" }: { card: ProductCardView; name: string; text: Text; sizes?: string; className?: string }) {
   return (
     <li className={`group/card relative flex flex-col ${counter} ring-1 ring-transparent transition-shadow hover:ring-s-line ${className}`}>

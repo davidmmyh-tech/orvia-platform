@@ -10,7 +10,7 @@ import type { TemplateKey } from "./index.ts";
  * Every template's markup, by its key. Only the stores app loads this: the API and the dashboard
  * work with a template's settings and never its pages.
  */
-export type { BuyerQuestionView, CatalogLinkView, CatalogListView, CatalogView, ProductBuyView, ProductCardView, ProductOptionView, ProductView, ShelfView } from "./kit/catalog.ts";
+export type { BuyerQuestionView, CatalogLinkView, CatalogListView, CatalogView, ProductBuyView, ProductCardView, ProductOptionView, ProductPickView, ProductView, ShelfView } from "./kit/catalog.ts";
 export { type ShopLink, type ShopLinkKey, SHOP_LINK_KEYS, shopLinks } from "./kit/shop-links.ts";
 export { CART_CODE_MAX, CART_QUANTITY_MAX, type CartLineView, type CartPageView, type CartWords } from "./kit/cart.ts";
 export { CartCodeForm, CartForms, CartPage, CartQuantityForm, CartRemoveForm } from "./kit/cart-parts.tsx";
@@ -19,6 +19,8 @@ export { CONTACT_BOUNDS, CONTACT_KINDS, type ContactFormView, type ContactKind, 
 export { ContactForm } from "./kit/contact-form.tsx";
 export { ProductModel } from "./kit/motion/product-model.tsx";
 export { StoreVideo } from "./kit/motion/store-video.tsx";
+export { addInPlace } from "./kit/add-words.ts";
+export { AddInPlace } from "./kit/motion/add-in-place.tsx";
 export { CartCount } from "./kit/motion/cart-count.tsx";
 export { SmoothScroll } from "./kit/motion/smooth-scroll.tsx";
 export { ScrollFilm } from "./kit/motion/scroll-film.tsx";
