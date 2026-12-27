@@ -21,6 +21,8 @@ import { ProductDrafts } from "./domain/product-drafts";
 import { DraftsWaiting } from "./domain/drafts-waiting";
 import { StoreSuggestions } from "./domain/store-suggestions";
 import { ProductVariants } from "./domain/product-variants";
+import { ProductExport } from "./domain/product-export";
+import { ProductImport } from "./domain/product-import";
 import { Products } from "./domain/products";
 import { Specs } from "./domain/specs";
 import { StoreCatalog } from "./domain/store-catalog";
@@ -48,6 +50,9 @@ import { FlagsModule } from "@/modules/core/flags/flags.module";
 export { Catalogs } from "./domain/catalogs";
 export { freeSlug, isCatalogSlug, slugFrom, STORE_COUNTRY, textOf, tidyText } from "./domain/catalog-rules";
 export { Categories } from "./domain/categories";
+export { ProductExport } from "./domain/product-export";
+export { ProductImport } from "./domain/product-import";
+export { ImportCheckDto, ImportedDto, ImportProductsDto, RunImportDto } from "./domain/product-import.dto";
 export { Products } from "./domain/products";
 export { ProductVariants } from "./domain/product-variants";
 export { ProductDetails } from "./domain/product-details";
@@ -140,7 +145,7 @@ export {
  */
 @Module({
   imports: [BullModule.registerQueue({ name: DRAFT_PRODUCT_QUEUE }), BriefModule, FilesModule, AiModule, SitesModule, NotificationsModule, OutboxModule, FlagsModule, SocialModule, TeamModule],
-  providers: [CatalogOnFacts, FirstProductPhotos, Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, MissedSearches, Sales, Revenue, Discounts, ShopperSessionStore, ShopperAccounts, GatewayAccounts, OnlinePayments, ProductDraftFeedback, StoreReaders, DraftProposals, DraftsWaiting, StoreSuggestions],
-  exports: [GatewayAccounts, OnlinePayments, Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, MissedSearches, Sales, Revenue, Discounts, ShopperAccounts],
+  providers: [CatalogOnFacts, FirstProductPhotos, Catalogs, Products, ProductExport, ProductImport, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, MissedSearches, Sales, Revenue, Discounts, ShopperSessionStore, ShopperAccounts, GatewayAccounts, OnlinePayments, ProductDraftFeedback, StoreReaders, DraftProposals, DraftsWaiting, StoreSuggestions],
+  exports: [GatewayAccounts, OnlinePayments, Catalogs, Products, ProductExport, ProductImport, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, MerchantOrders, OrderFlow, OrderEdits, TrackedLinks, StoreVisits, MissedSearches, Sales, Revenue, Discounts, ShopperAccounts],
 })
 export class CommerceModule {}

@@ -1,4 +1,4 @@
-import { Contrast, Images, Languages, Palette, PencilLine, Search } from "lucide-react";
+import { Globe, Images, Languages, Palette, PencilLine, Search } from "lucide-react";
 import type { StorePoint } from "@/copy";
 import { templateCards } from "@/lib/templates";
 import { Point, Section, SectionHeading, type SectionProps } from "./shared";
@@ -7,7 +7,7 @@ import { TemplateShowcase } from "./template-showcase";
 const points: { key: StorePoint; icon: typeof Palette }[] = [
   { key: "brand", icon: Palette },
   { key: "languages", icon: Languages },
-  { key: "readable", icon: Contrast },
+  { key: "domain", icon: Globe },
   { key: "pictures", icon: Images },
   { key: "search", icon: Search },
   { key: "editor", icon: PencilLine },

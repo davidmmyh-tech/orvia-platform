@@ -32,6 +32,9 @@ export type BuyerField = Schemas["BuyerFieldDto"];
 export type BuyerFieldInput = Schemas["BuyerFieldInputDto"];
 export type ProductSection = Schemas["ProductSectionDto"];
 export type SectionInput = Schemas["SectionInputDto"];
+export type ImportBody = Schemas["ImportProductsDto"];
+export type ImportCheck = Schemas["ImportCheckDto"];
+export type ImportProblem = Schemas["ImportProblemDto"];
 export type StoreLanguage = Catalog["languages"][number];
 export type CheckoutSettings = Schemas["CheckoutSettingsDto"];
 export type ShippingWay = Schemas["ShippingWayDto"];
@@ -54,6 +57,24 @@ export async function getCatalog(workspaceId: string, signal?: AbortSignal): Pro
 
 export async function saveCatalog(workspaceId: string, body: CatalogBody): Promise<Catalog> {
   return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/catalog", { ...at(workspaceId), body }));
+}
+
+/** What importing these rows would do; writes nothing. */
+export async function checkImport(workspaceId: string, body: ImportBody): Promise<ImportCheck> {
+  return unwrap(await api.POST("/v1/workspaces/{workspaceId}/catalog/import/check", { ...at(workspaceId), body }));
+}
+
+/** Adds one batch of a file's products, as the check divided them. */
+export async function importProducts(workspaceId: string, body: Schemas["RunImportDto"]): Promise<Schemas["ImportedDto"]> {
+  return unwrap(await api.POST("/v1/workspaces/{workspaceId}/catalog/import", { ...at(workspaceId), body }));
+}
+
+/** Every product of the store as a CSV file. */
+export async function exportProducts(workspaceId: string): Promise<Blob> {
+  const answer = await api.GET("/v1/workspaces/{workspaceId}/catalog/products/export", { ...at(workspaceId), parseAs: "blob" });
+  // A file is not in `{ data }`: unwrap is asked only to throw what was refused.
+  unwrap(answer);
+  return answer.data!;
 }
 
 export async function listProducts(workspaceId: string, filter: ProductsFilter, cursor: string | undefined, signal?: AbortSignal): Promise<ProductsPage> {

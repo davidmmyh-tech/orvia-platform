@@ -3,8 +3,9 @@ import { useAppForm } from "@orvistra/api-client/form";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { queryClient } from "@/lib/api";
+import { saveBlob } from "@/lib/model/model-export";
 import { catalogQuery, categoriesQuery, productKey, productsKey, productsQuery } from "../../shared/catalog-queries";
-import { createProduct, deleteProduct, type ProductFilter } from "../../shared/catalog.service";
+import { createProduct, deleteProduct, exportProducts, type ProductFilter } from "../../shared/catalog.service";
 import { NEW_PRODUCT, newProductSchema, type NewProductValues } from "./new-product.schema";
 
 /** The product list's data: the store's settings, its categories, the list under the chosen filter. No markup. */
@@ -54,6 +55,14 @@ export function useProducts(workspaceId: string) {
       setQ("");
     },
   };
+}
+
+/** The store's products as a file: made by the API when asked, then saved by the browser. */
+export function useExportProducts(workspaceId: string) {
+  return useMutation({
+    mutationFn: () => exportProducts(workspaceId),
+    onSuccess: (file) => saveBlob(file, `products-${new Date().toISOString().slice(0, 10)}.csv`),
+  });
 }
 
 /** Deleting a product from its row: which one is asked about, then the deletion. It leaves the list once the API has deleted it. */

@@ -8,13 +8,14 @@ import { manages } from "@/modules/core/accounts/accounts.module";
 import { DashboardLinks } from "@/modules/core/auth/auth.module";
 import { BrandKits } from "@/modules/core/brand/brand.module";
 import { Briefs, BusinessDetails } from "@/modules/core/brief/brief.module";
+import { ProductExport } from "@/modules/core/commerce/commerce.module";
 import { Notifications } from "@/modules/core/notifications/notifications.module";
 import { EXPORT_KEEP_MS } from "./account-exports";
 import { type ArchiveEntry, zipStream } from "./export-archive";
 import { ExportsEvent } from "./exports.events";
 
 /** The export's layout: change only with a version bump, people may parse it. */
-export const EXPORT_VERSION = 6;
+export const EXPORT_VERSION = 7;
 
 /** Files read from the database at a time while the ZIP is written. */
 const FILES_PAGE = 200;
@@ -24,7 +25,8 @@ const errorCodeOf = (error: unknown) => (error instanceof ProviderError ? error.
 /**
  * Builds an account's export: one ZIP, written to storage as a stream. `data.json` holds what
  * the database knows; `files/<workspaceId>/` holds every file the account's workspaces keep,
- * named by its id (thumbnails are left out: they are made from the files). No password hashes,
+ * named by its id (thumbnails are left out: they are made from the files);
+ * `products/<workspaceId>.csv` holds the products of each workspace's store. No password hashes,
  * tokens or session data. Run by the worker; safe to run twice (the ZIP is written whole, over
  * the last try).
  */
@@ -36,6 +38,7 @@ export class ExportBuilder {
     private readonly briefs: Briefs,
     private readonly details: BusinessDetails,
     private readonly brands: BrandKits,
+    private readonly products: ProductExport,
     private readonly notifications: Notifications,
     private readonly links: DashboardLinks,
     private readonly clock: Clock,
@@ -121,6 +124,14 @@ export class ExportBuilder {
       }
     }
 
+    // Each store's products, as the dashboard's own download gives them (commerce/catalog.md, Exporting products).
+    const products: Array<{ workspaceId: string; path: string }> = [];
+    for await (const { workspaceId, body } of this.products.forAccount(workspaceIds)) {
+      const path = `products/${workspaceId}.csv`;
+      products.push({ workspaceId, path });
+      yield { path, body };
+    }
+
     const data = {
       exportVersion: EXPORT_VERSION,
       exportedAt: now.toISOString(),
@@ -140,6 +151,8 @@ export class ExportBuilder {
       businessDetails: await this.details.exportFor(workspaceIds),
       // Each workspace's colours and fonts (brand-assets.md).
       brands: await this.brands.exportFor(workspaceIds),
+      // Where each store's products are in this ZIP; a workspace whose store has none is left out.
+      products,
       // Every file of the account's workspaces; `path` is where it is in this ZIP.
       files,
       invites: account.invites.map((i) => ({ email: i.email, sentAt: i.createdAt, expiresAt: i.expiresAt, workspaceIds: i.workspaces.map((w) => w.workspaceId) })),

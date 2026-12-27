@@ -23,6 +23,10 @@ test.describe("the Team chat", () => {
     await expect(chats.getByText("No chats yet. Start one: your team answers from your brief.")).toBeVisible();
 
     await page.screenshot({ path: testInfo.outputPath("empty.png") });
+    await page.getByRole("button", { name: "What the chat can do" }).click();
+    await expect(page.getByRole("dialog", { name: "What the chat can do" }).getByText("Plan a campaign")).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("help.png") });
+    await page.keyboard.press("Escape");
 
     await page.getByRole("textbox", { name: "Message" }).fill("Ideas for a spring sale");
     await page.getByRole("textbox", { name: "Message" }).press("Enter");

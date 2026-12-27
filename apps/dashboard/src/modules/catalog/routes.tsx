@@ -2,6 +2,7 @@
 import { Button } from "@orvistra/ui/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { createRoute, Link, Navigate, redirect, useNavigate } from "@tanstack/react-router";
+import { Upload } from "lucide-react";
 import { FlagClosed } from "@/lib/flag-gate";
 import { flagsQuery } from "@/lib/flags";
 import { workspaceLeftBytes } from "@/lib/limits";
@@ -14,6 +15,7 @@ import { RevenuePage } from "./features/revenue/revenue.page";
 import { SalesPage } from "./features/sales/sales.page";
 import { CouriersPage } from "./features/couriers/couriers.page";
 import { DiscountsPage } from "./features/discounts/discounts.page";
+import { ImportPage } from "./features/import/import.page";
 import { MarketplacesPage } from "./features/marketplaces/marketplaces.page";
 import { ShoppersPage } from "./features/shoppers/shoppers.page";
 import { ProductPage } from "./features/product/product.page";
@@ -30,6 +32,14 @@ const opens = (workspaces: ReadonlyArray<{ id: string }>, workspaceId: string) =
 const websiteLink = (workspaceId: string) => (label: string) => (
   <Button asChild variant="outline" size="sm">
     <Link to="/w/$workspaceId/website" params={{ workspaceId }}>
+      {label}
+    </Link>
+  </Button>
+);
+const importLink = (workspaceId: string) => (label: string) => (
+  <Button asChild variant="outline" size="sm">
+    <Link to="/w/$workspaceId/products/import" params={{ workspaceId }}>
+      <Upload aria-hidden />
       {label}
     </Link>
   </Button>
@@ -85,6 +95,7 @@ const productsRoute = createRoute({
             </Link>
           )}
           settingsLink={settingsLink(workspaceId)}
+          importLink={importLink(workspaceId)}
           shippingLink={shippingLink(workspaceId)}
           paymentsLink={paymentsLink(workspaceId)}
           websiteLink={websiteLink(workspaceId)}
@@ -121,6 +132,21 @@ const shippingRoute = createRoute({
     return (
       <FlagClosed flag="sites">
         <ShippingPage key={workspaceId} workspaceId={workspaceId} back={backToProducts(workspaceId)} websiteLink={websiteLink(workspaceId)} />
+      </FlagClosed>
+    );
+  },
+});
+
+/** Products from the merchant's own file. */
+const importRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/products/import",
+  beforeLoad: ({ context, params }) => opens(context.me.workspaces, params.workspaceId),
+  component: function ImportRoute() {
+    const { workspaceId } = importRoute.useParams();
+    return (
+      <FlagClosed flag="sites">
+        <ImportPage key={workspaceId} workspaceId={workspaceId} back={backToProducts(workspaceId)} websiteLink={websiteLink(workspaceId)} />
       </FlagClosed>
     );
   },
@@ -343,4 +369,4 @@ const paymentsRoute = createRoute({
   },
 });
 
-export const catalogRoutes = [productsRoute, settingsRoute, shippingRoute, paymentsRoute, productRoute, ordersRoute, orderRoute, shoppersRoute, salesRoute, revenueRoute, discountsRoute, marketplacesRoute, couriersRoute, onlinePaymentRoute] as const;
+export const catalogRoutes = [productsRoute, settingsRoute, shippingRoute, paymentsRoute, importRoute, productRoute, ordersRoute, orderRoute, shoppersRoute, salesRoute, revenueRoute, discountsRoute, marketplacesRoute, couriersRoute, onlinePaymentRoute] as const;

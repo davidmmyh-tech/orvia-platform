@@ -1,4 +1,6 @@
+import { strFromU8, unzipSync } from "fflate";
 import sharp from "sharp";
+import { ExportBuilder } from "@/modules/core/exports/exports.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, type TestApp } from "./helpers";
 
@@ -74,6 +76,133 @@ describe("A store's catalog (integration)", () => {
       expect((await s.browser.get(s.base).expect(403)).body.errorCode).toBe("sites_closed");
       expect((await s.browser.get(`${s.base}/products`).expect(403)).body.errorCode).toBe("sites_closed");
       expect((await s.browser.get(`${s.base}/categories`).expect(403)).body.errorCode).toBe("sites_closed");
+    });
+  });
+
+  describe("importing products from a file", () => {
+    const fields = [
+      { field: "title_en", column: 0 },
+      { field: "option_1", default: "Size" },
+      { field: "value_1", column: 1 },
+      { field: "price", column: 2, default: "99.50" },
+      { field: "stock", column: 3 },
+      { field: "sku", column: 4 },
+      { field: "categories", default: "Bags | New one" },
+    ];
+    const rows = [
+      ["Tote", "S", "120", "5", "T-S"],
+      ["Tote", "M", "", "0", "T-M"],
+      ["Mug", "", "50", "", "MUG"],
+      ["Cap", "", "cheap", "1", ""],
+      ["Taken", "", "10", "1", "HELD"],
+    ].map((cells, at) => ({ line: at + 2, cells }));
+
+    it("says what it would do without writing, then adds it, and adds nothing twice", async () => {
+      const s = await store();
+      await s.browser.post(`${s.base}/categories`, { name: { en: "Bags" } }).expect(201);
+      const held = await create(s, "Already here");
+      await variant(s, held.id, held.variants[0].id, { sku: "HELD" });
+
+      const check = (await s.browser.post(`${s.base}/import/check`, { fields, rows }).expect(200)).body.data;
+      expect(check).toMatchObject({ products: 2, variants: 3, ready: 1, already: 0, leftOut: 2, newCategories: ["New one"], problemCount: 2, batches: [{ lines: [2, 3, 4], products: 2, first: text("Tote") }] });
+      expect(check.problems).toEqual([{ line: 5, field: "price", rule: "not_a_number", value: "cheap" }, { line: 6, field: "sku", rule: "taken", value: "HELD" }]);
+      expect(await t.prisma.product.count()).toBe(1);
+      expect(await t.prisma.category.count()).toBe(1);
+
+      const batch = { fields, rows: rows.filter((row) => check.batches[0].lines.includes(row.line)), publish: true };
+      expect((await s.browser.post(`${s.base}/import`, batch).expect(200)).body.data).toEqual({ added: 2, already: 0, leftOut: 0, problems: [] });
+      const { items } = (await s.browser.get(`${s.base}/products`).expect(200)).body.data;
+      const tote = await product(s, items.find((item: { title: { en: string } }) => item.title.en === "Tote").id);
+      expect(tote).toMatchObject({ slug: "tote", state: "published", options: [{ name: text("Size"), values: [{ label: text("S") }, { label: text("M") }] }], variants: [{ sku: "T-S", price: 12000, stock: 5 }, { sku: "T-M", price: 9950, stock: 0 }] });
+      expect(tote.categoryIds).toHaveLength(2);
+      expect(await t.prisma.stockMovement.count({ where: { reason: "set", createdById: s.owner.id } })).toBe(2);
+      expect(await product(s, items.find((item: { title: { en: string } }) => item.title.en === "Mug").id)).toMatchObject({ state: "draft", missing: ["stock"] });
+
+      expect(await t.prisma.auditEvent.count({ where: { action: "product.published", targetId: tote.id } })).toBe(1);
+
+      // An answer that never came back: the same batch again changes nothing.
+      expect((await s.browser.post(`${s.base}/import`, batch).expect(200)).body.data).toMatchObject({ added: 0, already: 2 });
+      expect((await s.browser.post(`${s.base}/import/check`, { fields, rows }).expect(200)).body.data).toMatchObject({ products: 0, already: 2, leftOut: 2, batches: [] });
+      expect(await t.prisma.product.count()).toBe(3);
+      expect(await t.prisma.category.count()).toBe(2);
+    });
+
+    it("takes a large file, for a member too, and keeps two stores apart", async () => {
+      const s = await store();
+      const other = await store("owner-2@example.test", "test-store-2");
+      const member = await fx.member(s.accountId, [s.workspaceId]);
+      const many = Array.from({ length: 1500 }, (_, at) => ({ line: at + 2, cells: [`Product ${String(at)}`, "x".repeat(400)] }));
+      const body = { fields: [{ field: "title_en", column: 0 }, { field: "description_en", column: 1 }, { field: "price", default: "10" }], rows: many };
+      const check = (await member.browser.post(`${s.base}/import/check`, body).expect(200)).body.data;
+      expect(check).toMatchObject({ products: 1500, ready: 0 });
+      expect(check.batches).toHaveLength(60);
+      const some = { ...body, rows: many.slice(0, 3) };
+      expect((await member.browser.post(`${s.base}/import`, some).expect(200)).body.data).toMatchObject({ added: 3 });
+      expect((await other.browser.post(`${other.base}/import`, some).expect(200)).body.data).toMatchObject({ added: 3, already: 0 });
+    });
+
+    it("refuses fields it does not know, another account, no sign-in and the flag off", async () => {
+      const s = await store();
+      const other = await store("owner-2@example.test", "test-store-2");
+      const body = { fields: [{ field: "colour", column: 0 }, { field: "sku", default: "X" }], rows: [{ line: 2, cells: ["a"] }] };
+      expect(rules((await s.browser.post(`${s.base}/import`, body).expect(400)).body)).toEqual(["fields.0:unknown", "fields.1:column_only"]);
+      expect((await s.browser.post(`${s.base}/import`, { fields: [{ field: "title_en", column: 0 }], rows: [{ line: 2, cells: [5] }] }).expect(400)).body.errorCode).toBe("validation_failed");
+      const fine = { fields: [{ field: "title_en", column: 0 }], rows: [{ line: 2, cells: ["A"] }] };
+      await other.browser.post(`${s.base}/import`, fine).expect(404);
+      await t.setFlag("sites", false);
+      expect((await s.browser.post(`${s.base}/import/check`, fine).expect(403)).body.errorCode).toBe("sites_closed");
+    });
+  });
+
+  describe("exporting the products", () => {
+    it("downloads every product of this store as a CSV, a row per variant, for a member too, and is in the account's ZIP", async () => {
+      const s = await store();
+      const other = await store("owner-2@example.test", "test-store-2");
+      await create(other, "Another store's product");
+      const tote = await create(s, "Tote, large");
+      await options(s, tote.id, { ...sizeAndColour, allCombinations: true });
+      const mug = await create(s, "=Mug");
+      await variant(s, mug.id, mug.variants[0].id, { price: 12050, cost: 6000, sku: "MUG-1" });
+      await s.browser.post(`${s.base}/products/${mug.id}/archive`).expect(200);
+
+      const member = await fx.member(s.accountId, [s.workspaceId]);
+      const res = await member.browser.get(`${s.base}/products/export`).buffer(true).expect(200);
+      expect(res.headers["content-type"]).toBe("text/csv; charset=utf-8");
+      expect(res.headers["content-disposition"]).toBe('attachment; filename="products.csv"');
+      expect(res.headers["cache-control"]).toBe("no-store");
+      const csv = res.text;
+      const lines = csv.trimEnd().split("\r\n");
+      // The header, the tote's four variants and the mug's one.
+      expect(lines).toHaveLength(6);
+      expect(lines[0]).toMatch(/^\uFEFF?product_id,address,state,archived,/);
+      expect(lines.filter((line) => line.includes('"Tote, large"'))).toHaveLength(4);
+      const row = lines.find((line) => line.startsWith(mug.id))!;
+      expect(row).toContain(",true,");
+      expect(row).toContain(",'=Mug,");
+      expect(row).toContain(",MUG-1,EGP,120.50,,60.00,");
+      expect(csv).not.toContain("Another store");
+
+      const exports = `/v1/accounts/${s.accountId}/exports`;
+      const asked = (await s.browser.post(exports).expect(200)).body.data;
+      await t.app.get(ExportBuilder).build(asked.id);
+      const file = await s.browser.get(`${exports}/${asked.id}/file`).buffer(true).parse((stream, done) => {
+        const parts: Buffer[] = [];
+        stream.on("data", (part: Buffer) => parts.push(part));
+        stream.on("end", () => done(null, Buffer.concat(parts)));
+      });
+      const zip = unzipSync(new Uint8Array(file.body as Buffer));
+      const path = `products/${s.workspaceId}.csv`;
+      expect(JSON.parse(strFromU8(zip["data.json"]!)).products).toEqual([{ workspaceId: s.workspaceId, path }]);
+      expect(strFromU8(zip[path]!).replace(/^\uFEFF/, "")).toBe(csv.replace(/^\uFEFF/, ""));
+    });
+
+    it("is refused to another account, with no store, and with the flag off", async () => {
+      const s = await store();
+      const bare = await fx.account("owner-2@example.test", ["Test Business 2"]);
+      await bare.browser.get(`${s.base}/products/export`).expect(404);
+      expect((await bare.browser.get(`/v1/workspaces/${bare.workspaces[0]!.id}/catalog/products/export`).expect(409)).body.errorCode).toBe("store_not_set_up");
+      await t.setFlag("sites", false);
+      expect((await s.browser.get(`${s.base}/products/export`).expect(403)).body.errorCode).toBe("sites_closed");
     });
   });
 

@@ -70,6 +70,26 @@ describe("ProductsPage", () => {
     expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
   });
 
+  it("exports the products as a file, and says when it could not", async () => {
+    let fail = true;
+    const save = vi.fn(() => "blob:test");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: save, revokeObjectURL: vi.fn() }));
+    mockApi({
+      [`GET ${BASE}`]: () => ok(catalog),
+      [`GET ${BASE}/categories`]: () => ok([]),
+      [`GET ${BASE}/products`]: () => page([summary]),
+      [`GET ${BASE}/products/export`]: () => (fail ? apiError(500, "internal_error") : new Response("product_id", { headers: { "Content-Type": "text/csv" } })),
+    });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Export products" }));
+    expect(await screen.findByText(/We couldn't export your products\./)).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+    await waitFor(() => expect(screen.queryByText(/We couldn't export your products\./)).not.toBeInTheDocument());
+  });
+
   it("narrows by words and by low stock, and offers to clear what matches nothing", async () => {
     const requests = mockApi({
       [`GET ${BASE}`]: () => ok(catalog),

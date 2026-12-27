@@ -1,10 +1,10 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, UseInterceptors } from "@nestjs/common";
-import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { Body, Controller, Delete, Get, Header, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, StreamableFile, UseInterceptors } from "@nestjs/common";
+import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
-import { CreateProductDto, ListProductsDto, ProductDto, Products, ProductsPageDto, UpdateProductDto } from "@/modules/core/commerce/commerce.module";
+import { CreateProductDto, ListProductsDto, ProductDto, ProductExport, Products, ProductsPageDto, UpdateProductDto } from "@/modules/core/commerce/commerce.module";
 import { Stores } from "@/modules/core/sites/sites.module";
 import { notSetUp, readRefusals, writeRefusals } from "../../shared/refusals";
 import { CatalogChangedInterceptor } from "../../shared/catalog-changed.interceptor";
@@ -24,6 +24,7 @@ const archived = "`product_archived`: restore it first.";
 export class ProductsController {
   constructor(
     private readonly products: Products,
+    private readonly exported: ProductExport,
     private readonly stores: Stores,
   ) {}
 
@@ -48,6 +49,20 @@ export class ProductsController {
   async create(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: CreateProductDto): Promise<ProductDto> {
     await this.stores.assertOpen();
     return this.products.create(caller.workspaceId!, body, user.id);
+  }
+
+  // Before `:productId`, which would take "export" as an id.
+  @Get("export")
+  @WorkspaceAccess("member")
+  @Header("Cache-Control", "no-store")
+  @Header("X-Content-Type-Options", "nosniff")
+  @ApiOperation({ operationId: "catalog_exportProducts", summary: "Download the store's products", description: "A CSV file of every product, the archived ones too: a row per variant, with its texts in both languages, options, SKU, prices, cost, stock, categories, specs, sections as plain words and the ids of its pictures. The column names are fixed." })
+  @ApiOkResponse({ description: "The CSV file, in UTF-8.", content: { "text/csv": { schema: { type: "string", format: "binary" } } } })
+  @ApiConflictResponse({ type: ErrorResponse, description: notSetUp })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: readRefusals })
+  async exportAll(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership): Promise<StreamableFile> {
+    await this.stores.assertOpen();
+    return new StreamableFile(await this.exported.open(caller.workspaceId!, user.id), { type: "text/csv; charset=utf-8", disposition: 'attachment; filename="products.csv"' });
   }
 
   @Get(":productId")

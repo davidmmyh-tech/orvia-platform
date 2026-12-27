@@ -13,12 +13,17 @@ export type CopyLink = { label: string; href: string };
 /** The roles the landing shows. The Analyst and the Copywriter are not roles of the team (team-roles.md). */
 export type LandingRole = Exclude<AgentId, "analyst" | "copywriter">;
 
-export type HeroRow = "plan" | "posts" | "site" | "products";
-export type FlowStep = "brief" | "make" | "post" | "store" | "sell";
-export type Principle = "approve" | "cost" | "languages" | "ask";
-export type SetupAction = "brief" | "campaign" | "site" | "products" | "shots" | "publish";
-export type StorePoint = "brand" | "languages" | "readable" | "pictures" | "search" | "editor";
+/** The roles the Team chat hands work to: every one but itself. */
+export type PlayingRole = Exclude<LandingRole, "chat">;
+
+/** The messages the hero's chat can be sent. */
+export type StageScene = "launch" | "store" | "product" | "week";
+export type FlowStep = "brief" | "ask" | "approve";
+export type Principle = "approve" | "cost" | "languages" | "direct";
+export type StorePoint = "brand" | "languages" | "domain" | "pictures" | "search" | "editor";
 export type SellPoint = "cod" | "whatsapp" | "discounts" | "orders" | "sales" | "social";
+/** What the dashboard marks "Soon". */
+export type ComingItem = "messages" | "payment" | "couriers" | "marketplaces";
 export type OrderState = "received" | "approved" | "shipped" | "delivered";
 
 type Item = { title: string; body: string };
@@ -39,33 +44,44 @@ export type LandingCopy = {
   roles: Record<LandingRole, { name: string; summary: string }>;
 
   hero: {
-    eyebrow: string;
     headline: string;
     subheadline: string;
     primaryCta: CopyLink;
-    secondaryCta: CopyLink;
-    points: string[];
-    panel: {
-      title: string;
-      live: string;
-      rows: Record<HeroRow, { task: string; status: string }>;
-      approval: { from: string; draft: string; approve: string; requestChanges: string };
-      order: { label: string; detail: string };
+    free: string;
+    /** One chat and the team playing from it. `parts`: what each role that works in a scene does; the others rest. */
+    stage: {
+      label: string;
+      team: string;
+      photos: string;
+      confirm: string;
+      confirmed: string;
+      yours: string;
+      pick: string;
+      rests: string;
+      scenes: Record<StageScene, { pick: string; message: string; reply: string; ready: string; parts: Partial<Record<PlayingRole, string>> }>;
     };
   };
 
-  how: { eyebrow: string; title: string; subtitle: string; stages: { marketing: string; store: string; sales: string }; steps: Record<FlowStep, Item> };
+  /** The scroll scene: a worry beside each scattered shape, then the shapes as one mark. */
+  gather: { before: string; after: string; worries: Record<PlayingRole, string> };
 
-  team: {
-    eyebrow: string;
+  /** The same job two ways: chores to tick off, and one thing to approve. `count` has {done} and {total}. */
+  easier: {
     title: string;
     subtitle: string;
-    groups: { marketing: string; store: string };
-    principlesTitle: string;
+    count: string;
+    tools: { title: string; hint: string; finished: string; chores: string[] };
+    ours: { title: string; message: string; hint: string; finished: string; approve: string; again: string; made: [string, string, string, string] };
+  };
+  how: { title: string; subtitle: string; steps: Record<FlowStep, Item & { example: string }> };
+
+  team: {
+    title: string;
+    subtitle: string;
+    /** The band's controls. `{role}` and `{number}` are for screen readers' labels. */
+    band: { play: string; pause: string; another: string; hint: string; beats: string; beat: string };
     principles: Record<Principle, Item>;
   };
-
-  setup: { eyebrow: string; title: string; subtitle: string; actions: Record<SetupAction, { action: string; body: string }> };
 
   store: {
     eyebrow: string;
@@ -81,10 +97,11 @@ export type LandingCopy = {
     title: string;
     subtitle: string;
     points: Record<SellPoint, Item>;
-    next: { label: string; items: string[] };
     /** The decorative orders list in the section. */
     mock: { title: string; payment: string; states: Record<OrderState, string>; sales: string; period: string };
   };
+
+  coming: { title: string; subtitle: string; soon: string; items: Record<ComingItem, Item> };
 
   /** The pricing section's own controls (the packages' words are the CMS's). */
   pricingView: {
@@ -182,7 +199,8 @@ export type LandingCopy = {
 
   faq: { title: string; items: { question: string; answer: string }[] };
 
-  closing: { title: string; subtitle: string; cta: CopyLink };
+  /** `prompt` is the empty message box's own words. */
+  closing: { title: string; prompt: string; subtitle: string; cta: CopyLink };
 
   /** `email` and `phone` name the footer's contact links for screen readers; the details are in lib/contact.ts. */
   footer: {

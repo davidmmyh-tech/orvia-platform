@@ -6387,6 +6387,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/catalog/products/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the store's products
+         * @description A CSV file of every product, the archived ones too: a row per variant, with its texts in both languages, options, SKU, prices, cost, stock, categories, specs, sections as plain words and the ids of its pictures. The column names are fixed.
+         */
+        get: operations["catalog_exportProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/catalog/products/{productId}": {
         parameters: {
             query?: never;
@@ -6509,6 +6529,46 @@ export interface paths {
          * @description A draft with the same texts, options, variants, prices, pictures and categories, on its own address, with no SKU and no stock number.
          */
         post: operations["catalog_duplicateProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/import/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What importing these rows would do
+         * @description Writes nothing. Says how many products would be added, which rows have a problem and why, and the batches to send the import in. A product with a problem is left out whole.
+         */
+        post: operations["catalog_checkImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add products from rows
+         * @description One batch, as `catalog_checkImport` divided them, with the same fields. Only adds: a product already in the store is counted in `already` and not changed, so a batch may be sent again. A category that is named and does not exist is made.
+         */
+        post: operations["catalog_importProducts"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18267,6 +18327,89 @@ export interface components {
             pictures?: components["schemas"]["PictureInputDto"][];
             /** @description All of its categories. */
             categoryIds?: string[];
+        };
+        /** @enum {string} */
+        ImportRule: "required" | "too_long" | "too_many" | "too_big" | "not_a_number" | "negative" | "decimals" | "currency" | "under_price" | "with_sale_price" | "not_a_choice" | "no_options" | "repeated" | "taken";
+        ImportProblemDto: {
+            /** @description The row's line in the file; 0 for a default the person typed. */
+            line: number;
+            field: string;
+            rule: components["schemas"]["ImportRule"];
+            /** @description What was there, shortened; empty where nothing was. */
+            value: string;
+        };
+        ImportSampleDto: {
+            title: components["schemas"]["LocalTextDto"];
+            variants: number;
+            /** @description The first variant's price, in whole minor units. */
+            price: number | null;
+            /** @description The first variant's discounted price. */
+            salePrice: number | null;
+            /** @description Every variant's stock together; null when none was given. */
+            stock: number | null;
+            ready: boolean;
+        };
+        ImportBatchDto: {
+            /** @description The lines to send together. */
+            lines: number[];
+            products: number;
+            /** @description The first product's name, to say what is being added. */
+            first: components["schemas"]["LocalTextDto"];
+        };
+        ImportCheckDto: {
+            /** @description Products that would be added. */
+            products: number;
+            variants: number;
+            /** @description Of those, how many have nothing missing. The rest are added as drafts. */
+            ready: number;
+            /** @description Products an earlier import added: they are not touched. */
+            already: number;
+            /** @description Products left out because of a problem. */
+            leftOut: number;
+            /** @description Categories that would be made. */
+            newCategories: string[];
+            /** @description The first 200, in the file's order. */
+            problems: components["schemas"]["ImportProblemDto"][];
+            problemCount: number;
+            /** @description The first few products as they would be added. */
+            sample: components["schemas"]["ImportSampleDto"][];
+            /** @description The parts to send the import in, one after the other. */
+            batches: components["schemas"]["ImportBatchDto"][];
+        };
+        ImportFieldDto: {
+            /**
+             * @description `product` (rows with the same value are one product), `title_en`, `title_ar`, `description_en`, `description_ar`, `categories`, `slug`, `price`, `compare_price`, `sale_price`, `cost`, `stock`, `sku`, `option_1` to `option_3` (an option's name), `value_1` to `value_3`, or `spec:<id>`.
+             * @example title_en
+             */
+            field: string;
+            /** @description Which cell of a row fills it, counted from 0. */
+            column?: number;
+            /** @description What an empty cell takes, or every row where no column is given. Not for `product`, `slug` or `sku`. */
+            default?: string;
+        };
+        ImportRowDto: {
+            /** @description Its line in the person's file. */
+            line: number;
+            /** @description Only the cells a field names, as text, each up to 20000 characters. */
+            cells: string[];
+        };
+        ImportProductsDto: {
+            fields: components["schemas"]["ImportFieldDto"][];
+            rows: components["schemas"]["ImportRowDto"][];
+        };
+        ImportedDto: {
+            /** @description Products added by this request. */
+            added: number;
+            /** @description Products that were there already, from this import sent again or an earlier one. */
+            already: number;
+            leftOut: number;
+            problems: components["schemas"]["ImportProblemDto"][];
+        };
+        RunImportDto: {
+            fields: components["schemas"]["ImportFieldDto"][];
+            rows: components["schemas"]["ImportRowDto"][];
+            /** @description Also put the products with nothing missing on the store. */
+            publish?: boolean;
         };
         OptionNameInputDto: {
             en?: string;
@@ -42495,6 +42638,69 @@ export interface operations {
             };
         };
     };
+    catalog_exportProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CSV file, in UTF-8. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     catalog_getProduct: {
         parameters: {
             query?: never;
@@ -43047,6 +43253,178 @@ export interface operations {
             };
             /** @description `store_not_set_up`: the store has no address yet. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_checkImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportProductsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ImportCheckDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `fields.<n>` (`unknown`, `repeated`, `column_only`: this field takes no default). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: more than 6 MB of rows. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_importProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunImportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ImportedDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `fields.<n>` (`unknown`, `repeated`, `column_only`: this field takes no default). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payload_too_large`: more than 6 MB of rows. */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };

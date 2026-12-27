@@ -279,6 +279,9 @@ importers:
       dotenv:
         specifier: ^18.0.10
         version: 18.0.10
+      express:
+        specifier: ^5.3.0
+        version: 5.3.0
       fflate:
         specifier: ^0.8.4
         version: 0.8.4
@@ -496,6 +499,9 @@ importers:
       css-tree:
         specifier: 3.2.1
         version: 3.2.1
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
       grapesjs:
         specifier: 0.23.9
         version: 0.23.9

@@ -3,6 +3,7 @@ import { Module } from "@nestjs/common";
 import { CustomerAuthModule } from "@/modules/core/auth/auth.module";
 import { BrandModule } from "@/modules/core/brand/brand.module";
 import { BriefModule } from "@/modules/core/brief/brief.module";
+import { CommerceModule } from "@/modules/core/commerce/commerce.module";
 import { NotificationsModule } from "@/modules/core/notifications/notifications.module";
 import { AccountExports, EXPORT_QUEUE } from "./domain/account-exports";
 import { ExportBuilder } from "./domain/export-builder";
@@ -19,7 +20,7 @@ export { exportsRules } from "./retention";
  * The builder is provided here too, so a test can build an export without a worker.
  */
 @Module({
-  imports: [BullModule.registerQueue({ name: EXPORT_QUEUE }), CustomerAuthModule, BriefModule, BrandModule, NotificationsModule],
+  imports: [BullModule.registerQueue({ name: EXPORT_QUEUE }), CustomerAuthModule, BriefModule, BrandModule, CommerceModule, NotificationsModule],
   providers: [AccountExports, ExportBuilder],
   exports: [AccountExports, ExportBuilder],
 })

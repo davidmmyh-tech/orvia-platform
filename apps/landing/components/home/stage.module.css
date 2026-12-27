@@ -1,0 +1,51 @@
+/*
+ * The hero's stage plays once: the message, the reply, the yes, then the parts. Every rule's
+ * resting state is the finished picture, and an animation only says where it came from, so with
+ * reduced motion (or no animation at all) the whole story is simply there.
+ * `--at` is when something appears; a part's `--from` and `--length` are shares of the score.
+ */
+.enter {
+  animation: enter 420ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--at) backwards;
+}
+.leave {
+  opacity: 0;
+  animation: leave 200ms linear var(--at) backwards;
+}
+.part {
+  inset-inline-start: calc(var(--from) * 1%);
+  width: calc(var(--length) * 1%);
+  animation: play calc(var(--length) * var(--score) / 100) linear calc(var(--start) + var(--from) * var(--score) / 100) backwards;
+}
+.head {
+  inset-inline-start: 100%;
+  animation: sweep var(--score) linear var(--start) backwards;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes leave {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes play {
+  from {
+    width: 0;
+  }
+}
+@keyframes sweep {
+  from {
+    inset-inline-start: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enter,
+  .leave,
+  .part,
+  .head {
+    animation: none;
+  }
+}

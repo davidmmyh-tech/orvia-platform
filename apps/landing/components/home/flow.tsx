@@ -1,31 +1,36 @@
 import type { FlowStep } from "@/copy";
 import { Section, SectionHeading, type SectionProps } from "./shared";
 
-/** The flow, in order, and which part of the business each step belongs to. */
-const steps: { key: FlowStep; stage: "marketing" | "store" | "sales" }[] = [
-  { key: "brief", stage: "marketing" },
-  { key: "make", stage: "marketing" },
-  { key: "post", stage: "marketing" },
-  { key: "store", stage: "store" },
-  { key: "sell", stage: "sales" },
+/** The three things the person does. Whose words each example is decides its side and colour. */
+const steps: { key: FlowStep; from: "you" | "team" }[] = [
+  { key: "brief", from: "you" },
+  { key: "ask", from: "you" },
+  { key: "approve", from: "team" },
 ];
 
 export function Flow({ copy }: SectionProps) {
   const { how } = copy;
   return (
     <Section id="how">
-      <SectionHeading eyebrow={how.eyebrow} title={how.title} subtitle={how.subtitle} />
-      <ol className="grid gap-10 md:grid-cols-2 lg:grid-cols-5 lg:gap-6">
+      <SectionHeading title={how.title} subtitle={how.subtitle} />
+      <ol className="grid gap-x-8 gap-y-12 lg:grid-cols-3">
         {steps.map((step, index) => (
-          <li key={step.key} className="flex flex-col gap-3 border-t-2 border-brand pt-5">
-            <span className="flex items-center justify-between gap-2">
-              <span className="font-display text-[15px] font-bold text-brand-text">{String(index + 1).padStart(2, "0")}</span>
-              <span className="rounded-full bg-subtle px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-                {how.stages[step.stage]}
-              </span>
-            </span>
-            <h3 className="font-display text-xl font-semibold">{how.steps[step.key].title}</h3>
-            <p className="text-[15px] leading-relaxed text-muted-foreground">{how.steps[step.key].body}</p>
+          <li key={step.key} className="flex flex-col gap-5">
+            <div className="flex min-h-[150px] flex-col justify-end rounded-[20px] border border-border bg-card p-5">
+              <p
+                className={`max-w-[90%] rounded-2xl px-4 py-3 text-[15px] leading-relaxed ${
+                  step.from === "you" ? "self-end rounded-ee-md bg-brand text-white" : "self-start rounded-es-md bg-subtle"
+                }`}
+              >
+                {how.steps[step.key].example}
+              </p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <h3 className="font-display text-xl font-semibold">
+                <span className="text-brand-text">{index + 1}.</span> {how.steps[step.key].title}
+              </h3>
+              <p className="text-[15px] leading-relaxed text-muted-foreground">{how.steps[step.key].body}</p>
+            </div>
           </li>
         ))}
       </ol>

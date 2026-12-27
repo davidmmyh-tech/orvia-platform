@@ -2,6 +2,7 @@ import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from "@nestjs/swagger";
 import cookieParser from "cookie-parser";
+import { json, type NextFunction, type Request, type Response } from "express";
 import helmet from "helmet";
 import { AppConfig } from "@/config/app-config";
 import { RealtimeAdapter } from "@/infra/realtime/realtime-adapter";
@@ -15,6 +16,8 @@ import { isAdminPath } from "@/common/security/route-groups";
 /** Routes outside the /v1 prefix. */
 const UNVERSIONED = ["health", "health/ready"];
 
+const IMPORT_PATH = /^\/v1\/workspaces\/[^/]+\/catalog\/import(?:\/check)?$/;
+
 /** Shared by main.ts, the OpenAPI script and e2e tests, so they all see the same app. */
 export function configureApp(app: NestExpressApplication): void {
   const config = app.get(AppConfig);
@@ -26,6 +29,9 @@ export function configureApp(app: NestExpressApplication): void {
   app.use(helmet());
   app.use(cookieParser());
   app.use(csrfCookieMiddleware({ secure: !config.isLocal, domain: config.get("COOKIE_DOMAIN") }));
+  // An import sends a file's rows: more than a body's usual 100 kB, on its own routes only.
+  const importBody = json({ limit: "6mb" });
+  app.use((req: Request, res: Response, next: NextFunction) => (IMPORT_PATH.test(req.path) ? importBody(req, res, next) : next()));
   // Each route group has its own origins: /v1/admin/* only the admin app (ADMIN_ORIGINS).
   // An empty list allows any origin, only possible locally (env.ts).
   const allOrigins = config.get("CORS_ORIGINS");

@@ -44,20 +44,6 @@ export function Sell({ copy }: SectionProps) {
         </div>
         <OrdersMock mock={sell.mock} />
       </div>
-
-      <div className="flex flex-col gap-4 rounded-3xl border border-border bg-background p-6 md:flex-row md:items-center md:gap-6">
-        <Badge variant="off" className="self-start md:self-center">
-          {sell.next.label}
-        </Badge>
-        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-muted-foreground">
-          {sell.next.items.map((item) => (
-            <li key={item} className="flex items-center gap-2">
-              <span className="size-1.5 rounded-full bg-muted-foreground" aria-hidden />
-              {item}
-            </li>
-          ))}
-        </ul>
-      </div>
     </Section>
   );
 }

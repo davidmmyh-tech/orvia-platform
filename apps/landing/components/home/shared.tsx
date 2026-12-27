@@ -1,7 +1,10 @@
 import type { Locale } from "@orvistra/content";
-import type { LandingCopy } from "@/copy";
+import type { LandingCopy, PlayingRole } from "@/copy";
 
 export type SectionProps = { copy: LandingCopy; locale: Locale };
+
+/** Everyone the Team chat hands work to (team-roles.md), in the order the page shows them. */
+export const players: PlayingRole[] = ["social", "designer", "video", "web", "store", "product"];
 
 /**
  * The product panel is dark in both themes, like the product itself: these are the identity's
@@ -42,11 +45,11 @@ export function Section({
 }
 
 /** A section's eyebrow, title and subtitle. */
-export function SectionHeading({ eyebrow, title, subtitle }: { eyebrow: string; title: string; subtitle?: string }) {
+export function SectionHeading({ eyebrow, title, subtitle }: { eyebrow?: string; title: string; subtitle?: string }) {
   return (
     <div className="flex max-w-[680px] flex-col gap-3.5">
-      <span className="font-display text-[15px] font-bold text-brand-text">{eyebrow}</span>
-      <h2 className="font-display text-4xl font-bold leading-[1.15] md:text-[44px]">{title}</h2>
+      {eyebrow && <span className="font-display text-[15px] font-bold text-brand-text">{eyebrow}</span>}
+      <h2 className="font-display text-4xl font-bold leading-[1.15] text-balance md:text-[44px]">{title}</h2>
       {subtitle && <p className="text-lg leading-relaxed text-muted-foreground">{subtitle}</p>}
     </div>
   );

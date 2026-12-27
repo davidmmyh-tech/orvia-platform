@@ -6,7 +6,7 @@ import { Input } from "@orvistra/ui/ui/input";
 import { Label } from "@orvistra/ui/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
 import { Table, TableAction, TableActions, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableLoadingRows, TableRow, TableRowHeader } from "@orvistra/ui/ui/table";
-import { Trash2 } from "lucide-react";
+import { Download, Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { PictureTile } from "@/lib/files/picture-tile";
 import { useT } from "@/lib/i18n";
@@ -16,7 +16,7 @@ import { LoadFailed } from "../../shared/load-failed";
 import { ProductStateBadge } from "../../shared/product-state";
 import { DeleteProductDialog } from "./delete-product.dialog";
 import { NewProductDialog } from "./new-product.dialog";
-import { useDeleteProduct, useProducts } from "./use-products";
+import { useDeleteProduct, useExportProducts, useProducts } from "./use-products";
 
 const FILTERS = ["all", "draft", "ready", "published", "archived"] as const satisfies ReadonlyArray<ProductFilter | "all">;
 const COLUMNS = 6;
@@ -31,6 +31,7 @@ export function ProductsPage({
   workspaceId,
   productLink,
   settingsLink,
+  importLink,
   shippingLink,
   paymentsLink,
   websiteLink,
@@ -40,6 +41,7 @@ export function ProductsPage({
   workspaceId: string;
   productLink: (productId: string, label: string) => ReactNode;
   settingsLink?: (label: string) => ReactNode;
+  importLink?: (label: string) => ReactNode;
   shippingLink?: (label: string) => ReactNode;
   /** Shown to the account's owner and admins, who connect the store's payment account. */
   paymentsLink?: (label: string) => ReactNode;
@@ -53,6 +55,7 @@ export function ProductsPage({
   const list = useProducts(workspaceId);
   const [adding, setAdding] = useState(false);
   const remove = useDeleteProduct(workspaceId);
+  const download = useExportProducts(workspaceId);
 
   if (list.catalog.isPending) return <PageLoader label={t("catalog.loading")} />;
   if (list.catalog.isError) return <LoadFailed error={list.catalog.error} what={t("catalog.loadFailed")} retry={() => void list.catalog.refetch()} websiteLink={websiteLink} />;
@@ -71,11 +74,20 @@ export function ProductsPage({
           {shippingLink?.(t("catalog.shipping.open"))}
           {catalog.canManage && paymentsLink?.(t("catalog.payments.open"))}
           {settingsLink?.(t("catalog.settings.open"))}
+          {importLink?.(t("catalog.import"))}
+          {catalog.products > 0 && (
+            <Button variant="outline" size="sm" loading={download.isPending} onClick={() => download.mutate()}>
+              <Download aria-hidden />
+              {t("catalog.export")}
+            </Button>
+          )}
           <Button size="sm" onClick={() => setAdding(true)}>
             {t("catalog.new.open")}
           </Button>
         </div>
       </header>
+
+      {download.isError && <LoadFailed error={download.error} what={t("catalog.export.failed")} retry={() => download.mutate()} />}
 
       {team}
 

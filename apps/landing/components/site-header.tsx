@@ -95,7 +95,7 @@ export function SiteHeader({ copy, locale, dashboard }: SiteHeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
-      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:gap-6 lg:py-4">
+      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-3 sm:px-6 xl:gap-6 xl:py-4">
         <Link
           href={localizeHref("/", locale)}
           className="flex shrink-0 items-center gap-2.5 font-display text-xl font-bold tracking-tight text-foreground no-underline"
@@ -104,7 +104,7 @@ export function SiteHeader({ copy, locale, dashboard }: SiteHeaderProps) {
           {copy.siteName}
         </Link>
 
-        <nav className="hidden gap-7 text-[15px] font-medium whitespace-nowrap text-muted-foreground lg:flex">
+        <nav className="hidden gap-7 text-[15px] font-medium whitespace-nowrap text-muted-foreground xl:flex">
           {copy.nav.map((item) => (
             <Link
               key={item.href}
@@ -134,7 +134,7 @@ export function SiteHeader({ copy, locale, dashboard }: SiteHeaderProps) {
             {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
           </Button>
           {dashboard && (
-            <Button asChild variant="ghost" className="hidden text-[15px] lg:inline-flex">
+            <Button asChild variant="ghost" className="hidden text-[15px] xl:inline-flex">
               <a href={dashboard.signIn}>{copy.signIn}</a>
             </Button>
           )}
@@ -144,7 +144,7 @@ export function SiteHeader({ copy, locale, dashboard }: SiteHeaderProps) {
           <Button
             variant="outline"
             size="icon"
-            className="lg:hidden"
+            className="xl:hidden"
             onClick={() => setOpenOn(menuOpen ? null : pathname)}
             aria-expanded={menuOpen}
             aria-controls="site-menu"
@@ -157,7 +157,7 @@ export function SiteHeader({ copy, locale, dashboard }: SiteHeaderProps) {
       </div>
 
       {menuOpen && (
-        <div id="site-menu" className="border-t border-border lg:hidden">
+        <div id="site-menu" className="border-t border-border xl:hidden">
           <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-4 py-4 sm:px-6">
             <nav className="flex flex-col text-base font-medium">
               {copy.nav.map((item) => (

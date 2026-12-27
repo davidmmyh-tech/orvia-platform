@@ -12,6 +12,7 @@ import type { Me } from "@/lib/session";
 import type { ChatMessage } from "../../shared/chat.service";
 import { ChatPage } from "./chat.page";
 import { ChatActions } from "./chat-actions";
+import { ChatHelp } from "./chat-help";
 import { groupChats } from "./chat-groups";
 import { useChats } from "./use-chats";
 
@@ -174,6 +175,9 @@ export function ChatsPage({
       </aside>
 
       <div className={cn("relative min-w-0 flex-1 flex-col bg-card", listOnPhone ? "hidden lg:flex" : "flex")}>
+        <div className="absolute end-3 top-2 z-10">
+          <ChatHelp />
+        </div>
         {/* With the list away: the way back to it, and a new chat. Always on a phone, where the list is its own screen. */}
         <div className={cn("flex items-center gap-1 px-2 pt-2", !folded && "lg:hidden")}>
           {tool(t("chat.list.title"), <PanelLeftOpen aria-hidden className="rtl:rotate-180" />, () => fold(false), "hidden lg:inline-flex")}

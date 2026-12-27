@@ -56,6 +56,16 @@ describe("ChatsPage", () => {
     expect(onOpen).toHaveBeenCalledWith("c1");
   });
 
+  it("says in brief what can be asked for, without what is off", async () => {
+    mockApi({ [`GET ${base}`]: () => list([]), "GET /v1/flags": () => ok({ ai_video: false, sites: true }) });
+    page();
+    fireEvent.click(await screen.findByRole("button", { name: "What the chat can do" }));
+    const help = await screen.findByRole("dialog", { name: "What the chat can do" });
+    expect(within(help).getByText("Plan a campaign")).toBeInTheDocument();
+    expect(within(help).getByText("Your store")).toBeInTheDocument();
+    await waitFor(() => expect(within(help).queryByText("Short videos")).not.toBeInTheDocument());
+  });
+
   it("starts a chat with the first message, shows it as the open one, and streams its answer", async () => {
     const started = { conversation: chat("c9", "Ideas for spring"), messages: [userMessage("m1", "Ideas for spring")] };
     let sent: unknown;

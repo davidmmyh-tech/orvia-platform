@@ -31559,6 +31559,85 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/catalog/products/export": {
+      "get": {
+        "description": "A CSV file of every product, the archived ones too: a row per variant, with its texts in both languages, options, SKU, prices, cost, stock, categories, specs, sections as plain words and the ids of its pictures. The column names are fixed.",
+        "operationId": "catalog_exportProducts",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, in UTF-8.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Download the store's products",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/catalog/products/{productId}": {
       "get": {
         "description": "With its options, its variants (price, sale price, cost, what is kept per unit, stock), pictures and categories, its state and what is missing.",
@@ -32307,6 +32386,238 @@
           }
         ],
         "summary": "Copy a product",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/catalog/import/check": {
+      "post": {
+        "description": "Writes nothing. Says how many products would be added, which rows have a problem and why, and the batches to send the import in. A product with a problem is left out whole.",
+        "operationId": "catalog_checkImport",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportProductsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ImportCheckDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: details name `fields.<n>` (`unknown`, `repeated`, `column_only`: this field takes no default).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: more than 6 MB of rows.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "What importing these rows would do",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/catalog/import": {
+      "post": {
+        "description": "One batch, as `catalog_checkImport` divided them, with the same fields. Only adds: a product already in the store is counted in `already` and not changed, so a batch may be sent again. A category that is named and does not exist is made.",
+        "operationId": "catalog_importProducts",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunImportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ImportedDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: details name `fields.<n>` (`unknown`, `repeated`, `column_only`: this field takes no default).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: more than 6 MB of rows.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Add products from rows",
         "tags": [
           "catalog"
         ]
@@ -66042,6 +66353,304 @@
             }
           }
         }
+      },
+      "ImportRule": {
+        "type": "string",
+        "enum": [
+          "required",
+          "too_long",
+          "too_many",
+          "too_big",
+          "not_a_number",
+          "negative",
+          "decimals",
+          "currency",
+          "under_price",
+          "with_sale_price",
+          "not_a_choice",
+          "no_options",
+          "repeated",
+          "taken"
+        ]
+      },
+      "ImportProblemDto": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "number",
+            "description": "The row's line in the file; 0 for a default the person typed."
+          },
+          "field": {
+            "type": "string"
+          },
+          "rule": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImportRule"
+              }
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "What was there, shortened; empty where nothing was."
+          }
+        },
+        "required": [
+          "line",
+          "field",
+          "rule",
+          "value"
+        ]
+      },
+      "ImportSampleDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "variants": {
+            "type": "number"
+          },
+          "price": {
+            "type": "number",
+            "nullable": true,
+            "description": "The first variant's price, in whole minor units."
+          },
+          "salePrice": {
+            "type": "number",
+            "nullable": true,
+            "description": "The first variant's discounted price."
+          },
+          "stock": {
+            "type": "number",
+            "nullable": true,
+            "description": "Every variant's stock together; null when none was given."
+          },
+          "ready": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title",
+          "variants",
+          "price",
+          "salePrice",
+          "stock",
+          "ready"
+        ]
+      },
+      "ImportBatchDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "description": "The lines to send together.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "products": {
+            "type": "number"
+          },
+          "first": {
+            "description": "The first product's name, to say what is being added.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalTextDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "lines",
+          "products",
+          "first"
+        ]
+      },
+      "ImportCheckDto": {
+        "type": "object",
+        "properties": {
+          "products": {
+            "type": "number",
+            "description": "Products that would be added."
+          },
+          "variants": {
+            "type": "number"
+          },
+          "ready": {
+            "type": "number",
+            "description": "Of those, how many have nothing missing. The rest are added as drafts."
+          },
+          "already": {
+            "type": "number",
+            "description": "Products an earlier import added: they are not touched."
+          },
+          "leftOut": {
+            "type": "number",
+            "description": "Products left out because of a problem."
+          },
+          "newCategories": {
+            "description": "Categories that would be made.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "problems": {
+            "description": "The first 200, in the file's order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportProblemDto"
+            }
+          },
+          "problemCount": {
+            "type": "number"
+          },
+          "sample": {
+            "description": "The first few products as they would be added.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportSampleDto"
+            }
+          },
+          "batches": {
+            "description": "The parts to send the import in, one after the other.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportBatchDto"
+            }
+          }
+        },
+        "required": [
+          "products",
+          "variants",
+          "ready",
+          "already",
+          "leftOut",
+          "newCategories",
+          "problems",
+          "problemCount",
+          "sample",
+          "batches"
+        ]
+      },
+      "ImportFieldDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "example": "title_en",
+            "description": "`product` (rows with the same value are one product), `title_en`, `title_ar`, `description_en`, `description_ar`, `categories`, `slug`, `price`, `compare_price`, `sale_price`, `cost`, `stock`, `sku`, `option_1` to `option_3` (an option's name), `value_1` to `value_3`, or `spec:<id>`."
+          },
+          "column": {
+            "type": "number",
+            "description": "Which cell of a row fills it, counted from 0."
+          },
+          "default": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "What an empty cell takes, or every row where no column is given. Not for `product`, `slug` or `sku`."
+          }
+        },
+        "required": [
+          "field"
+        ]
+      },
+      "ImportRowDto": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "number",
+            "description": "Its line in the person's file."
+          },
+          "cells": {
+            "description": "Only the cells a field names, as text, each up to 20000 characters.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "line",
+          "cells"
+        ]
+      },
+      "ImportProductsDto": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportFieldDto"
+            }
+          },
+          "rows": {
+            "maxItems": 5000,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportRowDto"
+            }
+          }
+        },
+        "required": [
+          "fields",
+          "rows"
+        ]
+      },
+      "ImportedDto": {
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "number",
+            "description": "Products added by this request."
+          },
+          "already": {
+            "type": "number",
+            "description": "Products that were there already, from this import sent again or an earlier one."
+          },
+          "leftOut": {
+            "type": "number"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportProblemDto"
+            }
+          }
+        },
+        "required": [
+          "added",
+          "already",
+          "leftOut",
+          "problems"
+        ]
+      },
+      "RunImportDto": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportFieldDto"
+            }
+          },
+          "rows": {
+            "maxItems": 5000,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportRowDto"
+            }
+          },
+          "publish": {
+            "type": "boolean",
+            "description": "Also put the products with nothing missing on the store."
+          }
+        },
+        "required": [
+          "fields",
+          "rows"
+        ]
       },
       "OptionNameInputDto": {
         "type": "object",

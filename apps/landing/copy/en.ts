@@ -8,12 +8,13 @@ import type { LandingCopy } from "./types";
 export const en: LandingCopy = {
   siteName: "Orvistra",
   description:
-    "The AI operating system for your business: a team that plans and makes your marketing, a store built from your brand, and one place to run your orders. You approve everything.",
+    "One chat that runs your marketing and your store. Say what you need, your team makes the posts, pictures, videos and pages, and you approve everything.",
   nav: [
     { label: "How it works", href: "#how" },
     { label: "Your team", href: "#team" },
     { label: "Your store", href: "#store" },
     { label: "Templates", href: "#templates" },
+    { label: "Coming soon", href: "#coming" },
     { label: "Pricing", href: "#pricing" },
   ],
   cta: "Get started",
@@ -22,7 +23,7 @@ export const en: LandingCopy = {
   themeSwitch: { toDark: "Switch to dark mode", toLight: "Switch to light mode" },
 
   roles: {
-    chat: { name: "Team chat", summary: "Where you talk to your team. It works out what you need, hands each part to the right role, and plans your campaigns." },
+    chat: { name: "Team chat", summary: "Where you talk to your team. It works out what is needed, plans it, and hands each part to the right role." },
     social: { name: "Social manager", summary: "Writes your posts and puts each one on its day." },
     designer: { name: "Designer", summary: "Pictures for your posts, ads and store, on brand." },
     video: { name: "Videographer", summary: "Turns your pictures into a short video with light music for your posts and your store." },
@@ -32,105 +33,138 @@ export const en: LandingCopy = {
   },
 
   hero: {
-    eyebrow: "The AI operating system for your business",
-    headline: "Your marketing team and your store, in one place.",
-    subheadline:
-      "A team that plans, writes and designs your marketing. A store built from your brand. One place to run every order. Nothing goes live until you approve it.",
-    primaryCta: { label: "Get started", href: "#start" },
-    secondaryCta: { label: "See how it works", href: "#how" },
-    points: ["Free to start, no card", "English and Arabic", "You approve everything"],
-    panel: {
-      title: "Your workspace · Today",
-      live: "Working now",
-      rows: {
-        plan: { task: "Planned the winter launch", status: "Done" },
-        posts: { task: "Put 12 posts on the calendar", status: "Done" },
-        site: { task: "Drafting your store's pages", status: "Working" },
-        products: { task: "3 products ready for you", status: "Review" },
+    headline: "Say it once. Your whole team gets moving.",
+    subheadline: "One chat runs your marketing and your store. Tell it what you need, and it gives every role its part. Nothing goes live until you approve it.",
+    primaryCta: { label: "Start today for free", href: "#pricing" },
+    free: "No card needed",
+    stage: {
+      label: "An example: one message in the Team chat, and the roles that work on it",
+      team: "Your team",
+      photos: "With your photos",
+      confirm: "Confirm",
+      confirmed: "You confirmed",
+      yours: "Look at each one, ask for changes, or approve.",
+      pick: "Send another message",
+      rests: "Not needed for this one",
+      scenes: {
+        launch: {
+          pick: "Launch something new",
+          message: "Our new scented candle comes out on Thursday. Get everything ready.",
+          reply: "A warm, quiet launch: posts through the week, a short video, and a page of its own. Four roles are needed.",
+          ready: "The launch is ready for you to review.",
+          parts: { social: "Writes the launch posts", designer: "Makes a picture for each post", video: "Turns your photos into a video", web: "Drafts the launch page" },
+        },
+        store: {
+          pick: "Set up my store",
+          message: "I want to open my store. Here is what we sell.",
+          reply: "I'll have your pages written, their pictures made, and your products prepared, all at the same time.",
+          ready: "Your store's first draft is ready.",
+          parts: { designer: "Makes your pages' pictures", web: "Writes and lays out your pages", store: "Prepares your products" },
+        },
+        product: {
+          pick: "Add a product",
+          message: "This is our new mug. Add it to the store and make it look its best.",
+          reply: "Studio shots from your photos, a 3D model of the mug, and the product written up for the store.",
+          ready: "Your mug is ready to check.",
+          parts: { designer: "Makes the product shots", store: "Writes the product up", product: "Builds its 3D model" },
+        },
+        week: {
+          pick: "Fill next week",
+          message: "Nothing new next week. Keep us posting anyway.",
+          reply: "Then we show how you work: a few calm posts from behind the scenes, each with its picture.",
+          ready: "Next week's posts are ready for you.",
+          parts: { social: "Writes the week's posts", designer: "Makes a picture for each post" },
+        },
       },
-      approval: {
-        from: "Social manager sent you a draft",
-        draft: "Gifts made slowly, for people you love",
-        approve: "Approve",
-        requestChanges: "Request changes",
-      },
-      order: { label: "New order", detail: "Cash on delivery · 2 items" },
+    },
+  },
+
+  gather: {
+    before: "Marketing on your own is a lot of loose pieces.",
+    after: "Orvistra brings them together.",
+    worries: {
+      social: "What do we post today?",
+      designer: "Which logo file is the right one?",
+      video: "That clip is still on your phone",
+      web: "The page has said “coming soon” since March",
+      store: "Twelve photos, no products yet",
+      product: "It looks better in real life",
+    },
+  },
+
+  easier: {
+    title: "Easier than using AI yourself.",
+    subtitle: "With AI tools, the running around is still yours. Here you say what you need once, and the work comes back finished. Try both.",
+    count: "{done} of {total} done",
+    tools: {
+      title: "A product launch with AI tools",
+      hint: "Your turn: tick them off one by one.",
+      finished: "All of that was for one launch. There is another next week.",
+      chores: [
+        "Explain your business, again",
+        "Find the right words to ask with",
+        "Copy the text somewhere safe",
+        "Open another tool for the pictures",
+        "Put your logo on each one",
+        "Open a third tool for the video",
+        "Build a page and paste it all in",
+        "Post each one yourself, on the right day",
+      ],
+    },
+    ours: {
+      title: "The same launch with Orvistra",
+      message: "Our new candle comes out on Thursday. Get everything ready.",
+      hint: "Your part: look, then approve.",
+      finished: "That was your part.",
+      approve: "Approve",
+      again: "Again",
+      made: [
+        "Posts, each on its day",
+        "Pictures with your logo",
+        "A short video from your photos",
+        "A page in your store",
+      ],
     },
   },
 
   how: {
-    eyebrow: "How it works",
-    title: "One flow, from the first idea to the order at the door.",
-    subtitle: "Every step reads the same brief, so your posts, your store and your products all sound like you.",
-    stages: { marketing: "Marketing", store: "Store", sales: "Sales" },
+    title: "You talk. You approve. That's your part.",
+    subtitle: "No briefing each person, no passing files around. The chat knows your business and keeps everyone in time.",
     steps: {
       brief: {
-        title: "Tell your team about your business",
-        body: "Describe it in your own words. Your team drafts the brief: what you sell, to whom, how you sound and what never to say.",
+        title: "Tell it about your business",
+        body: "Once, in your own words. Your team turns it into the brief that every post, picture and page is made from.",
+        example: "We make candles by hand. People buy them as gifts. Never call them cheap.",
       },
-      make: {
-        title: "Plan a campaign in a conversation",
-        body: "Give a goal in the Team chat. It writes a plan of tasks; you change it and approve. Then the team makes the work.",
+      ask: {
+        title: "Say what you need",
+        body: "The chat suggests an idea, then shows you the work and who does each part. One yes starts them all.",
+        example: "Something for Mother's Day, but keep it simple.",
       },
-      post: {
-        title: "Approve, and it goes on the calendar",
-        body: "Approved posts stand on their day with their picture. Connect your channels and each one goes out at its time.",
-      },
-      store: {
-        title: "Open your store from your brief",
-        body: "Your store is already there. One click drafts its pages and pictures. Add products from a photo and a few words.",
-      },
-      sell: {
-        title: "Take orders and see what works",
-        body: "Shoppers order with cash on delivery or on WhatsApp. You approve, ship and follow each order, with sales on one page.",
+      approve: {
+        title: "Approve what comes back",
+        body: "Drafts return to the same chat. Approved posts take their day on the calendar and go out on your channels.",
+        example: "Three posts and their pictures are ready. Want to look?",
       },
     },
   },
 
   team: {
-    eyebrow: "Your team",
-    title: "An operating system with a team inside.",
-    subtitle:
-      "Seven roles share one brief, one brand kit and one calendar. Each one knows its craft, nobody is paid by the seat, and none of them publishes on its own.",
-    groups: { marketing: "For your marketing", store: "For your store" },
-    principlesTitle: "How the system works",
-    principles: {
-      approve: {
-        title: "You approve",
-        body: "Drafts wait for you. Nothing is posted, published or added to your catalog until you say so.",
-      },
-      cost: {
-        title: "You see the cost",
-        body: "Your team's work is paid in credits. After each run you see exactly what it took.",
-      },
-      languages: {
-        title: "English and Arabic",
-        body: "Your team writes in both, and your store has every page in each.",
-      },
-      ask: {
-        title: "Ask, in the Team chat",
-        body: "Ask about a campaign. Your team answers from your brief.",
-      },
+    title: "One conducts. Six play.",
+    subtitle: "Every role reads the same brief and the same brand kit, so it all sounds like you. Hear for yourself: tap a few beats and conduct.",
+    band: {
+      play: "Play",
+      pause: "Pause",
+      another: "Another tune",
+      hint: "Plays with sound",
+      beats: "Beats for the {role}",
+      beat: "Beat {number}",
     },
-  },
-
-  setup: {
-    eyebrow: "One-click setups",
-    title: "Set up in a click, not in a week.",
-    subtitle: "The slow parts of starting are one action each. Your team does the work; you review what comes back.",
-    actions: {
-      brief: { action: "Draft my brief", body: "Paste how you describe your business. Your team turns it into a brief you edit one section at a time." },
-      campaign: { action: "Plan my campaign", body: "Give a goal. The Team chat returns a plan, with a task for each role it needs." },
-      site: {
-        action: "Draft my site",
-        body: "The Web designer writes your store's texts and lays out its sections while the Designer makes its pictures.",
-      },
-      products: {
-        action: "Prepare my products",
-        body: "Up to five products a request, from your words and photos. A price or stock is kept only when you wrote it.",
-      },
-      shots: { action: "Make product shots", body: "Studio shots of a product from your own photos, and a 3D model in five formats." },
-      publish: { action: "Publish my store", body: "Building is free. When your store is ready, publishing is one switch." },
+    principles: {
+      approve: { title: "You approve", body: "Nothing is posted, published or added to your catalog until you say so." },
+      cost: { title: "You see the cost", body: "Work is paid in credits, not by the seat. After each run you see what it took." },
+      languages: { title: "English and Arabic", body: "Talk to your team in either one. It writes in both." },
+      direct: { title: "Go direct when you want", body: "Prefer to ask the Designer or the Videographer yourself? Go straight to them, any time." },
     },
   },
 
@@ -148,9 +182,9 @@ export const en: LandingCopy = {
         title: "Two languages, two addresses",
         body: "Every page in English and Arabic, right to left where it should be.",
       },
-      readable: {
-        title: "Always readable",
-        body: "A colour that is hard to read is pointed out to you, and drawn readable on your pages.",
+      domain: {
+        title: "Your own domain",
+        body: "Open your store at an address that is yours, on the plans that include it. Its first address leads there by itself.",
       },
       pictures: {
         title: "Sharp on every screen",
@@ -199,16 +233,12 @@ export const en: LandingCopy = {
       },
       sales: {
         title: "Sales and visits",
-        body: "Compare a period with the one before, on your store's clock. Visits are counted without tracking anyone.",
+        body: "Compare a period with the one before, and see which campaign and channel brought the money.",
       },
       social: {
         title: "Your channels, in numbers",
         body: "Each channel, post and campaign in charts, with their history brought in when you connect.",
       },
-    },
-    next: {
-      label: "Coming next",
-      items: ["Online payment through your own gateway", "Revenue by campaign and channel", "Your own domain", "Your products on marketplaces such as Amazon, noon and Jumia", "More templates"],
     },
     mock: {
       title: "Orders",
@@ -216,6 +246,18 @@ export const en: LandingCopy = {
       states: { received: "Received", approved: "Approved", shipped: "Shipped", delivered: "Delivered" },
       sales: "Sales",
       period: "This week and the week before",
+    },
+  },
+
+  coming: {
+    title: "Next to join the team",
+    subtitle: "We are working on these now. Start today, and they will be waiting in the same place when they open.",
+    soon: "Soon",
+    items: {
+      messages: { title: "Messages from social", body: "Read and answer what people send you on Facebook, Instagram and WhatsApp, from one inbox." },
+      payment: { title: "Online payment", body: "Shoppers pay by card on your own payment gateway, and the money goes straight to you." },
+      couriers: { title: "Couriers and shipping", body: "Book the pick-up from the order, print its label, and follow the parcel to the door." },
+      marketplaces: { title: "Marketplaces", body: "Sell on marketplaces such as Amazon, noon and Jumia, from the one catalog you keep here." },
     },
   },
 
@@ -266,8 +308,8 @@ export const en: LandingCopy = {
   },
 
   freeCard: {
-    name: "Start free",
-    description: "No card, and no time limit. Choose a plan when you are ready to go live.",
+    name: "Start today for free",
+    description: "No card needed. Choose a plan when you are ready to go live.",
     priceSuffix: "to start",
     features: {
       team: "The whole dashboard, and your team",
@@ -278,7 +320,7 @@ export const en: LandingCopy = {
       store: "Build and preview your store",
     },
     goLive: "Going live needs a plan: publishing your store, connecting your social accounts and posting.",
-    cta: "Start free",
+    cta: "Start today for free",
   },
 
   plansClosed: {
@@ -292,8 +334,12 @@ export const en: LandingCopy = {
     title: "Questions",
     items: [
       {
+        question: "Do I have to do everything in the chat?",
+        answer: "No. The chat is the quickest way to start work, and you can also go straight to your calendar, your store, your orders or the Designer.",
+      },
+      {
         question: "Do I need a plan to start?",
-        answer: "No. Every account starts free, with no card and no time limit. You need a plan only to go live: to publish your store, connect your social accounts and post.",
+        answer: "No. Every account starts free, with no card. You need a plan only to go live: to publish your store, connect your social accounts and post.",
       },
       {
         question: "Do I need a website or a designer already?",
@@ -306,6 +352,10 @@ export const en: LandingCopy = {
       {
         question: "Is building my store free?",
         answer: "Yes, with or without a plan. Publishing it is the paid step.",
+      },
+      {
+        question: "Can I import and export my products?",
+        answer: "Yes, both. Bring them in from an Excel or CSV file with any column names, and set a default for whatever is missing. Download them all as a CSV file whenever you like.",
       },
       {
         question: "How do shoppers pay?",
@@ -323,9 +373,10 @@ export const en: LandingCopy = {
   },
 
   closing: {
-    title: "Your business, in one place.",
-    subtitle: "Brief your team today. Review their first plan and your store's first draft.",
-    cta: { label: "Get started", href: "#start" },
+    title: "What do you want to get done this week?",
+    prompt: "Write to your team",
+    subtitle: "No card needed.",
+    cta: { label: "Start today for free", href: "#pricing" },
   },
 
   footer: {

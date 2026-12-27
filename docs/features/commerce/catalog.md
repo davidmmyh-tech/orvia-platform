@@ -100,6 +100,9 @@ All under `/v1/workspaces/{workspaceId}/catalog`, cookie session. Reads, and cha
 | --- | --- | --- |
 | `GET` / `PUT` (none) | `catalog_get`, `catalog_save` | the currency (always EGP, read only), and the low-stock number and language rule that are saved |
 | `GET` / `POST /products` | `catalog_listProducts`, `catalog_createProduct` | the list (state, category, low stock, words; 30 a page), a new draft |
+| `GET /products/export` | `catalog_exportProducts` | every product as a CSV file (Exporting products) |
+| `POST /import/check` | `catalog_checkImport` | what importing a file's rows would do, writing nothing (Importing products) |
+| `POST /import` | `catalog_importProducts` | adds one batch of them |
 | `GET` / `PATCH` / `DELETE /products/{id}` | `catalog_getProduct`, `catalog_updateProduct`, `catalog_deleteProduct` | one product; its texts, address, pictures, categories |
 | `POST /products/{id}/publish`, `unpublish`, `archive`, `restore`, `duplicate` | `catalog_publishProduct` … | its states, and a copy |
 | `PUT /products/{id}/options` | `catalog_saveOptions` | the whole set of options |
@@ -115,6 +118,7 @@ In the dashboard. Each needs a signed-in person who can open the workspace:
 | Page | Who can open it | What |
 | --- | --- | --- |
 | `/w/{workspaceId}/products` | anyone in the workspace | the list, narrowed by state, category, low stock or words; a new product starts from its name |
+| `/w/{workspaceId}/products/import` | anyone in the workspace | products from the merchant's own file: the file, its columns, the check, the import as it goes |
 | `/w/{workspaceId}/products/{productId}` | anyone in the workspace | one product: its state and what it still needs, then a card per part (details, pictures, options, price and stock, formatted sections, questions for the shopper; beside them the Store manager, categories, specs) |
 | `/w/{workspaceId}/products/settings` | anyone in the workspace; the stock rule's Edit is the owner's and admins' (`canManage`), and a member is told so under it | the store's stock rule (the currency is shown, not chosen), its categories and its specs |
 
@@ -149,6 +153,8 @@ A refusal is one line: in the open dialog, or as the last line of the card for a
 | --- | --- | --- | --- |
 | Narrow the list | the search (asked 300 ms after typing stops), state, category and low-stock inputs above the table; shown once the store has a product | `catalog_listProducts` | the rows of the last list stay until the next are in; none found offers "Clear filters"; a failure takes the table's place with Try again |
 | Show more | "Show more" under the table, while there is another page | `catalog_listProducts` | 30 more rows |
+| Import products | "Import products", always shown | `catalog_checkImport`, then `catalog_importProducts` per batch | a page of its own: a bar with how many are added, the product being added and the time left; Stop and Go on |
+| Export the products | "Export products", shown once the store has a product | `catalog_exportProducts` | the button loads, then the browser saves `products-<day>.csv`; a failure under the page's heading with Try again |
 | Add a product | "Add a product" (also on the empty list), a dialog: its title per language | `catalog_createProduct` | the new draft's own page opens; a missing or too long title under its input, anything else on the form's line |
 | Delete a product | the bin at the end of a row, then a confirmation | `catalog_deleteProduct` | the row is gone once the list is read again; a refusal is said in the dialog and the product stays (one an order names fails with the general text: see States) |
 
@@ -206,6 +212,49 @@ flowchart TD
   T -->|back| L
 ```
 
+## Importing products
+
+Built 2026-12-27 (the owner: a dynamic import, with a default for a missing field and the person's own column names; shown as it goes). Anyone in the workspace brings products from an Excel (`.xlsx`) or CSV file, up to 5,000 rows.
+
+```mermaid
+sequenceDiagram
+    participant P as person
+    participant D as dashboard
+    participant A as API (ProductImport)
+    P->>D: a file
+    D->>D: read it in the browser, match the columns it knows
+    P->>D: change a match, give a default
+    D->>A: import/check (the used cells of every row, the fields)
+    A-->>D: what would be added, what is left out and why, the batches
+    P->>D: Add the products
+    loop each batch (25 products or 150 rows at most)
+        D->>A: import (its rows, the same fields)
+        A->>A: each product in its own transaction
+        A-->>D: added, left out
+        D->>P: the bar, the next product's name, the time left
+    end
+```
+
+- **Any column names.** Each field has a column of the file, a default, or both: a default fills the empty cells, or every product where no column is chosen. The dashboard proposes a match for the names it knows (our own export, other shops' exports, common English and Arabic words; `import-fields.ts`) and the person changes any. The SKU, the address and the column that tells which rows are one product take no default.
+- **The file is read in the browser** and is not uploaded: only the cells a field uses are sent. CSV in UTF-8, UTF-16 or the older Arabic encoding, with a comma, semicolon or tab; a workbook's sheets with rows can be chosen. The header is the first line with two cells or more.
+- **Rows into products.** With a column chosen for it, rows with the same value are one product. Otherwise, when the file has an option column (size, colour), rows with the same name are; else each row is one. A row under them with no name continues the one above. A product's texts come from the first of its rows that has them. A description kept as HTML is brought as its words.
+- **Nothing is guessed.** Arabic digits, thousands marks and "EGP" are read; an amount in another currency, with a third decimal, or that could be two numbers, is a problem. A product with a problem is left out whole and listed with its row, field and reason (`IMPORT_RULES`); the rest go in.
+- **An import only adds.** A product already in the store is never changed. Each has an id made from the store and what it is known by (its code in the file, else its name and SKU), so a batch sent again, or the same file corrected and imported again, adds nothing twice. A product whose SKU another variant has is left out (`taken`).
+- **What comes with it:** categories (several in a cell; a new one is made), the store's specs that exist, stock written as a movement. Products are drafts or ready; the person may ask for the ready ones to go on the store at once, each with its audit event.
+- **As it goes.** Batches are sent one after the other from the page. A batch that does not get through is tried twice more, then the person is asked; Stop lets the one on its way finish. Closing the page stops it: the same file goes on from there.
+- **Not brought in:** pictures. Fetching them from the addresses in a file would have our server open any address a person writes; they are added on each product.
+- The two routes take a body of 6 MB (`configure-app.ts`), and the import 600 calls a minute. Logged as `product.imported` with counts only. The rules are `product-import-rules.ts`, the writing `product-import.ts`.
+
+## Exporting products
+
+Built 2026-12-27 (the owner: the user can export their products' data). Anyone in the workspace downloads the store's products as one CSV file, whatever the plan, and from a locked workspace too: it is a read.
+
+- **A row per variant**, the product's own columns repeated on each. Columns have fixed English names: the ids, address, state, archived and featured; title and description in both languages; categories; up to 3 options with their value; SKU, currency, price, sale price, cost (decimal amounts) and stock; the pictures' file ids; the sections as plain words in both languages; what is asked from the buyer; the dates. Each of the store's specs adds a column, `spec: <name>`. What was never given is an empty cell.
+- **Every product is in it**, the archived ones too (`archived`), whatever the list is narrowed to. Names of options, categories and specs are in the store's default language, or the one they have.
+- It opens in Excel with Arabic readable (UTF-8 with its mark). A text that a spreadsheet would run as a formula gets a leading apostrophe.
+- **The pictures themselves** are in the account's export, which holds the same CSV at `products/<workspaceId>.csv` beside `files/<workspaceId>/<file id>` ([deleting-accounts-and-users.md](../customer-accounts/deleting-accounts-and-users.md), Export).
+- Written as it is read (100 products at a time), logged as `product.exported` with ids only. The columns are `product-export-rules.ts`, the reading `product-export.ts`.
+
 ## Data
 
 `SpecDefinition`, `ProductBuyerField`, `ProductSection`, `Product.specs`, `Product`, `ProductOption`, `ProductOptionValue`, `ProductVariant`, `ProductVariantValue`, `StockMovement`, `Category`, `ProductCategory`, `ProductPicture`; on `Store`: `lowStock`, `productTextInAll` (no currency is stored). Rules `commerce.*` in the retention list: everything goes with its product or store; stock movements are kept two years.
@@ -214,7 +263,7 @@ flowchart TD
 
 - Starting a product from the brief has its API and no button yet.
 - A buyer field is a short text today; a choice or a file as an answer is not built.
-- Entries in [later-decisions.md](../../later-decisions.md): barcodes, changing many prices or stock numbers at once, an email at low stock, a most-per-order number, importing and exporting products.
+- Entries in [later-decisions.md](../../later-decisions.md): barcodes, changing many prices or stock numbers at once, an email at low stock, a most-per-order number. Changing products that exist from a file belongs with changing many at once: an import only adds.
 - Archiving a product or a variant that an order names where it is deleted today (not built, see States). Each order line already keeps its own copy of the price and the cost.
 
 ## Tests
@@ -339,6 +388,11 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `errors.ts` | The catalog's refusals, each with its `errorCode` (docs/features/commerce/catalog.md). |  |
 | `first-product-photos.ts` | Tells the fill action which product a store's home page is about, and its photos (docs/features/sites/fill.md, "The film"): the first of the store's own list, in the order its pages show (featured, then newest), as a store that sells one product shows it (storefront-catalog.md). |  |
 | `product-details.ts` | What a product says beyond its variants (docs/features/commerce/catalog.md): its values for the store's specs, what it asks the shopper, and its formatted sections. | `Product`, `ProductBuyerField`, `ProductSection` |
+| `product-export-rules.ts` | A store's products as one CSV file (docs/features/commerce/catalog.md, Exporting products): a row per variant, the product's own columns repeated on each, so a spreadsheet can sort and filter it. |  |
+| `product-export.ts` | A store's products as a CSV file (docs/features/commerce/catalog.md, Exporting products): every product, the archived ones too, with everything the merchant typed about it. |  |
+| `product-import-rules.ts` | The words of a description kept as HTML in another shop. Only ever shown as text. |  |
+| `product-import.dto.ts` | Checked in one pass: a class per cell would take longer than the import. |  |
+| `product-import.ts` | Products from a merchant's own file (docs/features/commerce/catalog.md, Importing products). The browser reads the file and sends its rows; here they are checked, writing nothing, and then added a batch at a time. | `Product`, `ProductCategory`, `ProductOption`, `ProductVariant`, `ProductVariantValue`, `StockMovement` |
 | `product-rules.ts` | What a product still needs before it can be published. Empty: it is ready. |  |
 | `product-search-rules.ts` | Finding a product by the words a person used for it (docs/features/ai-and-chat.md, Reading): a question seldom has a product's whole name ("tote bag" for "Real leather tote"), so each word is looked for by itself and what has the most of them comes first. |  |
 | `product-variants.ts` | A product's options and its variants (docs/features/commerce/catalog.md): the combinations that exist, each with its own price, cost, stock and SKU. | `Product`, `ProductOption`, `ProductOptionValue`, `ProductVariant`, `ProductVariantValue`, `StockMovement` |
@@ -361,6 +415,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `catalog/catalog.controller.ts` | A store's catalog as a whole (docs/features/commerce/catalog.md): its currency, its low-stock number and its language rule for products. Anyone in the workspace reads them; the owner and admins change them. |
 | `categories/categories.controller.ts` | A store's categories in the dashboard (docs/features/commerce/catalog.md): one flat list, in the merchant's order. |
 | `details/details.controller.ts` | What a product says beyond its variants, in the dashboard (docs/features/commerce/catalog.md): its values for the store's specs, what it asks the shopper, and its formatted sections. |
+| `import/import.controller.ts` | Products from a merchant's own file (docs/features/commerce/catalog.md, Importing products). Everyone in the workspace may, as with adding one by hand. |
 | `products/products.controller.ts` | A store's products in the dashboard (docs/features/commerce/catalog.md). Everyone in the workspace manages them. |
 | `specs/specs.controller.ts` | A store's specs in the dashboard (docs/features/commerce/catalog.md): the facts its products can state, defined once per store. They never make a variant and never touch stock. |
 | `variants/variants.controller.ts` | A product's options and variants in the dashboard (docs/features/commerce/catalog.md): the combinations that exist, and each one's price, cost, stock and SKU. |
@@ -384,6 +439,15 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | File | What it is for |
 | --- | --- |
 | `couriers/couriers.page.tsx` | Handing a store's orders to a courier from the dashboard (the owner's decision, 2026-12-24): not built yet, and no courier is chosen. |
+| `import/check-step.tsx` | What importing would do, before anything is added: how many, what is new, and what is left out and why. UI only. |
+| `import/import-fields.ts` | A field given another column. An option with no name yet takes its values' column's. |
+| `import/import.page.tsx` | Products from a merchant's own file (commerce/catalog.md, Importing products): the file, which column is what, what would be added, then the import as it goes. Everyone in the workspace may. |
+| `import/match-step.tsx` | Which column fills each field, with an example of what is in it, and what an empty cell takes. UI only. |
+| `import/read-table.ts` | A person's file as a table (commerce/catalog.md, Importing products): its columns with an example of what is in them, and its rows with the line each has in the file. |
+| `import/read-xlsx.ts` | Reads an Excel workbook's cells as text, sheet by sheet. Loaded only when one is chosen. |
+| `import/run-step.tsx` | The import as it goes: how far it is, which products are being added, how long is left; then what came of it. UI only. |
+| `import/use-field-label.ts` | A field's name as the person reads it: ours, an option's with its number, or their own spec's. |
+| `import/use-import.ts` | An import from the file to the last product: reading it, matching its columns, the check, then the batches. No markup. |
 | `marketplaces/marketplaces.page.tsx` | Selling the store's products on marketplaces too (plans/16-marketplaces.md): not built yet. The page says what is coming and that nothing can be connected today. |
 | `notices/draft-notice-rules.ts` | What to tell a person about the Store manager's drafts as they move (commerce/store-manager.md, Notices): one it started on, one ready to look at, one that failed. |
 | `notices/draft-toasts.tsx` | Tells the person, on any page of the workspace, when the Store manager's drafts move (commerce/store-manager.md, Notices): one started, one ready to look at, one that failed, each as a toast with the way to the products page, where drafts are answered; a "ready" one goes once its draft is answered, and leads to its card in the chat that asked for it (not told to a person looking at that chat). |
@@ -438,12 +502,17 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 **Tests**
 
 - `apps/api/src/modules/core/commerce/domain/catalog-rules.spec.ts`
+- `apps/api/src/modules/core/commerce/domain/product-export-rules.spec.ts`
+- `apps/api/src/modules/core/commerce/domain/product-import-rules.spec.ts`
 - `apps/api/src/modules/core/commerce/domain/product-search-rules.spec.ts`
 - `apps/api/src/modules/core/commerce/domain/spec-rules.spec.ts`
 - `apps/api/test/integration/catalog-details.int-spec.ts`
 - `apps/api/test/integration/catalog.int-spec.ts`
 - `apps/dashboard/e2e/catalog.spec.ts`
 - `apps/dashboard/src/modules/catalog/features/couriers/couriers.page.test.tsx`
+- `apps/dashboard/src/modules/catalog/features/import/import-fields.test.ts`
+- `apps/dashboard/src/modules/catalog/features/import/import.page.test.tsx`
+- `apps/dashboard/src/modules/catalog/features/import/read-table.test.ts`
 - `apps/dashboard/src/modules/catalog/features/marketplaces/marketplaces.page.test.tsx`
 - `apps/dashboard/src/modules/catalog/features/notices/draft-notice-rules.test.ts`
 - `apps/dashboard/src/modules/catalog/features/notices/draft-toasts.test.tsx`

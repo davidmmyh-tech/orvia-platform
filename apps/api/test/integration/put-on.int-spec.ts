@@ -339,7 +339,7 @@ describe("What is put on a picture and a video (integration)", () => {
       expect(asked.brief.video.on).toEqual({ logo: false, end: NO_END });
       writes(LINES);
       await runner().runWorkspace(a.workspaceId);
-      expect(media().joins).toEqual([{ refs: [expect.any(String), expect.any(String)], width: 720, height: 1280, overlay: null, ending: null }]);
+      expect(media().joins).toEqual([{ refs: [expect.any(String), expect.any(String)], width: 720, height: 1280, overlay: null, ending: null, scrub: false }]);
       const made = await task(a, asked.taskId);
       expect(made.draft.leftOff).toEqual([]);
       expect(await file(made.draft.fileId)).toMatchObject({ durationMs: 10_000 });

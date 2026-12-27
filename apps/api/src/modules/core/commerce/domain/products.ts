@@ -288,8 +288,8 @@ export class Products {
     return tx.product.findUniqueOrThrow({ where: { id: productId }, select: { id: true, title: true, description: true, publishedAt: true, archivedAt: true } });
   }
 
-  /** Writes a new product on an address of its own: the first free one from `base`, tried again when another request took it meanwhile. */
-  private async insert(store: CatalogStore, write: (tx: Prisma.TransactionClient, slug: string) => Promise<string>, base: string, db: Db = this.prisma): Promise<string> {
+  /** Writes a new product on an address of its own: the first free one from `base`, tried again when another request took it meanwhile. For `ProductImport` too. */
+  async insert(store: CatalogStore, write: (tx: Prisma.TransactionClient, slug: string) => Promise<string>, base: string, db: Db = this.prisma): Promise<string> {
     for (let attempt = 0; ; attempt += 1) {
       const taken = new Set((await db.product.findMany({ where: { storeId: store.id, slug: { startsWith: base } }, select: { slug: true } })).map((product) => product.slug));
       try {

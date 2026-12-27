@@ -10,6 +10,8 @@ export const CommerceEvent = {
   productRestored: "product.restored",
   productDeleted: "product.deleted",
   productDuplicated: "product.duplicated",
+  productsExported: "product.exported",
+  productsImported: "product.imported",
   variantAdded: "product.variant_added",
   variantSaved: "product.variant_saved",
   variantRemoved: "product.variant_removed",
