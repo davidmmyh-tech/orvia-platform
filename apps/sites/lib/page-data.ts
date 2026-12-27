@@ -2,14 +2,14 @@ import "server-only";
 import { type ChatHours, isTemplateKey, type TemplateKey } from "@orvistra/templates";
 import { headers } from "next/headers";
 import { cache } from "react";
-import { apiListSearch, type CatalogData, isKeptList, type ListQuery, type ProductData, type ProductsData } from "./catalog-view";
+import { apiListSearch, type CatalogData, isKeptList, type ListQuery, type ProductData, type ProductsData, type ShelvesData } from "./catalog-view";
 import type { CatalogAddresses } from "./seo";
 import { shopperIp } from "./shopper-request";
 import type { CustomPageData } from "./custom-page-view";
 import { type PageRef, type Site, type SiteData, siteOf } from "./site";
 import { callApi } from "./storefront-api";
 import { demoTemplateOf } from "./demo-rules";
-import { demoCatalog, demoProductByKey, demoProducts, demoSiteData } from "./demo/demo-reads";
+import { demoCatalog, demoProductByKey, demoProducts, demoShelves, demoSiteData } from "./demo/demo-reads";
 import { isPerson } from "./visit-rules";
 import { settings } from "./settings";
 import { findStore } from "./stores";
@@ -141,6 +141,15 @@ export async function readProducts(storeId: string, how: "kept" | "now", query: 
   if (res.status === 404 || res.status === 400) return { kind: "missing" };
   if (!res.ok) throw new Error(`Reading the products answered ${String(res.status)}`);
   return { kind: "found", data: ((await res.json()) as { data: ProductsData }).data };
+}
+
+/** What a home page made of shelves shows (`uses.shelves`): kept with the store's pages. */
+export async function readShelves(storeId: string, how: "kept" | "now"): Promise<ShelvesData> {
+  const demo = demoTemplateOf(storeId) ?? (await sampleOf(storeId, how));
+  if (demo) return demoShelves(demo);
+  const res = await callApi("/catalog/shelves", { storeId, ...keptFor(storeId, how) });
+  if (!res.ok) throw new Error(`Reading the shelves answered ${String(res.status)}`);
+  return ((await res.json()) as { data: ShelvesData }).data;
 }
 
 /** One product by the key in its address; null when the store shows none with it. */

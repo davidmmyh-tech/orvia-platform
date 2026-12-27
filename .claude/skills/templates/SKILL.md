@@ -45,6 +45,7 @@ uses: { products: "list", categories: true, search: true, filters: true, account
 ```
 
 - `products`: how products are offered. Today only `list` (all published products in a list with pages and a sort, a page each, the cart and checkout).
+- `shelves`: the home page is handed a shelf per category (`catalog.shelves`) and what is on sale (`catalog.offers`). For a store with many products (Bazaar); off otherwise.
 - `categories`, `search`, `filters` (specs and price), `accounts` (shoppers' accounts), `customPages`: on or off.
 
 What the platform does with it, so a template never checks for itself:

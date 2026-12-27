@@ -55,6 +55,8 @@ export const STORE_TEXT_KEYS = [
   "catalog.pages.previous",
   "catalog.pages.next",
   "catalog.seeAll",
+  "catalog.more",
+  "catalog.offers",
   "search.label",
   "search.title",
   "search.submit",

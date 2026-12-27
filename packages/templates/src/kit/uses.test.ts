@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_USES, catalogRouteUsed, describeUses } from "./uses.ts";
+import { ALL_USES, catalogRouteUsed, describeUses, usedQuery } from "./uses.ts";
 
 /** docs/features/sites/templates.md, "What a template uses". */
 describe("what the Web designer is told the store has", () => {
@@ -29,6 +29,14 @@ describe("what the Web designer is told the store has", () => {
 
 /** docs/features/sites/templates.md, "What a template uses" */
 describe("the catalog's pages a template has", () => {
+  it("has its shelves told as a fact, only where the template draws them", () => {
+    expect(describeUses({ ...ALL_USES, shelves: true })).not.toBe(describeUses(ALL_USES));
+    expect(describeUses({ ...ALL_USES, shelves: true })).toMatch(/categor/);
+    const query = { spec: [], priceMin: "", priceMax: "", sale: true };
+    expect(usedQuery(query, ALL_USES).sale).toBe(true);
+    expect(usedQuery(query, { ...ALL_USES, filters: false }).sale).toBe(false);
+  });
+
   it("are the product's page alone where the store sells one product", () => {
     const one = { ...ALL_USES, products: "one" as const };
     expect(catalogRouteUsed({ page: "product", slug: "the-qolla", key: "0a1b2c3d" }, one)).toBe(true);

@@ -15,6 +15,7 @@ import {
   StoreCatalogDto,
   StoreProductDto,
   StoreProductsDto,
+  StoreShelvesDto,
 } from "@/modules/core/commerce/commerce.module";
 import type { StoreScope } from "@/modules/core/sites/sites.module";
 import { CurrentStore } from "@/modules/storefront/access/access.module";
@@ -44,7 +45,7 @@ export class StoreCatalogController {
   @ApiOperation({
     operationId: "storefront_listProducts",
     summary: "One page of the store's products",
-    description: `The sites app only. The whole store or one category, 24 a page, narrowed by price and by specs' choices, sorted. ${shownOnly} A product none of whose variants can be bought stays in the list, marked.`,
+    description: `The sites app only. The whole store or one category, 24 a page, narrowed by price, by specs' choices and to what is on sale, sorted. ${shownOnly} A product none of whose variants can be bought stays in the list, marked.`,
   })
   @ApiDataResponse(StoreProductsDto)
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed` (`sort`, `priceMin`, `priceMax`, `spec`, `page`)" })
@@ -53,6 +54,17 @@ export class StoreCatalogController {
     const page = await this.catalog.products(scope, query);
     if (!page) throw new NotFoundException();
     return page;
+  }
+
+  @Get("shelves")
+  @ApiOperation({
+    operationId: "storefront_shelves",
+    summary: "The store's home page shelves",
+    description: `The sites app only, for a template that shows them. The first 10 categories with the first 12 products of each, and the first 12 products on sale. ${shownOnly}`,
+  })
+  @ApiDataResponse(StoreShelvesDto)
+  shelves(@CurrentStore() scope: StoreScope): Promise<StoreShelvesDto> {
+    return this.catalog.shelves(scope);
   }
 
   @Get("search")

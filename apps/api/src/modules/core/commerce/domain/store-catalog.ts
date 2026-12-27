@@ -9,9 +9,9 @@ import { STORE_CURRENCY, STORE_MINOR_UNITS, textOf } from "./catalog-rules";
 import { CommerceEvent } from "./commerce.events";
 import { documentsOf } from "./product-view";
 import { choicesOf, type SpecType, specValuesOf } from "./spec-rules";
-import type { ListStoreProductsDto, StoreCatalogAddressesDto, StoreCatalogDto, StoreProductCardDto, StoreProductDto, StoreProductsDto } from "./store-catalog.dto";
+import type { ListStoreProductsDto, StoreCatalogAddressesDto, StoreCatalogDto, StoreProductCardDto, StoreProductDto, StoreProductsDto, StoreShelvesDto } from "./store-catalog.dto";
 import { pageDiscount, runningWhere } from "./discount-rules";
-import { isAvailable, isProductKey, keyRange, likePattern, listPrice, OTHERS_SHOWN, type PageOff, pagesOf, productKey, shownPrice, SITEMAP_PRODUCTS, specFilters, STORE_LIST_PAGE } from "./store-catalog-rules";
+import { HOME_SHELVES, isAvailable, isProductKey, keyRange, likePattern, listPrice, OTHERS_SHOWN, type PageOff, pagesOf, productKey, quickBuyVariant, SHELF_PRODUCTS, shownPrice, SITEMAP_PRODUCTS, specFilters, STORE_LIST_PAGE } from "./store-catalog-rules";
 
 const live = { archivedAt: null } as const;
 /** A product a store shows: published, and not archived. Every read here starts from this and the request's store. */
@@ -22,9 +22,14 @@ const cardSelect = {
   slug: true,
   title: true,
   featured: true,
-  variants: { where: live, select: { price: true, salePrice: true, stock: true } },
+  variants: { where: live, select: { id: true, price: true, salePrice: true, stock: true } },
+  buyerFields: { orderBy: { position: "asc" }, select: { id: true, label: true, required: true, maxLength: true } },
   pictures: { orderBy: { position: "asc" }, select: { fileId: true, alt: true } },
 } satisfies Prisma.ProductSelect;
+/** The same as SQL, for a query on `products p`. */
+const shownSql = (scope: StoreScope) => Prisma.sql`p.store_id = ${scope.storeId}::uuid AND p.published_at IS NOT NULL AND p.archived_at IS NULL`;
+/** A list's own order: the featured ones first, then the newest. */
+const FIRST = Prisma.sql`p.featured DESC, p.published_at DESC, p.id`;
 type CardRow = Prisma.ProductGetPayload<{ select: typeof cardSelect }>;
 
 const productSelect = {
@@ -36,13 +41,12 @@ const productSelect = {
   variants: { where: live, orderBy: { position: "asc" }, select: { id: true, price: true, salePrice: true, stock: true, pictureFileId: true, values: { select: { optionId: true, valueId: true } } } },
   categories: { orderBy: { category: { position: "asc" } }, select: { category: { select: { id: true, slug: true, name: true } } } },
   sections: { orderBy: { position: "asc" }, select: { id: true, title: true, content: true } },
-  buyerFields: { orderBy: { position: "asc" }, select: { id: true, label: true, required: true, maxLength: true } },
 } satisfies Prisma.ProductSelect;
 
 /** `ready`: the files that are still pictures of the workspace. A cover that is gone gives way to the next picture. `offFor`: a product's page discount. */
 function toCard(row: CardRow, ready: ReadonlySet<string>, offFor: (productId: string) => PageOff): StoreProductCardDto {
   const picture = row.pictures.find((item) => ready.has(item.fileId));
-  return { id: row.id, key: productKey(row.id), slug: row.slug, title: textOf(row.title), coverFileId: picture?.fileId ?? null, coverAlt: textOf(picture?.alt), ...listPrice(row.variants, offFor(row.id)), featured: row.featured };
+  return { id: row.id, key: productKey(row.id), slug: row.slug, title: textOf(row.title), coverFileId: picture?.fileId ?? null, coverAlt: textOf(picture?.alt), ...listPrice(row.variants, offFor(row.id)), featured: row.featured, buyVariantId: quickBuyVariant(row.variants, row.buyerFields.some((field) => field.required)) };
 }
 
 /**
@@ -70,15 +74,18 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
 
   /** What every list page needs: the currency, the categories that have something to show, and what a list is narrowed by. */
   async catalog(scope: StoreScope): Promise<StoreCatalogDto> {
-    const [categories, specs, products] = await Promise.all([
+    const onSale = this.onSale((await this.pageOffs(scope)).productIds);
+    const [categories, specs, products, [sale]] = await Promise.all([
       this.prisma.category.findMany({ where: inStore(scope), orderBy: { position: "asc" }, select: { id: true, slug: true, name: true, _count: { select: { products: { where: { product: shown(scope) } } } } } }),
       this.prisma.specDefinition.findMany({ where: { ...inStore(scope), filterable: true, type: "choice" }, orderBy: { position: "asc" }, select: { id: true, name: true, choices: true } }),
       this.prisma.product.count({ where: shown(scope) }),
+      this.prisma.$queryRaw<Array<{ total: number }>>`SELECT count(*)::int AS total FROM products p WHERE ${shownSql(scope)} AND ${onSale}`,
     ]);
     return {
       currency: STORE_CURRENCY,
       minorUnits: STORE_MINOR_UNITS,
       products,
+      onSale: sale?.total ?? 0,
       categories: categories.filter((category) => category._count.products > 0).map((category) => ({ id: category.id, slug: category.slug, name: textOf(category.name), products: category._count.products })),
       filters: specs.map((spec) => ({ id: spec.id, name: textOf(spec.name), choices: choicesOf(spec.choices) })).filter((spec) => spec.choices.length > 0),
     };
@@ -99,10 +106,11 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
     }
     const page = query.page ?? 1;
     const sells = Prisma.sql`(SELECT min(least(v.price, coalesce(v.sale_price, v.price))) FROM product_variants v WHERE v.product_id = p.id AND v.archived_at IS NULL AND v.price IS NOT NULL)`;
-    const where: Prisma.Sql[] = [Prisma.sql`p.store_id = ${scope.storeId}::uuid`, Prisma.sql`p.published_at IS NOT NULL`, Prisma.sql`p.archived_at IS NULL`];
+    const where: Prisma.Sql[] = [shownSql(scope)];
     if (categoryId) where.push(Prisma.sql`EXISTS (SELECT 1 FROM product_categories pc WHERE pc.product_id = p.id AND pc.category_id = ${categoryId}::uuid)`);
     if (query.priceMin !== undefined) where.push(Prisma.sql`${sells} >= ${query.priceMin}`);
     if (query.priceMax !== undefined) where.push(Prisma.sql`${sells} <= ${query.priceMax}`);
+    if (query.onSale) where.push(this.onSale((await this.pageOffs(scope)).productIds));
     // One of the choices asked of each spec: each is "the stored values contain this pair", which the GIN index answers.
     for (const [specId, choices] of specFilters(query.spec)) where.push(Prisma.sql`(${Prisma.join(choices.map((choice) => Prisma.sql`p.specs @> ${JSON.stringify({ [specId]: choice })}::jsonb`), " OR ")})`);
     if (words !== null) {
@@ -117,7 +125,7 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
           ? Prisma.sql`${sells} DESC NULLS LAST, p.id`
           : query.sort === "newest"
             ? Prisma.sql`p.published_at DESC, p.id`
-            : Prisma.sql`p.featured DESC, p.published_at DESC, p.id`;
+            : FIRST;
     const filter = Prisma.join(where, " AND ");
     const [found, counted] = await Promise.all([
       this.prisma.$queryRaw<Array<{ id: string }>>`SELECT p.id FROM products p WHERE ${filter} ORDER BY ${order} LIMIT ${STORE_LIST_PAGE} OFFSET ${(page - 1) * STORE_LIST_PAGE}`,
@@ -126,6 +134,29 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
     const total = counted[0]?.total ?? 0;
     const { items, pictureFacts } = await this.cards(scope, found.map((row) => row.id));
     return { items, total, page, pages: pagesOf(total), pictureFacts };
+  }
+
+  /**
+   * What a home page made of shelves shows (sites/templates.md, "What a template uses"): the first
+   * categories, each with the first of its products, and the first products on sale.
+   */
+  async shelves(scope: StoreScope): Promise<StoreShelvesDto> {
+    const [categories, { productIds }] = await Promise.all([
+      this.prisma.category.findMany({ where: { ...inStore(scope), products: { some: { product: shown(scope) } } }, orderBy: { position: "asc" }, take: HOME_SHELVES, select: { id: true, slug: true } }),
+      this.pageOffs(scope),
+    ]);
+    const [picked, onSale] = await Promise.all([
+      this.picked(scope, [], categories.map((category) => ({ category: category.id, count: SHELF_PRODUCTS }))),
+      this.prisma.$queryRaw<Array<{ id: string }>>`SELECT p.id FROM products p WHERE ${shownSql(scope)} AND ${this.onSale(productIds)} ORDER BY ${FIRST} LIMIT ${SHELF_PRODUCTS}`,
+    ]);
+    const offers = await this.cards(scope, onSale.map((row) => row.id));
+    return { shelves: categories.map((category, at) => ({ category: category.slug, items: picked.lists[at]!.items })), offers: offers.items, pictureFacts: { ...picked.pictureFacts, ...offers.pictureFacts } };
+  }
+
+  /** On sale: a variant with a lower sale price, or a product a discount its page shows is on (`productIds`). */
+  private onSale(productIds: readonly string[]): Prisma.Sql {
+    const sale = Prisma.sql`EXISTS (SELECT 1 FROM product_variants s WHERE s.product_id = p.id AND s.archived_at IS NULL AND s.sale_price < s.price)`;
+    return productIds.length === 0 ? sale : Prisma.sql`(${sale} OR p.id IN (${Prisma.join(productIds.map((id) => Prisma.sql`${id}::uuid`))}))`;
   }
 
   /**
@@ -177,7 +208,7 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
     const ready = new Set(Object.keys(pictureFacts));
     // A variant's values in the order of the product's options, whatever order the rows came in.
     const position = new Map(row.options.map((option, at) => [option.id, at]));
-    const offFor = await this.pageOffs(scope);
+    const { offFor } = await this.pageOffs(scope);
     return {
       id: row.id,
       key: productKey(row.id),
@@ -256,13 +287,13 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
    * (commerce/discounts.md). Read for each answer: the pages are kept by the sites app, which the
    * worker's sweep tells when one starts or ends.
    */
-  private async pageOffs(scope: StoreScope): Promise<(productId: string) => PageOff> {
+  private async pageOffs(scope: StoreScope): Promise<{ offFor: (productId: string) => PageOff; productIds: string[] }> {
     const rows = await this.prisma.discount.findMany({
       where: { ...runningWhere(scope.storeId, this.clock.now()), kind: "automatic", target: "products", minimumSubtotal: null },
       select: { id: true, kind: true, valueKind: true, value: true, target: true, minimumSubtotal: true, usageLimit: true, used: true, products: { select: { productId: true } } },
     });
     const rules = rows.filter((row) => row.usageLimit === null || row.used < row.usageLimit).map((row) => ({ ...row, productIds: row.products.map((item) => item.productId) }));
-    return (productId) => (unitPrice) => pageDiscount(rules, productId, unitPrice);
+    return { offFor: (productId) => (unitPrice) => pageDiscount(rules, productId, unitPrice), productIds: [...new Set(rules.flatMap((rule) => rule.productIds))] };
   }
 
   /** Cards for these ids, in their order, with their covers' facts. */
@@ -273,7 +304,7 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
     const ordered = ids.flatMap((id) => byId.get(id) ?? []);
     // Every picture is asked about, so a cover that is gone gives way to the next; only the covers shown are answered.
     const facts = await this.sites.pictureFacts(scope, ordered.flatMap((row) => row.pictures.map((picture) => picture.fileId)));
-    const offFor = await this.pageOffs(scope);
+    const { offFor } = await this.pageOffs(scope);
     const items = ordered.map((row) => toCard(row, new Set(Object.keys(facts)), offFor));
     const covers = new Set(items.flatMap((item) => item.coverFileId ?? []));
     return { items, pictureFacts: Object.fromEntries(Object.entries(facts).filter(([id]) => covers.has(id))) };

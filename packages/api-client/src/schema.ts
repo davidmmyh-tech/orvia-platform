@@ -7893,9 +7893,29 @@ export interface paths {
         };
         /**
          * One page of the store's products
-         * @description The sites app only. The whole store or one category, 24 a page, narrowed by price and by specs' choices, sorted. Only products that are published and not archived. Published store or not: the sites app decides who sees it. A product none of whose variants can be bought stays in the list, marked.
+         * @description The sites app only. The whole store or one category, 24 a page, narrowed by price, by specs' choices and to what is on sale, sorted. Only products that are published and not archived. Published store or not: the sites app decides who sees it. A product none of whose variants can be bought stays in the list, marked.
          */
         get: operations["storefront_listProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/catalog/shelves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's home page shelves
+         * @description The sites app only, for a template that shows them. The first 10 categories with the first 12 products of each, and the first 12 products on sale. Only products that are published and not archived. Published store or not: the sites app decides who sees it.
+         */
+        get: operations["storefront_shelves"];
         put?: never;
         post?: never;
         delete?: never;
@@ -17742,7 +17762,7 @@ export interface components {
              * @example showcase
              * @enum {string}
              */
-            template: "essential" | "showcase" | "horizon" | "premiere";
+            template: "essential" | "showcase" | "horizon" | "premiere" | "bazaar";
         };
         /** @enum {string} */
         StorePageKind: "campaign" | "extra";
@@ -20042,6 +20062,8 @@ export interface components {
             minorUnits: number;
             /** @description How many products the store shows. */
             products: number;
+            /** @description How many of them are on sale: a sale price, or a discount their pages show. */
+            onSale: number;
             /** @description The categories with at least one shown product, in the merchant's order. */
             categories: components["schemas"]["StoreCategoryDto"][];
             /** @description The specs shoppers narrow a list by: each a choice from a list. */
@@ -20073,6 +20095,11 @@ export interface components {
             /** @description At least one variant can be bought. False: shown as out of stock, never hidden. */
             available: boolean;
             featured: boolean;
+            /**
+             * Format: uuid
+             * @description The variant a list adds to the cart by itself: of a product with one variant that can be bought and no question that must be answered. Null: it is chosen on the product's page.
+             */
+            buyVariantId: string | null;
         };
         StoreProductsDto: {
             items: components["schemas"]["StoreProductCardDto"][];
@@ -20081,6 +20108,21 @@ export interface components {
             page: number;
             /** @description At least 1: an empty list has one page that says so. */
             pages: number;
+            /** @description The size and the public copies of every picture this answer names, by file id. A file that is gone is not here, and is named nowhere in the answer. */
+            pictureFacts: {
+                [key: string]: components["schemas"]["StorePictureDto"];
+            };
+        };
+        StoreShelfDto: {
+            /** @description The category's slug; its name is in the catalog. */
+            category: string;
+            items: components["schemas"]["StoreProductCardDto"][];
+        };
+        StoreShelvesDto: {
+            /** @description The first categories with a shown product, in the merchant's order, each with the first of its products. */
+            shelves: components["schemas"]["StoreShelfDto"][];
+            /** @description The first of the products on sale. */
+            offers: components["schemas"]["StoreProductCardDto"][];
             /** @description The size and the public copies of every picture this answer names, by file id. A file that is gone is not here, and is named nowhere in the answer. */
             pictureFacts: {
                 [key: string]: components["schemas"]["StorePictureDto"];
@@ -48143,6 +48185,8 @@ export interface operations {
                 priceMax?: number;
                 /** @description `{spec id}:{choice id}`, repeated. A product must have one of the choices asked of each spec. A pair that names nothing narrows nothing. */
                 spec?: string[];
+                /** @description Only products on sale: a sale price, or a discount their pages show. */
+                onSale?: boolean;
                 page?: number;
             };
             header: {
@@ -48193,6 +48237,39 @@ export interface operations {
             };
         };
     };
+    storefront_shelves: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreShelvesDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     storefront_searchProducts: {
         parameters: {
             query: {
@@ -48206,6 +48283,8 @@ export interface operations {
                 priceMax?: number;
                 /** @description `{spec id}:{choice id}`, repeated. A product must have one of the choices asked of each spec. A pair that names nothing narrows nothing. */
                 spec?: string[];
+                /** @description Only products on sale: a sale price, or a discount their pages show. */
+                onSale?: boolean;
                 page?: number;
                 /** @description What the shopper typed. Matched against titles in both languages and SKUs, by trigram: no stemming. Under 2 letters finds nothing. */
                 q: string;

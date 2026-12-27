@@ -1,6 +1,6 @@
 import type { StorefrontKey, Translator } from "@orvistra/i18n";
 import { catalogPath, type CatalogRoute, formatMoney, type Language, languagePrefix, LIST_SORTS, type ListSort, type Localized, type PictureFacts, PRODUCTS_PATH, richTextOf, SEARCH_PATH, textIn, VARIANT_PARAM } from "@orvistra/templates";
-import type { CatalogLinkView, CatalogListView, CatalogView, ProductCardView, ProductView, ShownPicture } from "@orvistra/templates/view";
+import type { CatalogLinkView, CatalogListView, CatalogView, ProductCardView, ProductView, ShelfView, ShownPicture } from "@orvistra/templates/view";
 import { ANSWER_PREFIX } from "./cart-rules";
 import { CART_COUNT_API } from "./store-routes";
 import { shownPicture } from "./picture-addresses";
@@ -17,6 +17,8 @@ export interface CatalogData {
   currency: string | null;
   minorUnits: number;
   products: number;
+  /** How many of them are on sale. */
+  onSale: number;
   categories: Array<{ id: string; slug: string; name: Localized; products: number }>;
   filters: Array<{ id: string; name: Localized; choices: Array<{ id: string; label: Localized }> }>;
 }
@@ -31,6 +33,13 @@ export interface CardData {
   compareAt: number | null;
   from: boolean;
   available: boolean;
+  /** The variant its card adds to the cart by itself; null: it is chosen on its page. */
+  buyVariantId: string | null;
+}
+export interface ShelvesData {
+  shelves: Array<{ category: string; items: CardData[] }>;
+  offers: CardData[];
+  pictureFacts: Record<string, PictureFacts>;
 }
 export interface ProductsData {
   items: CardData[];
@@ -72,9 +81,11 @@ export interface ListQuery {
   page: number;
   priceMin: string;
   priceMax: string;
+  /** Only what is on sale. */
+  sale: boolean;
   spec: string[];
 }
-export const NO_QUERY: ListQuery = { q: "", sort: null, page: 1, priceMin: "", priceMax: "", spec: [] };
+export const NO_QUERY: ListQuery = { q: "", sort: null, page: 1, priceMin: "", priceMax: "", sale: false, spec: [] };
 
 const AMOUNT = /^\d{1,9}(?:\.\d{1,3})?$/;
 const SPEC = /^[0-9a-f-]{36}:[0-9a-f-]{36}$/i;
@@ -100,6 +111,7 @@ export function readListQuery(search: Search): ListQuery {
     page: Number.isInteger(page) && page >= 1 && page <= MAX_PAGE ? page : 1,
     priceMin: amount(first(search.priceMin)),
     priceMax: amount(first(search.priceMax)),
+    sale: first(search.sale) === "1",
     spec: [...new Set(spec)].sort().slice(0, MAX_SPECS),
   };
 }
@@ -109,6 +121,7 @@ const pairsOf = (query: ListQuery): Array<[string, string]> => [
   ...(query.sort ? [["sort", query.sort] as [string, string]] : []),
   ...(query.priceMin ? [["priceMin", query.priceMin] as [string, string]] : []),
   ...(query.priceMax ? [["priceMax", query.priceMax] as [string, string]] : []),
+  ...(query.sale ? [["sale", "1"] as [string, string]] : []),
   ...query.spec.map((pair) => ["spec", pair] as [string, string]),
   ...(query.page > 1 ? [["page", String(query.page)] as [string, string]] : []),
 ];
@@ -119,7 +132,7 @@ export function listHref(path: string, query: ListQuery): string {
   return search ? `${path}?${search}` : path;
 }
 
-export const isNarrowed = (query: ListQuery): boolean => query.sort !== null || query.priceMin !== "" || query.priceMax !== "" || query.spec.length > 0;
+export const isNarrowed = (query: ListQuery): boolean => query.sort !== null || query.priceMin !== "" || query.priceMax !== "" || query.sale || query.spec.length > 0;
 /** Whether the API's answer for this list may be kept with the store's pages. */
 export const isKeptList = (query: ListQuery): boolean => query.q === "" && query.priceMin === "" && query.priceMax === "" && query.spec.length === 0 && query.page <= KEPT_PAGES;
 
@@ -132,6 +145,7 @@ export function apiListSearch(query: ListQuery, minorUnits: number, category: st
   if (query.sort) search.set("sort", query.sort);
   if (query.priceMin) search.set("priceMin", minor(query.priceMin));
   if (query.priceMax) search.set("priceMax", minor(query.priceMax));
+  if (query.sale) search.set("onSale", "true");
   for (const pair of query.spec) search.append("spec", pair);
   if (query.page > 1) search.set("page", String(query.page));
   const text = search.toString();
@@ -171,12 +185,23 @@ export function pictureFactsOf(facts: Record<string, PictureFacts>, copies: bool
   return copies ? facts : Object.fromEntries(Object.entries(facts).map(([id, { width, height }]) => [id, { width, height }]));
 }
 
+/** What share of the crossed-out price is off, in whole percent, never more than it is. Null: nothing, or less than one. */
+export function percentOff(price: number | null, compareAt: number | null): number | null {
+  if (price === null || compareAt === null || compareAt <= price) return null;
+  const percent = Math.floor(((compareAt - price) * 100) / compareAt);
+  return percent > 0 ? percent : null;
+}
+
 /** How a page's language, currency and addresses are written, and one product's card with them. */
 export function cardTools(context: CatalogContext, pictures: Record<string, PictureFacts>) {
-  const { site, base, catalog } = context;
+  const { site, base, catalog, t, cart } = context;
   const say = (value: Localized | null | undefined): string => (value ? textIn(value, site.language, site.facts.defaultLanguage) : "");
   const money = (amount: number | null): string | null => (amount === null || !catalog.currency ? null : formatMoney(amount, catalog.currency, catalog.minorUnits, site.language, site.facts.country));
   const picture = (fileId: string | null): ShownPicture | null => (fileId && Object.hasOwn(pictures, fileId) ? shownPicture(base, fileId, pictures[fileId]!) : null);
+  const saving = (price: number | null, compareAt: number | null): string | null => {
+    const percent = percentOff(price, compareAt);
+    return percent === null ? null : t("storefront.product.saving", { percent: new Intl.NumberFormat(`${site.language}-${site.facts.country}`, { style: "percent" }).format(percent / 100) });
+  };
   const card = (item: CardData): ProductCardView => ({
     href: catalogAddress(context, { page: "product", slug: item.slug, key: item.key }),
     title: say(item.title),
@@ -184,10 +209,12 @@ export function cardTools(context: CatalogContext, pictures: Record<string, Pict
     alt: say(item.coverAlt),
     price: money(item.price),
     compareAt: money(item.compareAt),
+    saving: saving(item.price, item.compareAt),
     from: item.from,
     available: item.available,
+    quickBuy: cart && item.buyVariantId ? { action: context.cartAction ?? CART_ACTION, next: cart, variantId: item.buyVariantId } : null,
   });
-  return { say, money, picture, card };
+  return { say, money, saving, picture, card };
 }
 
 /** The whole store, then every category that has something to show. `at`: the list the page is, or null on a page that is none. */
@@ -205,6 +232,18 @@ function categoryLinks(context: CatalogContext, at: ListRoute | null): CatalogLi
 export function shopView(context: CatalogContext, featured: ProductsData | null, shown: number): CatalogView {
   const { card } = cardTools(context, pictureFactsOf(featured?.pictureFacts ?? {}, context.copies));
   return { open: context.catalog.products > 0, productsHref: productsAddress(context.base, context.site), cartHref: context.cart, cartCount: context.cartCount ?? (context.cart ? { from: CART_COUNT_API } : null), accountHref: context.account, searchHref: usesOf(context.site).search ? catalogAddress(context, { page: "search" }) : null, featured: (featured?.items ?? []).slice(0, shown).map(card), categories: categoryLinks(context, null), list: null, product: null };
+}
+
+/** A home page's shelves, for a template that has them: each category's first products under its name, and what is on sale. A shelf with nothing on it is left out. */
+export function shelvesView(context: CatalogContext, data: ShelvesData): { shelves: ShelfView[]; offers: ShelfView | null } {
+  const { say, card } = cardTools(context, pictureFactsOf(data.pictureFacts, context.copies));
+  const shelves = data.shelves.flatMap(({ category, items }): ShelfView[] => {
+    const named = context.catalog.categories.find((item) => item.slug === category);
+    return named && items.length > 0 ? [{ label: say(named.name), href: catalogAddress(context, { page: "category", slug: category }), items: items.map(card) }] : [];
+  });
+  // Every offer shows what it saves: one whose lowest price is not the lowered one stays in the list alone.
+  const offers = data.offers.map(card).filter((item) => item.saving !== null);
+  return { shelves, offers: offers.length > 0 ? { label: context.t("storefront.catalog.offers"), href: listHref(catalogAddress(context, { page: "products" }), { ...NO_QUERY, sale: true }), items: offers } : null };
 }
 
 export type ListRoute = Extract<CatalogRoute, { page: "products" | "category" | "search" }>;
@@ -231,7 +270,10 @@ export function listView(context: CatalogContext, route: ListRoute, query: ListQ
     items: (result?.items ?? []).map(card),
     categories: categoryLinks(context, route),
     sorts: [link(t("storefront.catalog.sort.default"), here({ sort: null }), query.sort === null), ...LIST_SORTS.map((sort) => link(t(`storefront.catalog.sort.${sort}`), here({ sort }), query.sort === sort))],
-    filters: (uses.filters ? catalog.filters : [])
+    // What is on sale is a filter like any other, there while the store has an offer.
+    filters: [
+      ...(uses.filters && (catalog.onSale > 0 || query.sale) ? [{ name: t("storefront.catalog.offers"), choices: [link(t("storefront.catalog.offers.only"), here({ sale: !query.sale }), query.sale)] }] : []),
+      ...(uses.filters ? catalog.filters : [])
       .map((filter) => ({
         name: say(filter.name),
         choices: filter.choices.map((choice) => {
@@ -241,6 +283,7 @@ export function listView(context: CatalogContext, route: ListRoute, query: ListQ
         }),
       }))
       .filter((filter) => filter.choices.length > 0),
+    ],
     price: uses.filters && catalog.currency
       ? { action: path, min: query.priceMin, max: query.priceMax, hidden: pairsOf({ ...query, page: 1, priceMin: "", priceMax: "" }).map(([name, value]) => ({ name, value })) }
       : null,
@@ -261,7 +304,7 @@ export function chosenVariant(product: ProductData, asked: string | null): Varia
 /** One product's page. `origin`: the store's public address, for what is shared. */
 export function productView(context: CatalogContext, product: ProductData, asked: string | null, origin: string): ProductView {
   const { t, site } = context;
-  const { say, money, picture, card } = cardTools(context, pictureFactsOf(product.pictureFacts, context.copies));
+  const { say, money, saving, picture, card } = cardTools(context, pictureFactsOf(product.pictureFacts, context.copies));
   const address = catalogAddress(context, { page: "product", slug: product.slug, key: product.key });
   const chosen = chosenVariant(product, asked);
   const title = say(product.title);
@@ -292,6 +335,7 @@ export function productView(context: CatalogContext, product: ProductData, asked
     })),
     price: money(chosen?.price ?? null),
     compareAt: money(chosen?.compareAt ?? null),
+    saving: saving(chosen?.price ?? null, chosen?.compareAt ?? null),
     available: chosen?.available ?? false,
     variantId: chosen?.id ?? null,
     buy:

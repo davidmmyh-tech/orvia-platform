@@ -73,7 +73,7 @@ export const demoLowest = (product: DemoProduct, index: number): number => Math.
 export function demoCard(demo: TemplateDemo, index: number): CardData {
   const product = demo.products[index]!;
   const prices = demoVariants(product, index).map((variant) => variant.price);
-  return { id: idOf(VARIANT, index), key: demoKey(index), slug: product.slug, title: product.title, coverFileId: pictureOf(demo, product).fileId, coverAlt: pictureOf(demo, product).alt, price: Math.min(...prices), compareAt: product.compareAt, from: new Set(prices).size > 1, available: product.available };
+  return { id: idOf(VARIANT, index), key: demoKey(index), slug: product.slug, title: product.title, coverFileId: pictureOf(demo, product).fileId, coverAlt: pictureOf(demo, product).alt, price: Math.min(...prices), compareAt: product.compareAt, from: new Set(prices).size > 1, available: product.available, buyVariantId: product.option || !product.available ? null : idOf(VARIANT, index, 0) };
 }
 
 export function demoProduct(demo: TemplateDemo, index: number): ProductData {
@@ -107,6 +107,7 @@ export function demoCatalogOf(demo: TemplateDemo): CatalogData {
     currency: DEMO_CURRENCY,
     minorUnits: DEMO_MINOR_UNITS,
     products: demo.products.length,
+    onSale: demo.products.filter((product) => product.compareAt !== null).length,
     categories: demo.categories.map((category, at) => ({ id: idOf(CATEGORY, at), slug: category.slug, name: category.name, products: demo.products.filter((product) => product.category === category.slug).length })),
     filters: demo.filters.map((filter, at) => ({ id: idOf(FILTER, at), name: filter.name, choices: filter.choices.map((label, choice) => ({ id: idOf(CHOICE, at, choice), label })) })),
   };

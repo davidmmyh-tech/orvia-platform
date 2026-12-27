@@ -1,6 +1,7 @@
 import { essential } from "./essential/index.ts";
 import { horizon } from "./horizon/index.ts";
 import { premiere } from "./premiere/index.ts";
+import { bazaar } from "./bazaar/index.ts";
 import { showcase } from "./showcase/index.ts";
 import type { TemplateDefinition } from "./kit/template.ts";
 
@@ -50,7 +51,7 @@ export type { PremiereSettings } from "./premiere/schema.ts";
  * `every-template.test.tsx` check of each: a field and a note for every setting, every page of the
  * platform drawn in both languages with one main heading, and a custom page's classes all styled.
  */
-export const templates = { essential, showcase, horizon, premiere } as const;
+export const templates = { essential, showcase, horizon, premiere, bazaar } as const;
 export type TemplateKey = keyof typeof templates;
 /** The template a store has until its owner chooses another. */
 export const DEFAULT_TEMPLATE: TemplateKey = "essential";

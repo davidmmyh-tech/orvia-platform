@@ -1,4 +1,5 @@
-import type { CatalogListView, ProductBuyView, ProductView } from "./catalog.ts";
+import type { ReactNode } from "react";
+import type { CatalogListView, ProductBuyView, ProductCardView, ProductView } from "./catalog.ts";
 import type { StoreTextKey } from "./view-types.ts";
 
 /**
@@ -134,6 +135,21 @@ export function ListPages({ list, text }: { list: CatalogListView; text: Text })
         {text("catalog.pages.next")}
       </a>
     </nav>
+  );
+}
+
+/** One of the product to the cart, straight from its card: a plain form. Nothing where the shopper has something to choose first. */
+export function QuickAdd({ card, text, className, children }: { card: ProductCardView; text: Text; className: string; children: ReactNode }) {
+  if (!card.quickBuy) return null;
+  return (
+    <form method="post" action={card.quickBuy.action}>
+      <input type="hidden" name="variantId" value={card.quickBuy.variantId} />
+      <input type="hidden" name="next" value={card.quickBuy.next} />
+      <input type="hidden" name="quantity" value="1" />
+      <button type="submit" aria-label={`${text("product.addToCart")}: ${card.title}`} className={className}>
+        {children}
+      </button>
+    </form>
   );
 }
 

@@ -13,7 +13,7 @@ import { chromium } from "@playwright/test";
 
 const DEMO_URL = process.env.DEMO_URL ?? "http://demo.localhost:3001";
 // `TEMPLATES=horizon` takes only those named.
-const TEMPLATES = process.env.TEMPLATES?.split(",") ?? ["essential", "showcase", "horizon", "premiere"];
+const TEMPLATES = process.env.TEMPLATES?.split(",") ?? ["essential", "showcase", "horizon", "premiere", "bazaar"];
 const LANGUAGES = ["en", "ar"];
 const out = fileURLToPath(new URL("../../../packages/templates/thumbnails/", import.meta.url));
 mkdirSync(out, { recursive: true });

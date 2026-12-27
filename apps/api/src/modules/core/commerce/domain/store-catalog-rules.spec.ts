@@ -1,4 +1,4 @@
-import { isAvailable, isProductKey, keyRange, likePattern, listPrice, pagesOf, productKey, searchWords, shownPrice, specFilters } from "./store-catalog-rules";
+import { isAvailable, isProductKey, keyRange, likePattern, listPrice, pagesOf, productKey, quickBuyVariant, searchWords, shownPrice, specFilters } from "./store-catalog-rules";
 
 describe("a store's catalog for its visitors", () => {
   it("makes a product's key from its id, and the ids a key can start", () => {
@@ -25,6 +25,16 @@ describe("a store's catalog for its visitors", () => {
       [other, ["c1"]],
     ]);
     expect(specFilters(undefined).size).toBe(0);
+  });
+
+  it("adds to the cart from a list only what leaves the shopper nothing to choose or answer", () => {
+    const one = { id: "v1", price: 100, stock: 2 };
+    expect(quickBuyVariant([one], false)).toBe("v1");
+    expect(quickBuyVariant([one], true)).toBeNull();
+    expect(quickBuyVariant([one, { ...one, id: "v2" }], false)).toBeNull();
+    expect(quickBuyVariant([{ ...one, stock: 0 }], false)).toBeNull();
+    expect(quickBuyVariant([{ ...one, price: null }], false)).toBeNull();
+    expect(quickBuyVariant([], false)).toBeNull();
   });
 
   it("shows the sale price with the price crossed out only when it is lower", () => {

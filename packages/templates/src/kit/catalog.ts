@@ -58,7 +58,7 @@ export function catalogPath(route: CatalogRoute): string {
 /** What a list's address may carry, beside its path. Anything else is not the list's and is dropped. */
 export const LIST_SORTS = ["newest", "price_asc", "price_desc"] as const;
 export type ListSort = (typeof LIST_SORTS)[number];
-export const LIST_PARAMS = ["q", "sort", "page", "priceMin", "priceMax", "spec"] as const;
+export const LIST_PARAMS = ["q", "sort", "page", "priceMin", "priceMax", "sale", "spec"] as const;
 /** The parameter that says which variant of a product is shown. Never an address of its own: the page's one address is the product's. */
 export const VARIANT_PARAM = "variant";
 
@@ -86,9 +86,25 @@ export interface ProductCardView {
   price: string | null;
   /** The price crossed out beside it. */
   compareAt: string | null;
+  /** How much of the crossed-out price is off, written out ("25% off"); null when nothing is crossed out. */
+  saving: string | null;
   /** Its variants sell at different prices: the price is the lowest. */
   from: boolean;
   available: boolean;
+  /**
+   * Adds the product to the cart from its card: a form posted to `action` with `variantId`, `next`
+   * and `quantity` (the kit's `QuickAdd`). Null where the shopper has something to choose first, it
+   * is out of stock, or nothing is bought from this page.
+   */
+  quickBuy: { action: string; next: string; variantId: string } | null;
+}
+
+/** One row of a home page's products: a category, or what is on sale. */
+export interface ShelfView {
+  label: string;
+  /** The whole list. */
+  href: string;
+  items: ProductCardView[];
 }
 
 export interface CatalogLinkView {
@@ -156,6 +172,7 @@ export interface ProductView {
   /** The chosen variant's. */
   price: string | null;
   compareAt: string | null;
+  saving: string | null;
   available: boolean;
   /** The chosen variant. */
   variantId: string | null;
@@ -193,6 +210,10 @@ export interface CatalogView {
   featured: ProductCardView[];
   /** For the home page: the whole store, then every category that has something to show. */
   categories: CatalogLinkView[];
+  /** For the home page of a template with shelves (`uses.shelves`): the first categories, each with the first of its products. Absent elsewhere. */
+  shelves?: ShelfView[];
+  /** Beside them: the first products on sale; null when none is. */
+  offers?: ShelfView | null;
   list: CatalogListView | null;
   product: ProductView | null;
 }

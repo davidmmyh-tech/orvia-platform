@@ -4,6 +4,8 @@
  */
 import type { Locale } from "@orvistra/content";
 import { publicTemplateKeys, type TemplateKey, templates } from "@orvistra/templates";
+import bazaarAr from "@orvistra/templates/thumbnails/bazaar.ar.jpg";
+import bazaarEn from "@orvistra/templates/thumbnails/bazaar.en.jpg";
 import essentialAr from "@orvistra/templates/thumbnails/essential.ar.jpg";
 import essentialEn from "@orvistra/templates/thumbnails/essential.en.jpg";
 import horizonAr from "@orvistra/templates/thumbnails/horizon.ar.jpg";
@@ -24,6 +26,7 @@ const THUMBNAILS: Partial<Record<TemplateKey, Record<Locale, StaticImageData>>> 
   showcase: { en: showcaseEn, ar: showcaseAr },
   horizon: { en: horizonEn, ar: horizonAr },
   premiere: { en: premiereEn, ar: premiereAr },
+  bazaar: { en: bazaarEn, ar: bazaarAr },
 };
 
 export interface TemplateCard {
@@ -49,7 +52,7 @@ function demoBase(): string | null {
 }
 
 /** The newest template, shown first here (the owner's choice, 2026-12-26). The others keep the order a person choosing one sees. */
-const FIRST: TemplateKey = "premiere";
+const FIRST: TemplateKey = "bazaar";
 
 /** The templates as the landing shows them: their own names and summaries, in the page's language. */
 export function templateCards(locale: Locale): TemplateCard[] {

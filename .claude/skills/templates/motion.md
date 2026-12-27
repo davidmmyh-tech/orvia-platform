@@ -90,6 +90,10 @@ Depth from stills: a few pictures stacked in a pinned stage, the far ones moving
 - A landscape set for wide screens and a portrait set for phones, never one crop of the other.
 - Each layer is a picture setting the Designer can make (`source: "brand"`, its `purpose` saying which layer and that it needs a transparent ground). Whether the image model in use can make a transparent ground decides if this can be filled by the team; if not, the scene's still version (one picture) is what a store without its layers shows.
 
+## A row that goes on
+
+`<Rail>` (Bazaar's shelves): a list that scrolls sideways by touch, wheel or keyboard with no script, and gets two buttons once the browser knows there is more on that side. The caller's `li`s set how many stand across; hide the buttons on touch screens with its `buttonClassName`.
+
 ## Frame sequences
 
 A product turning, a camera moving, played by the scroll: a film from the Videographer moved by its `currentTime` (`ScrollFilm`, below), or numbered frames drawn on a canvas.

@@ -70,7 +70,7 @@ describe("a custom page in Essential", () => {
   });
 
   it("draws its live blocks in the store's own look, and none that has nothing to show", () => {
-    const card = { href: "/products/x", title: "Test bag", picture: null, alt: "", price: "EGP 100", compareAt: null, from: false, available: true };
+    const card = { href: "/products/x", title: "Test bag", picture: null, alt: "", price: "EGP 100", compareAt: null, saving: null, from: false, available: true, quickBuy: null };
     const nodes = [{ block: "product", product: FILE }, { block: "discount", discount: FILE }, { block: "video", host: "youtube", video: "abcDEF12345" }, { block: "chat" }] as const satisfies PageNode[];
     const shown: PageBlockView[] = [{ block: "product", card }, { block: "discount", title: "10% off", code: "WINTER10", lines: ["Line"], state: "over" }, { block: "video", src: "https://www.youtube-nocookie.com/embed/abcDEF12345" }];
     const html = render([...nodes], { blocks: Object.fromEntries(shown.map((view, index) => [pageBlockKey(nodes[index]!), view])) });

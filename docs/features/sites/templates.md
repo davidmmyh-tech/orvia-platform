@@ -48,6 +48,15 @@ sequenceDiagram
 | `showcase` | Showcase | One product on stage (owner, 2026-12-22; it replaced Shelf, the products-first template): a store that sells one thing, a niche or unique item. The home page is that product: a stage with its 3D model the shopper turns, a few numbered details, how it is made, its pictures beside its price, choices and the button that adds it to the cart, and the questions a buyer asks. No list of products, no categories, no search. |
 | `horizon` | Horizon | A night scene told as the page scrolls (2026-12-22): a store with a story and a few products of mood, such as perfumes, coffee, jewellery or skincare. The home page is a pinned opening where the subject rises from behind a horizon, the collection passed through sideways, the way from the maker to the door and a closing. It draws its own cart. Every store feature, as Essential. |
 | `premiere` | Premiere | A film of one product (owner, 2026-12-26): it fills the screen and moves as shoppers scroll, and the same page buys the product. A product launch, a gadget, a crafted piece, a perfume. |
+| `bazaar` | Bazaar | A shop floor for a store with many different products (owner, 2026-12-26): sections, offers and a shelf per category on one dense page, with the search always at hand. A general store, a supermarket, a pharmacy, home and electronics. |
+
+**Bazaar** (owner, 2026-12-26).
+
+- **For a store with many different products**: a marketplace's dense format in a look of our own. Its pages are a tinted shop floor with white counters; categories are doors (arches with a product standing in them), and a striped awning in the accent colour hangs over what is on offer and over what buys (the product's till, the cart's).
+- **The home page is the catalog's** (`uses.shelves`): the opening with one product on sale beside it, the categories' doors, the offers, a shelf for each of the first 10 categories (a long row, then two side by side, and again) with one banner among them, products from the whole store, and the reasons to buy. Only the opening, the banner and the reasons are written; the rest changes as the store does, and a part with nothing to show is not drawn.
+- **The search stays at hand**: the store's sign stays at the top as the page scrolls, with the search box and the cart (on a phone that line alone stays). The categories are a line under it.
+- **Shelves scroll sideways** by themselves; the kit's `Rail` adds buttons only where there is more to see. A card adds its product to the cart at once when there is nothing to choose (the kit's `QuickAdd`).
+- Products are shown whole on every page, never cut.
 
 **Premiere** (owner, 2026-12-26).
 
@@ -118,6 +127,7 @@ sequenceDiagram
 **What a template uses** (owner, 2026-12-22).
 
 - A template may leave out features every store has behind it, and says how it uses the rest: `uses` on its definition (`kit/uses.ts`). Today that is how products are offered (`list`: every published product in a list, each with its page, bought through the cart; `one`: one product, on the home page), and whether it has categories, search, filters (specs and price), shoppers' accounts and custom pages. Essential and Horizon use all of them; Showcase sells one product, with no categories, search or filters.
+- **Shelves** (`uses.shelves`, off unless a template asks; 2026-12-26): the home page is handed the first products of each of the first categories and the first products on sale (`catalog.shelves`, `catalog.offers`; `storefront_shelves`). A template that leaves it out costs the store no such read.
 - The platform hands a template only what it uses (`usesOf` in the sites app): no category links, search box, filter or account link is made for one that leaves them out, and their pages answer "not found": a category or the search (`catalogRouteUsed`), a filter in a list's address is dropped (`usedQuery`), the account pages, a custom page. The sitemap and the menu list only its own pages. The data stays: a store's categories, accounts and custom pages are kept, and come back with a template that uses them.
 - **The look** (decided 2026-12-23, the owner). A template says its look and feel in `look`, beside `forDesigner`: the mood of its pages and what a picture on them is like (its light, its ground, how the subject sits), in English, as facts, never a colour or a font (those are the store's own). It is told to the Web designer with the fill (`[The template's look]`), to the Designer for the site's and a custom page's pictures, and to the team for every picture made for the workspace (a campaign's pictures, product shots; team-roles.md, "The store's look"). `every-template.test.tsx` holds each template to one.
 - The Web designer is told what the store has (`describeUses`) beside what the template's pages draw (`forDesigner`), both as facts: never who the template is for or how a site should turn out. What the store lacks is named so no text points at it. The same is said when it writes a custom page.
@@ -370,6 +380,28 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `test-catalog.ts` | A store's catalog as the templates' tests are handed it. |
 | `view.ts` | Every template's markup, by its key. Only the stores app loads this: the API and the dashboard work with a template's settings and never its pages. |
 
+**`packages/templates/src/bazaar/`**
+
+| File | What it is for |
+| --- | --- |
+| `custom-page.ts` | How a custom page looks in Bazaar (docs/features/sites/custom-pages.md): a tinted floor, white counters on it, pictures under an arch and sections close together. |
+| `fields.ts` | How the editor shows each of Bazaar's settings, in the order of the page. |
+| `index.ts` | A store with many different products (decided 2026-12-26): its home page is a shop floor, a shelf for each category, with the search always at hand. |
+| `notes.ts` | What the Web designer is told about each of Bazaar's settings (docs/features/sites/fill.md). |
+| `schema.ts` | "Bazaar": the settings of the template for a store of many different products, and nobody else's (docs/features/sites/templates.md). |
+
+**`packages/templates/src/bazaar/view/`**
+
+| File | What it is for |
+| --- | --- |
+| `cart.tsx` | Bazaar's cart (docs/features/commerce/checkout.md, "The cart page"): each line on a counter, and the till beside them under its awning. Every word and amount is the platform's; the forms are the kit's. |
+| `catalog.tsx` | The filters, as a board beside the list: the categories, then each thing the list is narrowed by, a line per choice. Plain links and one form. |
+| `chrome.tsx` | The search, on every page: a plain form that asks for the search page. |
+| `home.tsx` | The home page is the shop floor: the opening, the categories' doors, what is on sale under its awning, a shelf for each category, and the first of the whole store. |
+| `index.tsx` | A custom page in Bazaar's look: its live blocks are the store's own cards. |
+| `pages.tsx` | The way in: the title on the main colour with the picture in its arch beside it, then what the business stands for as counters. |
+| `parts.tsx` | The width Bazaar's pages keep: wider than the other templates', as there is more on them. |
+
 **`packages/templates/src/essential/`**
 
 | File | What it is for |
@@ -440,6 +472,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | --- | --- |
 | `cart-count.tsx` | The mark on the cart's link: how many items the shopper's cart holds, drawn only when it holds some (`CatalogView.cartCount`). |
 | `product-model.tsx` | A product's 3D model on a store's page (`.claude/skills/templates/three-d.md`): the motion kit's viewer. |
+| `rail.tsx` | A row of things that goes on past the edge (.claude/skills/templates/motion.md): it scrolls sideways by itself, by touch, a wheel or the keyboard, and with no script; on top, two buttons move it by a screenful, drawn only once the browser knows there is more on that side. |
 | `scene-math.ts` | The arithmetic of a scroll scene (.claude/skills/templates/motion.md, "Scroll scenes"): pure, so the client component that writes it each frame stays a thin loop and this is tested alone. |
 | `scroll-film.tsx` | A film played by the page's scroll (.claude/skills/templates/motion.md, "A film played by the scroll"): it fills the box it is put in, inside a pinned `ScrollScene`, and shows the moment the scroll has reached, forward and back; it never plays by itself. |
 | `scroll-scene.tsx` | A pinned scroll scene (.claude/skills/templates/motion.md, "Scroll scenes"): the motion kit's `<PinnedStage>` and `<Reel>` in one part. |
@@ -507,6 +540,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 - `apps/sites/lib/fonts.test.ts`
 - `apps/sites/lib/site.test.ts`
 - `apps/sites/lib/store-routes.test.ts`
+- `packages/templates/src/bazaar/view/view.test.tsx`
 - `packages/templates/src/essential/view/view.test.tsx`
 - `packages/templates/src/every-template.test.tsx`
 - `packages/templates/src/horizon/view/view.test.tsx`

@@ -5,15 +5,21 @@
  */
 import { defaultSettings, demoSettings, type TemplateDefinition, type TemplateKey, templates } from "@orvistra/templates";
 import type { CartData } from "../cart-rules";
-import type { CatalogData, ListQuery, ProductData, ProductsData } from "../catalog-view";
+import type { CatalogData, ListQuery, ProductData, ProductsData, ShelvesData } from "../catalog-view";
 import type { SiteData } from "../site";
 import { DEMO_MINOR_UNITS, demoCard, demoModels, demoPictureFacts, demoCartOf, demoCatalogOf, demoIndexOf, demoLowest, demoProduct, demoSpecPair, demoVideoFacts } from "./demo-store";
 
 /**
  * Products on one page of a sample list. Fewer than a store's (24, `STORE_LIST_PAGE` in the API) on
- * purpose: a sample has a few products, and its list should still show its pages and the way between them.
+ * purpose: a sample has a few products, and its list should still show its pages and the way
+ * between them. A sample with more products than a store's page holds is paged as a store is.
  */
 export const DEMO_PAGE_SIZE = 6;
+const STORE_PAGE_SIZE = 24;
+export const demoPageSize = (products: number): number => (products > STORE_PAGE_SIZE ? STORE_PAGE_SIZE : DEMO_PAGE_SIZE);
+/** The API's own numbers (`HOME_SHELVES`, `SHELF_PRODUCTS` in `store-catalog-rules.ts`). */
+const SHELVES = 10;
+const ON_SHELF = 12;
 
 /** The sample store's site in its template: the template's defaults with the sample's words, checked by its schema. */
 export function demoSiteData(template: TemplateKey): SiteData {
@@ -40,13 +46,25 @@ export function demoProducts(template: TemplateKey, query: ListQuery, category: 
         const asked = filter.choices.map((_, choice) => demoSpecPair(at, choice)).filter((pair) => query.spec.includes(pair));
         return asked.length === 0 || product.specs.some((choice) => asked.includes(demoSpecPair(at, choice)));
       });
-      return (category === null || product.category === category) && words.every((word) => text.includes(word)) && (min === null || lowest >= min) && (max === null || lowest <= max) && specs && index >= 0;
+      return (category === null || product.category === category) && words.every((word) => text.includes(word)) && (min === null || lowest >= min) && (max === null || lowest <= max) && (!query.sale || product.compareAt !== null) && specs && index >= 0;
     });
   const sorted =
     query.sort === "newest" ? [...found].sort((a, b) => a.product.age - b.product.age) : query.sort === "price_asc" ? [...found].sort((a, b) => a.lowest - b.lowest) : query.sort === "price_desc" ? [...found].sort((a, b) => b.lowest - a.lowest) : found;
-  const pages = Math.max(1, Math.ceil(sorted.length / DEMO_PAGE_SIZE));
+  const size = demoPageSize(demo.products.length);
+  const pages = Math.max(1, Math.ceil(sorted.length / size));
   const page = Math.min(query.page, pages);
-  return { items: sorted.slice((page - 1) * DEMO_PAGE_SIZE, page * DEMO_PAGE_SIZE).map(({ index }) => demoCard(demo, index)), total: sorted.length, page, pages, pictureFacts: demoPictureFacts(demo) };
+  return { items: sorted.slice((page - 1) * size, page * size).map(({ index }) => demoCard(demo, index)), total: sorted.length, page, pages, pictureFacts: demoPictureFacts(demo) };
+}
+
+/** The sample's shelves, as the API answers a store's. */
+export function demoShelves(template: TemplateKey): ShelvesData {
+  const { demo } = templates[template];
+  const cards = (has: (product: (typeof demo.products)[number]) => boolean) => demo.products.flatMap((product, index) => (has(product) ? [demoCard(demo, index)] : [])).slice(0, ON_SHELF);
+  return {
+    shelves: demo.categories.slice(0, SHELVES).map(({ slug }) => ({ category: slug, items: cards((product) => product.category === slug) })),
+    offers: cards((product) => product.compareAt !== null),
+    pictureFacts: demoPictureFacts(demo),
+  };
 }
 
 /** One sample product by the key in its address, or null. */

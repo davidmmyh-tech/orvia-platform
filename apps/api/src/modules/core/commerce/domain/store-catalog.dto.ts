@@ -1,7 +1,7 @@
 /** What the API answers the sites app for a store's catalog (docs/features/commerce/storefront-catalog.md). Never a cost, a SKU or a stock number. */
 import { ApiExtraModels, ApiProperty, ApiPropertyOptional, getSchemaPath } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
-import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
 import { StorePictureDto } from "@/modules/core/sites/sites.module";
 import { LocalTextDto } from "./catalog.dto";
 import { MONEY_MAX, SLUG_MAX } from "./catalog-rules";
@@ -57,6 +57,9 @@ export class StoreCatalogDto {
   @ApiProperty({ description: "How many products the store shows." })
   products!: number;
 
+  @ApiProperty({ description: "How many of them are on sale: a sale price, or a discount their pages show." })
+  onSale!: number;
+
   @ApiProperty({ type: [StoreCategoryDto], description: "The categories with at least one shown product, in the merchant's order." })
   categories!: StoreCategoryDto[];
 
@@ -97,6 +100,9 @@ export class StoreProductCardDto {
 
   @ApiProperty()
   featured!: boolean;
+
+  @ApiProperty({ type: String, nullable: true, format: "uuid", description: "The variant a list adds to the cart by itself: of a product with one variant that can be bought and no question that must be answered. Null: it is chosen on the product's page." })
+  buyVariantId!: string | null;
 }
 
 export class ListStoreProductsDto {
@@ -136,6 +142,12 @@ export class ListStoreProductsDto {
   @MaxLength(120, { each: true })
   spec?: string[];
 
+  @ApiPropertyOptional({ type: Boolean, description: "Only products on sale: a sale price, or a discount their pages show." })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => (value === "true" ? true : value === "false" ? false : value))
+  @IsBoolean()
+  onSale?: boolean;
+
   @ApiPropertyOptional({ minimum: 1, default: 1 })
   @IsOptional()
   @Type(() => Number)
@@ -165,6 +177,26 @@ export class StoreProductsDto {
 
   @ApiProperty({ description: "At least 1: an empty list has one page that says so." })
   pages!: number;
+
+  @ApiProperty(pictureFacts)
+  pictureFacts!: Record<string, StorePictureDto>;
+}
+
+export class StoreShelfDto {
+  @ApiProperty({ description: "The category's slug; its name is in the catalog." })
+  category!: string;
+
+  @ApiProperty({ type: [StoreProductCardDto] })
+  items!: StoreProductCardDto[];
+}
+
+@ApiExtraModels(StorePictureDto)
+export class StoreShelvesDto {
+  @ApiProperty({ type: [StoreShelfDto], description: "The first categories with a shown product, in the merchant's order, each with the first of its products." })
+  shelves!: StoreShelfDto[];
+
+  @ApiProperty({ type: [StoreProductCardDto], description: "The first of the products on sale." })
+  offers!: StoreProductCardDto[];
 
   @ApiProperty(pictureFacts)
   pictureFacts!: Record<string, StorePictureDto>;

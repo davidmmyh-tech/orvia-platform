@@ -1,7 +1,7 @@
 import { createTranslator, storefrontMessages } from "@orvistra/i18n";
 import { catalogRouteUsed, type StoreFacts, templates, usedQuery } from "@orvistra/templates";
 import { afterEach, describe, expect, it } from "vitest";
-import { apiListSearch, type CardData, type CatalogContext, type CatalogData, chosenVariant, isKeptList, isNarrowed, listHref, listView, NO_QUERY, type ProductData, productView, readListQuery, shopView } from "./catalog-view";
+import { apiListSearch, type CardData, type CatalogContext, type CatalogData, chosenVariant, isKeptList, isNarrowed, listHref, listView, NO_QUERY, type ProductData, productView, percentOff, readListQuery, shelvesView, shopView } from "./catalog-view";
 
 const A = "00000000-0000-4000-8000-00000000000a";
 const B = "00000000-0000-4000-8000-00000000000b";
@@ -22,6 +22,7 @@ const catalog: CatalogData = {
   currency: "USD",
   minorUnits: 2,
   products: 2,
+  onSale: 0,
   categories: [
     { id: A, slug: "bags", name: { en: "Bags", ar: "حقائب" }, products: 2 },
     { id: B, slug: "empty", name: { en: "Empty", ar: "" }, products: 0 },
@@ -30,15 +31,17 @@ const catalog: CatalogData = {
 };
 const context = (change: Partial<CatalogContext> = {}): CatalogContext => ({ site: { template: "essential", language: "en", facts }, base: "", cart: null, account: null, t: createTranslator(storefrontMessages, "en"), catalog, copies: false, ...change });
 const arabic = (): CatalogContext => context({ site: { template: "essential", language: "ar", facts }, t: createTranslator(storefrontMessages, "ar") });
-const card = (change: Partial<CardData> = {}): CardData => ({ id: A, key: "0a1b2c3d", slug: "test-bag", title: { en: "Test bag", ar: "حقيبة اختبار" }, coverFileId: PHOTO, coverAlt: { en: "", ar: "" }, price: 4950, compareAt: 6000, from: false, available: true, ...change });
+const card = (change: Partial<CardData> = {}): CardData => ({ id: A, key: "0a1b2c3d", slug: "test-bag", title: { en: "Test bag", ar: "حقيبة اختبار" }, coverFileId: PHOTO, coverAlt: { en: "", ar: "" }, price: 4950, compareAt: 6000, from: false, available: true, buyVariantId: null, ...change });
 const page = (items: CardData[], pages = 1) => ({ items, total: items.length, page: 1, pages, pictureFacts: { [PHOTO]: { width: 800, height: 800, copies: { version: "v1", names: ["640.webp"] } } } });
 
 describe("a list's address", () => {
   it("reads what a list may carry and leaves the rest out", () => {
     expect(readListQuery({})).toEqual(NO_QUERY);
-    expect(readListQuery({ q: "  bag ", sort: "price_asc", page: "3", priceMin: "10", priceMax: "49.50", spec: [`${A}:${B}`, `${A}:${B}`, "junk"] })).toEqual({ q: "bag", sort: "price_asc", page: 3, priceMin: "10", priceMax: "49.5", spec: [`${A}:${B}`] });
+    expect(readListQuery({ q: "  bag ", sort: "price_asc", page: "3", priceMin: "10", priceMax: "49.50", spec: [`${A}:${B}`, `${A}:${B}`, "junk"] })).toEqual({ q: "bag", sort: "price_asc", page: 3, priceMin: "10", priceMax: "49.5", sale: false, spec: [`${A}:${B}`] });
     expect(readListQuery({ sort: "best", page: "0", priceMin: "-1", priceMax: "1e9", spec: "x" })).toEqual(NO_QUERY);
     expect(readListQuery({ page: "2.5" }).page).toBe(1);
+    expect(readListQuery({ sale: "1" }).sale).toBe(true);
+    expect(readListQuery({ sale: "yes" }).sale).toBe(false);
     expect(readListQuery({ q: "a".repeat(200) }).q).toHaveLength(80);
   });
 
@@ -50,6 +53,7 @@ describe("a list's address", () => {
   it("asks the API with prices in whole minor units", () => {
     expect(apiListSearch({ ...NO_QUERY, priceMin: "10", priceMax: "49.5", spec: [`${A}:${B}`], page: 2 }, 2, "bags")).toBe(`?category=bags&priceMin=1000&priceMax=4950&spec=${A}%3A${B}&page=2`);
     expect(apiListSearch(NO_QUERY, 2, null)).toBe("");
+    expect(apiListSearch({ ...NO_QUERY, sale: true }, 2, null)).toBe("?onSale=true");
   });
 
   it("keeps only a plain list's answer: never a search, a narrowed list or a far page", () => {
@@ -67,7 +71,7 @@ describe("what every page is handed", () => {
     const shop = shopView(context(), page([card(), card({ key: "0a1b2c3e", price: null, compareAt: null })]), 1);
     expect(shop.open).toBe(true);
     expect(shop.productsHref).toBe("/products");
-    expect(shop.featured).toEqual([{ href: "/products/test-bag-0a1b2c3d", title: "Test bag", picture: { src: `/media/${PHOTO}`, width: 800, height: 800 }, alt: "", price: "$49.50", compareAt: "$60", from: false, available: true }]);
+    expect(shop.featured).toEqual([{ href: "/products/test-bag-0a1b2c3d", title: "Test bag", picture: { src: `/media/${PHOTO}`, width: 800, height: 800 }, alt: "", price: "$49.50", compareAt: "$60", saving: "17% off", from: false, available: true, quickBuy: null }]);
     expect(shopView(context({ catalog: { ...catalog, products: 0 } }), null, 8)).toMatchObject({ open: false, featured: [] });
   });
 
@@ -85,7 +89,45 @@ describe("what every page is handed", () => {
   });
 });
 
+describe("what a card says and does by itself", () => {
+  it("writes what is off the crossed-out price, never more than it is, in the page's own digits", () => {
+    expect(percentOff(4950, 6000)).toBe(17);
+    expect(percentOff(5999, 6000)).toBeNull();
+    for (const [price, compareAt] of [[null, 6000], [4950, null], [6000, 6000], [7000, 6000]] as const) expect(percentOff(price, compareAt)).toBeNull();
+    expect(shopView(arabic(), page([card()]), 1).featured[0]!.saving).toMatch(/^خصم .*١٧/);
+  });
+
+  it("adds a product with nothing to choose to the cart, on a page that has one", () => {
+    const quick = page([card({ buyVariantId: C }), card()]);
+    expect(shopView(context({ cart: "/cart" }), quick, 2).featured.map((item) => item.quickBuy)).toEqual([{ action: "/api/cart", next: "/cart", variantId: C }, null]);
+    expect(shopView(context(), quick, 1).featured[0]!.quickBuy).toBeNull();
+  });
+});
+
+describe("a home page's shelves", () => {
+  const data = (offers: CardData[]) => ({ shelves: [{ category: "bags", items: [card()] }, { category: "empty", items: [] }, { category: "gone", items: [card()] }], offers, pictureFacts: {} });
+
+  it("puts each category's products under its name and address, and what is on sale beside them", () => {
+    const home = shelvesView(arabic(), data([card(), card({ compareAt: null })]));
+    expect(home.shelves).toMatchObject([{ label: "حقائب", href: "/ar/categories/bags", items: [{ title: "حقيبة اختبار" }] }]);
+    // An offer that would show no saving is left to the list.
+    expect(home.offers).toMatchObject({ label: "العروض", href: "/ar/products?sale=1", items: [{ compareAt: expect.any(String) }] });
+    expect(home.offers!.items).toHaveLength(1);
+    expect(shelvesView(context(), data([])).offers).toBeNull();
+  });
+});
+
 describe("a list page", () => {
+  it("offers what is on sale as a filter, while the store has any", () => {
+    const sale = context({ catalog: { ...catalog, onSale: 1 } });
+    expect(listView(sale, { page: "products" }, NO_QUERY, page([card()]), null).filters[0]).toEqual({ name: "Offers", choices: [{ label: "On sale", href: "/products?sale=1", current: false }] });
+    const narrowed = listView(sale, { page: "products" }, { ...NO_QUERY, sale: true }, page([card()], 2), null);
+    expect(narrowed.filters[0]!.choices[0]).toMatchObject({ href: "/products", current: true });
+    expect(narrowed.pages!.next).toBe("/products?sale=1&page=2");
+    expect(narrowed.clear).toBe("/products");
+    expect(listView(context(), { page: "products" }, NO_QUERY, page([card()]), null).filters.map((filter) => filter.name)).toEqual(["Material"]);
+  });
+
   it("links to every way of looking at it, each from its first page", () => {
     const list = listView(context(), { page: "category", slug: "bags" }, { ...NO_QUERY, page: 2, sort: "newest" }, page([card()], 3), null);
     expect(list).toMatchObject({ kind: "category", title: "Bags", summary: "1 product", clear: "/categories/bags", searchAction: "/search" });
@@ -247,7 +289,7 @@ describe("a template that leaves features out", () => {
 
   it("drops a filter from a list's address, and knows which catalog pages it has", () => {
     templates.essential.uses = { ...all, categories: false, search: false, filters: false };
-    const asked = { ...NO_QUERY, spec: [`${A}:${B}`], priceMin: "10" };
+    const asked = { ...NO_QUERY, spec: [`${A}:${B}`], priceMin: "10", sale: true };
     expect(usedQuery(asked, templates.essential.uses)).toEqual(NO_QUERY);
     expect(usedQuery(asked, all)).toEqual(asked);
     for (const route of [{ page: "category", slug: "bags" }, { page: "search" }] as const) expect(catalogRouteUsed(route, templates.essential.uses)).toBe(false);

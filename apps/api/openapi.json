@@ -39555,7 +39555,7 @@
     },
     "/v1/storefront/catalog/products": {
       "get": {
-        "description": "The sites app only. The whole store or one category, 24 a page, narrowed by price and by specs' choices, sorted. Only products that are published and not archived. Published store or not: the sites app decides who sees it. A product none of whose variants can be bought stays in the list, marked.",
+        "description": "The sites app only. The whole store or one category, 24 a page, narrowed by price, by specs' choices and to what is on sale, sorted. Only products that are published and not archived. Published store or not: the sites app decides who sees it. A product none of whose variants can be bought stays in the list, marked.",
         "operationId": "storefront_listProducts",
         "parameters": [
           {
@@ -39630,6 +39630,15 @@
             }
           },
           {
+            "name": "onSale",
+            "required": false,
+            "in": "query",
+            "description": "Only products on sale: a sale price, or a discount their pages show.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "page",
             "required": false,
             "in": "query",
@@ -39696,6 +39705,62 @@
           }
         ],
         "summary": "One page of the store's products",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/catalog/shelves": {
+      "get": {
+        "description": "The sites app only, for a template that shows them. The first 10 categories with the first 12 products of each, and the first 12 products on sale. Only products that are published and not archived. Published store or not: the sites app decides who sees it.",
+        "operationId": "storefront_shelves",
+        "parameters": [
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StoreShelvesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "The store's home page shelves",
         "tags": [
           "storefront"
         ]
@@ -39775,6 +39840,15 @@
               "items": {
                 "type": "string"
               }
+            }
+          },
+          {
+            "name": "onSale",
+            "required": false,
+            "in": "query",
+            "description": "Only products on sale: a sale price, or a discount their pages show.",
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -64414,7 +64488,8 @@
               "essential",
               "showcase",
               "horizon",
-              "premiere"
+              "premiere",
+              "bazaar"
             ],
             "example": "showcase",
             "description": "A template the store may choose: a public one, or one made for its account. Another is refused (`validation_failed`, `template`: `not_choosable`)."
@@ -71457,6 +71532,10 @@
             "type": "number",
             "description": "How many products the store shows."
           },
+          "onSale": {
+            "type": "number",
+            "description": "How many of them are on sale: a sale price, or a discount their pages show."
+          },
           "categories": {
             "description": "The categories with at least one shown product, in the merchant's order.",
             "type": "array",
@@ -71476,6 +71555,7 @@
           "currency",
           "minorUnits",
           "products",
+          "onSale",
           "categories",
           "filters"
         ]
@@ -71532,6 +71612,12 @@
           },
           "featured": {
             "type": "boolean"
+          },
+          "buyVariantId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "The variant a list adds to the cart by itself: of a product with one variant that can be bought and no question that must be answered. Null: it is chosen on the product's page."
           }
         },
         "required": [
@@ -71545,7 +71631,8 @@
           "compareAt",
           "from",
           "available",
-          "featured"
+          "featured",
+          "buyVariantId"
         ]
       },
       "StoreProductsDto": {
@@ -71581,6 +71668,56 @@
           "total",
           "page",
           "pages",
+          "pictureFacts"
+        ]
+      },
+      "StoreShelfDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "The category's slug; its name is in the catalog."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreProductCardDto"
+            }
+          }
+        },
+        "required": [
+          "category",
+          "items"
+        ]
+      },
+      "StoreShelvesDto": {
+        "type": "object",
+        "properties": {
+          "shelves": {
+            "description": "The first categories with a shown product, in the merchant's order, each with the first of its products.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreShelfDto"
+            }
+          },
+          "offers": {
+            "description": "The first of the products on sale.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreProductCardDto"
+            }
+          },
+          "pictureFacts": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StorePictureDto"
+            },
+            "description": "The size and the public copies of every picture this answer names, by file id. A file that is gone is not here, and is named nowhere in the answer."
+          }
+        },
+        "required": [
+          "shelves",
+          "offers",
           "pictureFacts"
         ]
       },

@@ -24,9 +24,15 @@ export interface TemplateUses {
   products: ProductOffer;
   /** The store's categories: a page per category and links to them. Off: one list of everything. */
   categories: boolean;
+  /**
+   * The home page is a shop floor: it is handed the first categories, each with the first of its
+   * products, and the first products on sale. Needs `categories`. Off: it is handed the first of
+   * the whole list alone.
+   */
+  shelves: boolean;
   /** A search page, and the search box on lists. */
   search: boolean;
-  /** Narrowing a list by the products' specs and by price. */
+  /** Narrowing a list by the products' specs, by price and to what is on sale. */
   filters: boolean;
   /** Shoppers' accounts: signing in by email, past orders. Off: guest checkout alone. */
   accounts: boolean;
@@ -34,8 +40,8 @@ export interface TemplateUses {
   customPages: boolean;
 }
 
-/** Everything the platform offers today: what a template uses unless it says otherwise. */
-export const ALL_USES: TemplateUses = { products: "list", categories: true, search: true, filters: true, accounts: true, customPages: true };
+/** What a template uses unless it says otherwise: every feature with pages of its own. Shelves are asked for by the template whose home page draws them. */
+export const ALL_USES: TemplateUses = { products: "list", categories: true, shelves: false, search: true, filters: true, accounts: true, customPages: true };
 
 /** The pages every store has, whatever its template uses. */
 const ALWAYS = "the home page, an About page, a Contact page and four policy pages (returns, shipping, privacy, terms)";
@@ -43,10 +49,10 @@ const OFFERS: Record<ProductOffer, string> = {
   one: "one product, presented on the home page, which shows its price, its choices and the button that adds it to the cart, and a page of its own for choosing among its options; a cart and a checkout (cash on delivery, and online payment where the merchant connected one). It has no list of products",
   list: "a list of all the store's products with pages and a sort, a page for each product, a cart and a checkout (cash on delivery, and online payment where the merchant connected one)",
 };
-const PARTS: Array<[Exclude<keyof TemplateUses, "products">, string]> = [
+const PARTS: Array<[Exclude<keyof TemplateUses, "products" | "shelves">, string]> = [
   ["categories", "a page for each category of products, and links to them"],
   ["search", "a search page and a search box on the lists"],
-  ["filters", "filters on the lists, by the products' specs and by price"],
+  ["filters", "filters on the lists, by the products' specs, by price and by what is on sale"],
   ["accounts", "shoppers' accounts: signing in by email to see past orders"],
   ["customPages", "the merchant's own extra pages, which can be in the menu"],
 ];
@@ -58,8 +64,9 @@ const PARTS: Array<[Exclude<keyof TemplateUses, "products">, string]> = [
 export function describeUses(uses: TemplateUses): string {
   const has = PARTS.filter(([key]) => uses[key]).map(([, text]) => text);
   const lacks = PARTS.filter(([key]) => !uses[key]).map(([, text]) => text);
+  const shelves = uses.shelves ? " The home page shows the first categories with some of the products of each, and the products on sale when there are any; it reads them from the store's catalog." : "";
   return [
-    `The store has ${ALWAYS}; ${OFFERS[uses.products]}${has.length ? `; ${has.join("; ")}` : ""}.`,
+    `The store has ${ALWAYS}; ${OFFERS[uses.products]}${has.length ? `; ${has.join("; ")}` : ""}.${shelves}`,
     lacks.length ? `Not in this store: ${lacks.join("; ")}. Never mention or link to these.` : "",
   ]
     .filter(Boolean)
@@ -76,6 +83,6 @@ export function catalogRouteUsed(route: CatalogRoute, uses: TemplateUses): boole
 }
 
 /** A list's address without what the template does not offer: no filter where it has no filters. */
-export function usedQuery<Q extends { spec: readonly string[]; priceMin: string; priceMax: string }>(query: Q, uses: TemplateUses): Q {
-  return uses.filters ? query : { ...query, spec: [], priceMin: "", priceMax: "" };
+export function usedQuery<Q extends { spec: readonly string[]; priceMin: string; priceMax: string; sale: boolean }>(query: Q, uses: TemplateUses): Q {
+  return uses.filters ? query : { ...query, spec: [], priceMin: "", priceMax: "", sale: false };
 }

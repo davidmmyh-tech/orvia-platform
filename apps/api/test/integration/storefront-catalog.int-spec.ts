@@ -72,9 +72,9 @@ describe("A store's catalog for its visitors (integration)", () => {
     const page = await read(s.storeId, "/products");
     expect(titles(page)).toEqual(["Test sold out", "Test bag"]);
     expect(page).toMatchObject({ total: 2, page: 1, pages: 1, pictureFacts: {} });
-    expect(page.items[1]).toEqual({ id: bag.id, key: bag.key, slug: "test-bag", title: text("Test bag", "حقيبة اختبار"), coverFileId: null, coverAlt: text(""), price: 8000, compareAt: 10000, from: false, available: true, featured: false });
+    expect(page.items[1]).toEqual({ id: bag.id, key: bag.key, slug: "test-bag", title: text("Test bag", "حقيبة اختبار"), coverFileId: null, coverAlt: text(""), price: 8000, compareAt: 10000, from: false, available: true, featured: false, buyVariantId: bag.variantId });
     // Out of stock stays in the list, marked.
-    expect(page.items[0]).toMatchObject({ id: sold.id, price: 10000, compareAt: null, available: false });
+    expect(page.items[0]).toMatchObject({ id: sold.id, price: 10000, compareAt: null, available: false, buyVariantId: null });
 
     const one = await read(s.storeId, `/products/${bag.key}`);
     expect(one).toMatchObject({ id: bag.id, key: bag.key, slug: "test-bag", options: [], pictures: [], specs: [], sections: [], categories: [], others: [] });
@@ -229,6 +229,30 @@ describe("A store's catalog for its visitors (integration)", () => {
     expect(addresses.categories).toEqual([{ slug: "bags", updatedAt: expect.any(String) }]);
   });
 
+  it("hands a home page its shelves: a category each, and what is on sale by a price or by a discount that applies by itself", async () => {
+    const s = await store();
+    const category = async (name: string) => (await s.browser.post(`${s.base}/categories`, { name: text(name) }).expect(201)).body.data.id as string;
+    const [bags, belts] = [await category("Bags"), await category("Belts")];
+    await category("Empty");
+    const cut = await product(s, { en: "Test cut" }, { price: 10000, salePrice: 7500, patch: { categoryIds: [bags] } });
+    const plain = await product(s, { en: "Test plain" }, { patch: { categoryIds: [bags, belts] } });
+    await product(s, { en: "Test draft" }, { publish: false, salePrice: 5000, patch: { categoryIds: [bags] } });
+
+    const shelves = await read(s.storeId, "/shelves");
+    expect(shelves.shelves.map((shelf: { category: string; items: [] }) => [shelf.category, titles(shelf)])).toEqual([["bags", ["Test plain", "Test cut"]], ["belts", ["Test plain"]]]);
+    expect(titles({ items: shelves.offers })).toEqual(["Test cut"]);
+    expect((await read(s.storeId, "")).onSale).toBe(1);
+    expect(titles(await read(s.storeId, "/products?onSale=true"))).toEqual(["Test cut"]);
+    expect(titles(await read(s.storeId, "/products?onSale=true&category=belts"))).toEqual([]);
+
+    // A discount its page shows puts a product on sale too, for as long as it runs.
+    await s.browser.post(`/v1/workspaces/${s.workspaceId}/discounts`, { kind: "automatic", name: text("Belts"), valueKind: "percent", value: 10, target: "products", productIds: [plain.id] }).expect(201);
+    expect((await read(s.storeId, "")).onSale).toBe(2);
+    expect(titles(await read(s.storeId, "/products?onSale=true"))).toEqual(["Test plain", "Test cut"]);
+    expect((await read(s.storeId, "/shelves")).offers[0]).toMatchObject({ id: plain.id, price: 9000, compareAt: 10000 });
+    expect(cut.id).toEqual(expect.any(String));
+  });
+
   it("never answers another store's products, by list, search, key or category", async () => {
     const a = await store();
     const b = await store("owner-2@example.test", "test-store-2");
@@ -241,6 +265,7 @@ describe("A store's catalog for its visitors (integration)", () => {
     await asStore(b.storeId, `/products/${bag.key}`).expect(404);
     await asStore(b.storeId, "/products?category=bags").expect(404);
     expect((await read(b.storeId, "/addresses")).products).toEqual([]);
+    expect(await read(b.storeId, "/shelves")).toMatchObject({ shelves: [], offers: [] });
     // Without the internal key nothing answers.
     expect((await t.http().get("/v1/storefront/catalog/products").set("x-orvistra-store-id", a.storeId).expect(401)).body.errorCode).toBe("unauthorized");
   });

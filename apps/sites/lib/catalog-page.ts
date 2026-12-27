@@ -7,9 +7,9 @@ import { catalogPath, catalogRouteOf, catalogRouteUsed, languagePrefix, type Pic
 import type { CatalogView, CustomPageView } from "@orvistra/templates/view";
 import { after } from "next/server";
 import { cache } from "react";
-import { catalogAddress, type CatalogContext, chosenVariant, isNarrowed, type ListQuery, type ListRoute, listHref, listView, NO_QUERY, pictureFactsOf, productView, shopView } from "./catalog-view";
+import { catalogAddress, type CatalogContext, chosenVariant, isNarrowed, type ListQuery, type ListRoute, listHref, listView, NO_QUERY, pictureFactsOf, productView, shelvesView, shopView } from "./catalog-view";
 import { type LiveListAnswer, liveQuery } from "./live-list-rules";
-import { asking, readCatalog, readProduct, readProducts, readSite } from "./page-data";
+import { asking, readCatalog, readProduct, readProducts, readShelves, readSite } from "./page-data";
 import { breadcrumbData, productData } from "./seo";
 import { settings } from "./settings";
 import { cartAddress, catalogMeta, inLanguage, type PageMeta, shopperAccountAddress, type Site, usesOf } from "./site";
@@ -61,8 +61,9 @@ export async function contextOf(storeId: string, how: "kept" | "now", lang: stri
 export const readShop = cache(async (storeId: string, how: "kept" | "now", lang: string, base: string, home: boolean, origin = ""): Promise<CatalogView> => {
   const context = await contextOf(storeId, how, lang, base);
   const one = usesOf(context.site).products === "one";
-  const first = home && context.catalog.products > 0 ? await readProducts(storeId, how, NO_QUERY, context.catalog.minorUnits, null) : null;
-  const shop = shopView(context, first?.kind === "found" ? first.data : null, one ? 1 : HOME_PRODUCTS);
+  const open = home && context.catalog.products > 0;
+  const [first, shelves] = await Promise.all([open ? readProducts(storeId, how, NO_QUERY, context.catalog.minorUnits, null) : null, open && usesOf(context.site).shelves ? readShelves(storeId, how) : null]);
+  const shop = { ...shopView(context, first?.kind === "found" ? first.data : null, one ? 1 : HOME_PRODUCTS), ...(shelves ? shelvesView(context, shelves) : {}) };
   const sold = (one || how === "now") && first?.kind === "found" ? first.data.items[0] : undefined;
   if (!sold) return shop;
   const product = await readProduct(storeId, how, sold.key);

@@ -4,7 +4,7 @@ import { DEMO_PICTURE_FILES, templates } from "@orvistra/templates";
 import { describe, expect, it } from "vitest";
 import { decide } from "../request-path";
 import { routeOf } from "../store-routes";
-import { DEMO_PAGE_SIZE, demoCart, demoCatalog, demoProductByKey, demoProducts, demoSiteData } from "./demo-reads";
+import { demoCart, demoCatalog, demoPageSize, demoProductByKey, demoProducts, demoShelves, demoSiteData } from "./demo-reads";
 import { demoKey, demoSpecPair } from "./demo-store";
 import { type ListQuery, NO_QUERY } from "../catalog-view";
 
@@ -60,10 +60,11 @@ describe("every template's sample store, as the API would answer it", () => {
     it(`${key}: lists every product a page at a time, and finds each by the key in its address`, () => {
       expect(demoProducts(key, all, null).total).toBe(demo.products.length);
       // A sample with a list has more than one page, so it shows its pages; the last page holds what is left, and one past it is the last.
-      const pages = Math.ceil(demo.products.length / DEMO_PAGE_SIZE);
+      const size = demoPageSize(demo.products.length);
+      const pages = Math.ceil(demo.products.length / size);
       if (templates[key].uses.products === "list") expect(pages).toBeGreaterThan(1);
-      expect(demoProducts(key, all, null)).toMatchObject({ page: 1, pages, items: { length: Math.min(DEMO_PAGE_SIZE, demo.products.length) } });
-      expect(demoProducts(key, { ...all, page: pages }, null).items.length).toBe(demo.products.length - (pages - 1) * DEMO_PAGE_SIZE);
+      expect(demoProducts(key, all, null)).toMatchObject({ page: 1, pages, items: { length: Math.min(size, demo.products.length) } });
+      expect(demoProducts(key, { ...all, page: pages }, null).items.length).toBe(demo.products.length - (pages - 1) * size);
       expect(demoProducts(key, { ...all, page: pages + 5 }, null).page).toBe(pages);
       const seen = Array.from({ length: pages }, (_, at) => demoProducts(key, { ...all, page: at + 1 }, null).items.map((card) => card.slug)).flat();
       expect(new Set(seen).size).toBe(demo.products.length);
@@ -87,6 +88,15 @@ describe("every template's sample store, as the API would answer it", () => {
       const prices = demoProducts(key, { ...all, sort: "price_asc" }, null).items.map((card) => card.price ?? 0);
       expect(prices).toEqual([...prices].sort((a, b) => a - b));
       expect(demoProducts(key, { ...all, priceMax: "0" }, null).total).toBe(0);
+    });
+
+    it(`${key}: has a shelf per category and its offers, which are what its list calls on sale`, () => {
+      const { shelves, offers } = demoShelves(key);
+      expect(shelves.map((shelf) => shelf.category)).toEqual(demo.categories.map((category) => category.slug));
+      for (const shelf of shelves) expect(shelf.items.length, shelf.category).toBeGreaterThan(0);
+      expect(demoProducts(key, { ...all, sale: true }, null).total).toBe(demo.products.filter((product) => product.compareAt !== null).length);
+      expect(offers.every((card) => card.compareAt !== null)).toBe(true);
+      expect(demoCatalog(key).onSale).toBe(demo.products.filter((product) => product.compareAt !== null).length);
     });
 
     it(`${key}: keeps every file its pictures are served from`, () => {

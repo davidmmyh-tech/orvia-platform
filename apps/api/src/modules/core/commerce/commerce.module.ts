@@ -77,7 +77,7 @@ export {
   UpdateVariantDto,
 } from "./domain/catalog.dto";
 export { StoreCatalog } from "./domain/store-catalog";
-export { ListStoreProductsDto, SearchStoreProductsDto, StoreCatalogAddressesDto, StoreCatalogDto, StoreProductCardDto, StoreProductDto, StoreProductsDto } from "./domain/store-catalog.dto";
+export { ListStoreProductsDto, SearchStoreProductsDto, StoreCatalogAddressesDto, StoreCatalogDto, StoreProductCardDto, StoreProductDto, StoreProductsDto, StoreShelvesDto } from "./domain/store-catalog.dto";
 export { searchWords, SEARCHES_PER_MINUTE } from "./domain/store-catalog-rules";
 export { commerceRules } from "./retention";
 export { type CartKey, Carts } from "./domain/carts";

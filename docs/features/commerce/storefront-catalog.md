@@ -45,6 +45,8 @@ sequenceDiagram
 
 - 24 a page. The default order is featured products first, then the newest; a list can be sorted newest, price up or price down, by what each product sells at now.
 - Narrowed by a category, by a price range, and by the choices of specs marked as ones shoppers narrow by: one of the choices asked of each spec. Range filters exist for price only.
+- **On sale** (2026-12-26): a list is narrowed to what is on sale (`?sale=1`), in every template, offered only while the store has something on sale. On sale is a variant with a lower sale price, or a product with a running discount its page shows ([discounts.md](discounts.md)). A card and a product's page say how much is off as a percent, rounded down.
+- **Added from a card** (2026-12-26): a template may put a product in the cart from its card where the shopper has nothing to choose or answer: one variant that can be bought and no required question (`buyVariantId`). It posts the same form as the product's page and works with no script.
 - **Search** matches titles in both languages and SKUs by trigram, with no stemming: the words anywhere in a title or a SKU, or a title with a word close to them. Under 2 letters finds nothing. What is typed is letters, never a pattern.
 - A search's answer is never kept, so each one reaches the database (the words of one that found nothing may be counted for the merchant: [sales](sales.md)): **30 a minute per visitor and store** (owner, 2026-12-19). A list drawn for the cache, for no visitor, is not counted.
 
@@ -81,6 +83,7 @@ All under `/v1/storefront/catalog`, the sites app only (internal key, the store'
 | --- | --- | --- |
 | `GET` (none) | `storefront_catalog` | the currency, the categories that have a shown product, the specs a list is narrowed by |
 | `GET /products` | `storefront_listProducts` | one page of the store or a category, narrowed and sorted |
+| `GET /shelves` | `storefront_shelves` | for a home page made of shelves: the first 12 products of each of the first 10 categories, and the first 12 on sale |
 | `GET /search` | `storefront_searchProducts` | the same, by words; limited per visitor |
 | `GET /products/{key}` | `storefront_product` | one product whole, and others from its categories |
 | `GET /addresses` | `storefront_catalogAddresses` | what the sitemap lists: products (the newest 5,000) and categories |
