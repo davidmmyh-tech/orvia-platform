@@ -7,7 +7,7 @@ import { Textarea } from "@orvistra/ui/ui/textarea";
 import { Controller } from "react-hook-form";
 import type { AccountGift, LimitFeature } from "../../shared/billing.service";
 import { when } from "../../shared/billing-labels";
-import { ChangeDialog, ReasonField } from "./account-limits.dialogs";
+import { ChangeDialog, ReasonField } from "../../shared/change.dialog";
 import { GIFT_FEATURES, GIFT_LABELS, type GiftFeature, giftText } from "./account-limits.schema";
 import { useGiveGift, useRevokeGift } from "./use-account-limits";
 

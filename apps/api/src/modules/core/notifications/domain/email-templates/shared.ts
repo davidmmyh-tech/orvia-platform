@@ -51,6 +51,7 @@ export const END_REASON: Record<Locale, Record<SubscriptionEndReason, string>> =
     refunded: "a payment for it was refunded.",
     chargeback: "a payment for it was reversed by the card's bank.",
     account_deleted: "the account is being deleted.",
+    ended_by_staff: "our team ended it.",
   },
   ar: {
     payment_failed: "أول دفعة ليها ما تمتش.",
@@ -61,6 +62,7 @@ export const END_REASON: Record<Locale, Record<SubscriptionEndReason, string>> =
     refunded: "فيه دفعة ليها رجعت فلوسها.",
     chargeback: "بنك البطاقة لغى دفعة ليها.",
     account_deleted: "الحساب بيتحذف.",
+    ended_by_staff: "فريقنا أنهاها.",
   },
 };
 

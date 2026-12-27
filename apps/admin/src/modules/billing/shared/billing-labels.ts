@@ -62,4 +62,5 @@ export const END_REASON_LABELS: Record<components["schemas"]["SubscriptionEndRea
   refunded: "Refunded",
   chargeback: "Chargeback",
   account_deleted: "Account deleted",
+  ended_by_staff: "Ended by staff",
 };

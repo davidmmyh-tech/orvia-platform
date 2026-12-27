@@ -66,6 +66,8 @@ export type EmailParams = {
   design_accepted: { name: string; amount: number | null; currency: Currency; link: string };
   design_declined: { name: string; reason: string; link: string };
   design_ready: { name: string; link: string };
+  /** To the owner: staff gave the account a plan, free (given-plans.md). `message`: staff's words, as written. */
+  plan_given: { name: string; packageName: string; period: BillingPeriod; endsOn: string; message: string | null; link: string };
   gift_received: { name: string; feature: LimitFeature; quantity: number; message: string | null; link: string };
   /** To the owner: a plan chosen a day ago and not paid for (customize-a-plan.md). Once. `extras`: something was added to it. */
   plan_unfinished: { name: string; packageName: string; period: BillingPeriod; extras: boolean; total: number; currency: Currency; link: string };

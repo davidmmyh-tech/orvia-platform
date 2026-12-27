@@ -44,6 +44,17 @@ describe("BillingPage", () => {
     window.localStorage.clear();
   });
 
+  it("shows a plan our team gave as a gift, with no price and never as paid", async () => {
+    const given = { ...activeSubscription, simulated: false, currentPeriod: { ...activeSubscription.currentPeriod, amount: 0, given: true } };
+    mockApi({ ...withUsage(), "GET /v1/accounts/a1/subscription": () => ok(state(given)), "GET /v1/accounts/a1/lines": () => ok(lines(true, { renewal: renewal() })) });
+    await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
+    expect(await screen.findByText("On us: a gift from Orvistra")).toBeInTheDocument();
+    expect(screen.getByText("Yours until February 5, 2026, with nothing to pay before then")).toBeInTheDocument();
+    expect(screen.queryByText(/^Paid until/)).not.toBeInTheDocument();
+    // What keeping it costs is still said.
+    expect(await screen.findByText(/^EGP\s448$/)).toBeInTheDocument();
+  });
+
   it("shows the plan, its price, until when it is paid, usage against limits and the test label", async () => {
     mockApi({ ...withUsage(), "GET /v1/accounts/a1/subscription": () => ok(state()), "GET /v1/accounts/a1/lines": () => ok(lines(true, { renewal: renewal() })) });
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);

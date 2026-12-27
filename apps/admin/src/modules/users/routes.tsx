@@ -3,11 +3,12 @@
  * (admin-views-bounces-and-recovery.md). Admins only.
  */
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
-import { AccountBillingSection, AccountLimitsSection, AccountLinesSection } from "@/modules/billing";
+import { AccountBillingSection, AccountLimitsSection, AccountLinesSection, EndGivenPlanDialog, GivePlanPage } from "@/modules/billing";
 import { AccountGrantsSection } from "@/modules/designs";
 import { AccountOnboardingSection, OnboardingNumbers } from "@/modules/onboarding";
 import { AccountWebsitesSection } from "@/modules/sites";
 import { signedInRoute } from "@/root-route";
+import { Button } from "@orvistra/ui/ui/button";
 import { AccountDetailPage } from "./features/account-detail/account-detail.page";
 import { AccountsPage } from "./features/accounts/accounts.page";
 import { EmailSuppressionsPage } from "./features/email-suppressions/email-suppressions.page";
@@ -91,7 +92,17 @@ function AccountRoute() {
       )}
       billing={
         <div className="space-y-10">
-          <AccountBillingSection accountId={accountId} />
+          <AccountBillingSection
+            accountId={accountId}
+            endPlan={<EndGivenPlanDialog accountId={accountId} />}
+            givePlan={
+              <Button asChild size="sm">
+                <Link to="/accounts/$accountId/give-plan" params={{ accountId }}>
+                  Give a plan
+                </Link>
+              </Button>
+            }
+          />
           <AccountLinesSection accountId={accountId} />
           <AccountWebsitesSection accountId={accountId} />
           <AccountLimitsSection accountId={accountId} />
@@ -104,6 +115,25 @@ function AccountRoute() {
 }
 
 const accountRoute = createRoute({ getParentRoute: () => signedInRoute, path: "/accounts/$accountId", beforeLoad: adminOnly, component: AccountRoute });
+
+function GivePlanRoute() {
+  const { accountId } = givePlanRoute.useParams();
+  const navigate = useNavigate();
+  return (
+    <GivePlanPage
+      accountId={accountId}
+      back={
+        <Link to="/accounts/$accountId" params={{ accountId }} className={linkClassName}>
+          Back to the account
+        </Link>
+      }
+      onGiven={() => void navigate({ to: "/accounts/$accountId", params: { accountId } })}
+    />
+  );
+}
+
+/** Staff give the account a plan, free (billing/given-plans.md). */
+const givePlanRoute = createRoute({ getParentRoute: () => signedInRoute, path: "/accounts/$accountId/give-plan", beforeLoad: adminOnly, component: GivePlanRoute });
 
 function RecoveryListRoute() {
   const { status } = recoveryListRoute.useSearch();
@@ -169,4 +199,4 @@ const suppressionsRoute = createRoute({
   component: SuppressionsRoute,
 });
 
-export const usersRoutes = [pendingSignupsRoute, accountsRoute, accountRoute, recoveryListRoute, recoveryRoute, suppressionsRoute] as const;
+export const usersRoutes = [pendingSignupsRoute, accountsRoute, accountRoute, givePlanRoute, recoveryListRoute, recoveryRoute, suppressionsRoute] as const;

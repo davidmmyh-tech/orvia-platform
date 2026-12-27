@@ -1,25 +1,13 @@
 /**
- * The dialogs of one account's limits: set or clear an override, give or take back a gift
- * (free-account.md, gifts.md). UI only.
+ * The dialogs of one account's limits: set or clear an override (free-account.md). UI only.
  */
 import { Field, fieldAria, FormError } from "@orvistra/ui/app/form-field";
-import { Button } from "@orvistra/ui/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@orvistra/ui/ui/dialog";
 import { Input } from "@orvistra/ui/ui/input";
 import { Label } from "@orvistra/ui/ui/label";
 import { Switch } from "@orvistra/ui/ui/switch";
-import { Textarea } from "@orvistra/ui/ui/textarea";
-import { type ReactNode, useState } from "react";
-import { Controller, type FieldError } from "react-hook-form";
+import { Controller } from "react-hook-form";
 import type { PlanFeature } from "../../shared/billing.service";
+import { ChangeDialog, ReasonField } from "../../shared/change.dialog";
 import { useClearOverride, useSetOverride } from "./use-account-limits";
 
 export const FEATURE_LABELS: Record<PlanFeature, string> = {
@@ -28,94 +16,6 @@ export const FEATURE_LABELS: Record<PlanFeature, string> = {
   aiCredits: "AI credits a month",
   storageMb: "Storage (MB)",
 };
-
-type Form = { pending: boolean; done: boolean; reset: () => void };
-
-/** A dialog that keeps its confirmation until closed, and cannot close mid-save. UI only. */
-export function ChangeDialog({
-  trigger,
-  title,
-  description,
-  doneText,
-  form,
-  children,
-  onSubmit,
-  action,
-}: {
-  trigger: string;
-  title: string;
-  description: string;
-  doneText: string;
-  form: Form;
-  children: ReactNode;
-  onSubmit: () => void;
-  action: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const onOpenChange = (next: boolean) => {
-    if (!next && form.pending) return;
-    if (next) form.reset();
-    setOpen(next);
-  };
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          {trigger}
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        {form.done ? (
-          <div className="space-y-4">
-            <p role="status">{doneText}</p>
-            <DialogFooter>
-              <Button onClick={() => onOpenChange(false)}>Done</Button>
-            </DialogFooter>
-          </div>
-        ) : (
-          <form
-            className="space-y-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              onSubmit();
-            }}
-            noValidate
-          >
-            {children}
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" loading={form.pending}>
-                {action}
-              </Button>
-            </DialogFooter>
-          </form>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-export function ReasonField({
-  id,
-  error,
-  register,
-}: {
-  id: string;
-  error?: FieldError;
-  register: object;
-}) {
-  return (
-    <Field id={id} label="Reason (for the audit record)" error={error}>
-      <Textarea {...fieldAria(id, { error })} {...register} />
-    </Field>
-  );
-}
 
 /** Staff set one feature's limit for this account, with a reason. UI only; see useSetOverride. */
 export function SetOverrideDialog({

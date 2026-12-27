@@ -9,7 +9,7 @@ import { PaymentErrorCode } from "@/infra/providers/payments/payment-provider.po
 import { BillingMail } from "../billing-mail";
 import { RefundsEvent } from "../billing.events";
 import type { RefundRequestDetailDto, RefundRequestStateDto, RefundRequestSummaryDto } from "../billing.dto";
-import { periodUsed, refundable } from "../billing-rules";
+import { GIVEN, periodUsed, refundable } from "../billing-rules";
 import { PAYMENT_VIEW, toAdminPaymentDto } from "../billing-views";
 import { alreadyDecided, notFound, paymentsUnavailable, refundRequestOpen, refundTooLarge } from "../errors";
 import { AddOnPurchases } from "../add-ons/add-on-purchases";
@@ -61,7 +61,7 @@ export class Refunds {
 
   /** The owner asks for a refund of one of the account's succeeded charges. One open request per payment. */
   async request(accountId: string, userId: string, paymentId: string, reason: string): Promise<RefundRequestStateDto> {
-    const payment = await this.prisma.payment.findFirst({ where: { id: paymentId, accountId, kind: "charge", status: "succeeded" }, include: { refunds: { select: { amount: true } } } });
+    const payment = await this.prisma.payment.findFirst({ where: { id: paymentId, accountId, kind: "charge", status: "succeeded", provider: { not: GIVEN.name } }, include: { refunds: { select: { amount: true } } } });
     if (!payment) throw notFound("No such payment");
     if (refundable(payment.amount, payment.refunds.map((r) => r.amount)) === 0) throw refundTooLarge();
     let row;

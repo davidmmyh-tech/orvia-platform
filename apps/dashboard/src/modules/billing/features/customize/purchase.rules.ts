@@ -2,7 +2,6 @@ import type { ChosenPlan } from "@/lib/chosen-plan";
 import type {
   PublicPackages,
   SubscriptionChoice,
-  SubscriptionQuote,
 } from "../../shared/billing.service";
 
 /** What an owner can add to a plan: places for workspaces and websites, and extra monthly credits. */
@@ -48,17 +47,4 @@ export function choiceOf(
     ...(EXTRA_FEATURES.some((feature) => extras[feature] > 0) ? { lines: extras } : {}),
     ...(keep ? { keepWorkspaceIds: keep } : {}),
   };
-}
-
-/** What a quote's lines of one kind come to, as the API priced each. Pure. */
-export const amountOf = (lines: SubscriptionQuote["lines"], feature: ExtraFeature): number =>
-  lines.reduce((sum, line) => (line.feature === feature ? sum + line.amount : sum), 0);
-
-/**
- * The workspaces to keep after ticking or unticking one: those the quote says stay, with this one
- * added or taken out. The API decides who really stays (kept first, then the oldest). Pure.
- */
-export function keepAfter(quote: SubscriptionQuote, workspaceId: string, keep: boolean): string[] {
-  const staying = quote.workspaces.filter((w) => w.stays && w.id !== workspaceId).map((w) => w.id);
-  return keep ? [...staying, workspaceId] : staying;
 }

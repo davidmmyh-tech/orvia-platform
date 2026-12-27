@@ -66,7 +66,8 @@ export function PlanCard({ accountId, subscription, isOwner }: { accountId: stri
             <SubscriptionStatusBadge status={subscription.status} />
             <TestBadge simulated={subscription.simulated} />
           </div>
-          {period && (
+          {period?.given && <p className="text-lg">{t("billing.given.price")}</p>}
+          {period && !period.given && (
             <p className="text-lg">
               {money(period.amount, period.currency)} <span className="text-muted-foreground">{t(`billing.per.${period.period}`)}</span>
             </p>
@@ -83,7 +84,7 @@ export function PlanCard({ accountId, subscription, isOwner }: { accountId: stri
             <CancelPaymentDialog cancelPayment={cancelPayment} />
           </div>
         )}
-        {period && !pending && <p className="font-semibold">{t(subscription.cancelAtPeriodEnd ? "billing.ends" : "billing.paidUntil", { date: date(period.endsAt) })}</p>}
+        {period && !pending && <p className="font-semibold">{t(subscription.cancelAtPeriodEnd ? "billing.ends" : period.given ? "billing.given.until" : "billing.paidUntil", { date: date(period.endsAt) })}</p>}
         {change && period && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">
             <p>

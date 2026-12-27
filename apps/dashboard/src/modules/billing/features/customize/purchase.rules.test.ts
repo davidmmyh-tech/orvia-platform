@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { SubscriptionQuote } from "../../shared/billing.service";
-import { amountOf, choiceOf, chosenOf, extrasOf, keepAfter } from "./purchase.rules";
+import { choiceOf, chosenOf, extrasOf } from "./purchase.rules";
 
 const NONE = { workspaces: 0, websites: 0, aiCredits: 0 };
-const quote = {
-  workspaces: [
-    { id: "w1", name: "Test Business 1", stays: true },
-    { id: "w2", name: "Second shop", stays: false },
-  ],
-} as SubscriptionQuote;
 
 describe("purchase rules", () => {
   it("sends the plan alone when nothing extra was chosen, and the extras and who stays when chosen", () => {
@@ -28,16 +21,5 @@ describe("purchase rules", () => {
     expect(extrasOf({ workspaces: null, websites: null, aiCredits: null }, chosen)).toEqual(NONE);
     expect(extrasOf({ workspaces: place, websites: place, aiCredits: null }, { packageKey: "starter", period: "month_1" })).toEqual(NONE);
     expect(chosenOf("starter", "month_1", { workspaces: 2, websites: 1, aiCredits: 3 })).toEqual({ ...chosen, websites: 1 });
-  });
-
-  it("adds up a quote's lines of one kind", () => {
-    const line = (feature: "workspaces" | "aiCredits", amount: number) => ({ feature, amount, monthlyPrice: amount, credits: null, days: null, workspaceName: null });
-    expect(amountOf([line("aiCredits", 100), line("workspaces", 7), line("aiCredits", 100)], "aiCredits")).toBe(200);
-    expect(amountOf([], "workspaces")).toBe(0);
-  });
-
-  it("builds the keep list from who stays, with the ticked one added or taken out", () => {
-    expect(keepAfter(quote, "w2", true)).toEqual(["w1", "w2"]);
-    expect(keepAfter(quote, "w1", false)).toEqual([]);
   });
 });

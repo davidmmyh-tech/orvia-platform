@@ -8,6 +8,7 @@ import {
   getCreditLedger,
   getBillingOverview,
   getRefundRequest,
+  listPackagesOnSale,
   listPayments,
   listRefundRequests,
   type PaymentsFilter,
@@ -35,6 +36,12 @@ export const refundRequestQuery = (requestId: string) =>
     queryKey: ["billing", "refund-requests", requestId],
     queryFn: ({ signal }) => getRefundRequest(requestId, signal),
   });
+
+/** What the plans page shows customers: the packages on sale with what can be added to each. */
+export const packagesOnSaleQuery = queryOptions({
+  queryKey: ["billing", "packages-on-sale"],
+  queryFn: ({ signal }) => listPackagesOnSale(signal),
+});
 
 export const accountBillingQuery = (accountId: string) =>
   queryOptions({

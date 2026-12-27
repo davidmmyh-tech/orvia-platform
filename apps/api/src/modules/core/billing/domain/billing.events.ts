@@ -26,6 +26,8 @@ export const SubscriptionsEvent = {
   renewalPaid: "subscriptions.renewal_paid",
   renewalsRan: "subscriptions.renewals_ran",
   renewalFailed: "subscriptions.renewal_job_failed",
+  given: "subscriptions.given",
+  endedByStaff: "subscriptions.ended_by_staff",
 } as const;
 
 /** Plans chosen and not paid for (customize-a-plan.md, Finish your plan). */

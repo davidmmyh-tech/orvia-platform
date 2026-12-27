@@ -5872,6 +5872,324 @@
         ]
       }
     },
+    "/v1/admin/customer-accounts/{accountId}/given-plan/quote": {
+      "post": {
+        "description": "Nothing is given or changed. The same answer the owner gets before buying (`subscriptions_quote`): the normal price line by line, what can be added, and which workspaces in use keep their place.",
+        "operationId": "customerAccounts_quoteGivenPlan",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionChoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SubscriptionQuoteDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; `csrf_invalid`; `sites_closed`: websites were asked for while they are off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`package_unavailable`; `line_unavailable`: something was added that is not sold with this package.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "What a plan would cost the owner",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/customer-accounts/{accountId}/given-plan": {
+      "post": {
+        "description": "Free, and running at once: a package on sale, for a period it sells, with the extra workspaces, websites and monthly credits an owner could add. Nothing is charged, no receipt is made and no payment is listed. When the period ends the owner pays the normal price to keep it, reminded as always, or it ends. The owner is told by email, with `message` if given. Recorded as `account.plan_given` with the reason. The same `startKey` again gives nothing more.",
+        "operationId": "customerAccounts_givePlan",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GivePlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountBillingDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; `csrf_invalid`; `account_pending_deletion`; `add_ons_closed`, `sites_closed`: something was added that is off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`subscription_exists`: the account has a live plan, or one waiting for its first payment; `package_unavailable`; `line_unavailable`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Give the account a plan",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/customer-accounts/{accountId}/given-plan/end": {
+      "post": {
+        "description": "At once, before its period is over: the account is as when any plan ends, and nothing is deleted. The owner is told by email that it ended, never the reason. Recorded as `account.plan_ended` with the reason.",
+        "operationId": "customerAccounts_endGivenPlan",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndGivenPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountBillingDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`subscription_state_invalid`: no given period is running, or the owner has paid, or opened a payment, for the next one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "End a plan staff gave",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/ai-settings": {
       "get": {
         "description": "Staff admins. The model and the credit's value (null until first saved: AI actions are refused), the provider and model in use with its published prices, today's cost and the provider balance, and the last 30 days by provider and by model.",
@@ -47186,6 +47504,10 @@
             "description": "What was paid for it, in the smallest unit.",
             "example": 34900
           },
+          "given": {
+            "type": "boolean",
+            "description": "Staff gave it: nothing was paid, so `amount` is 0 (given-plans.md)."
+          },
           "currency": {
             "allOf": [
               {
@@ -47220,6 +47542,7 @@
           "endsAt",
           "period",
           "amount",
+          "given",
           "currency",
           "name",
           "limits",
@@ -47264,7 +47587,8 @@
           "package_ended",
           "refunded",
           "chargeback",
-          "account_deleted"
+          "account_deleted",
+          "ended_by_staff"
         ]
       },
       "SubscriptionDto": {
@@ -47372,6 +47696,33 @@
           "endReason"
         ]
       },
+      "GivenPlanDto": {
+        "type": "object",
+        "properties": {
+          "givenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "givenByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null: the staff account is gone."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "canEnd": {
+            "type": "boolean",
+            "description": "Staff can end it now: the period running is the given one, and the next one is neither paid nor being paid."
+          }
+        },
+        "required": [
+          "givenAt",
+          "givenByName",
+          "reason",
+          "canEnd"
+        ]
+      },
       "AccountBillingDto": {
         "type": "object",
         "properties": {
@@ -47381,6 +47732,16 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/SubscriptionDto"
+              }
+            ]
+          },
+          "givenPlan": {
+            "nullable": true,
+            "description": "That subscription was given by staff. Null: the owner bought it, or there is none.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GivenPlanDto"
               }
             ]
           },
@@ -47407,6 +47768,7 @@
         },
         "required": [
           "subscription",
+          "givenPlan",
           "periods",
           "payments",
           "refundRequests"
@@ -48027,6 +48389,412 @@
           "reason": {
             "type": "string",
             "description": "Why, for the audit record.",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "QuoteLineOfferDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LineFeature"
+              }
+            ]
+          },
+          "monthlyPrice": {
+            "type": "number",
+            "nullable": true,
+            "description": "The monthly price. Null: not sold."
+          },
+          "amount": {
+            "type": "number",
+            "nullable": true,
+            "description": "What one costs for the chosen period. Null: not sold."
+          },
+          "credits": {
+            "type": "number",
+            "nullable": true,
+            "description": "`aiCredits`: the credits one block adds every month."
+          },
+          "max": {
+            "type": "number",
+            "description": "The most of it one first purchase may include.",
+            "example": 50
+          },
+          "unavailable": {
+            "type": "string",
+            "enum": [
+              "unlimited",
+              "not_sold"
+            ],
+            "nullable": true,
+            "description": "Why it cannot be included. Null: it can."
+          }
+        },
+        "required": [
+          "feature",
+          "monthlyPrice",
+          "amount",
+          "credits",
+          "max",
+          "unavailable"
+        ]
+      },
+      "QuoteCoveredDto": {
+        "type": "object",
+        "properties": {
+          "workspaces": {
+            "type": "number",
+            "nullable": true,
+            "description": "Workspaces the package covers with no slot. Null: no bound."
+          },
+          "websites": {
+            "type": "number",
+            "description": "Websites the package covers with no slot.",
+            "example": 0
+          }
+        },
+        "required": [
+          "workspaces",
+          "websites"
+        ]
+      },
+      "QuoteWorkspaceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Second shop"
+          },
+          "stays": {
+            "type": "boolean",
+            "description": "It keeps its place with this purchase. False: it is locked when the payment is confirmed."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "stays"
+        ]
+      },
+      "DealFeature": {
+        "type": "string",
+        "enum": [
+          "marketing",
+          "websites",
+          "ownDomain",
+          "customDesigns",
+          "users",
+          "workspaces",
+          "aiCredits",
+          "rollover",
+          "storageMb"
+        ]
+      },
+      "DealGainDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DealFeature"
+              }
+            ]
+          },
+          "has": {
+            "type": "number",
+            "nullable": true,
+            "description": "With what was chosen. Null: unlimited. `marketing` and `ownDomain` are 0 or 1.",
+            "example": 2
+          },
+          "gives": {
+            "type": "number",
+            "nullable": true,
+            "description": "With the other package. Null: unlimited.",
+            "example": 5
+          }
+        },
+        "required": [
+          "feature",
+          "has",
+          "gives"
+        ]
+      },
+      "BetterDealDto": {
+        "type": "object",
+        "properties": {
+          "packageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "packageKey": {
+            "type": "string",
+            "example": "growth"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "amount": {
+            "type": "number",
+            "description": "What it costs for the period, with nothing added.",
+            "example": 89900
+          },
+          "saving": {
+            "type": "number",
+            "description": "How much less that is than what was chosen.",
+            "example": 7700
+          },
+          "more": {
+            "description": "What it has more of. Empty: the same, for less.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DealGainDto"
+            }
+          }
+        },
+        "required": [
+          "packageId",
+          "packageKey",
+          "name",
+          "amount",
+          "saving",
+          "more"
+        ]
+      },
+      "SubscriptionQuoteDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "The package's name.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "period": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          },
+          "planAmount": {
+            "type": "number",
+            "description": "The plan's own price.",
+            "example": 34900
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "total": {
+            "type": "number",
+            "description": "The plan, every slot and every credit block asked for.",
+            "example": 54800
+          },
+          "lines": {
+            "description": "The slots charged, workspaces first, each with the workspace it is for, then the credit blocks.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentLineDto"
+            }
+          },
+          "linesOpen": {
+            "type": "boolean",
+            "description": "False: lines are closed (flag `add_ons`), so the purchase is the plan alone."
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteLineOfferDto"
+            }
+          },
+          "covered": {
+            "$ref": "#/components/schemas/QuoteCoveredDto"
+          },
+          "slotsToKeepAll": {
+            "type": "number",
+            "description": "Workspace slots it takes to keep every workspace in use.",
+            "example": 1
+          },
+          "workspaces": {
+            "description": "Workspaces in use, oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteWorkspaceDto"
+            }
+          },
+          "betterDeal": {
+            "nullable": true,
+            "description": "Null: no other package gives at least the same for less.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BetterDealDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "period",
+          "planAmount",
+          "currency",
+          "total",
+          "lines",
+          "linesOpen",
+          "offers",
+          "covered",
+          "slotsToKeepAll",
+          "workspaces",
+          "betterDeal"
+        ]
+      },
+      "FirstSlotsDto": {
+        "type": "object",
+        "properties": {
+          "workspaces": {
+            "type": "number",
+            "description": "Extra workspace slots, on top of what the package covers.",
+            "minimum": 0,
+            "maximum": 50,
+            "example": 1
+          },
+          "websites": {
+            "type": "number",
+            "description": "Website slots, on top of what the package covers.",
+            "minimum": 0,
+            "maximum": 50,
+            "example": 0
+          },
+          "aiCredits": {
+            "type": "number",
+            "description": "Blocks of extra AI credits every month, on top of the package's own. Left out: none.",
+            "minimum": 0,
+            "maximum": 50,
+            "example": 0
+          }
+        },
+        "required": [
+          "workspaces",
+          "websites"
+        ]
+      },
+      "SubscriptionChoiceDto": {
+        "type": "object",
+        "properties": {
+          "packageId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An active package."
+          },
+          "period": {
+            "description": "A period the package sells.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          },
+          "lines": {
+            "description": "Slots and credit blocks paid for with the plan, in the same payment, for the same period. Left out: none.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstSlotsDto"
+              }
+            ]
+          },
+          "keepWorkspaceIds": {
+            "description": "When the account has more workspaces in use than the plan and the slots make room for: the ones to keep first. The rest are locked when the payment is confirmed; nothing is deleted. Left out: the oldest stay.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "packageId",
+          "period"
+        ]
+      },
+      "GivePlanDto": {
+        "type": "object",
+        "properties": {
+          "packageId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An active package."
+          },
+          "period": {
+            "description": "A period the package sells.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          },
+          "lines": {
+            "description": "Slots and credit blocks paid for with the plan, in the same payment, for the same period. Left out: none.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstSlotsDto"
+              }
+            ]
+          },
+          "keepWorkspaceIds": {
+            "description": "When the account has more workspaces in use than the plan and the slots make room for: the ones to keep first. The rest are locked when the payment is confirmed; nothing is deleted. Left out: the oldest stay.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "startKey": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Made by the client once per attempt: the same key again answers the same subscription instead of starting another."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why, for the audit record. Never shown to the customer.",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "description": "Words to the owner, emailed as written. Left out or empty: none."
+          }
+        },
+        "required": [
+          "packageId",
+          "period",
+          "startKey",
+          "reason"
+        ]
+      },
+      "EndGivenPlanDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why, for the audit record. Never shown to the customer.",
             "minLength": 3,
             "maxLength": 500
           }
@@ -54303,341 +55071,6 @@
           "paymentsOpen",
           "simulated",
           "endsSoon"
-        ]
-      },
-      "QuoteLineOfferDto": {
-        "type": "object",
-        "properties": {
-          "feature": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LineFeature"
-              }
-            ]
-          },
-          "monthlyPrice": {
-            "type": "number",
-            "nullable": true,
-            "description": "The monthly price. Null: not sold."
-          },
-          "amount": {
-            "type": "number",
-            "nullable": true,
-            "description": "What one costs for the chosen period. Null: not sold."
-          },
-          "credits": {
-            "type": "number",
-            "nullable": true,
-            "description": "`aiCredits`: the credits one block adds every month."
-          },
-          "max": {
-            "type": "number",
-            "description": "The most of it one first purchase may include.",
-            "example": 50
-          },
-          "unavailable": {
-            "type": "string",
-            "enum": [
-              "unlimited",
-              "not_sold"
-            ],
-            "nullable": true,
-            "description": "Why it cannot be included. Null: it can."
-          }
-        },
-        "required": [
-          "feature",
-          "monthlyPrice",
-          "amount",
-          "credits",
-          "max",
-          "unavailable"
-        ]
-      },
-      "QuoteCoveredDto": {
-        "type": "object",
-        "properties": {
-          "workspaces": {
-            "type": "number",
-            "nullable": true,
-            "description": "Workspaces the package covers with no slot. Null: no bound."
-          },
-          "websites": {
-            "type": "number",
-            "description": "Websites the package covers with no slot.",
-            "example": 0
-          }
-        },
-        "required": [
-          "workspaces",
-          "websites"
-        ]
-      },
-      "QuoteWorkspaceDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "example": "Second shop"
-          },
-          "stays": {
-            "type": "boolean",
-            "description": "It keeps its place with this purchase. False: it is locked when the payment is confirmed."
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "stays"
-        ]
-      },
-      "DealFeature": {
-        "type": "string",
-        "enum": [
-          "marketing",
-          "websites",
-          "ownDomain",
-          "customDesigns",
-          "users",
-          "workspaces",
-          "aiCredits",
-          "rollover",
-          "storageMb"
-        ]
-      },
-      "DealGainDto": {
-        "type": "object",
-        "properties": {
-          "feature": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DealFeature"
-              }
-            ]
-          },
-          "has": {
-            "type": "number",
-            "nullable": true,
-            "description": "With what was chosen. Null: unlimited. `marketing` and `ownDomain` are 0 or 1.",
-            "example": 2
-          },
-          "gives": {
-            "type": "number",
-            "nullable": true,
-            "description": "With the other package. Null: unlimited.",
-            "example": 5
-          }
-        },
-        "required": [
-          "feature",
-          "has",
-          "gives"
-        ]
-      },
-      "BetterDealDto": {
-        "type": "object",
-        "properties": {
-          "packageId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "packageKey": {
-            "type": "string",
-            "example": "growth"
-          },
-          "name": {
-            "$ref": "#/components/schemas/LocalizedTextDto"
-          },
-          "amount": {
-            "type": "number",
-            "description": "What it costs for the period, with nothing added.",
-            "example": 89900
-          },
-          "saving": {
-            "type": "number",
-            "description": "How much less that is than what was chosen.",
-            "example": 7700
-          },
-          "more": {
-            "description": "What it has more of. Empty: the same, for less.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DealGainDto"
-            }
-          }
-        },
-        "required": [
-          "packageId",
-          "packageKey",
-          "name",
-          "amount",
-          "saving",
-          "more"
-        ]
-      },
-      "SubscriptionQuoteDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "description": "The package's name.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LocalizedTextDto"
-              }
-            ]
-          },
-          "period": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BillingPeriod"
-              }
-            ]
-          },
-          "planAmount": {
-            "type": "number",
-            "description": "The plan's own price.",
-            "example": 34900
-          },
-          "currency": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Currency"
-              }
-            ]
-          },
-          "total": {
-            "type": "number",
-            "description": "The plan, every slot and every credit block asked for.",
-            "example": 54800
-          },
-          "lines": {
-            "description": "The slots charged, workspaces first, each with the workspace it is for, then the credit blocks.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PaymentLineDto"
-            }
-          },
-          "linesOpen": {
-            "type": "boolean",
-            "description": "False: lines are closed (flag `add_ons`), so the purchase is the plan alone."
-          },
-          "offers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/QuoteLineOfferDto"
-            }
-          },
-          "covered": {
-            "$ref": "#/components/schemas/QuoteCoveredDto"
-          },
-          "slotsToKeepAll": {
-            "type": "number",
-            "description": "Workspace slots it takes to keep every workspace in use.",
-            "example": 1
-          },
-          "workspaces": {
-            "description": "Workspaces in use, oldest first.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/QuoteWorkspaceDto"
-            }
-          },
-          "betterDeal": {
-            "nullable": true,
-            "description": "Null: no other package gives at least the same for less.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BetterDealDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "name",
-          "period",
-          "planAmount",
-          "currency",
-          "total",
-          "lines",
-          "linesOpen",
-          "offers",
-          "covered",
-          "slotsToKeepAll",
-          "workspaces",
-          "betterDeal"
-        ]
-      },
-      "FirstSlotsDto": {
-        "type": "object",
-        "properties": {
-          "workspaces": {
-            "type": "number",
-            "description": "Extra workspace slots, on top of what the package covers.",
-            "minimum": 0,
-            "maximum": 50,
-            "example": 1
-          },
-          "websites": {
-            "type": "number",
-            "description": "Website slots, on top of what the package covers.",
-            "minimum": 0,
-            "maximum": 50,
-            "example": 0
-          },
-          "aiCredits": {
-            "type": "number",
-            "description": "Blocks of extra AI credits every month, on top of the package's own. Left out: none.",
-            "minimum": 0,
-            "maximum": 50,
-            "example": 0
-          }
-        },
-        "required": [
-          "workspaces",
-          "websites"
-        ]
-      },
-      "SubscriptionChoiceDto": {
-        "type": "object",
-        "properties": {
-          "packageId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "An active package."
-          },
-          "period": {
-            "description": "A period the package sells.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BillingPeriod"
-              }
-            ]
-          },
-          "lines": {
-            "description": "Slots and credit blocks paid for with the plan, in the same payment, for the same period. Left out: none.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/FirstSlotsDto"
-              }
-            ]
-          },
-          "keepWorkspaceIds": {
-            "description": "When the account has more workspaces in use than the plan and the slots make room for: the ones to keep first. The rest are locked when the payment is confirmed; nothing is deleted. Left out: the oldest stay.",
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        },
-        "required": [
-          "packageId",
-          "period"
         ]
       },
       "AddedTodayDto": {

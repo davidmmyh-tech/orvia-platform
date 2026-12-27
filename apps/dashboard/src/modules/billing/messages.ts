@@ -31,6 +31,8 @@ export const billingMessages = defineMessages("billing", {
     "per.month_6": "every 6 months",
     "per.month_12": "per year",
     paidUntil: "Paid until {date}",
+    "given.price": "On us: a gift from Orvistra",
+    "given.until": "Yours until {date}, with nothing to pay before then",
     "next.pay": "Pay for the next period",
     "next.continue": "Continue paying",
     "next.due": "Nothing renews by itself: pay for the next period before {date} to keep your plan. If it isn't paid by then, the plan ends and your workspaces are locked. Nothing is deleted.",
@@ -143,6 +145,7 @@ export const billingMessages = defineMessages("billing", {
     "endReason.refunded": "A payment for it was refunded.",
     "endReason.chargeback": "A payment for it was reversed by the card's bank.",
     "endReason.account_deleted": "The account is being deleted.",
+    "endReason.ended_by_staff": "Our team ended it.",
 
     "plans.title": "Choose a plan",
     "plans.description": "Prices are in {currency} and include tax, if any.",
@@ -353,6 +356,8 @@ export const billingMessages = defineMessages("billing", {
     "per.month_6": "كل 6 أشهر",
     "per.month_12": "في السنة",
     paidUntil: "مدفوعة لحد {date}",
+    "given.price": "هدية من أورفيسترا",
+    "given.until": "معاك لحد {date}، ومش مطلوب تدفع حاجة قبل كده",
     "next.pay": "ادفع المدة الجاية",
     "next.continue": "كمّل الدفع",
     "next.due": "مفيش حاجة بتتجدد لوحدها: ادفع المدة الجاية قبل {date} عشان تحافظ على باقتك. لو ما اتدفعتش لحد وقتها، الباقة هتنتهي ومساحات العمل هتتقفل. مش هيتحذف أي حاجة.",
@@ -463,6 +468,7 @@ export const billingMessages = defineMessages("billing", {
     "endReason.refunded": "فيه دفعة ليها اترد مبلغها.",
     "endReason.chargeback": "بنك البطاقة رجّع دفعة ليها.",
     "endReason.account_deleted": "الحساب بيتحذف.",
+    "endReason.ended_by_staff": "فريقنا أنهاها.",
 
     "plans.title": "اختار باقة",
     "plans.description": "الأسعار بعملة {currency} وشاملة الضريبة لو فيه.",

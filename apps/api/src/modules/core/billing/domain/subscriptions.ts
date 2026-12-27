@@ -14,7 +14,7 @@ import { BetterDeals } from "./better-deals";
 import { BillingMail, localized } from "./billing-mail";
 import { LinesEvent, SubscriptionsEvent } from "./billing.events";
 import type { LocalizedTextDto, ScheduleChangeDto, StartSubscriptionDto, SubscriptionChoiceDto, SubscriptionDto, SubscriptionQuoteDto, SubscriptionStateDto } from "./billing.dto";
-import { canMove, DAY_MS, LIVE_STATUSES, PENDING_LIMIT_MS, periodEnd, paidAheadDates, CURRENCY, endsSoon, REMINDER_DAYS, reminderDue, type Transition, TRANSITIONS } from "./billing-rules";
+import { canMove, DAY_MS, LIVE_STATUSES, PENDING_LIMIT_MS, periodEnd, paidAheadDates, CURRENCY, endsSoon, GIVEN, REMINDER_DAYS, reminderDue, type Transition, TRANSITIONS } from "./billing-rules";
 import { SUBSCRIPTION_VIEW, type SubscriptionRow, toSubscriptionDto } from "./billing-views";
 import { addOnsClosed, sitesClosed, lineUnavailable, notFound, packageUnavailable, paymentFailed, paymentsUnavailable, subscriptionExists, subscriptionsClosed, subscriptionStateInvalid } from "./errors";
 import { Credits } from "@/modules/core/entitlements/entitlements.module";
@@ -23,7 +23,7 @@ import { LinePurchases } from "./lines/line-purchases";
 import { LineUses } from "./lines/line-uses";
 import { creditRefusal } from "./lines/line-rules";
 import { type FirstQuote, type RenewalQuote, RenewalQuotes, type RenewalTerms } from "./lines/renewal-quotes";
-import { chargedLines, failureOf, Payments } from "./payments/payments";
+import { type ChargedLine, chargedLines, failureOf, type NewCharge, Payments } from "./payments/payments";
 import { PaidPurposes } from "./payments/paid-purposes";
 
 type Tx = Prisma.TransactionClient;
@@ -130,29 +130,9 @@ export class Subscriptions {
     if (!offer) throw packageUnavailable();
     // The plan and the slots bought with it, in one payment (renewing-lines.md).
     const quote = await this.firstQuote(accountId, offer, body);
-    const lines = chargedLines(offer.amount, quote.lines);
     const adapter = this.payments.adapter();
-
-    let created: { subscriptionId: string; payment: Payment };
-    try {
-      created = await this.prisma.$transaction(async (tx) => {
-        const now = this.clock.now();
-        const sub = await tx.subscription.create({ data: { accountId, status: "pending_payment", packageId: offer.packageId, period: offer.period, startKey: body.startKey, createdAt: now } });
-        const payment = await this.payments.createCharge(tx, { accountId, subscriptionId: sub.id, purpose: "subscription_start", provider: adapter, amount: quote.total, currency: offer.currency, packageVersionId: offer.version.id, billingPeriod: offer.period, lines });
-        // Who stays when there is not room for all: read when the payment is confirmed, whoever learns of it.
-        const kept = body.keepWorkspaceIds;
-        await tx.workspace.updateMany({ where: { accountId }, data: { keepAtRenewal: true } });
-        if (kept) await tx.workspace.updateMany({ where: { accountId, id: { notIn: kept } }, data: { keepAtRenewal: false } });
-        return { subscriptionId: sub.id, payment };
-      });
-    } catch (error) {
-      if (isUniqueViolation(error)) {
-        const again = await this.repeatedStart(accountId, body.startKey);
-        if (again) return again;
-        throw subscriptionExists();
-      }
-      throw error;
-    }
+    const created = await this.create(accountId, offer, body, { provider: adapter, amount: quote.total, lines: chargedLines(offer.amount, quote.lines) });
+    if ("again" in created) return created.again;
     this.logger.info({ event: SubscriptionsEvent.started, accountId, subscriptionId: created.subscriptionId, paymentId: created.payment.id, provider: adapter.name, simulated: adapter.simulated }, "Subscription started");
 
     let outcome: PaymentOutcome;
@@ -164,6 +144,55 @@ export class Subscriptions {
     const settled = await this.settleAndApply(created.payment.id, outcome);
     if (settled.status === "failed") throw paymentFailed();
     return this.view(created.subscriptionId, outcome.status === "pending" ? (outcome.checkoutUrl ?? null) : null);
+  }
+
+  /**
+   * Starts a plan staff give, free (given-plans.md): what an owner would buy, priced as they would,
+   * with nothing charged and no provider asked. `record` writes who gave it, with it. The flag
+   * `customer_subscriptions` is about owners buying, so it does not stop staff.
+   */
+  async startGiven(accountId: string, body: StartSubscriptionDto, by: { staffId: string; reason: string; message: string | null }, record: (tx: Tx, subscriptionId: string, worth: FirstQuote) => Promise<void>): Promise<SubscriptionDto> {
+    const repeat = await this.repeatedStart(accountId, body.startKey);
+    if (repeat) return repeat;
+    if ((await this.prisma.subscription.count({ where: { accountId, status: { in: [...LIVE_STATUSES] } } })) > 0) throw subscriptionExists();
+    const offer = await this.offer(body.packageId, body.period);
+    if (!offer) throw packageUnavailable();
+    const quote = await this.firstQuote(accountId, offer, body);
+    // Its lines keep their monthly price, which later periods charge.
+    const lines = chargedLines(0, quote.lines.map((line) => ({ ...line, amount: 0 })));
+    const created = await this.create(accountId, offer, body, { provider: GIVEN, amount: 0, lines }, by, (tx, id) => record(tx, id, quote));
+    if ("again" in created) return created.again;
+    await this.settleAndApply(created.payment.id, { status: "succeeded", providerPaymentId: "" }, by.message);
+    return this.view(created.subscriptionId);
+  }
+
+  /** The new subscription and its first charge, written together before any provider is called. `again`: the same key was sent twice at once. */
+  private async create(
+    accountId: string,
+    offer: Offer,
+    body: StartSubscriptionDto,
+    charge: Pick<NewCharge, "provider" | "amount"> & { lines?: ChargedLine[] },
+    given?: { staffId: string; reason: string },
+    also?: (tx: Tx, subscriptionId: string) => Promise<void>,
+  ): Promise<{ subscriptionId: string; payment: Payment } | { again: SubscriptionDto }> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const now = this.clock.now();
+        const sub = await tx.subscription.create({ data: { accountId, status: "pending_payment", packageId: offer.packageId, period: offer.period, startKey: body.startKey, createdAt: now, givenById: given?.staffId, givenReason: given?.reason } });
+        const payment = await this.payments.createCharge(tx, { accountId, subscriptionId: sub.id, purpose: "subscription_start", ...charge, currency: offer.currency, packageVersionId: offer.version.id, billingPeriod: offer.period });
+        // Who stays when there is not room for all: read when the payment is confirmed, whoever learns of it.
+        const kept = body.keepWorkspaceIds;
+        await tx.workspace.updateMany({ where: { accountId }, data: { keepAtRenewal: true } });
+        if (kept) await tx.workspace.updateMany({ where: { accountId, id: { notIn: kept } }, data: { keepAtRenewal: false } });
+        await also?.(tx, sub.id);
+        return { subscriptionId: sub.id, payment };
+      });
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      const again = await this.repeatedStart(accountId, body.startKey);
+      if (again) return { again };
+      throw subscriptionExists();
+    }
   }
 
   /**
@@ -388,15 +417,16 @@ export class Subscriptions {
 
   /**
    * Records a payment's outcome and, if this call settled it, moves its subscription. Safe to call
-   * from the request, an event and a job at once: the payment settles once.
+   * from the request, an event and a job at once: the payment settles once. `note`: staff's words
+   * for the email of a plan they gave.
    */
-  async settleAndApply(paymentId: string, outcome: PaymentOutcome): Promise<Payment> {
+  async settleAndApply(paymentId: string, outcome: PaymentOutcome, note: string | null = null): Promise<Payment> {
     const { payment, changed } = await this.payments.settle(paymentId, outcome);
-    if (changed) await this.afterPayment(payment);
+    if (changed) await this.afterPayment(payment, note);
     return payment;
   }
 
-  private async afterPayment(payment: Payment): Promise<void> {
+  private async afterPayment(payment: Payment, note: string | null): Promise<void> {
     if (payment.kind === "charge" && payment.purpose === "add_on") {
       await this.addOns.afterPayment(payment);
       return;
@@ -420,7 +450,7 @@ export class Subscriptions {
       return;
     }
     if (payment.status === "succeeded") {
-      await this.startPeriod(sub, payment);
+      await this.startPeriod(sub, payment, note);
       return;
     }
     if (payment.status === "failed") await this.end(sub, "firstPaymentFailed", "payment_failed");
@@ -460,7 +490,7 @@ export class Subscriptions {
   }
 
   /** A paid charge starts its period, with the terms it was bought at copied onto it. */
-  private async startPeriod(sub: { id: string; status: SubscriptionStatus; accountId: string; periodEndsAt: Date | null }, payment: Payment): Promise<void> {
+  private async startPeriod(sub: { id: string; status: SubscriptionStatus; accountId: string; periodEndsAt: Date | null }, payment: Payment, note: string | null = null): Promise<void> {
     const first = payment.purpose === "subscription_start";
     const version = await this.prisma.packageVersion.findUniqueOrThrow({ where: { id: payment.packageVersionId! } });
     const startsAt = first ? (payment.settledAt ?? this.clock.now()) : sub.periodEndsAt!;
@@ -521,6 +551,15 @@ export class Subscriptions {
       return;
     }
     this.logger.info({ event: SubscriptionsEvent.activated, ...fields }, "Subscription active");
+    if (payment.provider === GIVEN.name) {
+      await this.mail.toOwner(sub.accountId, `plan-given-${payment.id}`, (owner) => ({
+        template: "plan_given",
+        to: owner.email,
+        locale: owner.locale,
+        params: { name: owner.name, packageName: localized(version.name, owner.locale), period: payment.billingPeriod!, endsOn: endsAt.toISOString(), message: note, link: this.mail.links.billing(sub.accountId) },
+      }));
+      return;
+    }
     await this.mail.toOwner(sub.accountId, `subscription-started-${payment.id}`, (owner) => ({
       template: "subscription_started",
       to: owner.email,
@@ -540,10 +579,10 @@ export class Subscriptions {
   }
 
   /**
-   * Cancels a live subscription at once: a refund, a lost chargeback or the account's deletion.
+   * Cancels a live subscription at once: a refund, a lost chargeback, the account's deletion, or staff ending one they gave.
    * No refund of the unused part. Does nothing when nothing is live.
    */
-  async cancelNow(subscriptionId: string, reason: Extract<SubscriptionEndReason, "refunded" | "chargeback" | "account_deleted">): Promise<boolean> {
+  async cancelNow(subscriptionId: string, reason: Extract<SubscriptionEndReason, "refunded" | "chargeback" | "account_deleted" | "ended_by_staff">): Promise<boolean> {
     const sub = await this.prisma.subscription.findUnique({ where: { id: subscriptionId } });
     if (!sub || !canMove("cancelNow", sub.status)) return false;
     await this.end(sub, "cancelNow", reason, reason !== "account_deleted");

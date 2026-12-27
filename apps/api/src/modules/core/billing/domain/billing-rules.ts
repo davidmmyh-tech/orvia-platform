@@ -31,6 +31,12 @@ export const TRANSITIONS = {
 
 export type Transition = keyof typeof TRANSITIONS;
 
+/**
+ * What a period staff gave (given-plans.md) is written down as in place of a payment provider: a
+ * charge of 0 that no provider took. It has no receipt and is in no list of payments or number.
+ */
+export const GIVEN = { name: "staff", simulated: false } as const;
+
 /** The states a subscription counts as live in: one per account. */
 export const LIVE_STATUSES = ["pending_payment", "active", "past_due"] as const satisfies readonly SubscriptionStatus[];
 

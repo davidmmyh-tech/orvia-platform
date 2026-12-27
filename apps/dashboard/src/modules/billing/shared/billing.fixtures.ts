@@ -17,6 +17,7 @@ export const activeSubscription = {
     endsAt: "2026-02-05T09:00:00.000Z",
     period: "month_1",
     amount: 34_900,
+    given: false,
     currency: "EGP",
     name: { en: "Test Starter", ar: "اختبار البداية" },
     limits,

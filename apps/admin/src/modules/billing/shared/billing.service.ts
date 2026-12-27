@@ -76,6 +76,29 @@ export async function getAccountBilling(
   );
 }
 
+export type PublicPackage = components["schemas"]["PublicPackageDto"];
+export type PlanChoice = components["schemas"]["SubscriptionChoiceDto"];
+export type PlanQuote = components["schemas"]["SubscriptionQuoteDto"];
+export type GivePlanBody = components["schemas"]["GivePlanDto"];
+
+export async function listPackagesOnSale(signal?: AbortSignal): Promise<components["schemas"]["PublicPackagesDto"]> {
+  return unwrap(await api.GET("/v1/packages", { signal }));
+}
+
+/** What a plan would cost the owner, and who keeps their place. Nothing is given. */
+export async function quoteGivenPlan(accountId: string, body: PlanChoice, signal?: AbortSignal): Promise<PlanQuote> {
+  return unwrap(await api.POST("/v1/admin/customer-accounts/{accountId}/given-plan/quote", { params: { path: { accountId } }, body, signal }));
+}
+
+/** Free, and running at once; the owner is emailed. `startKey` names this attempt: sent again, it gives nothing more. */
+export async function givePlan(accountId: string, body: GivePlanBody): Promise<AccountBilling> {
+  return unwrap(await api.POST("/v1/admin/customer-accounts/{accountId}/given-plan", { params: { path: { accountId } }, body }));
+}
+
+export async function endGivenPlan(accountId: string, reason: string): Promise<AccountBilling> {
+  return unwrap(await api.POST("/v1/admin/customer-accounts/{accountId}/given-plan/end", { params: { path: { accountId } }, body: { reason } }));
+}
+
 export type AccountLines = components["schemas"]["LinesDto"];
 
 /** An account's paid slots, next renewal and locked workspaces, as its owner sees them. */

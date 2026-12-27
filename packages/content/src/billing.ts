@@ -95,6 +95,19 @@ export function groupCreditBlocks<L extends { feature: string | null; amount: nu
   return lines.flatMap((line): (L & { blocks: number | null })[] => (!isBlock(line) ? [{ ...line, blocks: null }] : line === blocks[0] ? [together(line)] : []));
 }
 
+/** What a quote's lines of one kind come to, as the API priced each. */
+export const amountOf = (lines: readonly { feature: string | null; amount: number }[], feature: string): number =>
+  lines.reduce((sum, line) => (line.feature === feature ? sum + line.amount : sum), 0);
+
+/**
+ * The workspaces to keep after ticking or unticking one: those a quote says stay, with this one
+ * added or taken out. The API decides who really stays (kept first, then the oldest).
+ */
+export function keepAfter(quote: { workspaces: readonly { id: string; stays: boolean }[] }, workspaceId: string, keep: boolean): string[] {
+  const staying = quote.workspaces.filter((w) => w.stays && w.id !== workspaceId).map((w) => w.id);
+  return keep ? [...staying, workspaceId] : staying;
+}
+
 /** What `packageFacts` reads of a package: its options, as the public list answers them. */
 export type PackageOptions = {
   includesMarketing: boolean;

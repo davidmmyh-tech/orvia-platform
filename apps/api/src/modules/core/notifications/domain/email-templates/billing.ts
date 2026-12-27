@@ -78,6 +78,18 @@ export const billingEmails = {
       button: { label: "شوف الفواتير", link: p.link },
     }),
   },
+  plan_given: {
+    en: (p) => ({
+      subject: `Orvistra ${p.packageName} is yours, on us`,
+      paragraphs: [`Hi ${p.name},`, `Your account is on ${p.packageName} for ${PERIOD_NAME.en[p.period]}, on us, until ${day(p.endsOn, "en")}. There is nothing to pay.`, `To keep it after that, pay for the next period before then; we'll remind you.`, ...(p.message ? [`A note from our team: ${p.message}`] : [])],
+      button: { label: "See your plan", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: `أورفيسترا ${p.packageName} بقت معاك، هدية مننا`,
+      paragraphs: [`أهلًا ${p.name}،`, `حسابك دلوقتي على ${p.packageName} لمدة ${PERIOD_NAME.ar[p.period]}، هدية مننا، لحد ${day(p.endsOn, "ar")}. مش مطلوب منك تدفع حاجة.`, "لو عايزها تفضل معاك بعد كده، ادفع المدة الجاية قبل اليوم ده، وهنفكّرك.", ...(p.message ? [`ملاحظة من فريقنا: ${p.message}`] : [])],
+      button: { label: "شوف باقتك", link: p.link },
+    }),
+  },
   gift_received: {
     en: (p) => ({
       subject: "A gift from Orvistra for your account",

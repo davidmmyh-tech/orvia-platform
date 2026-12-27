@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatMoney, periodDiscount, type PriceCell } from "./billing";
 import { publicPackagesSchema } from "./schemas";
 import { localPackages } from "./packages";
-import { countForm, groupCreditBlocks, packageFacts } from "./billing";
+import { amountOf, countForm, groupCreditBlocks, keepAfter, packageFacts } from "./billing";
 
 const prices: PriceCell[] = [
   { period: "month_1", amount: 10_000 },
@@ -104,5 +104,19 @@ describe("countForm", () => {
 
   it("is one, two, a few, or the rest in Arabic", () => {
     expect([0, 1, 2, 3, 10, 11, 99, 100, 103].map((count) => countForm("ar", count))).toEqual(["other", "one", "two", "few", "few", "other", "other", "other", "few"]);
+  });
+});
+
+describe("a quote", () => {
+  it("adds up its lines of one kind", () => {
+    const lines = [{ feature: "aiCredits", amount: 100 }, { feature: "workspaces", amount: 7 }, { feature: "aiCredits", amount: 100 }];
+    expect(amountOf(lines, "aiCredits")).toBe(200);
+    expect(amountOf([], "workspaces")).toBe(0);
+  });
+
+  it("gives the workspaces to keep from who stays, with the ticked one added or taken out", () => {
+    const quote = { workspaces: [{ id: "w1", stays: true }, { id: "w2", stays: false }] };
+    expect(keepAfter(quote, "w2", true)).toEqual(["w1", "w2"]);
+    expect(keepAfter(quote, "w1", false)).toEqual([]);
   });
 });

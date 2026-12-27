@@ -1,5 +1,5 @@
 import { errorKeyOf } from "@orvistra/api-client/form";
-import { formatNumber } from "@orvistra/content";
+import { amountOf, formatNumber } from "@orvistra/content";
 import { PlanCustomizer, type PlanItem, PlanItems, PlanPayments } from "@orvistra/ui/app/plan-customizer";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
@@ -12,7 +12,7 @@ import type { PublicPackages, SubscriptionQuote } from "../../shared/billing.ser
 import { useBillingFormat } from "../../shared/use-billing-format";
 import { Deal } from "./deal";
 import { PlanHead } from "./plan-head";
-import { amountOf, EXTRA_FEATURES, type ExtraFeature } from "./purchase.rules";
+import { EXTRA_FEATURES, type ExtraFeature } from "./purchase.rules";
 import { usePurchase } from "./use-purchase";
 
 type Props = {

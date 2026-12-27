@@ -25,6 +25,8 @@ enum SubscriptionEndReason {
   refunded
   chargeback
   account_deleted
+  /// Staff ended a plan they had given (given-plans.md).
+  ended_by_staff
 
   @@map("subscription_end_reason")
 }
@@ -84,6 +86,9 @@ model Subscription {
   nextCreditBlocks   Int?                   @map("next_credit_blocks")
   /// The client's key for the start request: a repeat answers the same subscription.
   startKey           String                 @map("start_key") @db.Uuid
+  /// The staff member who gave its first period free, and why (given-plans.md). Null: the owner paid.
+  givenById          String?                @map("given_by_id") @db.Uuid
+  givenReason        String?                @map("given_reason")
   createdAt          DateTime               @map("created_at")
   activatedAt        DateTime?              @map("activated_at")
   canceledAt         DateTime?              @map("canceled_at")

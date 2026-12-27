@@ -20,6 +20,7 @@ Built and agreed one at a time, in this order.
 | E | Gifts from staff: credits, storage, people and workspaces on top of the plan, for good | [gifts.md](gifts.md) (built 2026-12-14) |
 | F | Renewing lines: paid slots for extra workspaces and for websites, and blocks of extra monthly credits, renewed with the plan | [renewing-lines.md](renewing-lines.md) (built 2026-12-18; extra credits 2026-12-26) |
 | G | One way to choose, customise, pay for and change a plan, from the landing on; the better-deal hint; low credits; "Finish your plan" | [customize-a-plan.md](customize-a-plan.md) (built 2026-12-26) |
+| H | Plans staff give an account, free, with the same extras an owner can buy | [given-plans.md](given-plans.md) (built 2026-12-27) |
 
 C comes before B on purpose: paying is the base, and limits read what was paid for.
 

@@ -5,14 +5,17 @@ import type { Currency, PaymentKind, PaymentStatus } from "@/generated/prisma/en
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
-import type { AccountBillingDto, AdminPaymentsPageDto, BillingOverviewDto, LocalizedTextDto, PaymentDto, ReceiptDto } from "./billing.dto";
-import { LIVE_STATUSES, RECONCILE_AFTER_MS } from "./billing-rules";
-import { PAYMENT_VIEW, SUBSCRIPTION_VIEW, toAdminPaymentDto, toPaymentDto, toPeriodDto, toSubscriptionDto } from "./billing-views";
+import type { AccountBillingDto, AdminPaymentsPageDto, BillingOverviewDto, GivenPlanDto, LocalizedTextDto, PaymentDto, ReceiptDto } from "./billing.dto";
+import { GIVEN, LIVE_STATUSES, RECONCILE_AFTER_MS } from "./billing-rules";
+import { PAYMENT_VIEW, PERIOD_VIEW, SUBSCRIPTION_VIEW, toAdminPaymentDto, toPaymentDto, type SubscriptionRow, toPeriodDto, toSubscriptionDto, givenEndable } from "./billing-views";
 import { notFound } from "./errors";
 import { Refunds } from "./payments/refunds";
 
 const DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** A plan staff gave is no payment: it is in no list of payments, has no receipt and counts in no number (given-plans.md). */
+const REAL = { provider: { not: GIVEN.name } } as const;
 
 export interface PaymentFilter {
   provider?: string;
@@ -37,20 +40,20 @@ export class BillingRecords {
 
   /** The account's charges and refunds, newest first. Pending ones too: they show as waiting. */
   async payments(accountId: string): Promise<PaymentDto[]> {
-    const rows = await this.prisma.payment.findMany({ where: { accountId }, orderBy: { createdAt: "desc" }, include: PAYMENT_VIEW });
+    const rows = await this.prisma.payment.findMany({ where: { accountId, ...REAL }, orderBy: { createdAt: "desc" }, include: PAYMENT_VIEW });
     return rows.map(toPaymentDto);
   }
 
   /** One payment as a receipt, with the VAT note (its one row). */
   async receipt(accountId: string, paymentId: string): Promise<ReceiptDto> {
-    const row = await this.prisma.payment.findFirst({ where: { id: paymentId, accountId }, include: PAYMENT_VIEW });
+    const row = await this.prisma.payment.findFirst({ where: { id: paymentId, accountId, ...REAL }, include: PAYMENT_VIEW });
     if (!row) throw notFound("No such payment");
     const vat = await this.prisma.vatNote.findFirst();
     return { ...toPaymentDto(row), vatNote: (vat?.note as unknown as LocalizedTextDto | undefined) ?? null };
   }
 
   async adminPayments(filter: PaymentFilter): Promise<AdminPaymentsPageDto> {
-    const where: Prisma.PaymentWhereInput = { provider: filter.provider, status: filter.status, kind: filter.kind };
+    const where: Prisma.PaymentWhereInput = { AND: REAL, provider: filter.provider, status: filter.status, kind: filter.kind };
     const [total, rows] = await Promise.all([
       this.prisma.payment.count({ where }),
       this.prisma.payment.findMany({ where, orderBy: { createdAt: "desc" }, skip: (filter.page - 1) * filter.pageSize, take: filter.pageSize, include: PAYMENT_VIEW }),
@@ -65,17 +68,25 @@ export class BillingRecords {
     const [live, last, periods, payments, refundRequests] = await Promise.all([
       this.prisma.subscription.findFirst({ where: { accountId, status: { in: [...LIVE_STATUSES] } }, include: SUBSCRIPTION_VIEW }),
       this.prisma.subscription.findFirst({ where: { accountId }, orderBy: { createdAt: "desc" }, include: SUBSCRIPTION_VIEW }),
-      this.prisma.subscriptionPeriod.findMany({ where: { subscription: { accountId } }, orderBy: { startsAt: "desc" } }),
-      this.prisma.payment.findMany({ where: { accountId }, orderBy: { createdAt: "desc" }, include: PAYMENT_VIEW }),
+      this.prisma.subscriptionPeriod.findMany({ where: { subscription: { accountId } }, orderBy: { startsAt: "desc" }, include: PERIOD_VIEW }),
+      this.prisma.payment.findMany({ where: { accountId, ...REAL }, orderBy: { createdAt: "desc" }, include: PAYMENT_VIEW }),
       this.refunds.forAccount(accountId),
     ]);
     const subscription = live ?? last;
     return {
       subscription: subscription ? toSubscriptionDto(subscription) : null,
+      givenPlan: subscription ? await this.givenPlan(subscription) : null,
       periods: periods.map(toPeriodDto),
       payments: payments.map(toAdminPaymentDto),
       refundRequests,
     };
+  }
+
+  /** Who gave this subscription and why, and whether staff can end it now. Null: its owner bought it. */
+  private async givenPlan(sub: SubscriptionRow): Promise<GivenPlanDto | null> {
+    if (!sub.givenById) return null;
+    const staff = await this.prisma.staffUser.findUnique({ where: { id: sub.givenById }, select: { displayName: true } });
+    return { givenAt: sub.createdAt.toISOString(), givenByName: staff?.displayName ?? null, reason: sub.givenReason ?? "", canEnd: givenEndable(sub) };
   }
 
   /** The numbers staff watch (Admin controls, Monitoring): per day for 30 days, and now. Money per currency only. */
@@ -97,12 +108,12 @@ export class BillingRecords {
     const [subs, periods, payments, requests, active, pastDue, pendingPayment, stuck, open, renewalsLastRunAt, reconcileLastRunAt] = await Promise.all([
       this.prisma.subscription.findMany({ where: { OR: [{ activatedAt: { gte: since } }, { canceledAt: { gte: since } }] }, select: { activatedAt: true, canceledAt: true } }),
       this.prisma.subscriptionPeriod.findMany({ where: { number: { gt: 1 }, startsAt: { gte: since } }, select: { startsAt: true } }),
-      this.prisma.payment.findMany({ where: { settledAt: { gte: since } }, select: { kind: true, status: true, amount: true, currency: true, simulated: true, settledAt: true } }),
+      this.prisma.payment.findMany({ where: { settledAt: { gte: since }, ...REAL }, select: { kind: true, status: true, amount: true, currency: true, simulated: true, settledAt: true } }),
       this.prisma.refundRequest.findMany({ where: { OR: [{ createdAt: { gte: since } }, { decidedAt: { gte: since } }] }, select: { createdAt: true, decidedAt: true } }),
       this.prisma.subscription.count({ where: { status: "active" } }),
       this.prisma.subscription.count({ where: { status: "past_due" } }),
       this.prisma.subscription.count({ where: { status: "pending_payment" } }),
-      this.prisma.payment.count({ where: { status: "pending", createdAt: { lte: new Date(now.getTime() - RECONCILE_AFTER_MS) } } }),
+      this.prisma.payment.count({ where: { ...REAL, status: "pending", createdAt: { lte: new Date(now.getTime() - RECONCILE_AFTER_MS) } } }),
       this.prisma.refundRequest.count({ where: { status: "requested" } }),
       this.counters.lastRun("renewals_ran"),
       this.counters.lastRun("reconcile_ran"),

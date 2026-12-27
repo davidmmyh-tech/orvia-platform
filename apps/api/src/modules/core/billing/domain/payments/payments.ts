@@ -9,14 +9,15 @@ import { PAYMENT_ADAPTERS, type PaymentAdapters, type PaymentOutcome, type Payme
 import { DashboardLinks } from "@/modules/core/auth/auth.module";
 import { ProviderError } from "@/infra/providers/provider-error";
 import { PaymentsEvent } from "../billing.events";
-import { CHECKOUT_MINUTES, receiptNumber } from "../billing-rules";
+import { CHECKOUT_MINUTES, GIVEN, receiptNumber } from "../billing-rules";
 import { paymentsUnavailable } from "../errors";
 
 type Tx = Prisma.TransactionClient;
 
 interface ChargeBase {
   accountId: string;
-  provider: PaymentProvider;
+  /** Who takes it: a payment provider, or GIVEN for a plan staff gave. */
+  provider: { name: string; simulated: boolean };
   amount: number;
   currency: Currency;
 }
@@ -176,7 +177,8 @@ export class Payments {
         settledAt: now,
         checkoutUrl: null,
         failureCode: outcome.status === "failed" ? outcome.failureCode : null,
-        receiptNumber: outcome.status === "succeeded" ? await this.nextReceipt(tx, now) : null,
+        // Nothing was paid for a plan staff gave: it has no receipt.
+        receiptNumber: outcome.status === "succeeded" && current.provider !== GIVEN.name ? await this.nextReceipt(tx, now) : null,
       };
       const { count } = await tx.payment.updateMany({ where: { id: paymentId, status: "pending" }, data });
       if (count === 0) return null;

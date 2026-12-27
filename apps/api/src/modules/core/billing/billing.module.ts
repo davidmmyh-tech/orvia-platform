@@ -18,6 +18,7 @@ import { ChosenPlans } from "./domain/chosen-plans";
 import { ChangeQuotes } from "./domain/lines/change-quotes";
 import { LinePurchases } from "./domain/lines/line-purchases";
 import { Lines } from "./domain/lines/lines";
+import { GivenPlans } from "./domain/given-plans";
 import { LineUses } from "./domain/lines/line-uses";
 import { RenewalQuotes } from "./domain/lines/renewal-quotes";
 import { PaymentEvents } from "./domain/payments/payment-events";
@@ -32,6 +33,7 @@ export { billingRules } from "./retention";
 export { BillingRecords, type PaymentFilter } from "./domain/billing-records";
 export { Refunds } from "./domain/payments/refunds";
 export { Subscriptions } from "./domain/subscriptions";
+export { GivenPlans } from "./domain/given-plans";
 export { BillingMail } from "./domain/billing-mail";
 export { Payments, failureOf } from "./domain/payments/payments";
 export { type PaidPurpose, PaidPurposes } from "./domain/payments/paid-purposes";
@@ -58,8 +60,8 @@ export { LineUses } from "./domain/lines/line-uses";
 
 @Module({
   imports: [AccountsModule, CustomerAuthModule, NotificationsModule, FlagsModule, EntitlementsModule],
-  providers: [Payments, PaidPurposes, Subscriptions, PaymentEvents, Refunds, BillingRecords, BillingMail, AddOns, AddOnPurchases, Lines, LinePurchases, LineUses, RenewalQuotes, BetterDeals, ChangeQuotes, ChosenPlans],
-  exports: [Payments, PaidPurposes, Subscriptions, PaymentEvents, Refunds, BillingRecords, BillingMail, AddOns, AddOnPurchases, Lines, LinePurchases, LineUses, RenewalQuotes, ChangeQuotes, ChosenPlans],
+  providers: [Payments, PaidPurposes, Subscriptions, GivenPlans, PaymentEvents, Refunds, BillingRecords, BillingMail, AddOns, AddOnPurchases, Lines, LinePurchases, LineUses, RenewalQuotes, BetterDeals, ChangeQuotes, ChosenPlans],
+  exports: [Payments, PaidPurposes, Subscriptions, GivenPlans, PaymentEvents, Refunds, BillingRecords, BillingMail, AddOns, AddOnPurchases, Lines, LinePurchases, LineUses, RenewalQuotes, ChangeQuotes, ChosenPlans],
 })
 export class BillingModule implements OnModuleInit {
   constructor(

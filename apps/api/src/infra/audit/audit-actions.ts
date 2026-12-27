@@ -70,6 +70,9 @@ export const AuditAction = {
   accountLimitOverrideCleared: "account.limit_override_cleared",
   accountGiftGiven: "account.gift_given",
   accountGiftRevoked: "account.gift_revoked",
+  /** Staff gave an account a plan free, or ended one they gave (billing/given-plans.md). */
+  accountPlanGiven: "account.plan_given",
+  accountPlanEnded: "account.plan_ended",
   /** Staff gave one workspace a website beyond what its plan covers, or took it back (sites/store.md). */
   workspaceWebsiteGiven: "workspace.website_given",
   workspaceWebsiteRemoved: "workspace.website_removed",

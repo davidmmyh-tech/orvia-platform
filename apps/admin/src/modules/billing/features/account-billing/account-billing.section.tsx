@@ -14,6 +14,7 @@ import {
   TableRowHeader,
 } from "@orvistra/ui/ui/table";
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { accountBillingQuery } from "../../shared/billing-queries";
 import {
   day,
@@ -26,8 +27,16 @@ import {
   when,
 } from "../../shared/billing-labels";
 
+type Props = {
+  accountId: string;
+  /** The way to give it a plan, shown while it has none (given-plans.md). */
+  givePlan: ReactNode;
+  /** Ending a plan staff gave, shown while that is possible. */
+  endPlan: ReactNode;
+};
+
 /** An account's billing on its admin page: subscription, periods and payments. */
-export function AccountBillingSection({ accountId }: { accountId: string }) {
+export function AccountBillingSection({ accountId, givePlan, endPlan }: Props) {
   const billing = useQuery(accountBillingQuery(accountId));
   if (billing.isError) {
     return (
@@ -41,7 +50,10 @@ export function AccountBillingSection({ accountId }: { accountId: string }) {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-semibold">Billing</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold">Billing</h2>
+        {b && (!sub || sub.status === "canceled") && givePlan}
+      </div>
       <p className="text-sm text-muted-foreground">No card is kept: the owner pays each period on the provider's page.</p>
       {sub && (
         <div className="flex flex-wrap items-center gap-3">
@@ -61,6 +73,12 @@ export function AccountBillingSection({ accountId }: { accountId: string }) {
         </div>
       )}
       {b && !sub && <p>No subscription.</p>}
+      {b?.givenPlan && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">
+          <p>{`Given free ${when(b.givenPlan.givenAt)}${b.givenPlan.givenByName ? ` by ${b.givenPlan.givenByName}` : ""}: ${b.givenPlan.reason}`}</p>
+          {b.givenPlan.canEnd && endPlan}
+        </div>
+      )}
 
       <h3 className="font-semibold">Periods</h3>
       <Table aria-busy={billing.isPending || undefined}>
@@ -74,13 +92,13 @@ export function AccountBillingSection({ accountId }: { accountId: string }) {
         </TableHeader>
         <TableBody>
           {billing.isPending && <TableLoadingRows columns={4} />}
-          {b?.periods.length === 0 && <TableEmpty colSpan={4} title="No paid periods." />}
+          {b?.periods.length === 0 && <TableEmpty colSpan={4} title="No periods." />}
           {b?.periods.map((p) => (
             <TableRow key={p.number}>
               <TableRowHeader>{p.number}</TableRowHeader>
               <TableCell>{`${day(p.startsAt)} to ${day(p.endsAt)}`}</TableCell>
               <TableCell>{`${p.name.en}, ${PERIOD_LABELS[p.period]}`}</TableCell>
-              <TableCell>{money(p.amount, p.currency)}</TableCell>
+              <TableCell>{p.given ? "Given free" : money(p.amount, p.currency)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

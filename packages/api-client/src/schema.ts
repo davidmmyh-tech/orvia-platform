@@ -1274,6 +1274,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/customer-accounts/{accountId}/given-plan/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a plan would cost the owner
+         * @description Nothing is given or changed. The same answer the owner gets before buying (`subscriptions_quote`): the normal price line by line, what can be added, and which workspaces in use keep their place.
+         */
+        post: operations["customerAccounts_quoteGivenPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customer-accounts/{accountId}/given-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give the account a plan
+         * @description Free, and running at once: a package on sale, for a period it sells, with the extra workspaces, websites and monthly credits an owner could add. Nothing is charged, no receipt is made and no payment is listed. When the period ends the owner pays the normal price to keep it, reminded as always, or it ends. The owner is told by email, with `message` if given. Recorded as `account.plan_given` with the reason. The same `startKey` again gives nothing more.
+         */
+        post: operations["customerAccounts_givePlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customer-accounts/{accountId}/given-plan/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a plan staff gave
+         * @description At once, before its period is over: the account is as when any plan ends, and nothing is deleted. The owner is told by email that it ended, never the reason. Recorded as `account.plan_ended` with the reason.
+         */
+        post: operations["customerAccounts_endGivenPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/ai-settings": {
         parameters: {
             query?: never;
@@ -10419,6 +10479,8 @@ export interface components {
              * @example 34900
              */
             amount: number;
+            /** @description Staff gave it: nothing was paid, so `amount` is 0 (given-plans.md). */
+            given: boolean;
             currency: components["schemas"]["Currency"];
             /** @description The package's name when the period was bought. */
             name: components["schemas"]["LocalizedTextDto"];
@@ -10439,7 +10501,7 @@ export interface components {
          */
         NextPeriodPayment: "paid" | "pending";
         /** @enum {string} */
-        SubscriptionEndReason: "payment_failed" | "canceled_by_owner" | "renewal_failed" | "renewal_unpaid" | "package_ended" | "refunded" | "chargeback" | "account_deleted";
+        SubscriptionEndReason: "payment_failed" | "canceled_by_owner" | "renewal_failed" | "renewal_unpaid" | "package_ended" | "refunded" | "chargeback" | "account_deleted" | "ended_by_staff";
         SubscriptionDto: {
             /** Format: uuid */
             id: string;
@@ -10465,8 +10527,19 @@ export interface components {
             canceledAt: string | null;
             endReason: components["schemas"]["SubscriptionEndReason"] | null;
         };
+        GivenPlanDto: {
+            /** Format: date-time */
+            givenAt: string;
+            /** @description Null: the staff account is gone. */
+            givenByName: string | null;
+            reason: string;
+            /** @description Staff can end it now: the period running is the given one, and the next one is neither paid nor being paid. */
+            canEnd: boolean;
+        };
         AccountBillingDto: {
             subscription: components["schemas"]["SubscriptionDto"] | null;
+            /** @description That subscription was given by staff. Null: the owner bought it, or there is none. */
+            givenPlan: components["schemas"]["GivenPlanDto"] | null;
             /** @description Every paid period of the account's subscriptions, newest first. */
             periods: components["schemas"]["SubscriptionPeriodDto"][];
             /** @description Newest first. */
@@ -10717,6 +10790,163 @@ export interface components {
         };
         ClearLimitOverrideDto: {
             /** @description Why, for the audit record. */
+            reason: string;
+        };
+        QuoteLineOfferDto: {
+            feature: components["schemas"]["LineFeature"];
+            /** @description The monthly price. Null: not sold. */
+            monthlyPrice: number | null;
+            /** @description What one costs for the chosen period. Null: not sold. */
+            amount: number | null;
+            /** @description `aiCredits`: the credits one block adds every month. */
+            credits: number | null;
+            /**
+             * @description The most of it one first purchase may include.
+             * @example 50
+             */
+            max: number;
+            /**
+             * @description Why it cannot be included. Null: it can.
+             * @enum {string|null}
+             */
+            unavailable: "unlimited" | "not_sold" | null;
+        };
+        QuoteCoveredDto: {
+            /** @description Workspaces the package covers with no slot. Null: no bound. */
+            workspaces: number | null;
+            /**
+             * @description Websites the package covers with no slot.
+             * @example 0
+             */
+            websites: number;
+        };
+        QuoteWorkspaceDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Second shop */
+            name: string;
+            /** @description It keeps its place with this purchase. False: it is locked when the payment is confirmed. */
+            stays: boolean;
+        };
+        /** @enum {string} */
+        DealFeature: "marketing" | "websites" | "ownDomain" | "customDesigns" | "users" | "workspaces" | "aiCredits" | "rollover" | "storageMb";
+        DealGainDto: {
+            feature: components["schemas"]["DealFeature"];
+            /**
+             * @description With what was chosen. Null: unlimited. `marketing` and `ownDomain` are 0 or 1.
+             * @example 2
+             */
+            has: number | null;
+            /**
+             * @description With the other package. Null: unlimited.
+             * @example 5
+             */
+            gives: number | null;
+        };
+        BetterDealDto: {
+            /** Format: uuid */
+            packageId: string;
+            /** @example growth */
+            packageKey: string;
+            name: components["schemas"]["LocalizedTextDto"];
+            /**
+             * @description What it costs for the period, with nothing added.
+             * @example 89900
+             */
+            amount: number;
+            /**
+             * @description How much less that is than what was chosen.
+             * @example 7700
+             */
+            saving: number;
+            /** @description What it has more of. Empty: the same, for less. */
+            more: components["schemas"]["DealGainDto"][];
+        };
+        SubscriptionQuoteDto: {
+            /** @description The package's name. */
+            name: components["schemas"]["LocalizedTextDto"];
+            period: components["schemas"]["BillingPeriod"];
+            /**
+             * @description The plan's own price.
+             * @example 34900
+             */
+            planAmount: number;
+            currency: components["schemas"]["Currency"];
+            /**
+             * @description The plan, every slot and every credit block asked for.
+             * @example 54800
+             */
+            total: number;
+            /** @description The slots charged, workspaces first, each with the workspace it is for, then the credit blocks. */
+            lines: components["schemas"]["PaymentLineDto"][];
+            /** @description False: lines are closed (flag `add_ons`), so the purchase is the plan alone. */
+            linesOpen: boolean;
+            offers: components["schemas"]["QuoteLineOfferDto"][];
+            covered: components["schemas"]["QuoteCoveredDto"];
+            /**
+             * @description Workspace slots it takes to keep every workspace in use.
+             * @example 1
+             */
+            slotsToKeepAll: number;
+            /** @description Workspaces in use, oldest first. */
+            workspaces: components["schemas"]["QuoteWorkspaceDto"][];
+            /** @description Null: no other package gives at least the same for less. */
+            betterDeal: components["schemas"]["BetterDealDto"] | null;
+        };
+        FirstSlotsDto: {
+            /**
+             * @description Extra workspace slots, on top of what the package covers.
+             * @example 1
+             */
+            workspaces: number;
+            /**
+             * @description Website slots, on top of what the package covers.
+             * @example 0
+             */
+            websites: number;
+            /**
+             * @description Blocks of extra AI credits every month, on top of the package's own. Left out: none.
+             * @example 0
+             */
+            aiCredits?: number;
+        };
+        SubscriptionChoiceDto: {
+            /**
+             * Format: uuid
+             * @description An active package.
+             */
+            packageId: string;
+            /** @description A period the package sells. */
+            period: components["schemas"]["BillingPeriod"];
+            /** @description Slots and credit blocks paid for with the plan, in the same payment, for the same period. Left out: none. */
+            lines?: components["schemas"]["FirstSlotsDto"];
+            /** @description When the account has more workspaces in use than the plan and the slots make room for: the ones to keep first. The rest are locked when the payment is confirmed; nothing is deleted. Left out: the oldest stay. */
+            keepWorkspaceIds?: string[];
+        };
+        GivePlanDto: {
+            /**
+             * Format: uuid
+             * @description An active package.
+             */
+            packageId: string;
+            /** @description A period the package sells. */
+            period: components["schemas"]["BillingPeriod"];
+            /** @description Slots and credit blocks paid for with the plan, in the same payment, for the same period. Left out: none. */
+            lines?: components["schemas"]["FirstSlotsDto"];
+            /** @description When the account has more workspaces in use than the plan and the slots make room for: the ones to keep first. The rest are locked when the payment is confirmed; nothing is deleted. Left out: the oldest stay. */
+            keepWorkspaceIds?: string[];
+            /**
+             * Format: uuid
+             * @description Made by the client once per attempt: the same key again answers the same subscription instead of starting another.
+             */
+            startKey: string;
+            /** @description Why, for the audit record. Never shown to the customer. */
+            reason: string;
+            /** @description Words to the owner, emailed as written. Left out or empty: none. */
+            message?: string | null;
+        };
+        EndGivenPlanDto: {
+            /** @description Why, for the audit record. Never shown to the customer. */
             reason: string;
         };
         AiSettingDto: {
@@ -13479,137 +13709,6 @@ export interface components {
             simulated: boolean;
             /** @description The paid period ends within the days the first reminder goes out on, and the next one is not paid: say so. False before that, and with no plan. */
             endsSoon: boolean;
-        };
-        QuoteLineOfferDto: {
-            feature: components["schemas"]["LineFeature"];
-            /** @description The monthly price. Null: not sold. */
-            monthlyPrice: number | null;
-            /** @description What one costs for the chosen period. Null: not sold. */
-            amount: number | null;
-            /** @description `aiCredits`: the credits one block adds every month. */
-            credits: number | null;
-            /**
-             * @description The most of it one first purchase may include.
-             * @example 50
-             */
-            max: number;
-            /**
-             * @description Why it cannot be included. Null: it can.
-             * @enum {string|null}
-             */
-            unavailable: "unlimited" | "not_sold" | null;
-        };
-        QuoteCoveredDto: {
-            /** @description Workspaces the package covers with no slot. Null: no bound. */
-            workspaces: number | null;
-            /**
-             * @description Websites the package covers with no slot.
-             * @example 0
-             */
-            websites: number;
-        };
-        QuoteWorkspaceDto: {
-            /** Format: uuid */
-            id: string;
-            /** @example Second shop */
-            name: string;
-            /** @description It keeps its place with this purchase. False: it is locked when the payment is confirmed. */
-            stays: boolean;
-        };
-        /** @enum {string} */
-        DealFeature: "marketing" | "websites" | "ownDomain" | "customDesigns" | "users" | "workspaces" | "aiCredits" | "rollover" | "storageMb";
-        DealGainDto: {
-            feature: components["schemas"]["DealFeature"];
-            /**
-             * @description With what was chosen. Null: unlimited. `marketing` and `ownDomain` are 0 or 1.
-             * @example 2
-             */
-            has: number | null;
-            /**
-             * @description With the other package. Null: unlimited.
-             * @example 5
-             */
-            gives: number | null;
-        };
-        BetterDealDto: {
-            /** Format: uuid */
-            packageId: string;
-            /** @example growth */
-            packageKey: string;
-            name: components["schemas"]["LocalizedTextDto"];
-            /**
-             * @description What it costs for the period, with nothing added.
-             * @example 89900
-             */
-            amount: number;
-            /**
-             * @description How much less that is than what was chosen.
-             * @example 7700
-             */
-            saving: number;
-            /** @description What it has more of. Empty: the same, for less. */
-            more: components["schemas"]["DealGainDto"][];
-        };
-        SubscriptionQuoteDto: {
-            /** @description The package's name. */
-            name: components["schemas"]["LocalizedTextDto"];
-            period: components["schemas"]["BillingPeriod"];
-            /**
-             * @description The plan's own price.
-             * @example 34900
-             */
-            planAmount: number;
-            currency: components["schemas"]["Currency"];
-            /**
-             * @description The plan, every slot and every credit block asked for.
-             * @example 54800
-             */
-            total: number;
-            /** @description The slots charged, workspaces first, each with the workspace it is for, then the credit blocks. */
-            lines: components["schemas"]["PaymentLineDto"][];
-            /** @description False: lines are closed (flag `add_ons`), so the purchase is the plan alone. */
-            linesOpen: boolean;
-            offers: components["schemas"]["QuoteLineOfferDto"][];
-            covered: components["schemas"]["QuoteCoveredDto"];
-            /**
-             * @description Workspace slots it takes to keep every workspace in use.
-             * @example 1
-             */
-            slotsToKeepAll: number;
-            /** @description Workspaces in use, oldest first. */
-            workspaces: components["schemas"]["QuoteWorkspaceDto"][];
-            /** @description Null: no other package gives at least the same for less. */
-            betterDeal: components["schemas"]["BetterDealDto"] | null;
-        };
-        FirstSlotsDto: {
-            /**
-             * @description Extra workspace slots, on top of what the package covers.
-             * @example 1
-             */
-            workspaces: number;
-            /**
-             * @description Website slots, on top of what the package covers.
-             * @example 0
-             */
-            websites: number;
-            /**
-             * @description Blocks of extra AI credits every month, on top of the package's own. Left out: none.
-             * @example 0
-             */
-            aiCredits?: number;
-        };
-        SubscriptionChoiceDto: {
-            /**
-             * Format: uuid
-             * @description An active package.
-             */
-            packageId: string;
-            /** @description A period the package sells. */
-            period: components["schemas"]["BillingPeriod"];
-            /** @description Slots and credit blocks paid for with the plan, in the same payment, for the same period. Left out: none. */
-            lines?: components["schemas"]["FirstSlotsDto"];
-            /** @description When the account has more workspaces in use than the plan and the slots make room for: the ones to keep first. The rest are locked when the payment is confirmed; nothing is deleted. Left out: the oldest stay. */
-            keepWorkspaceIds?: string[];
         };
         AddedTodayDto: {
             feature: components["schemas"]["SlotFeature"];
@@ -24484,6 +24583,222 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customerAccounts_quoteGivenPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionChoiceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionQuoteDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; `csrf_invalid`; `sites_closed`: websites were asked for while they are off. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `package_unavailable`; `line_unavailable`: something was added that is not sold with this package. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customerAccounts_givePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GivePlanDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountBillingDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; `csrf_invalid`; `account_pending_deletion`; `add_ons_closed`, `sites_closed`: something was added that is off. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `subscription_exists`: the account has a live plan, or one waiting for its first payment; `package_unavailable`; `line_unavailable`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customerAccounts_endGivenPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndGivenPlanDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountBillingDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`reason`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `subscription_state_invalid`: no given period is running, or the owner has paid, or opened a payment, for the next one. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

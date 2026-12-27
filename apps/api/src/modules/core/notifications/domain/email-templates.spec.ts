@@ -154,7 +154,7 @@ describe("renderEmail", () => {
       test: true,
       link: "http://dashboard.test/l",
     };
-    const templates = ["subscription_started", "payment_received", "subscription_ending", "subscription_canceled", "refund_requested", "refund_refunded", "refund_refused"] as const;
+    const templates = ["subscription_started", "plan_given", "payment_received", "subscription_ending", "subscription_canceled", "refund_requested", "refund_refunded", "refund_refused"] as const;
     for (const template of templates) {
       for (const locale of ["en", "ar"] as const) {
         const { subject, text } = renderEmail({ template, to: "owner@example.test", locale, params } as unknown as EmailMessage);

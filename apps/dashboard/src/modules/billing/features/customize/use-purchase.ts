@@ -1,4 +1,5 @@
 import { ApiError } from "@orvistra/api-client";
+import { keepAfter } from "@orvistra/content";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { queryClient } from "@/lib/api";
@@ -10,7 +11,7 @@ import {
   setChosenPlan,
   startSubscription,
 } from "../../shared/billing.service";
-import { choiceOf, chosenOf, type ExtraFeature, extrasOf, keepAfter } from "./purchase.rules";
+import { choiceOf, chosenOf, type ExtraFeature, extrasOf } from "./purchase.rules";
 
 /** The choice is kept for later once the owner has settled on it, not at every press. */
 const KEEP_AFTER_MS = 800;

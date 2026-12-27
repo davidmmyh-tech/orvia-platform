@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
 import { BillingPeriod, Currency, type LineFeature, PaymentKind, PaymentPurpose, PaymentStatus, RefundRequestStatus, SubscriptionEndReason, SubscriptionStatus } from "@/generated/prisma/enums";
 import { AccountAddOnDto, BOUGHT_ADD_ON_FEATURES, type BoughtAddOnFeature } from "@/modules/core/entitlements/entitlements.module";
 import { ADD_ON_FEATURES, type AddOnFeature, MAX_ADD_ON_QUANTITY } from "./add-ons/add-on-rules";
@@ -69,6 +69,27 @@ export class StartSubscriptionDto extends SubscriptionChoiceDto {
   startKey: string;
 }
 
+/** A plan staff give an account, free: chosen as an owner would choose it (given-plans.md). */
+export class GivePlanDto extends StartSubscriptionDto {
+  @ApiProperty({ description: "Why, for the audit record. Never shown to the customer.", minLength: 3, maxLength: 500 })
+  @IsString()
+  @Length(3, 500)
+  reason: string;
+
+  @ApiProperty({ type: String, required: false, nullable: true, maxLength: 500, description: "Words to the owner, emailed as written. Left out or empty: none." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  message?: string | null;
+}
+
+export class EndGivenPlanDto {
+  @ApiProperty({ description: "Why, for the audit record. Never shown to the customer.", minLength: 3, maxLength: 500 })
+  @IsString()
+  @Length(3, 500)
+  reason: string;
+}
+
 export class BuyAddOnDto {
   @ApiProperty({ enum: ADD_ON_FEATURES, enumName: "AddOnFeature", description: "users adds to the limit; aiCredits buys credit packs." })
   @IsIn(ADD_ON_FEATURES)
@@ -133,6 +154,7 @@ export class SubscriptionPeriodDto {
   @ApiProperty({ format: "date-time" }) endsAt: string;
   @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod" }) period: BillingPeriod;
   @ApiProperty({ description: "What was paid for it, in the smallest unit.", example: 34_900 }) amount: number;
+  @ApiProperty({ description: "Staff gave it: nothing was paid, so `amount` is 0 (given-plans.md)." }) given: boolean;
   @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
   @ApiProperty({ type: LocalizedTextDto, description: "The package's name when the period was bought." }) name: LocalizedTextDto;
   @ApiProperty({ type: "object", additionalProperties: true, description: "The limits bought, as packages store them (users, workspaces, aiCredits)." }) limits: Record<string, unknown>;
@@ -628,8 +650,17 @@ export class RefundRequestDetailDto extends RefundRequestSummaryDto {
   @ApiProperty({ type: String, nullable: true, description: "Who decided (staff display name)." }) decidedBy: string | null;
 }
 
+/** Who gave a plan and why, for staff only. */
+export class GivenPlanDto {
+  @ApiProperty({ format: "date-time" }) givenAt: string;
+  @ApiProperty({ type: String, nullable: true, description: "Null: the staff account is gone." }) givenByName: string | null;
+  @ApiProperty() reason: string;
+  @ApiProperty({ description: "Staff can end it now: the period running is the given one, and the next one is neither paid nor being paid." }) canEnd: boolean;
+}
+
 export class AccountBillingDto {
   @ApiProperty({ type: SubscriptionDto, nullable: true }) subscription: SubscriptionDto | null;
+  @ApiProperty({ type: GivenPlanDto, nullable: true, description: "That subscription was given by staff. Null: the owner bought it, or there is none." }) givenPlan: GivenPlanDto | null;
   @ApiProperty({ type: [SubscriptionPeriodDto], description: "Every paid period of the account's subscriptions, newest first." }) periods: SubscriptionPeriodDto[];
   @ApiProperty({ type: [AdminPaymentDto], description: "Newest first." }) payments: AdminPaymentDto[];
   @ApiProperty({ type: [RefundRequestSummaryDto] }) refundRequests: RefundRequestSummaryDto[];
