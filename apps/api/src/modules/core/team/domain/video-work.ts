@@ -113,7 +113,7 @@ export class VideoWork {
     const still = async (index: number): Promise<number | null> => {
       // A later moment is drawn from the photos and the first moment's still.
       const inputs = Math.min(image.maxInputs, film.photos + (index > 0 ? 1 : 0));
-      const at = ([width, height]: readonly [number, number]) => this.media.quote({ kind: "image", width, height, inputs });
+      const at = ([width, height]: readonly [number, number]) => this.media.quote({ kind: "image", width, height, inputs, use: "video_still" });
       return (await at(FILM_STILLS[film.shape])) ?? (await at(DESIGN_FORMATS[film.shape]));
     };
     const [width, height] = FILM_SHAPES[film.shape];

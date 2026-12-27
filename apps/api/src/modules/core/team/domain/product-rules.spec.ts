@@ -1,6 +1,5 @@
-import { splitPictures } from "./design-rules";
 import { PLAN_MAKERS } from "./plan-rules";
-import { conceptPrompt, photoLimits, PRODUCT_PHOTOS_MAX, PRODUCT_PICTURE_OPENING, productAskProblem, productPicturePrompt, SHOTS_NOTE, soldAs } from "./product-rules";
+import { conceptPrompt, photoLimits, PRODUCT_PHOTOS_MAX, PRODUCT_PICTURE_OPENING, PRODUCT_SHOTS_MAX, productAskProblem, productPicturePrompt, SHOTS_NOTE, shotsOf, soldAs } from "./product-rules";
 import { instructionsOf, makerOf, ROLE_IDS, ROLES } from "./roles";
 
 /** docs/features/team-roles.md, Product shots and 3D models */
@@ -51,10 +50,18 @@ describe("what is made from a product's photos", () => {
 
   it("asks for shots in the shape a set of pictures is read from", () => {
     expect(instructionsOf("designer", "shots")).toContain(SHOTS_NOTE);
-    expect(splitPictures("A note.\n### Picture: | wide\nThe product from the photo, unchanged, on a counter.\n### Picture: | tall\nThe same, from above.")).toEqual([
-      { forPosts: [], format: "wide", prompt: "The product from the photo, unchanged, on a counter." },
-      { forPosts: [], format: "tall", prompt: "The same, from above." },
+    expect(shotsOf("A note.\n### Picture: | square | On a counter\nThe product from the photo, unchanged, on a counter.\n### Picture: | square\nThe same, from above.")).toEqual([
+      { forPosts: [], format: "square", title: "On a counter", prompt: "The product from the photo, unchanged, on a counter." },
+      { forPosts: [], format: "square", prompt: "The same, from above." },
     ]);
+    expect(shotsOf("The photo shows a can, not the bottle asked for.")).toEqual([]);
+    expect(shotsOf("### Picture: | square\nA shot.\n".repeat(PRODUCT_SHOTS_MAX + 1))).toHaveLength(PRODUCT_SHOTS_MAX);
+  });
+
+  it("makes every shot square: the Designer is told so, and another shape it writes is not drawn", () => {
+    expect(SHOTS_NOTE).toContain("### Picture: | square | <title>");
+    expect(SHOTS_NOTE).toContain("Every shot is square, always");
+    expect(shotsOf("### Picture: | wide | On a shelf\nOne.\n### Picture: | tall\nTwo.").map((shot) => shot.format)).toEqual(["square", "square"]);
   });
 });
 

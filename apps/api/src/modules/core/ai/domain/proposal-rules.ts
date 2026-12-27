@@ -133,6 +133,11 @@ export function splitProposals(text: string, kinds: readonly string[] = []): { t
   return { text: shown, proposals, unread };
 }
 
+/** The kind of the part being written now, in a block that is still coming: the last one it named of those offered. Null: none yet. A scene of a storyboard has a "kind" too, which is none of them. */
+export function kindBeingWritten(block: string, kinds: readonly string[]): string | null {
+  return [...block.matchAll(/"kind"\s*:\s*"([a-z_]+)"/g)].map(([, kind]) => kind!).findLast((kind) => kinds.includes(kind)) ?? null;
+}
+
 /**
  * While an answer streams: how much of what came so far can be shown. Everything before a proposal
  * block, and nothing that could still be the start of one.

@@ -1,4 +1,4 @@
-import { replyLanguageNote, writtenIn, campaignContext, earlierPictures, EARLIER_PICTURES_MAX, EARLIER_WORDS_MAX, CHAT_ACTIONS, chatContext, CHAT_ROLE, CHAT_WINDOW_MESSAGES, chatSystemTurn, chatWindow, cutToWords, mayDelete, pictureTurns, summaryTurns, titleOf, todayNote, unsummarised, withPictureWords, wordCount } from "./chat-rules";
+import { briefApart, READ_MESSAGES_MAX, readWindow, replyLanguageNote, writtenIn, campaignContext, earlierPictures, EARLIER_PICTURES_MAX, EARLIER_WORDS_MAX, CHAT_ACTIONS, chatContext, CHAT_ROLE, CHAT_WINDOW_MESSAGES, chatSystemTurn, chatWindow, cutToWords, mayDelete, pictureTurns, summaryTurns, titleOf, todayNote, unsummarised, withPictureWords, wordCount } from "./chat-rules";
 
 const NOW = new Date("2026-12-26T10:00:00Z");
 const TODAY = `${todayNote(NOW)}\n\n`;
@@ -127,6 +127,24 @@ describe("chat rules", () => {
     expect(window.map((m) => m.id)).toEqual(["m5", "m6", "m7", "m8", "m9", "m10", "m11"]);
     expect(before.map((m) => m.id)).toEqual(["m1", "m2", "m3", "m4"]);
     expect(chatWindow(messages(12)).window).toHaveLength(8);
+  });
+
+  it("reads whole what no summary holds yet, from one the person wrote, so nothing said is lost between two summaries", () => {
+    const ids = (through: string | null, count: number) => readWindow(messages(count), through).map((m) => m.id);
+    expect(ids(null, 3)).toEqual(["m1", "m2", "m3"]);
+    expect(ids(null, 13)[0]).toBe("m1");
+    expect(ids("m4", 16)).toEqual(messages(16).slice(4).map((m) => m.id));
+    // Everything before the window is in the summary: the window alone.
+    expect(ids("m8", 16)).toEqual(messages(16).slice(8).map((m) => m.id));
+    // A summary that could not be written for long: the latest are read, never the whole chat.
+    expect(ids(null, 60)).toHaveLength(READ_MESSAGES_MAX);
+  });
+
+  it("a usual brief is said after the system turn, a very long one in it", () => {
+    expect(briefApart("Handmade leather bags. ".repeat(20))).toBe(true);
+    expect(briefApart("Handmade leather bags. ".repeat(400))).toBe(false);
+    const shared = chatSystemTurn("").content;
+    expect(chatSystemTurn("BRIEF").content).toBe(`${shared}\n\nBRIEF`);
   });
 
   it("only the messages after the last one summarised are summarised next", () => {

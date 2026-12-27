@@ -224,7 +224,7 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
       asked.withPictures ? this.drawnPictures.available() : false,
     ]);
     if (!page) throw pageNotFound();
-    const [choices, campaign] = await Promise.all([this.choices(store.id, look.orderChatPhone !== null), page.campaignId ? this.campaigns.forPlanning(workspaceId, page.campaignId, 0) : null]);
+    const [choices, campaign] = await Promise.all([this.choices(store.id, look.orderChatPhone !== null), page.campaignId ? this.campaigns.forPlanning(workspaceId, page.campaignId, false) : null]);
     const title = textOf(page.title);
     const before = bodiesOf(page.draft);
     const now = before[store.defaultLanguage];

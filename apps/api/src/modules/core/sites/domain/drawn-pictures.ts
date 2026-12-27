@@ -55,7 +55,7 @@ export class DrawnPictures {
 
   /** The most `draw` may take, in credits: the writing and each picture. Null: no picture can be made now. */
   async credits(ask: Pick<DrawRequest, "brief" | "note" | "places" | "look">): Promise<number | null> {
-    const drawn = async (place: PicturePlace) => (await this.media.quote({ kind: "image", ...pictureSize(place.ratio), inputs: 0 })) ?? (await this.media.quote({ kind: "image", ...PICTURE_SQUARE, inputs: 0 }));
+    const drawn = async (place: PicturePlace) => (await this.media.quote({ kind: "image", ...pictureSize(place.ratio), inputs: 0, use: "store" })) ?? (await this.media.quote({ kind: "image", ...PICTURE_SQUARE, inputs: 0, use: "store" }));
     const parts = await Promise.all([this.runner.quote(this.writing(ask)), ...ask.places.map(drawn)]);
     return parts.reduce<number | null>((sum, part) => (sum === null || part === null ? null : sum + part), 0);
   }
@@ -108,7 +108,7 @@ export class DrawnPictures {
   /** One picture in its place's shape; an image model that does not take that shape draws it square. */
   private async picture(ask: DrawRequest, { prompt, title }: { prompt: string; title?: string }, size: { width: number; height: number }): Promise<MediaOutcome> {
     const start = (shape: { width: number; height: number }) =>
-      this.media.start({ kind: "image", accountId: ask.accountId, workspaceId: ask.workspaceId, userId: ask.userId, action: PICTURE_ACTION, role: PICTURE_ARTIST, name: title, prompt, ...shape, format: "png" });
+      this.media.start({ kind: "image", accountId: ask.accountId, workspaceId: ask.workspaceId, userId: ask.userId, action: PICTURE_ACTION, use: "store", role: PICTURE_ARTIST, name: title, prompt, ...shape, format: "png" });
     try {
       return await (await start(size)).run();
     } catch (error) {

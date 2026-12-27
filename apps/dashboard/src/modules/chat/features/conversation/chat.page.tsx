@@ -42,6 +42,7 @@ import { VoiceButton } from "../../shared/voice/voice-button";
 import { withSpoken } from "../../shared/voice/voice-rules";
 import { FollowUp } from "./follow-up";
 import { Suggestions } from "./suggestions";
+import { activityText } from "./activity";
 import { useChat } from "./use-chat";
 import { useShownWork } from "./use-shown-work";
 
@@ -66,11 +67,6 @@ export interface ChatAccess {
  * A campaign's chat (ai-and-chat.md), filling the space its page gives it: the messages on the
  * page's ground, the composer at the foot. UI only; see useChat.
  */
-/** What is said while the Team chat reads, by what it reads first (ai-and-chat.md, Reading). One it does not know says the workspace. */
-const READING = ["products", "product", "orders", "sales", "discounts", "campaigns", "tasks", "posts", "store", "putOn"] as const;
-const readingKey = (reader: string | undefined) => (READING.find((known) => known === reader) ? (`chat.reading.${reader as (typeof READING)[number]}` as const) : ("chat.reading.other" as const));
-/** What the reply is at now, in words: reading a picture or the workspace, writing the work it proposes, else thinking. */
-const doingKey = ({ step, reading }: Pick<ReturnType<typeof useChat>, "step" | "reading">) => (step === "preparing" ? "chat.preparing" : step === "pictures" ? "chat.reading.picture" : reading ? readingKey(reading[0]) : "chat.thinking");
 
 export function ChatPage({
   workspaceId,
@@ -291,8 +287,8 @@ export function ChatPage({
             {chat.reply !== null && !messages.some((m) => m.id === chat.savedId) && (
               <Reply
                 voice={access.role}
-                // Under the words too while the work is written: the reply reads as whole, and its card is still to come.
-                footer={(!chat.reply || chat.step === "preparing") && <Loader inline label={t(doingKey(chat))} />}
+                // What it is doing, under the words too: while it reads more, and while the work is written (the reply reads as whole, and its card is still to come).
+                footer={(chat.activity || !chat.reply) && <Loader inline label={activityText(t, chat.activity ?? { step: "thinking" })} />}
               >
                 {chat.reply ? <RichText picture={showPicture(workspaceId)}>{chat.reply}</RichText> : null}
               </Reply>

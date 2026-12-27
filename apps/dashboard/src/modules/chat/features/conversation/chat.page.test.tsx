@@ -301,7 +301,7 @@ describe("ChatPage", () => {
     expect(box).toHaveValue("");
   });
 
-  it("says what the reply is at: looking at the picture, reading, then preparing the work under the words", async () => {
+  it("says what the reply is at: looking at the picture, each thing it reads by name, putting the answer together, then each part of the work under the words", async () => {
     let write: (...events: Array<[string, unknown]>) => void = () => undefined;
     let open: () => void = () => undefined;
     let end: () => void = () => undefined;
@@ -335,18 +335,23 @@ describe("ChatPage", () => {
     expect(await screen.findByText("Looking at your picture…")).toBeInTheDocument();
     open();
     expect(await screen.findByText("Thinking…")).toBeInTheDocument();
-    write(["reading", { readers: ["putOn"] }]);
+    write(["reading", { reads: [{ reader: "putOn", about: null }, { reader: "product", about: "Classic tote" }] }]);
     expect(await screen.findByText("Looking at your prices and details…")).toBeInTheDocument();
+    // Both are read at once: each is said in its turn, then what comes after them.
+    expect(await screen.findByText("Reading “Classic tote”…", undefined, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText("Putting the answer together…", undefined, { timeout: 3000 })).toBeInTheDocument();
     write(["text", { text: "A reel of the tote." }]);
     expect(await screen.findByText("A reel of the tote.")).toBeInTheDocument();
-    expect(screen.queryByText("Looking at your prices and details…")).not.toBeInTheDocument();
-    write(["preparing", { what: "work" }]);
+    expect(screen.queryByText("Putting the answer together…")).not.toBeInTheDocument();
+    write(["preparing", { what: "work", kind: null }]);
     expect(await screen.findByText("Preparing the work…")).toBeInTheDocument();
+    write(["preparing", { what: "work", kind: "video_work" }]);
+    expect(await screen.findByText("Planning the video…")).toBeInTheDocument();
     expect(screen.getByText("A reel of the tote.")).toBeInTheDocument();
     messages = [saved, { ...reply, id: "m4", content: "A reel of the tote." }];
     write(["done", messages[1]]);
     end();
-    await waitFor(() => expect(screen.queryByText("Preparing the work…")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText("Planning the video…")).not.toBeInTheDocument());
   });
 
   it("a reply that failed after some of it was charged does not say that nothing was", async () => {

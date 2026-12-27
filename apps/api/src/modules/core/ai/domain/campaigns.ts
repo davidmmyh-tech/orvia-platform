@@ -14,7 +14,7 @@ import { ChatEvent } from "./ai.events";
 import type { CampaignDto, CampaignListDto } from "./campaign.dto";
 import type { ChatAccessDto } from "./chat.dto";
 import { campaignStateOf } from "./campaign-rules";
-import { CHAT_ROLE, CHAT_WINDOW_MESSAGES, mayDelete, SUMMARY_MAX_WORDS, titleOf, wordCount } from "./chat-rules";
+import { CHAT_ROLE, mayDelete, READ_MESSAGES_MAX, readWindow, SUMMARY_MAX_WORDS, titleOf, wordCount } from "./chat-rules";
 
 const LIST_LIMIT = 100;
 
@@ -112,17 +112,19 @@ export class Campaigns {
     if ((await this.prisma.campaign.count({ where: { id: campaignId, workspaceId } })) === 0) throw notFound();
   }
 
-  /** What a plan is written from: the goal, the working summary and the chat's latest messages (plan-and-tasks.md). */
-  async forPlanning(workspaceId: string, campaignId: string, latest = CHAT_WINDOW_MESSAGES): Promise<{ goal: string; summary: string; messages: { role: "user" | "assistant"; content: string }[] }> {
-    const campaign = await this.prisma.campaign.findFirst({ where: { id: campaignId, workspaceId }, select: { goal: true, conversation: { select: { id: true, summary: true } } } });
+  /** What a plan is written from: the goal, the working summary and the messages it does not hold, the chat's latest among them (plan-and-tasks.md). `talk` false: no messages. */
+  async forPlanning(workspaceId: string, campaignId: string, talk = true): Promise<{ goal: string; summary: string; messages: { role: "user" | "assistant"; content: string }[] }> {
+    const campaign = await this.prisma.campaign.findFirst({ where: { id: campaignId, workspaceId }, select: { goal: true, conversation: { select: { id: true, summary: true, summarizedThroughId: true } } } });
     if (!campaign) throw notFound();
+    if (!talk) return { goal: campaign.goal, summary: campaign.conversation!.summary, messages: [] };
     const messages = await this.prisma.chatMessage.findMany({
       where: { conversationId: campaign.conversation!.id, NOT: { role: "assistant", status: "failed" } },
       orderBy: { createdAt: "desc" },
-      take: latest,
-      select: { role: true, content: true },
+      take: READ_MESSAGES_MAX,
+      select: { id: true, role: true, content: true },
     });
-    return { goal: campaign.goal, summary: campaign.conversation!.summary, messages: messages.reverse() };
+    const read = readWindow(messages.reverse(), campaign.conversation!.summarizedThroughId);
+    return { goal: campaign.goal, summary: campaign.conversation!.summary, messages: read.map(({ role, content }) => ({ role, content })) };
   }
 
   /** Adds what an action made for the campaign cost to its total. */

@@ -20,7 +20,7 @@ import { LandingPages } from "./landing-pages";
 import { MadeVideos } from "./made-videos";
 import { splitPosts } from "./post-rules";
 import { Posts } from "./posts";
-import { cleanPrompt, conceptPrompt, isProductPhotoType, PRODUCT_CONCEPT_ACTION, PRODUCT_MODEL_ACTION, PRODUCT_PREVIEW_ACTION, PRODUCT_PICTURE_OPENING, PRODUCT_SHOT_ACTION, PRODUCT_SHOTS_MAX, productPicturePrompt, soldAs } from "./product-rules";
+import { asShot, cleanPrompt, conceptPrompt, isProductPhotoType, PRODUCT_CONCEPT_ACTION, PRODUCT_MODEL_ACTION, PRODUCT_PREVIEW_ACTION, PRODUCT_PICTURE_OPENING, PRODUCT_SHOT_ACTION, productPicturePrompt, shotsOf, soldAs } from "./product-rules";
 import { AUTO_APPROVE_ROLES, isRoleId, makerOf, type RoleId, ROLES } from "./roles";
 import { afterLostRun, DESIGN_ACTION, isPauseCode, TASK_ACTION, TASK_PAUSE_MINUTES, type TaskError, taskRequest, taskSystemTurn } from "./task-rules";
 import { StoreLooks } from "./store-looks";
@@ -285,7 +285,7 @@ export class TaskRunner {
     const logo = role === "designer" && !task.make ? await this.putOn.logo(workspaceId) : null;
     // Throws `brief_incomplete`: the task waits for the brief.
     const [brief, { products }] = await Promise.all([this.briefs.compiled(workspaceId), this.briefs.get(workspaceId)]);
-    const context = campaignId ? await this.campaigns.forPlanning(workspaceId, campaignId, 0) : null;
+    const context = campaignId ? await this.campaigns.forPlanning(workspaceId, campaignId, false) : null;
     const startFrom = task.waitsForId ? await this.prisma.taskDraft.findFirst({ where: { taskId: task.waitsForId }, orderBy: { version: "desc" }, select: { text: true, task: { select: { role: true } } } }) : null;
     // The Designer after the Social manager makes a picture for each post: it is given the posts, numbered as they are stored.
     const posts = role === "designer" && startFrom?.task.role === "social" ? postsForDesign(splitPosts(startFrom.text)) : null;
@@ -318,8 +318,9 @@ export class TaskRunner {
     if (ROLES[role].output !== "media") return { text, pictures: [], by: madeBy(written) };
 
     if (last && one) {
-      const again = redonePicture(one, text);
-      if (!again) return null;
+      const redone = redonePicture(one, text);
+      if (!redone) return null;
+      const again = photos ? asShot(redone) : redone;
       // A shot made again starts from the set's picture of the product, like the others; that picture itself, from the photos.
       const first = last.pictures[0];
       const from = photos && task.changePicture !== 1 && first?.fileId && first.prompt.startsWith(PRODUCT_PICTURE_OPENING) ? await this.photosOf(workspaceId, [first.fileId]) : photos;
@@ -334,8 +335,7 @@ export class TaskRunner {
     }
 
     const pictures: Made["pictures"] = [];
-    // An ask for product shots is a small set, and only what stands under a picture's heading is drawn.
-    const asked = splitPictures(text, photos !== null).slice(0, photos ? PRODUCT_SHOTS_MAX : undefined);
+    const asked = photos ? shotsOf(text) : splitPictures(text);
     // The Designer wrote no shot: the photo does not show what was asked for (SHOTS_NOTE). Nothing is drawn from its note.
     if (photos && asked.length === 0) throw new TaskStop("photo_mismatch");
     // A photo of the product as it is sold is the reference: the shots are drawn straight from it. Only with no such reference (no
@@ -345,7 +345,7 @@ export class TaskRunner {
     const sold = photos ? soldAs(text) : "";
     if (photos && (photos.length === 0 || sold !== "")) {
       const product: SplitPicture = { forPosts: [], format: DESIGN_FORMAT_DEFAULT, prompt: productPicturePrompt(sold || task.what, photos.length > 0) };
-      const base = await (await this.media.start({ kind: "image", ...who, action: PRODUCT_CONCEPT_ACTION, prompt: product.prompt, width: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][0], height: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][1], format: "png", ...(photos.length > 0 ? { inputs: photos } : {}) })).run();
+      const base = await (await this.media.start({ kind: "image", ...who, action: PRODUCT_CONCEPT_ACTION, use: "product_reference", prompt: product.prompt, width: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][0], height: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][1], format: "png", ...(photos.length > 0 ? { inputs: photos } : {}) })).run();
       await charge(base.credits);
       if (!base.file) return null;
       pictures.push({ ...product, fileId: base.file.id, by: madeBy(base) });
@@ -494,7 +494,7 @@ export class TaskRunner {
 
     // Throws `brief_incomplete`: the task waits for the brief.
     const [brief, { products }] = await Promise.all([this.briefs.compiled(workspaceId), this.briefs.get(workspaceId)]);
-    const context = campaignId ? await this.campaigns.forPlanning(workspaceId, campaignId, 0) : null;
+    const context = campaignId ? await this.campaigns.forPlanning(workspaceId, campaignId, false) : null;
     // A plan's video after the Designer: what the Designer wrote for its pictures says what each shows.
     const startFrom = task.waitsForId ? await this.prisma.taskDraft.findFirst({ where: { taskId: task.waitsForId }, orderBy: { version: "desc" }, select: { text: true } }) : null;
     const last = task.changeNote ? await this.prisma.taskDraft.findFirst({ where: { taskId: task.id }, orderBy: { version: "desc" }, select: { text: true } }) : null;
@@ -613,7 +613,7 @@ export class TaskRunner {
     if (board.sound.voice.on && board.sound.voice.script === null && kept.script === null && speakable) {
       const forSound = soundNote({ sound: board.sound, seconds, music: false, voice: true });
       const brief = await this.briefs.compiled(workspaceId);
-      const context = task.campaignId ? await this.campaigns.forPlanning(workspaceId, task.campaignId, 0) : null;
+      const context = task.campaignId ? await this.campaigns.forPlanning(workspaceId, task.campaignId, false) : null;
       const started = await this.runner.start({
         accountId: who.accountId,
         workspaceId,
@@ -659,7 +659,7 @@ export class TaskRunner {
   private async productAlone(task: Task, who: { accountId: string; workspaceId: string; userId: string | null }, most: number, charge: (credits: number) => Promise<void>): Promise<string[] | null> {
     const note = task.changeNote ?? "";
     const draw = async (prompt: string, inputs?: MediaInput[]): Promise<string | null> => {
-      const drawn = await (await this.media.start({ kind: "image", ...who, working: true, action: PRODUCT_CONCEPT_ACTION, prompt, width: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][0], height: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][1], format: "png", ...(inputs ? { inputs } : {}) })).run();
+      const drawn = await (await this.media.start({ kind: "image", ...who, working: true, action: PRODUCT_CONCEPT_ACTION, use: "product_reference", prompt, width: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][0], height: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][1], format: "png", ...(inputs ? { inputs } : {}) })).run();
       await charge(drawn.credits);
       return drawn.file?.id ?? null;
     };
@@ -730,7 +730,7 @@ export class TaskRunner {
         : Promise.resolve(bytes);
     const finish = logo || marks ? async (bytes: Buffer) => (marks ? marks(await withTheLogo(bytes)) : withTheLogo(bytes)) : undefined;
     const ask = (format: DesignFormat, [width, height]: readonly [number, number] = DESIGN_FORMATS[format]) =>
-      this.media.start({ kind: "image", ...who, action, ...(picture.title ? { name: picture.title } : {}), prompt: picture.prompt, width, height, format: "png", ...(working ? { working } : {}), ...(photos ? { inputs: photos } : {}), ...(finish ? { finish } : {}) });
+      this.media.start({ kind: "image", ...who, action, use: action === VIDEO_STILL_ACTION ? "video_still" : action === PRODUCT_SHOT_ACTION ? "product" : "post", ...(picture.title ? { name: picture.title } : {}), prompt: picture.prompt, width, height, format: "png", ...(working ? { working } : {}), ...(photos ? { inputs: photos } : {}), ...(finish ? { finish } : {}) });
     // A larger size is asked for first; a model that does not take it draws the format's own.
     if (size) {
       const large = await ask(picture.format, size).catch((error: unknown) => {

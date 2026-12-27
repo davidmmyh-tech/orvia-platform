@@ -7,6 +7,7 @@
 import { COUNTRY } from "@orvistra/content";
 import { storeTimeZone } from "@orvistra/templates";
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
+import { estimateTokens } from "./ai-cost-rules";
 import { CHOICES_NOTE } from "./reply-choices";
 import { MAKES_NOTE, type SoundMade, soundMakesNote } from "./team-makes";
 
@@ -20,6 +21,12 @@ export const CHAT_PAGE = 30;
 
 /** The model reads the summary and this many of the latest messages, not the whole chat. */
 export const CHAT_WINDOW_MESSAGES = 8;
+/** The summary is written again once this many messages (four exchanges) have left the window: until then they are read whole, so nothing said is lost and one call covers them all. */
+export const SUMMARY_EVERY_MESSAGES = 8;
+/** The most messages ever read whole: the window, and those waiting for a summary that could not be written once. */
+export const READ_MESSAGES_MAX = CHAT_WINDOW_MESSAGES + 2 * SUMMARY_EVERY_MESSAGES;
+/** A brief longer than this (estimated tokens, `estimateTokens`) stays in the system turn (`briefApart`). */
+export const BRIEF_APART_MAX_TOKENS = 2_000;
 /** The working summary's cap, for the model and for a person who corrects it. */
 export const SUMMARY_MAX_WORDS = 300;
 /** What a summary may take to write: 300 words with room for Arabic, which takes more tokens a word. */
@@ -124,8 +131,16 @@ const CHAT_INSTRUCTIONS = [
   CHOICES_NOTE,
 ].join("\n");
 
-/** The system turn of a chat, a campaign's or one about nothing in particular: the instructions, how to read the workspace (the same for everyone of one role, so it stays cached), then the workspace's compiled brief. */
-export const chatSystemTurn = (brief: string, reading = "", sound: SoundMade = { music: true, voice: true }): TextTurn => ({ role: "system", content: `${CHAT_INSTRUCTIONS}\n${soundMakesNote(sound)}${reading ? `\n${reading}` : ""}\n\n${brief}` });
+/**
+ * Whether the brief is said in the turn after the system turn. The provider keeps the system turn
+ * in its cache whole, so without the brief it is one text for every business, and a chat opened
+ * after a quiet hour finds it there. What is outside the cache is paid in full with each call: a
+ * long brief costs more there than it saves, and stays in the system turn.
+ */
+export const briefApart = (brief: string): boolean => estimateTokens(brief) <= BRIEF_APART_MAX_TOKENS;
+
+/** The system turn of a chat, a campaign's or one about nothing in particular: the instructions, how to read the workspace (the same for everyone of one role, so it stays cached), then the workspace's compiled brief when it is said there (`briefApart`; empty: it is not). */
+export const chatSystemTurn = (brief: string, reading = "", sound: SoundMade = { music: true, voice: true }): TextTurn => ({ role: "system", content: `${CHAT_INSTRUCTIONS}\n${soundMakesNote(sound)}${reading ? `\n${reading}` : ""}${brief ? `\n\n${brief}` : ""}` });
 
 /** Said with the person's latest message where the chat may propose work: what to do when it asks for some (stage 12: the instructions alone, far above, left the smaller model asking). */
 export const PROPOSE_NOTE = "[If this asks for work or agrees to it, propose it in this reply, its block at the end. What you do not know, read or choose yourself.]";
@@ -216,6 +231,14 @@ export function chatWindow<T extends { role: "user" | "assistant" }>(messages: r
 export function unsummarised<T extends { id: string }>(before: readonly T[], throughId: string | null): T[] {
   const at = throughId ? before.findIndex((message) => message.id === throughId) : -1;
   return before.slice(at + 1);
+}
+
+/** The messages the model reads whole: the window, and before it those no summary holds yet (`throughId`: the last one it does), starting at one the person wrote; READ_MESSAGES_MAX at most. */
+export function readWindow<T extends { id: string; role: "user" | "assistant" }>(messages: readonly T[], throughId: string | null): T[] {
+  const { before, window } = chatWindow(messages);
+  const waiting = unsummarised(before, throughId).slice(-(READ_MESSAGES_MAX - CHAT_WINDOW_MESSAGES));
+  const start = waiting.findIndex((message) => message.role === "user");
+  return start < 0 ? window : [...waiting.slice(start), ...window];
 }
 
 const SUMMARY_SYSTEM = [

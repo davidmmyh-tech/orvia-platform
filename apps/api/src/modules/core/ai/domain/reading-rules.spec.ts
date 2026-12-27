@@ -1,7 +1,13 @@
-import { foundTurn, readLine, READ_TEXT_MAX, readingNote, readStart, readsIn, withoutReads } from "./reading-rules";
+import { foundTurn, readLine, READ_TEXT_MAX, readingNote, readStart, readsIn, toldQuery, withoutReads } from "./reading-rules";
 
 /** docs/features/ai-and-chat.md, Reading */
 describe("reading the workspace", () => {
+  it("tells the person what is looked for on one short line, or nothing", () => {
+    expect(toldQuery("Classic \n tote")).toBe("Classic tote");
+    expect(toldQuery("  ")).toBeNull();
+    expect(toldQuery("a".repeat(80))).toHaveLength(60);
+  });
+
   it("tells the model the readers and the one way to ask, and nothing when there are none", () => {
     const note = readingNote([{ name: "products", about: "the catalog" }]);
     expect(note).toContain("READ <name>: <what to look for, or nothing>");

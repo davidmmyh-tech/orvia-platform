@@ -181,9 +181,28 @@ export class Tasks {
 
   /** What the Team chat is told of the work one chat asked for directly, done work included (directWorkNote). */
   async directWork(workspaceId: string, conversationId: string): Promise<string> {
+    return directWorkNote(await this.directTasks(workspaceId, conversationId));
+  }
+
+  /** The pictures of the product shots one chat asked for and the person approved, by file id: the ones `directWork` names, which a product may be given. */
+  async approvedShots(workspaceId: string, conversationId: string): Promise<string[]> {
+    return (await this.directTasks(workspaceId, conversationId)).flatMap((task) => task.shots.map((shot) => shot.fileId));
+  }
+
+  /** The work one chat asked for directly, the latest first; approved product shots with their pictures, in the set's order. */
+  private async directTasks(workspaceId: string, conversationId: string) {
     const ids = await this.proposals.startedBy(workspaceId, conversationId);
-    if (ids.length === 0) return "";
-    return directWorkNote(await this.prisma.campaignTask.findMany({ where: { workspaceId, id: { in: ids }, campaignId: null, status: { not: "cancelled" } }, orderBy: { createdAt: "desc" }, take: DIRECT_WORK_TOLD, select: { role: true, what: true, status: true } }));
+    if (ids.length === 0) return [];
+    const tasks = await this.prisma.campaignTask.findMany({
+      where: { workspaceId, id: { in: ids }, campaignId: null, status: { not: "cancelled" } },
+      orderBy: { createdAt: "desc" },
+      take: DIRECT_WORK_TOLD,
+      select: { role: true, what: true, status: true, make: true, drafts: { orderBy: { version: "desc" }, take: 1, select: { pictures: { orderBy: { position: "asc" }, select: { fileId: true, file: { select: { originalName: true } } } } } } },
+    });
+    return tasks.map(({ drafts, make, ...task }) => ({
+      ...task,
+      shots: make === "shots" && task.status === "approved" ? (drafts[0]?.pictures ?? []).flatMap(({ fileId, file }) => (fileId && file ? [{ fileId, name: file.originalName }] : [])) : [],
+    }));
   }
 
   /**

@@ -4181,7 +4181,7 @@ export interface paths {
         put?: never;
         /**
          * Stream the reply to the last message
-         * @description Server-sent events: `reading` events (`{ readers }`, while the Team chat reads the workspace before it answers: up to four rounds, each charged), `text` events (`{ text }`, the reply as it is written), at most one `preparing` event (`{ what }`, once the work it proposes is being written, or written again because part of it could not be read: one more charged call at most), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).
+         * @description Server-sent events: `reading` events (`{ reads }`, what it reads and what it looks for there, while the Team chat reads the workspace before it answers: up to four rounds, each charged), `text` events (`{ text }`, the reply as it is written), `preparing` events (`{ what, kind }`, once the work it proposes is being written, one for each part of it, or written again because part of it could not be read: one more charged call at most), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).
          */
         post: operations["chat_reply"];
         delete?: never;
@@ -14194,14 +14194,21 @@ export interface components {
              */
             summary: string;
         };
-        ChatReadingEventDto: {
+        ChatReadDto: {
             /**
-             * @description The readers' names, for example `products`, `orders`.
-             * @example [
-             *       "products"
-             *     ]
+             * @description The reader's name, for example `products`, `orders`.
+             * @example product
              */
-            readers: string[];
+            reader: string;
+            /**
+             * @description What it looks for there, in the chat's own words: a product's name, a search. Null: nothing in particular.
+             * @example Classic tote
+             */
+            about: string | null;
+        };
+        ChatReadingEventDto: {
+            /** @description In the order it asked for them. */
+            reads: components["schemas"]["ChatReadDto"][];
         };
         ChatPreparingEventDto: {
             /**
@@ -14209,6 +14216,11 @@ export interface components {
              * @enum {string}
              */
             what: "work";
+            /**
+             * @description The kind of the part being written now, as a proposal's item names it (`campaign`, `product_drafts`…): the event comes again with each part. Null: not known yet, or the work is written again whole.
+             * @example campaign
+             */
+            kind: string | null;
         };
         ChatTextEventDto: {
             /** @example Three ideas */

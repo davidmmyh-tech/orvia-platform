@@ -85,6 +85,7 @@ export class LogoRedraws {
         workspaceId,
         userId,
         action: LOGO_REDRAW_ACTION,
+        use: "logo",
         role: LOGO_REDRAW_ROLE,
         working: true,
         prompt: LOGO_PROMPTS[slot],

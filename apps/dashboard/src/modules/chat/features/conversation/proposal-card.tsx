@@ -9,7 +9,9 @@ import { ArrowUpRight, Check, Pencil } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { CostNote } from "@/lib/flow/cost-note";
 import { DroppedNote } from "@/lib/flow/dropped-note";
+import { PictureTile } from "@/lib/files/picture-tile";
 import { useT } from "@/lib/i18n";
+import { storageUse } from "@/lib/limits";
 import type { Me } from "@/lib/session";
 import { ROLE_IDS } from "@/lib/roles/role-ids";
 import type { ChatProposal, ChatProposalItem } from "../../shared/chat.service";
@@ -38,7 +40,7 @@ interface Task {
  * The work the Team chat proposed (ai-and-chat.md, Proposals): one card, an item for each role
  * that has something to do, then one Confirm and Not now. A campaign says its direction and, under
  * each task, what was decided for it (its pictures, its storyboard, its page's sections); a video
- * its storyboard, scene by scene. Once confirmed, an item
+ * its storyboard, scene by scene; a product the very pictures it gets. Once confirmed, an item
  * that started becomes its work's own card, what was asked for folded above it (StartedWork); one that was refused says why. Beside Confirm, one fixed
  * line says what confirming does and costs, with the credits left. What the API still notes about
  * the work stays on the card after confirming (its posts have no channel to go out on), with the
@@ -133,7 +135,7 @@ export function ProposalCard({ workspaceId, conversationId, proposal, account }:
           </Button>
         </div>
       )}
-      {editing !== null && proposal.items[editing] && <EditProposalDialog workspaceId={workspaceId} conversationId={conversationId} proposalId={proposal.id} index={editing} item={proposal.items[editing]} onClose={() => setEditing(null)} />}
+      {editing !== null && proposal.items[editing] && <EditProposalDialog workspaceId={workspaceId} conversationId={conversationId} proposalId={proposal.id} index={editing} item={proposal.items[editing]} leftBytes={account ? storageUse(account).leftBytes : null} onClose={() => setEditing(null)} />}
     </section>
   );
 }
@@ -216,7 +218,14 @@ function ProposalItem({ workspaceId, conversationId, item, onEdit }: { workspace
             {products.map((product, index) => (
               <li key={index} dir="auto">
                 {product.words}
-                {product.fileIds && product.fileIds.length > 0 ? <span className="text-muted-foreground"> {t("chat.proposal.pictures", { n: String(product.fileIds.length) })}</span> : null}
+                {/* Which pictures, not how many: the person chooses between their own and the team's, so they see them before confirming. */}
+                {product.fileIds && product.fileIds.length > 0 && (
+                  <div role="group" aria-label={t("chat.proposal.pictures")} className="mt-1.5 flex flex-wrap gap-2">
+                    {product.fileIds.map((fileId, at) => (
+                      <PictureTile key={fileId} workspaceId={workspaceId} fileId={fileId} name={t("chat.proposal.picture", { n: String(at + 1) })} className="size-14" />
+                    ))}
+                  </div>
+                )}
               </li>
             ))}
           </ul>

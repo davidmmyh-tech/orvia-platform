@@ -54,12 +54,12 @@ export class Proposals {
 
   /**
    * The work an answer proposes, or null when it proposes none: its items of a kind offered now,
-   * that their schema reads, naming no picture but those sent in its chat (`sent`, work-rules.ts
-   * `readWork`), and everything of it that could not be read. Before it is read, each kind puts
+   * that their schema reads, naming no picture but those sent in its chat or made in it (`sent`,
+   * `made`, work-rules.ts `readWork`), and everything of it that could not be read. Before it is read, each kind puts
    * right what it can know for certain (`ProposalKind.prepare`). What the answer wrote in several
    * blocks is one work.
    */
-  async read(workspaceId: string, answer: { proposals: readonly WrittenProposal[]; unread: readonly UnreadBlock[] }, sent: ReadonlySet<string>): Promise<ReadProposal | null> {
+  async read(workspaceId: string, answer: { proposals: readonly WrittenProposal[]; unread: readonly UnreadBlock[] }, sent: ReadonlySet<string>, made: ReadonlySet<string> = new Set()): Promise<ReadProposal | null> {
     if (answer.proposals.length === 0 && answer.unread.length === 0) return null;
     const offered = new Map((await this.kinds.offered()).map((kind) => [kind.kind, kind]));
     let written: WrittenProposal[] = [...answer.proposals];
@@ -70,7 +70,7 @@ export class Proposals {
       written = prepared.written as WrittenProposal[];
       if (prepared.help) help.add(prepared.help);
     }
-    const work = readWork(written, offered, sent);
+    const work = readWork(written, offered, sent, made);
     const unread = answer.unread.map((code): Dropped => ({ part: "part", path: "", code, fix: UNREAD_FIX[code] }));
     return { items: work.items, dropped: [...unread, ...work.dropped], help: [...help].join("\n") };
   }

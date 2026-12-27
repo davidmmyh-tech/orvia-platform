@@ -273,6 +273,34 @@ describe("ProposalCard", () => {
     expect(within(bare.container).queryByText(/Loops/)).not.toBeInTheDocument();
   });
 
+  it("a product shows the very pictures it gets, and the person takes one off or adds another before confirming", async () => {
+    const product = item("product_drafts", "store", { items: [{ words: "A tote, 450 EGP", fileIds: ["shot", "photo"], productId: null }] });
+    const other = { id: "other", kind: "photo", name: "other.jpg", mimeType: "image/jpeg", sizeBytes: 1000, width: 800, height: 600, durationMs: null, hasThumbnail: true, uploadedByName: "Test Owner", createdAt: "2026-01-10T09:00:00.000Z", expiresAt: null, logoSlot: null, photoLabel: null, productId: null };
+    const sent: unknown[] = [];
+    mockApi({
+      "GET /v1/workspaces/w1/files": () => ok({ items: [other], total: 1, page: 1, pageSize: 50, workspaceBytes: 0, canManage: true }),
+      [`PUT ${base}/items/0`]: async (request) => {
+        sent.push(await request.json());
+        return ok(work([product]));
+      },
+    });
+    await card(work([product]));
+    const shown = within(rows()[0]!).getByRole("group", { name: "Its pictures, the cover first" });
+    expect(within(shown).getAllByRole("link").map((link) => /files\/(\w+)/.exec(link.getAttribute("href")!)![1])).toEqual(["shot", "photo"]);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Change: Store manager/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Change before confirming" });
+    const pictures = within(dialog).getByRole("group", { name: "Its pictures, the cover first" });
+    fireEvent.click(within(pictures).getByRole("button", { name: /Picture 2/ }));
+    fireEvent.click(within(pictures).getByRole("button", { name: "Add pictures" }));
+    const library = (await screen.findAllByRole("dialog")).at(-1)!;
+    fireEvent.click(await within(library).findByRole("checkbox", { name: "other.jpg" }));
+    fireEvent.click(within(library).getByRole("button", { name: /^Add 1 picture/ }));
+    await waitFor(() => expect(within(pictures).getAllByRole("link")).toHaveLength(2));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent).toEqual([{ payload: { items: [{ words: "A tote, 450 EGP", fileIds: ["shot", "other"], productId: null }] } }]));
+  });
+
   it("a storyboard with a product scene shows the product's photos, its setting and its scene example; it is edited whole before confirming, with no picture added there", async () => {
     const board = { shape: "wide", loop: true, note: "", scenes: [scene("f2", "Steam rises"), { kind: "product", photos: ["f1"], line: "On a marble counter", example: "f9" }] };
     const storyboard = item("video_work", "video", board);

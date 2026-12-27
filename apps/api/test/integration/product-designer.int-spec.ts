@@ -139,6 +139,8 @@ describe("The Product designer (integration)", () => {
     await runner().runWorkspace(a.workspaceId);
     const made = (await a.browser.get(a.task(asked.taskId)).expect(200)).body.data;
     expect(made.draft.pictures).toHaveLength(2);
+    // Every shot is square, the one headed "wide" too.
+    expect(await t.prisma.workspaceFile.findMany({ where: { id: { in: made.draft.pictures.map((picture: { fileId: string }) => picture.fileId) } }, select: { width: true, height: true } })).toEqual([{ width: 1024, height: 1024 }, { width: 1024, height: 1024 }]);
     // Each is named in the workspace's files: by its title, or by what was asked for.
     const names = await t.prisma.workspaceFile.findMany({ where: { id: { in: made.draft.pictures.map((picture: { fileId: string }) => picture.fileId) } }, select: { originalName: true } });
     expect(names.map((file) => file.originalName).sort()).toEqual(["Marble counter", "On a marble counter"]);

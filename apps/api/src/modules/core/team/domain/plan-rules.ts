@@ -232,9 +232,11 @@ export function changedPlan(lines: readonly PlanLine[], changes: ReadonlyMap<str
 const STANDS: Record<string, string> = { waiting: "not started, waits for another task", queued: "about to start", working: "being made now", in_review: "made, waits for the person to approve it", changes_requested: "being made again with the person's changes", approved: "done: made and approved", failed: "stopped, needs the person" };
 
 /** What the Team chat is told of work asked for directly in a chat (pictures, a 3D model, a video): done work too, so it is never offered again as if it were not made. "" for none. */
-export function directWorkNote(tasks: ReadonlyArray<{ role: string; what: string; status: string }>): string {
+export function directWorkNote(tasks: ReadonlyArray<{ role: string; what: string; status: string; shots?: ReadonlyArray<{ fileId: string; name: string | null }> }>): string {
   if (tasks.length === 0) return "";
-  return ["[Work asked for in this chat outside a campaign, the latest first]", ...tasks.map((task) => `- ${task.role}, ${STANDS[task.status] ?? task.status}: ${task.what.slice(0, TASK_WHAT_MAX)}`), "What is done is in the workspace's Files. It is on no post by itself."].join("\n");
+  // Approved product shots are named by file id, as a picture the person sent is: without it they could be talked about and never put on the product (seen 2026-12-27).
+  const shots = (task: (typeof tasks)[number]) => (task.shots ?? []).map((shot) => `  - its picture (file id ${shot.fileId})${shot.name ? `: ${shot.name}` : ""}`);
+  return ["[Work asked for in this chat outside a campaign, the latest first]", ...tasks.flatMap((task) => [`- ${task.role}, ${STANDS[task.status] ?? task.status}: ${task.what.slice(0, TASK_WHAT_MAX)}`, ...shots(task)]), "What is done is in the workspace's Files. It is on no post by itself."].join("\n");
 }
 
 /** What the Team chat is told of a campaign whose plan is approved: what it has, by id, and how to change it. Times are the workspace's, as written. */

@@ -15,6 +15,32 @@ describe("Reviewing in the chat (integration)", () => {
   });
   afterAll(() => t.app.close());
 
+  it("gives a product the shots made in its chat once they are approved, named to the Team chat by file id, and never before", async () => {
+    const a = await work.store();
+    const photo = await work.photo(a);
+    const { chatId, card } = await work.confirmed(a, [{ kind: "product_work", make: "shots", fileIds: [photo], note: "On a marble counter" }], [photo]);
+    const taskId = card.items[0]!.targetId!;
+    await work.runTasks(a, 1);
+    const task = `${a.base}/team/tasks/${taskId}`;
+    const shot = (await a.browser.get(task).expect(200)).body.data.draft.pictures[0].fileId as string;
+    const propose = async () => {
+      await work.say(a, chatId, `Add it \`\`\`proposal work ${JSON.stringify({ items: [{ kind: "product_drafts", items: [{ words: "A tote, 450 EGP", fileIds: [shot, photo] }] }] })} \`\`\``);
+      const proposal = (await a.browser.get(`${a.base}/chat/conversations/${chatId}`).expect(200)).body.data.messages.at(-1).proposals[0];
+      return { id: proposal.id as string, fileIds: proposal.items[0].payload.items[0].fileIds as string[], told: JSON.stringify(work.model().requests.at(-1)) };
+    };
+    // Still in review: nobody approved it, so it is no product's picture yet.
+    const early = await propose();
+    expect(early.fileIds).toEqual([photo]);
+    expect(early.told).not.toContain(`its picture (file id ${shot})`);
+
+    await a.browser.post(`${task}/approve`, {}).expect(200);
+    const after = await propose();
+    expect(after.told).toContain(`its picture (file id ${shot})`);
+    expect(after.fileIds).toEqual([shot, photo]);
+    const started = (await a.browser.post(`${a.base}/chat/proposals/${after.id}/confirm`).expect(200)).body.data;
+    expect(await t.prisma.productDraft.findUniqueOrThrow({ where: { id: started.items[0].targetId }, select: { fileIds: true } })).toEqual({ fileIds: [shot, photo] });
+  });
+
   const DRAFTS = { kind: "product_drafts", items: [{ words: "Leather tote, 250 EGP, 20 in stock" }, { words: "Leather belt" }] };
   const SHOTS = (fileId: string) => ({ kind: "product_work", make: "shots", fileIds: [fileId], note: "On a marble counter" });
   const CAMPAIGN = { kind: "campaign", goal: "Spring sale", tasks: [{ role: "social", what: "Three posts" }, { role: "social", what: "Two more posts" }] };

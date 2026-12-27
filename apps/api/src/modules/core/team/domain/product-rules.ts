@@ -8,7 +8,7 @@
  * the person approved the preview. Pure, so each rule is tested alone.
  */
 import { WRITES_NO_WORDS } from "@/modules/core/ai/ai.module";
-import { DESIGN_FORMAT_IDS } from "./design-rules";
+import { type DesignFormat, type SplitPicture, splitPictures } from "./design-rules";
 
 /** What is made from the photos: pictures of the product in a setting, or a 3D model of it. */
 export const PRODUCT_MAKES = ["shots", "model3d"] as const;
@@ -30,6 +30,8 @@ export const PRODUCT_SEED_MAX = 65_535;
 /** The shots one ask makes when the person names no number, and the most it makes: each is charged. */
 export const PRODUCT_SHOTS_DEFAULT = 3;
 export const PRODUCT_SHOTS_MAX = 4;
+/** The one shape of every product shot (decided 2026-12-27, the owner): the Designer is told so (SHOTS_NOTE), and a shot it heads with another shape is still drawn in this one. */
+export const PRODUCT_SHOT_FORMAT: DesignFormat = "square";
 /** The longest note a person writes with an ask: the setting of the shots, or a word about the model. */
 export const PRODUCT_NOTE_MAX = 300;
 
@@ -117,6 +119,12 @@ export const productPicturePrompt = (sold: string, fromPhoto: boolean): string =
     "Add nothing and invent no detail that the photo does not show.",
   ].join("\n");
 
+/** A picture as a product shot: square, whatever shape was written. */
+export const asShot = (picture: SplitPicture): SplitPicture => ({ ...picture, format: PRODUCT_SHOT_FORMAT });
+
+/** The shots in what the Designer wrote: only what stands under a picture's heading, as many as one ask makes, all square. */
+export const shotsOf = (text: string): SplitPicture[] => splitPictures(text, true).slice(0, PRODUCT_SHOTS_MAX).map(asShot);
+
 /**
  * Said to the Designer with every ask for product shots (roles.ts, SHOTS_INSTRUCTIONS). The image model is given the same photo
  * and keeps the product as it is, so the words describe everything around it.
@@ -131,9 +139,9 @@ export const SHOTS_NOTE = [
   "### Product:",
   "<one sentence. A pack or a box of one item: how many of the product from the photo and how they sit together, such as \"Nine of the product from the photo, standing in three rows of three, as one pack.\" A set of different items: one of each item from the photos and how they sit together, such as \"The three products from the photos, one of each, standing side by side as one set.\" Never an item, a box or a wrapping that no photo shows.>",
   "Write each shot as a block of its own, in exactly this shape:",
-  "### Picture: | <format> | <title>",
+  `### Picture: | ${PRODUCT_SHOT_FORMAT} | <title>`,
   "<the description of the shot>",
-  `<format> is one of: ${DESIGN_FORMAT_IDS.join(", ")} (square for a shop or feed picture, portrait for a feed post that fills more of the screen, tall for a story, wide for a banner). Use square when the task names no use.`,
+  `Every shot is ${PRODUCT_SHOT_FORMAT}, always: never another shape, not even when the task or a note asks for one. Compose each for a square frame, with the product whole and some space on every side.`,
   `Make ${String(PRODUCT_SHOTS_DEFAULT)} shots unless the task asks for another number, and never more than ${String(PRODUCT_SHOTS_MAX)}. The shots read as one set: the same style and light, and a different angle, distance or moment in each, so no two look alike.`,
   'Write the description in English whatever the brief\'s language, in 40 to 90 words of plain sentences, in this order: "The product from the photo, unchanged: the same shape, label and proportions, and exactly the colours the photo shows, no warmer, cooler, lighter or darker." (with a Product block, the photo is the picture made from it); then the setting the task asks for (the surface it stands on, what is around it, the background); the composition (framing, angle, where the product sits, the empty space around it when the task asks for some); the light and the mood. The light is neutral on the product itself, so its colours stay true: a warm or coloured light belongs to the setting behind it.',
   "Add nothing to the product itself and change nothing on it.",

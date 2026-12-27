@@ -93,7 +93,7 @@ export class ChatController {
     operationId: "chat_reply",
     summary: "Stream the reply to the last message",
     description:
-      "Server-sent events: `reading` events (`{ readers }`, while the Team chat reads the workspace before it answers: up to four rounds, each charged), `text` events (`{ text }`, the reply as it is written), at most one `preparing` event (`{ what }`, once the work it proposes is being written, or written again because part of it could not be read: one more charged call at most), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. " +
+      "Server-sent events: `reading` events (`{ reads }`, what it reads and what it looks for there, while the Team chat reads the workspace before it answers: up to four rounds, each charged), `text` events (`{ text }`, the reply as it is written), `preparing` events (`{ what, kind }`, once the work it proposes is being written, one for each part of it, or written again because part of it could not be read: one more charged call at most), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. " +
       "The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. " +
       "Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. " +
       `Refused before the stream, as JSON: ${writeRefusals} Also \`credits_exhausted\` (403), \`ai_unavailable\` (503), \`chat_reply_running\` and \`chat_nothing_to_answer\` (409).`,
@@ -122,8 +122,8 @@ export class ChatController {
     const message = await started.run(
       stop.signal,
       (text) => send("text", { text }),
-      (readers) => send("reading", { readers }),
-      () => send("preparing", { what: "work" }),
+      (reads) => send("reading", { reads }),
+      (kind) => send("preparing", { what: "work", kind }),
     );
     send("done", message);
     // The working summary is brought up to date before the stream ends, so what is read next has it.

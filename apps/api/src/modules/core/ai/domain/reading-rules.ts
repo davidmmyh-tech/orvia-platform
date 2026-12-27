@@ -26,6 +26,15 @@ export interface ReadAsk {
   query: string;
 }
 
+/** The most of a read's question the person is told while it is read. */
+const TOLD_QUERY_MAX = 60;
+
+/** A read's question as the person is told it ("Reading “Classic tote”…"): one short line, or null when it asks nothing in particular. */
+export function toldQuery(query: string): string | null {
+  const line = query.replace(/\s+/g, " ").trim();
+  return line === "" ? null : line.length > TOLD_QUERY_MAX ? `${line.slice(0, TOLD_QUERY_MAX - 1).trimEnd()}…` : line;
+}
+
 /** What may stand before the word on a read line: a list's mark, bold, a quote, a bracket. The model writes its lines in Markdown at times. */
 const DECORATION = "(?:(?:[-*•>]|\\d+[.)])\\s+)?[*_`\"'<[]*";
 const READ_LINE = new RegExp(`^${DECORATION}READ(?![A-Za-z0-9_])\\s*(.*)$`);

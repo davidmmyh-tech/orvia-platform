@@ -65,7 +65,7 @@ describe("AI media: pictures, 3D models and videos (integration)", () => {
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: credits, packs: 0, allowance: credits, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * DAY_MS), updatedAt: now } });
     const workspaceId = a.workspaces[0]!.id;
-    const picture = (more: Partial<ImageAction> = {}): ImageAction => ({ kind: "image", accountId: a.accountId, workspaceId, userId: a.owner.id, action: "design.make", prompt: "a paper cup on a table", width: 512, height: 512, format: "png", ...more });
+    const picture = (more: Partial<ImageAction> = {}): ImageAction => ({ kind: "image", accountId: a.accountId, workspaceId, userId: a.owner.id, action: "design.make", use: "post", prompt: "a paper cup on a table", width: 512, height: 512, format: "png", ...more });
     const balance = async () => (await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).monthly;
     return { ...a, workspaceId, picture, balance };
   }
@@ -117,6 +117,21 @@ describe("AI media: pictures, 3D models and videos (integration)", () => {
       expect(outcome).toMatchObject({ status: "complete", credits: 40, model: SIMULATED_TIERED_IMAGE_MODEL });
       expect(await a.balance()).toBe(960);
       expect(media().requests.at(-1)).toMatchObject({ quality: "high", inputs: 3, width: 2048 });
+    });
+
+    it("asks for a picture at the quality its use is worth, holds that quality's price, and leaves a model without it to decide", async () => {
+      await save({ imageModel: SIMULATED_TIERED_IMAGE_MODEL });
+      const a = await account();
+      const still = await runner().start(a.picture({ use: "video_still" }));
+      expect(await a.balance()).toBe(990);
+      await still.run();
+      expect(media().requests.at(-1)).toMatchObject({ quality: "low" });
+      expect(await runner().quote({ kind: "image", width: 512, height: 512, inputs: 0, use: "video_still" })).toBe(10);
+      // This model has no medium quality: it is not told one, and its dearest price is held.
+      const post = await runner().start(a.picture());
+      expect(await a.balance()).toBe(950);
+      await post.run();
+      expect(media().requests.at(-1)!.quality).toBeUndefined();
     });
 
     it("charges the price that was held when the provider reports no cost", async () => {
@@ -327,7 +342,7 @@ describe("AI media: pictures, 3D models and videos (integration)", () => {
 
     it("holds the whole video once, makes a clip per picture, joins them in order, and charges what each call cost", async () => {
       const a = await account();
-      expect(await runner().limits("video")).toEqual({ maxInputs: 1, takesPrompt: true, seconds: { min: 5, max: 15 } });
+      expect(await runner().limits("video")).toEqual({ maxInputs: 1, lastFrame: true, takesPrompt: true, seconds: { min: 5, max: 15 } });
       const run = await runner().start(video(a, ["the cup turns", "steam rises", "the camera pulls back"]));
       // Three clips at 100 credits and the join's 20: one hold.
       expect(VIDEO_JOIN_HOLD_MICRO_USD).toBe(20_000);
@@ -347,7 +362,7 @@ describe("AI media: pictures, 3D models and videos (integration)", () => {
         ["video", "steam rises", 5, "480p", 1],
         ["video", "the camera pulls back", 5, "480p", 1],
       ]);
-      expect(media().joins).toEqual([{ refs: [expect.stringMatching(/^simulated-clip:/), expect.stringMatching(/^simulated-clip:/), expect.stringMatching(/^simulated-clip:/)], width: WIDTH, height: HEIGHT, overlay: null, ending: null }]);
+      expect(media().joins).toEqual([{ refs: [expect.stringMatching(/^simulated-clip:/), expect.stringMatching(/^simulated-clip:/), expect.stringMatching(/^simulated-clip:/)], width: WIDTH, height: HEIGHT, overlay: null, ending: null, scrub: false }]);
       expect(new Set(media().joins[0]!.refs).size).toBe(3);
 
       // One row per call: the clips, then the join, which carries the video's credits.

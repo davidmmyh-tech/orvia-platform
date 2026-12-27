@@ -1,5 +1,5 @@
 import type { MediaPrice } from "@/infra/providers/media/media.port";
-import { mediaAskProblem, mediaHoldOf, megapixelsOf, musicHoldOf, speechHoldOf, videoResolutionFor } from "./media-cost-rules";
+import { mediaAskProblem, mediaHoldOf, megapixelsOf, musicHoldOf, pictureQuality, speechHoldOf, videoResolutionFor } from "./media-cost-rules";
 
 const price = (microUsd: number, more: Partial<MediaPrice> = {}): MediaPrice => ({ microUsd, unit: "output", extra: false, measured: false, mode: null, quality: null, maxMegapixels: null, aboveMegapixels: null, megapixels: null, after: null, label: null, ...more });
 const ask = (more: Partial<Parameters<typeof mediaHoldOf>[1]> = {}) => ({ megapixels: megapixelsOf(1024, 1024), inputs: 0, quality: null, seconds: null, ...more });
@@ -48,6 +48,15 @@ describe("mediaHoldOf", () => {
     expect(mediaHoldOf(tiers, ask({ quality: "high", inputs: 1 }))).toBe(220_000);
     // The edge of a tier belongs to the lower one.
     expect(mediaHoldOf(tiers, ask({ quality: "low", megapixels: 4.19 }))).toBe(30_000);
+  });
+
+  it("asks for the quality a picture's use is worth, among the model's own, and leaves the choice to a model that has none of them", () => {
+    const all = ["very_low", "low", "medium", "high"];
+    for (const use of ["post", "product", "product_reference", "store", "logo"] as const) expect(pictureQuality(all, use)).toBe("medium");
+    expect(pictureQuality(all, "video_still")).toBe("low");
+    expect(pictureQuality(["medium", "high"], "video_still")).toBe("medium");
+    expect(pictureQuality(["low", "high"], "product")).toBeUndefined();
+    expect(pictureQuality([], "video_still")).toBeUndefined();
   });
 
   it("assumes the dearest quality when none is asked for", () => {

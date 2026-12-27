@@ -7,12 +7,21 @@ import { Input } from "@orvistra/ui/ui/input";
 import { Textarea } from "@orvistra/ui/ui/textarea";
 import { Pencil, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { FileLibraryDialog } from "@/lib/files/file-library.dialog";
+import { PictureTile } from "@/lib/files/picture-tile";
 import { useT } from "@/lib/i18n";
 import type { ChatProposalItem } from "../../shared/chat.service";
 import { BriefEditor, briefOf, briefOrNone, briefPartOf, BriefView, DIRECTION_MAX, type Storyboard, StoryboardEditor, storyboardOf, storyboardProblem, type TaskBrief, useVideoOptions } from "@/modules/team";
 import { useProposal } from "./use-proposal";
 
+/** The most pictures one product takes: the API's `MAX_PICTURES` (core/commerce, catalog-rules.ts), which checks it again. */
+const PRODUCT_PICTURES_MAX = 12;
+
 type Payload = Record<string, unknown>;
+interface Product {
+  words: string;
+  fileIds?: string[];
+}
 interface Task {
   role: string;
   what: string;
@@ -29,12 +38,15 @@ interface Task {
  * A campaign's direction and what was decided for each task (its brief) are changed here too, one
  * task's brief open at a time. A video's storyboard is edited whole: its scenes moved, removed and
  * reworded, its shape, whether it loops and its sound (music, a voiceover); its pictures are the ones sent in the chat, so none is
- * added here.
+ * added here. A product's pictures are the person's to choose: any is taken off, and others are added
+ * from the workspace's files, the team's shots among them.
  */
-export function EditProposalDialog({ workspaceId, conversationId, proposalId, index, item, onClose }: { workspaceId: string; conversationId: string; proposalId: string; index: number; item: ChatProposalItem; onClose: () => void }) {
+export function EditProposalDialog({ workspaceId, conversationId, proposalId, index, item, leftBytes, onClose }: { workspaceId: string; conversationId: string; proposalId: string; index: number; item: ChatProposalItem; /** The storage left for pictures uploaded from the library; null for no limit. */ leftBytes: number | null; onClose: () => void }) {
   const { t } = useT();
   /** The task of a campaign whose brief is open for editing: one at a time. */
   const [briefOpen, setBriefOpen] = useState<number | null>(null);
+  /** The product pictures are being added to, by its place. */
+  const [picking, setPicking] = useState<number | null>(null);
   /** Why a storyboard cannot be saved as it is, once the person tried. */
   const [problem, setProblem] = useState<ReturnType<typeof storyboardProblem>>(null);
   const act = useProposal(workspaceId, conversationId, proposalId);
@@ -47,7 +59,9 @@ export function EditProposalDialog({ workspaceId, conversationId, proposalId, in
   const set = (key: string, value: unknown) => setDraft((old) => ({ ...old, [key]: value }));
   const text = (key: string) => (typeof draft[key] === "string" ? (draft[key] as string) : "");
   const tasks = (draft.tasks as Task[] | undefined) ?? [];
-  const items = (draft.items as Array<{ words: string }> | undefined) ?? [];
+  const items = (draft.items as Product[] | undefined) ?? [];
+  const setProduct = (at: number, change: Partial<Product>) => set("items", items.map((each, index) => (index === at ? { ...each, ...change } : each)));
+  const picked = picking === null ? [] : (items[picking]?.fileIds ?? []);
   const removeTask = (at: number) =>
     set(
       "tasks",
@@ -149,9 +163,24 @@ export function EditProposalDialog({ workspaceId, conversationId, proposalId, in
           )}
           {proposal.kind === "product_drafts" &&
             items.map((item, at) => (
-              <Field key={at} id={`p-${proposal.id}-item-${at}`} label={t("chat.proposal.edit.product", { n: String(at + 1) })}>
-                <Textarea id={`p-${proposal.id}-item-${at}`} dir="auto" rows={3} value={item.words} onChange={(event) => set("items", items.map((each, index) => (index === at ? { ...each, words: event.target.value } : each)))} />
-              </Field>
+              <div key={at} className="space-y-3">
+                <Field id={`p-${proposal.id}-item-${at}`} label={t("chat.proposal.edit.product", { n: String(at + 1) })}>
+                  <Textarea id={`p-${proposal.id}-item-${at}`} dir="auto" rows={3} value={item.words} onChange={(event) => setProduct(at, { words: event.target.value })} />
+                </Field>
+                <div role="group" aria-labelledby={`p-${proposal.id}-pictures-${at}`} className="space-y-2">
+                  <p id={`p-${proposal.id}-pictures-${at}`} className="text-sm font-medium">
+                    {t("chat.proposal.pictures")}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {(item.fileIds ?? []).map((fileId, place) => (
+                      <PictureTile key={fileId} workspaceId={workspaceId} fileId={fileId} name={t("chat.proposal.picture", { n: String(place + 1) })} className="size-20" onRemove={() => setProduct(at, { fileIds: (item.fileIds ?? []).filter((id) => id !== fileId) })} />
+                    ))}
+                    <Button type="button" variant="outline" size="sm" disabled={(item.fileIds ?? []).length >= PRODUCT_PICTURES_MAX} onClick={() => setPicking(at)}>
+                      {t("chat.proposal.edit.pictures.add")}
+                    </Button>
+                  </div>
+                </div>
+              </div>
             ))}
           {(proposal.kind === "product_work" || proposal.kind === "site_fill") && field("note", t("chat.proposal.edit.note"), true)}
           {proposal.kind === "video_work" && <StoryboardEditor workspaceId={workspaceId} value={board} onChange={setBoard} options={videoOptions} />}
@@ -179,6 +208,8 @@ export function EditProposalDialog({ workspaceId, conversationId, proposalId, in
             </Button>
           </DialogFooter>
         </form>
+        {/* Outside the form: what is submitted in the picker is not this item. */}
+        <FileLibraryDialog open={picking !== null} onOpenChange={(open) => !open && setPicking(null)} workspaceId={workspaceId} max={PRODUCT_PICTURES_MAX - picked.length} alreadyAdded={picked} leftBytes={leftBytes} onAdd={(files) => picking !== null && setProduct(picking, { fileIds: [...picked, ...files.map((file) => file.id)] })} />
       </DialogContent>
     </Dialog>
   );

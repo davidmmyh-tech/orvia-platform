@@ -5,6 +5,7 @@ import { meQuery } from "@/lib/session";
 import { conversationQuery } from "../../shared/chat-queries";
 import { chatsKey } from "../../shared/chat-queries";
 import { type ChatPicture, sendMessage, startChat, streamReply } from "../../shared/chat.service";
+import { useActivity } from "./use-activity";
 
 /** The person's message, shown at once while it is saved and answered. */
 export interface Draft {
@@ -24,10 +25,8 @@ export function useChat(workspaceId: string, conversationId: string | null, onEx
   const conversation = useQuery({ ...conversationQuery(workspaceId, conversationId ?? ""), enabled: conversationId !== null });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [reply, setReply] = useState<string | null>(null);
-  /** What the Team chat is reading before it answers; null once it writes. */
-  const [reading, setReading] = useState<string[] | null>(null);
-  /** What the reply is at, when it is not the words themselves: the pictures sent are being read, or the work it proposes is being written. */
-  const [step, setStep] = useState<"pictures" | "preparing" | null>(null);
+  /** What the Team chat is doing now, when it is not writing its words. */
+  const activity = useActivity();
   const [error, setError] = useState<string | null>(null);
   // The saved reply's id: once the conversation shows it, the streamed copy steps aside.
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -54,21 +53,18 @@ export function useChat(workspaceId: string, conversationId: string | null, onEx
     const mine = ++run.current;
     stop.current = controller;
     setReply("");
-    setReading(null);
-    setStep(withPictures ? "pictures" : null);
+    // What every reply starts from, before a word is written: the pictures sent, else the brief, or the campaign the chat is about.
+    activity.start(withPictures ? { step: "pictures" } : conversation.data?.conversation.campaignId ? { step: "campaign" } : { step: "brief" });
     setSavedId(null);
     setStreaming(true);
     try {
       const saved = await streamReply(workspaceId, id, {
         signal: controller.signal,
-        onOpen: () => setStep(null),
-        onReading: setReading,
-        onPreparing: () => {
-          setReading(null);
-          setStep("preparing");
-        },
+        onOpen: () => activity.then({ step: "thinking" }),
+        onReading: (reads) => activity.then(...reads.map((read) => ({ step: "reading" as const, ...read })), { step: "answering" }),
+        onPreparing: (kind) => activity.start({ step: "preparing", kind }),
         onText: (text) => {
-          setReading(null);
+          activity.end();
           setReply((current) => (current ?? "") + text);
         },
       });
@@ -78,8 +74,7 @@ export function useChat(workspaceId: string, conversationId: string | null, onEx
         setError(caught instanceof ApiError ? caught.errorCode : "unknown");
     } finally {
       stop.current = null;
-      setReading(null);
-      setStep(null);
+      activity.end();
       setStreaming(false);
     }
     // The draft and the streamed copy stay until the saved messages show (the page hides them then).
@@ -120,8 +115,8 @@ export function useChat(workspaceId: string, conversationId: string | null, onEx
     draft,
     /** The reply as it is written; null when none is streaming. */
     reply,
-    reading,
-    step,
+    /** What the Team chat is doing now; null while its words are written, and when nothing runs. */
+    activity: activity.now,
     savedId,
     /** An errorCode to show, from sending or from the reply. */
     error,

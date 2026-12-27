@@ -90,7 +90,7 @@ describe("AI and chat (integration)", () => {
       const a = await account();
       const started = await startChat(a.browser, a.workspaceId, { content: "How are my campaigns doing? +read:campaigns" });
       const events = await reply(a.browser, `${a.chat}/${started.id}`);
-      expect(events[0]).toEqual({ event: "reading", data: { readers: ["campaigns"] } });
+      expect(events[0]).toEqual({ event: "reading", data: { reads: [{ reader: "campaigns", about: null }] } });
       const texts = events.filter((e) => e.event === "text").map((e) => e.data.text).join("");
       expect(texts).not.toContain("READ");
       // The second call was handed what was found, as data, and answered from it.
@@ -343,7 +343,7 @@ describe("AI and chat (integration)", () => {
       const chat = (await a.browser.post(`${base(a)}/conversations`, { content: "What do I have?" }).expect(201)).body.data.conversation;
       const events = await reply(a.browser, `${base(a)}/conversations/${chat.id}`);
       spy.mockRestore();
-      expect(events[0]).toEqual({ event: "reading", data: { readers: ["putOn", "posts"] } });
+      expect(events[0]).toEqual({ event: "reading", data: { reads: [{ reader: "putOn", about: null }, { reader: "posts", about: null }] } });
       expect(asked[1]).toContain("### putOn\n{");
       expect(events.filter((each) => each.event === "text").map((each) => each.data.text).join("")).toBe("You have nothing planned.");
       expect(events.at(-1)!.data.content).toBe("You have nothing planned.");
@@ -680,11 +680,14 @@ describe("AI and chat (integration)", () => {
       const first = model().requests.at(-1)!;
       expect(first.turns.map((turn) => turn.role)).toEqual(["system", "user", "user"]);
       // The brand's name goes first in the brief: the workspace's, as none was given.
-      expect(first.turns[0]!.content).toContain(`BRAND BRIEF\nBrand name: ${a.workspaces[0]!.name}\n`);
-      expect(first.turns[0]!.content).toContain("Handmade leather bags");
-      expect(first.turns[0]!.content).toContain("Classic tote");
+      expect(first.turns[1]!.content.startsWith(`BRAND BRIEF\nBrand name: ${a.workspaces[0]!.name}\n`)).toBe(true);
+      expect(first.turns[1]!.content).toContain("Handmade leather bags");
+      expect(first.turns[1]!.content).toContain("Classic tote");
+      // Nothing of the business is in the system turn: it is the same text for every one, so the provider's cache holds it once.
+      expect(first.turns[0]!.content).not.toContain("BRAND BRIEF");
+      expect(first.turns[0]!.content).not.toContain(a.workspaces[0]!.name);
       // The day it is comes with every reply, after the system turn, so that one stays the same (and in the provider's cache).
-      expect(first.turns[1]!.content).toBe(`${todayNote(t.clock.now())}\n\n${NOTHING_WAITS}\n\n[Campaign goal]\nSell the gift sets`);
+      expect(first.turns[1]!.content.endsWith(`\n\n${todayNote(t.clock.now())}\n\n${NOTHING_WAITS}\n\n[Campaign goal]\nSell the gift sets`)).toBe(true);
       expect(first.turns[0]!.content).not.toContain("[Today]");
       expect(written(first.turns[2])).toBe("Ideas?");
       // Told with the message, so the system turn stays the same: the reply is in the message's language.
@@ -697,62 +700,68 @@ describe("AI and chat (integration)", () => {
       expect(second.turns.slice(2).map(written)).toEqual(["Ideas?", "Test reply: Ideas?", "More?"]);
     });
 
-    it("messages past the last eight are carried by the working summary, written once they leave and charged", async () => {
+    it("messages past the last eight are read whole until four exchanges have left, then one summary carries them all, charged once", async () => {
       await saveSettings();
       const a = await account();
       const { id, campaignId } = await startCampaign(a.browser, a.workspaceId, "Sell the gift sets");
-      for (const n of [1, 2, 3, 4]) await said(a, id, `Message ${n}`);
-      // Eight messages: all of them are read, and no summary was asked for.
+      for (const n of [1, 2, 3, 4, 5, 6, 7]) await said(a, id, `Message ${n}`);
+      // Three exchanges left the last eight messages: no summary was asked for, so all of them are still read.
       expect(await t.prisma.aiCall.count({ where: { action: "chat.summary" } })).toBe(0);
       expect((await t.prisma.chatConversation.findUniqueOrThrow({ where: { id } })).summary).toBe("");
 
-      await said(a, id, "Message 5");
-      // The reply read the last eight, from one the person wrote; the first exchange left the window.
+      await said(a, id, "Message 8");
       const replyAsk = model().requests.at(-2)!;
-      expect(replyAsk.turns.slice(2).map(written)).toEqual(["Message 2", "Test reply: Message 2", "Message 3", "Test reply: Message 3", "Message 4", "Test reply: Message 4", "Message 5"]);
+      expect(replyAsk.turns.slice(2).map(written)).toEqual([...[1, 2, 3, 4, 5, 6, 7].flatMap((n) => [`Message ${n}`, `Test reply: Message ${n}`]), "Message 8"]);
       const summaryAsk = model().requests.at(-1)!;
       expect(summaryAsk.turns[1]!.content).toContain("[Current summary]\n(none yet)");
-      expect(summaryAsk.turns[1]!.content).toContain("Business: Message 1\n\nTeam: Test reply: Message 1");
-      expect(summaryAsk.turns[1]!.content).not.toContain("Message 2");
+      for (const n of [1, 2, 3, 4]) expect(summaryAsk.turns[1]!.content).toContain(`Business: Message ${n}\n\nTeam: Test reply: Message ${n}`);
+      expect(summaryAsk.turns[1]!.content).not.toContain("Message 5");
 
       const campaign = await t.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId } });
       // The working summary is the chat's (plan 15); what it cost is the campaign's.
       const chat = await t.prisma.chatConversation.findUniqueOrThrow({ where: { id } });
       expect(chat.summary).toMatch(/^Test reply: \[Campaign goal\]/);
       // Found by what it says, not by its place: under the test's still clock a message and its reply share a time, so "the second by time" is not one fixed row.
-      const firstReply = await t.prisma.chatMessage.findFirstOrThrow({ where: { conversationId: id, role: "assistant", content: "Test reply: Message 1" } });
-      expect(chat.summarizedThroughId).toBe(firstReply.id);
+      const lastIn = await t.prisma.chatMessage.findFirstOrThrow({ where: { conversationId: id, role: "assistant", content: "Test reply: Message 4" } });
+      expect(chat.summarizedThroughId).toBe(lastIn.id);
       const calls = await t.prisma.aiCall.findMany({ where: { workspaceId: a.workspaceId } });
       expect(calls.filter((call) => call.action === "chat.summary")).toHaveLength(1);
       expect(campaign.creditsUsed).toBe(calls.reduce((sum, call) => sum + call.credits, 0));
       expect((await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).monthly).toBe(CREDITS - campaign.creditsUsed);
 
-      // The next reply reads the summary with the goal; the summary then takes only the exchange that left since.
-      await said(a, id, "Message 6");
-      expect(model().requests.at(-2)!.turns[1]!.content).toBe(`${todayNote(t.clock.now())}\n\n${NOTHING_WAITS}\n\n[Campaign goal]\nSell the gift sets\n\n[Summary of the conversation so far]\n${chat.summary}`);
+      // The next reply reads the summary with the goal, and only the messages it does not hold; the next summary takes the four exchanges that left since.
+      await said(a, id, "Message 9");
+      expect(model().requests.at(-1)!.turns[1]!.content.endsWith(`\n\n[Campaign goal]\nSell the gift sets\n\n[Summary of the conversation so far]\n${chat.summary}`)).toBe(true);
+      expect(written(model().requests.at(-1)!.turns[2])).toBe("Message 5");
+      // Room for the rest: the simulated summary repeats everything it was asked, so it grows as no real one does.
+      await t.prisma.creditBalance.update({ where: { accountId: a.accountId }, data: { packs: 10_000 } });
+      for (const n of [10, 11, 12]) await said(a, id, `Message ${n}`);
+      expect(await t.prisma.aiCall.count({ where: { action: "chat.summary" } })).toBe(2);
       // The simulated summary repeats what it was asked, so the new messages are what follows the last heading.
       const asked = model().requests.at(-1)!.turns[1]!.content;
       const [current, added] = [asked.slice(0, asked.lastIndexOf("[New messages]")), asked.slice(asked.lastIndexOf("[New messages]"))];
       expect(current).toContain(`[Current summary]\n${chat.summary}`);
-      expect(added).toContain("Business: Message 2");
-      expect(added).not.toContain("Business: Message 1");
+      for (const n of [5, 6, 7, 8]) expect(added).toContain(`Business: Message ${n}`);
+      expect(added).not.toContain("Business: Message 4");
     });
 
     it("a summary that cannot be written does not fail the reply, and is written after the next exchange", async () => {
       await saveSettings();
       const a = await account();
       const { id, campaignId } = await startCampaign(a.browser, a.workspaceId, "+unavailable-summary");
-      for (const n of [1, 2, 3, 4]) await said(a, id, `Message ${n}`);
+      for (const n of [1, 2, 3, 4, 5, 6, 7]) await said(a, id, `Message ${n}`);
       await t.prisma.campaign.update({ where: { id: campaignId }, data: { goal: "+unavailable" } });
-      const events = await said(a, id, "Message 5");
+      const events = await said(a, id, "Message 8");
       expect(events.at(-1)?.data).toMatchObject({ status: "complete" });
       expect(await t.prisma.chatConversation.findUniqueOrThrow({ where: { id } })).toMatchObject({ summary: "", summarizedThroughId: null });
 
       await t.prisma.campaign.update({ where: { id: campaignId }, data: { goal: "Sell" } });
-      await said(a, id, "Message 6");
+      await said(a, id, "Message 9");
+      // Read whole meanwhile: the reply had every message the summary did not hold.
+      expect(written(model().requests.at(-2)!.turns[2])).toBe("Message 1");
       const summary = model().requests.at(-1)!.turns[1]!.content;
       expect(summary).toContain("Business: Message 1");
-      expect(summary).toContain("Business: Message 2");
+      expect(summary).toContain("Business: Message 5");
       expect((await t.prisma.chatConversation.findUniqueOrThrow({ where: { id } })).summary).not.toBe("");
     });
 
@@ -1018,7 +1027,7 @@ describe("AI and chat (integration)", () => {
       await reply(a.browser, `${a.chat}/${id}`);
       // The chat goes on until the message with the photo is no longer among those read.
       const from = t.clock.now().getTime();
-      for (let at = 0; at < 8; at += 1) await t.prisma.chatMessage.create({ data: { conversationId: id, role: at % 2 === 0 ? "user" : "assistant", content: `Later ${String(at)}`, createdAt: new Date(from + (at + 1) * 1000) } });
+      for (let at = 0; at < 24; at += 1) await t.prisma.chatMessage.create({ data: { conversationId: id, role: at % 2 === 0 ? "user" : "assistant", content: `Later ${String(at)}`, createdAt: new Date(from + (at + 1) * 1000) } });
       t.clock.advance(60_000);
       await a.browser.post(`${a.chat}/${id}/messages`, { content: "Now shots of it on a shelf" }).expect(201);
       await reply(a.browser, `${a.chat}/${id}`);

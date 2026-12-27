@@ -17,7 +17,7 @@ import { AI_SETTING_ID, AiGate, type AiGateClosed, utcDay } from "./ai-gate";
 import { AiMediaModels, factsOf } from "./ai-media-models";
 import { aiUnavailable } from "./ai-runner";
 import { AiEvent } from "./ai.events";
-import { mediaAskProblem, mediaHoldOf, megapixelsOf, musicHoldOf, speechHoldOf, transcriptHoldOf, videoResolutionFor } from "./media-cost-rules";
+import { mediaAskProblem, mediaHoldOf, megapixelsOf, musicHoldOf, pictureQuality, type PictureUse, speechHoldOf, transcriptHoldOf, videoResolutionFor } from "./media-cost-rules";
 import { withoutWords } from "./picture-words-rules";
 
 interface MediaActionBase {
@@ -43,6 +43,9 @@ export interface ImageAction extends MediaActionBase {
   width: number;
   height: number;
   format: ImageFormat;
+  /** What the picture is for: it decides the quality it is made at, and so its price (`pictureQuality`). */
+  use: PictureUse;
+  /** One of the model's own qualities, in place of the one its use is worth. */
   quality?: string;
   inputs?: MediaInput[];
   /** What is done to the picture between the model and the workspace's files (a business's logo put on it). It answers a picture of the same `format`; one that throws leaves nothing stored. */
@@ -204,7 +207,7 @@ interface SoundPlan {
 
 /** A picture or a silent video, as its cost is asked for before it is (`MediaRunner.quote`). `last`: its clips are given the picture they end on; `scrub`: it is played by a scroll. */
 export type MediaQuote =
-  | { kind: "image"; width: number; height: number; inputs: number }
+  | { kind: "image"; width: number; height: number; inputs: number; use: PictureUse }
   | { kind: "video"; width: number; height: number; clips: number; seconds: number; last: boolean; scrub: boolean };
 
 /** The most each clip of a video and the join of them may cost. */
@@ -273,7 +276,7 @@ export class MediaRunner {
     const { width, height } = ask;
     if (ask.kind === "image") {
       if (mediaAskProblem(facts, { width, height, inputs: ask.inputs, prompt: true })) return null;
-      return creditsFor(mediaHoldOf(facts.prices, { megapixels: megapixelsOf(width, height), inputs: ask.inputs, quality: null, seconds: null }), ready.creditMicroUsd);
+      return creditsFor(mediaHoldOf(facts.prices, { megapixels: megapixelsOf(width, height), inputs: ask.inputs, quality: pictureQuality(facts.qualities, ask.use) ?? null, seconds: null }), ready.creditMicroUsd);
     }
     const resolution = videoResolutionFor(facts.qualities, width, height);
     if (mediaAskProblem(facts, { inputs: 1, prompt: true, seconds: ask.seconds, resolution })) return null;
@@ -297,12 +300,13 @@ export class MediaRunner {
     const facts = factsOf(row);
 
     const inputs = input.inputs?.length ?? 0;
-    const problem = mediaAskProblem(facts, input.kind === "image" ? { width: input.width, height: input.height, quality: input.quality, inputs, prompt: input.prompt.trim() !== "" } : { inputs, prompt: (input.prompt ?? "").trim() !== "" });
+    const quality = input.kind === "image" ? (input.quality ?? pictureQuality(facts.qualities, input.use)) : undefined;
+    const problem = mediaAskProblem(facts, input.kind === "image" ? { width: input.width, height: input.height, quality, inputs, prompt: input.prompt.trim() !== "" } : { inputs, prompt: (input.prompt ?? "").trim() !== "" });
     if (problem) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "The model cannot make this request", [problem]);
     // No check of storage: a made file is temporary and counts only once it is saved (files-and-storage.md).
     const megapixels = input.kind === "image" ? megapixelsOf(input.width, input.height) : null;
 
-    const holdMicroUsd = mediaHoldOf(facts.prices, { megapixels, inputs, quality: input.kind === "image" ? (input.quality ?? null) : null, seconds: null });
+    const holdMicroUsd = mediaHoldOf(facts.prices, { megapixels, inputs, quality: quality ?? null, seconds: null });
     // No credits are spent in a locked workspace (renewing-lines.md), whoever asks: a request or the worker.
     await assertWorkspaceInUse(this.prisma, input.workspaceId);
     const hold = await this.credits.hold(input.accountId, creditsFor(holdMicroUsd, creditMicroUsd), input.action);
@@ -318,7 +322,7 @@ export class MediaRunner {
         try {
           made =
             input.kind === "image"
-              ? await provider.generateImage({ model: row.model, profile: facts.profile, prompt: input.lettering ? input.prompt : withoutWords(input.prompt), width: input.width, height: input.height, format: input.format, quality: input.quality, inputs: input.inputs, signal })
+              ? await provider.generateImage({ model: row.model, profile: facts.profile, prompt: input.lettering ? input.prompt : withoutWords(input.prompt), width: input.width, height: input.height, format: input.format, quality, inputs: input.inputs, signal })
               : await provider.generate3d({ model: row.model, profile: facts.profile, prompt: facts.takesPrompt ? input.prompt : undefined, inputs: input.inputs, materials: facts.materials ? input.materials : undefined, detail: input.detail, seed: input.seed, signal });
         } catch (error) {
           errorCode = error instanceof ProviderError ? error.errorCode : "ai_error";

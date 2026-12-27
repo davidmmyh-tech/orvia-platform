@@ -66,7 +66,8 @@ function kindFix(kind: string, payload: unknown, offered: ReadonlyMap<string, Pr
 
 /**
  * The items worth keeping from what an answer wrote, in its order: of a kind offered now, that its
- * schema reads, naming no picture but those sent in the chat (`sent`, ProposalKind.keepPictures),
+ * schema reads, naming no picture but those sent in the chat, or made in it and approved where the
+ * kind takes those (`sent`, `made`, ProposalKind.keepPictures),
  * one of a kind a work holds once (`once`), and WORK_ITEMS_MAX at most. An item that does not pass
  * is dropped alone, the work stands while one item is left, and every loss is told (`dropped`).
  *
@@ -74,7 +75,7 @@ function kindFix(kind: string, payload: unknown, offered: ReadonlyMap<string, Pr
  * (`ProposalKind.aliases`), and only when every other item names a real kind: beside items that
  * name roles ("social", "designer", "video") the three are a campaign's tasks, not a video alone.
  */
-export function readWork(written: readonly WrittenProposal[], offered: ReadonlyMap<string, ProposalKind>, sent: ReadonlySet<string>): ReadWork {
+export function readWork(written: readonly WrittenProposal[], offered: ReadonlyMap<string, ProposalKind>, sent: ReadonlySet<string>, made: ReadonlySet<string> = new Set()): ReadWork {
   const items: WorkItem[] = [];
   const dropped: Dropped[] = [];
   const all = written.flatMap(writtenItems);
@@ -98,9 +99,9 @@ export function readWork(written: readonly WrittenProposal[], offered: ReadonlyM
       continue;
     }
     const losses: Dropped[] = [];
-    of.dropped?.(payload, sent, dropAt((loss) => losses.push(loss), path)!);
+    of.dropped?.(payload, sent, dropAt((loss) => losses.push(loss), path)!, made);
     const parsed = of.schema.safeParse(payload);
-    const held = !parsed.success ? null : of.keepPictures ? of.keepPictures(parsed.data, sent) : parsed.data;
+    const held = !parsed.success ? null : of.keepPictures ? of.keepPictures(parsed.data, sent, made) : parsed.data;
     if (held !== null) {
       items.push({ kind: of.kind, payload: held as Record<string, unknown> });
       dropped.push(...losses);

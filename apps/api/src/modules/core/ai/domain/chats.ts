@@ -11,26 +11,26 @@ import { Briefs } from "@/modules/core/brief/brief.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { manages, type Membership } from "@/modules/core/accounts/accounts.module";
 import { Files } from "@/modules/core/files/files.module";
-import { fitContext } from "./ai-cost-rules";
+import { estimateTokens, fitContext } from "./ai-cost-rules";
 import { AiRunner } from "./ai-runner";
 import { ChatEvent } from "./ai.events";
 import { type ReadProposal } from "./proposals";
 import { correctionTurn, type Dropped, droppedForLog } from "./dropped-rules";
 import { MediaRunner } from "./media-runner";
-import { campaignContext, earlierPictures, CHAT_PAGE, PICTURE_ACTION, PICTURE_WORDS_TOKENS, pictureTurns, PICTURES_NOTE, PROPOSE_NOTE, withPictureWords, CHAT_ROLE, chatContext, chatSystemTurn, chatWindow, mayDelete, REPLY_ACTION, replyLanguageNote, titleOf } from "./chat-rules";
+import { briefApart, campaignContext, earlierPictures, CHAT_PAGE, PICTURE_ACTION, PICTURE_WORDS_TOKENS, pictureTurns, PICTURES_NOTE, PROPOSE_NOTE, withPictureWords, CHAT_ROLE, chatContext, chatSystemTurn, mayDelete, readWindow, REPLY_ACTION, replyLanguageNote, titleOf } from "./chat-rules";
 import { Campaigns } from "./campaigns";
 import { ChatSummaries } from "./chat-summaries";
 import { OutputFeedbacks } from "./output-feedback";
-import { PROPOSAL_FENCE, proposalNote, showable, splitProposals } from "./proposal-rules";
+import { kindBeingWritten, PROPOSAL_FENCE, proposalNote, showable, splitProposals } from "./proposal-rules";
 import { ProposalKinds } from "./proposal-kinds";
 import { Proposals } from "./proposals";
-import { foundTurn, READ_ROUNDS, readingNote, readsIn, readStart, withoutReads } from "./reading-rules";
+import { foundTurn, type ReadAsk, READ_ROUNDS, readingNote, readsIn, readStart, toldQuery, withoutReads } from "./reading-rules";
 import { choiceStart, splitChoices } from "./reply-choices";
 import { WORK_KIND } from "./work-rules";
 import { WaitingWork } from "./waiting-work";
 import { WorkspaceReaders } from "./workspace-readers";
 import type { Prisma } from "@/generated/prisma/client";
-import type { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto } from "./chat.dto";
+import type { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, ChatReadDto } from "./chat.dto";
 
 /** A reply writes at most this many tokens: room for a few lines of ideas and a work of several items, a full campaign among them, which since 2026-12-25 carries its direction and a brief per task (a set of pictures, a storyboard, a page's sections: about 2,400 tokens of JSON at their caps, more in Arabic), so 4,096 where 2,048 held a campaign of bare tasks. Only what is written is charged. */
 export const MAX_REPLY_TOKENS = 4_096;
@@ -112,8 +112,8 @@ const refusedEdit = () => new AppException(ErrorCode.forbidden, HttpStatus.FORBI
 
 /** A reply that can run: refusals already checked and credits held. */
 export interface StartedReply {
-  /** `onReading`: the Team chat is reading these parts of the workspace before it answers. `onPreparing`: its words are written and the work that goes with them is being. */
-  run(signal: AbortSignal, onText: (text: string) => void, onReading?: (readers: string[]) => void, onPreparing?: () => void): Promise<ChatMessageDto>;
+  /** `onReading`: the Team chat is reading these parts of the workspace before it answers. `onPreparing`: its words are written and the work that goes with them is being, told again with each part's kind as it is reached. */
+  run(signal: AbortSignal, onText: (text: string) => void, onReading?: (reads: ChatReadDto[]) => void, onPreparing?: (kind: string | null) => void): Promise<ChatMessageDto>;
   /** What follows a saved reply and never fails it: the chat's working summary. */
   settle(): Promise<void>;
 }
@@ -256,7 +256,7 @@ export class Chats {
   async reply(caller: Membership, conversationId: string): Promise<StartedReply> {
     const workspaceId = caller.workspaceId!;
     await this.assertCanWrite();
-    const { campaign, summary } = await this.find(workspaceId, conversationId);
+    const { campaign, summary, summarizedThroughId } = await this.find(workspaceId, conversationId);
     // Throws `brief_incomplete`: every reply starts from the brief.
     const brief = await this.briefs.compiled(workspaceId);
     const lock = `chat-reply:${conversationId}`;
@@ -271,8 +271,8 @@ export class Chats {
       const proposing = proposalNote(offered);
       // Said with the person's latest message: to propose the work it asks for, and in the language of that message.
       const language = [proposing ? PROPOSE_NOTE : "", replyLanguageNote(history.filter((m) => m.role === "user").map((m) => m.content))].filter(Boolean).join("\n");
-      // The model reads the latest messages; the older ones reach it through the working summary.
-      const read = chatWindow(history).window.map((m, index, all): TextTurn => ({ role: m.role, content: [withPictureWords(m.content, m.files.map((file) => ({ fileId: file.fileId, words: words.get(file.id) ?? file.description }))), index === all.length - 1 ? language : ""].filter(Boolean).join("\n\n") }));
+      // The model reads the latest messages and those no summary holds yet; the older ones reach it through the working summary.
+      const read = readWindow(history, summarizedThroughId).map((m, index, all): TextTurn => ({ role: m.role, content: [withPictureWords(m.content, m.files.map((file) => ({ fileId: file.fileId, words: words.get(file.id) ?? file.description }))), index === all.length - 1 ? language : ""].filter(Boolean).join("\n\n") }));
       // What the person may read, the Team chat may read for them (reading-rules.ts): never more.
       const asker = { workspaceId, accountId: caller.accountId, managesMoney: manages(caller.role) };
       const readers = this.readers.for(asker);
@@ -280,7 +280,9 @@ export class Chats {
       const kinds = await this.proposals.fences();
       // Music and a voiceover are offered only while a model is chosen for each.
       const { music, voices } = await this.media.soundOptions();
-      const fitted = fitContext(chatSystemTurn(brief, [readingNote(readers), proposing, PICTURES_NOTE].filter(Boolean).join("\n"), { music, voice: voices.length > 0 }), read, MAX_CONTEXT_TOKENS);
+      // Said after the system turn, so that one is the same for every business and shared in the provider's cache; it counts in what the input may take all the same.
+      const apart = briefApart(brief);
+      const fitted = fitContext(chatSystemTurn(apart ? "" : brief, [readingNote(readers), proposing, PICTURES_NOTE].filter(Boolean).join("\n"), { music, voice: voices.length > 0 }), read, MAX_CONTEXT_TOKENS - (apart ? estimateTokens(brief) : 0));
       // What is read starts at a message the person wrote, also when the oldest dropped off to fit.
       while (fitted[1]?.role === "assistant" && fitted.length > 2) fitted.splice(1, 1);
       const [system, ...kept] = fitted;
@@ -293,7 +295,7 @@ export class Chats {
       // What became of the work last proposed: only a button confirms it, so the model is told and never supposes.
       const proposed = proposing ? [await this.proposals.told(conversationId), await this.kinds.standing(workspaceId, conversationId)].filter(Boolean).join("\n\n") : "";
       const context = campaign ? campaignContext(this.clock.now(), campaign.goal, summary, earlier, waiting, proposed) : chatContext(this.clock.now(), summary, earlier, waiting, proposed);
-      const turns = [system!, context, ...kept];
+      const turns = [system!, apart ? { ...context, content: `${brief}\n\n${context.content}` } : context, ...kept];
       // People come back to a chat within the hour, so its system turn is worth keeping in the provider's cache.
       const ask = (asked: TextTurn[]) => this.runner.start({ accountId: caller.accountId, workspaceId, action: REPLY_ACTION, role: CHAT_ROLE, turns: asked, maxOutputTokens: MAX_REPLY_TOKENS, cache: "1h" });
       // Refused here, before the stream, when it cannot start at all.
@@ -302,6 +304,8 @@ export class Chats {
         run: async (signal, onText, onReading, onPreparing) => {
           try {
             const sent = sentIn(history);
+            // What the team made here and the person approved may be named too, by the kinds that take it (a product's pictures).
+            const made = await this.kinds.made(workspaceId, conversationId);
             const outcome = await this.answer({
               conversationId,
               spentBefore: spentReading,
@@ -312,11 +316,11 @@ export class Chats {
               kinds,
               signal,
               onText,
-              onReading: onReading ?? (() => undefined),
+              onReading: (asks) => onReading?.(asks.map((ask) => ({ reader: readers.find((reader) => reader.name.toLowerCase() === ask.name.toLowerCase())?.name ?? ask.name, about: toldQuery(ask.query) }))),
               onPreparing: onPreparing ?? (() => undefined),
               known: new Set(readers.map((reader) => reader.name.toLowerCase())),
               read: (asks) => this.readers.read(asker, asks),
-              readWork: (text) => this.proposals.read(workspaceId, splitProposals(text, kinds), sent),
+              readWork: (text) => this.proposals.read(workspaceId, splitProposals(text, kinds), sent, made),
             });
             const now = this.clock.now();
             // The proposal block is taken off what is shown, and kept as one card: the work, with the items their kinds read, and what of it could not be.
@@ -382,8 +386,8 @@ export class Chats {
     kinds: readonly string[];
     signal: AbortSignal;
     onText: (text: string) => void;
-    onReading: (readers: string[]) => void;
-    onPreparing: () => void;
+    onReading: (asks: ReadAsk[]) => void;
+    onPreparing: (kind: string | null) => void;
     /** The names it may read by, in small letters. */
     known: ReadonlySet<string>;
     read: (asks: NonNullable<ReturnType<typeof readsIn>>) => ReturnType<WorkspaceReaders["read"]>;
@@ -391,10 +395,10 @@ export class Chats {
     readWork: (text: string) => Promise<ReadProposal | null>;
   }) {
     const spent = { ...work.spentBefore };
-    let preparing = false;
-    const prepare = () => {
-      if (!preparing) work.onPreparing();
-      preparing = true;
+    /** The part of the work told last; undefined: none yet. */
+    let preparing: string | null | undefined;
+    const prepare = (kind: string | null) => {
+      if (preparing === undefined || (kind !== null && kind !== preparing)) work.onPreparing((preparing = kind));
     };
     let started = work.first;
     let turns = work.turns;
@@ -411,7 +415,7 @@ export class Chats {
           work.onText(held.slice(sent, upTo));
           sent = upTo;
         }
-        if (held.startsWith(PROPOSAL_FENCE, block)) prepare();
+        if (held.startsWith(PROPOSAL_FENCE, block)) prepare(kindBeingWritten(held.slice(block), work.kinds));
       });
       addSpent(spent, outcome);
       const asks = outcome.status === "complete" && round < READ_ROUNDS ? readsIn(outcome.text, work.known, PROPOSAL_FENCE) : null;
@@ -425,12 +429,12 @@ export class Chats {
         if (outcome.status === "complete" && shown === "" && !wrote) return { ...outcome, ...spent, text, status: "failed" as const, work: null };
         if (!wrote || wrote.dropped.length === 0) return { ...outcome, ...spent, text, work: wrote };
         const again = round < READ_ROUNDS && !work.signal.aborted;
-        if (again) prepare();
+        if (again) prepare(null);
         const kept = again ? await this.corrected({ ...work, turns: [...turns, { role: "assistant", content: outcome.text }], wrote, spent }) : wrote;
         this.logger.warn({ event: ChatEvent.workUnread, conversationId: work.conversationId, model: outcome.model, unread: droppedForLog(wrote.dropped), asked: again, left: droppedForLog(kept.dropped), items: kept.items.length }, "Part of the work a reply proposed could not be read");
         return { ...outcome, ...spent, text, work: kept };
       }
-      work.onReading(asks.map((one) => one.name));
+      work.onReading(asks);
       const found = await work.read(asks);
       turns = [...turns, { role: "assistant", content: outcome.text }, foundTurn(found, round + 1 === READ_ROUNDS, work.language)];
       try {
@@ -502,7 +506,7 @@ export class Chats {
   }
 
   private async find(workspaceId: string, conversationId: string) {
-    const conversation = await this.prisma.chatConversation.findFirst({ where: { id: conversationId, workspaceId }, select: { id: true, summary: true, campaign: { select: { id: true, goal: true } } } });
+    const conversation = await this.prisma.chatConversation.findFirst({ where: { id: conversationId, workspaceId }, select: { id: true, summary: true, summarizedThroughId: true, campaign: { select: { id: true, goal: true } } } });
     if (!conversation) throw notFound();
     return conversation;
   }

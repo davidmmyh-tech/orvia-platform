@@ -86,6 +86,29 @@ export function mediaHoldOf(prices: MediaPrice[], ask: MediaAsk): number {
   return Math.max(1, Math.ceil(base + area + time + extras + sent + spoken));
 }
 
+/**
+ * The quality each use of a picture is worth (docs/features/ai-media.md, Cost): the first of these
+ * the model has. The one place to change what a kind of picture is made at.
+ */
+const PICTURE_QUALITY = {
+  /** A campaign's picture, on a post. */
+  post: ["medium"],
+  /** A product shot: what a shopper judges the product by, looked at closely. */
+  product: ["medium"],
+  /** The product alone, which shots or a 3D model are then made from: what is lost here is lost in all of them. */
+  product_reference: ["medium"],
+  /** A picture on a store's page, shown up to the whole width of a screen. */
+  store: ["medium"],
+  /** The business's logo drawn again: clean edges, used everywhere. */
+  logo: ["medium"],
+  /** One frame of a clip, which is of a lower resolution and moves: never looked at by itself. */
+  video_still: ["low", "medium"],
+} as const satisfies Record<string, readonly string[]>;
+export type PictureUse = keyof typeof PICTURE_QUALITY;
+
+/** The quality a picture is asked at, among the model's own, so its price is known before it is made. Undefined: the model has none its use names, and decides itself. */
+export const pictureQuality = (qualities: readonly string[], use: PictureUse): string | undefined => PICTURE_QUALITY[use].find((quality) => qualities.includes(quality));
+
 export interface MediaAskProblem {
   field: "width" | "height" | "quality" | "inputs" | "prompt" | "seconds" | "resolution";
   rule: string;

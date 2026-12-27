@@ -1,4 +1,15 @@
-import { PROPOSAL_FENCE, proposalNote, showable, splitProposals } from "./proposal-rules";
+import { kindBeingWritten, PROPOSAL_FENCE, proposalNote, showable, splitProposals } from "./proposal-rules";
+
+/** docs/features/ai-and-chat.md, Proposals: what the person is told while the work is written */
+describe("the part of the work being written", () => {
+  it("is the last kind the block named, whole and offered; a storyboard's scene is none", () => {
+    const kinds = ["work", "campaign", "video_work"];
+    expect(kindBeingWritten('```proposal work\n{"items": [{"kind": "camp', kinds)).toBeNull();
+    expect(kindBeingWritten('{"items": [{"kind": "campaign", "goal": "Spring"', kinds)).toBe("campaign");
+    expect(kindBeingWritten('{"items": [{"kind": "campaign"}, {"kind":"video_work", "scenes": [{"kind": "product"', kinds)).toBe("video_work");
+    expect(kindBeingWritten('{"items": [{"kind": "page"', kinds)).toBeNull();
+  });
+});
 
 /** docs/features/ai-and-chat.md, Proposals */
 /** What a block's text is read as, or null when it is not JSON. */

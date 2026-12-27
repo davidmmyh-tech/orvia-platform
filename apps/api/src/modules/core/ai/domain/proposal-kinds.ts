@@ -58,13 +58,15 @@ export interface ProposalKind<T = unknown> extends ProposalKindInfo {
    */
   prepare?(workspaceId: string, written: unknown): Promise<{ written: unknown; help: string }>;
   /** Tells every part of what was written that reading it leaves out (`schema`, `keepPictures`): a scene with nothing to start from, a price with no product. */
-  dropped?(written: unknown, sent: ReadonlySet<string>, drop: Drop): void;
+  dropped?(written: unknown, sent: ReadonlySet<string>, drop: Drop, made: ReadonlySet<string>): void;
   /**
    * For a kind whose proposal names pictures. What the Team chat wrote is held to the pictures the
    * person sent in this chat (`sent`, their file ids): the proposal with only those, or null when
    * it cannot stand without the rest. So a picture is never made up, and never another chat's.
+   * `made`: the pictures the team made in this chat and the person approved (`ProposalKinds.made`),
+   * for a kind that may use those too; what must start from the person's own photos ignores it.
    */
-  keepPictures?(payload: T, sent: ReadonlySet<string>): T | null;
+  keepPictures?(payload: T, sent: ReadonlySet<string>, made: ReadonlySet<string>): T | null;
   /** The role of the team that does it (a role id of core/team), for the card: who the item is handed to. */
   role(payload: T): string;
   /** A work holds one of it at most: a second item of this kind is dropped. */
@@ -79,6 +81,8 @@ export interface ProposalKind<T = unknown> extends ProposalKindInfo {
   managersOnly?: boolean;
   /** What the model is told, with every reply in a chat, of the work of this kind that chat already led to and how to change it; "" for none. */
   standing?(workspaceId: string, conversationId: string): Promise<string>;
+  /** The pictures that work made for this chat and the person approved, by file id: the same ones `standing` names. */
+  made?(workspaceId: string, conversationId: string): Promise<string[]>;
   /** Whether it can be proposed now (its flags are on). Off, the model is not told of it. */
   offered(): Promise<boolean>;
   /** Does the work. Throws the service's own refusals (`AppException`), which the card shows on its item. */
@@ -109,6 +113,11 @@ export class ProposalKinds {
   /** What the work a chat already led to is, in the words of each kind that says it (`standing`). */
   async standing(workspaceId: string, conversationId: string): Promise<string> {
     return (await Promise.all((await this.offered()).map((kind) => kind.standing?.(workspaceId, conversationId) ?? ""))).filter(Boolean).join("\n\n");
+  }
+
+  /** The pictures the team made for a chat and the person approved, from every kind that makes some (`made`). */
+  async made(workspaceId: string, conversationId: string): Promise<Set<string>> {
+    return new Set((await Promise.all((await this.offered()).map((kind) => kind.made?.(workspaceId, conversationId) ?? []))).flat());
   }
 
   /** The kinds that can be proposed now, in the order they were registered. */

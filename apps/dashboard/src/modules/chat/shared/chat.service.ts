@@ -66,14 +66,14 @@ export async function sendMessage(
 /**
  * Asks for the reply to the last message and reads it as it is written: `onReading` is told what
  * the Team chat reads first (ai-and-chat.md, Reading), `onText` gets each piece, `onPreparing`
- * is told once the work it proposes is being written, and the saved reply comes back at the end.
+ * is told the kind of each part of the work it proposes as it is written, and the saved reply comes back at the end.
  * `onOpen`: the API began the reply, so the pictures sent are read. Aborting `signal` stops it (the API saves what was
  * written). A refusal before the stream throws an ApiError, like any call.
  */
 export async function streamReply(
   workspaceId: string,
   conversationId: string,
-  { signal, onText, onReading, onPreparing, onOpen }: { signal: AbortSignal; onText: (text: string) => void; onReading?: (readers: string[]) => void; onPreparing?: () => void; onOpen?: () => void },
+  { signal, onText, onReading, onPreparing, onOpen }: { signal: AbortSignal; onText: (text: string) => void; onReading?: (reads: ChatRead[]) => void; onPreparing?: (kind: string | null) => void; onOpen?: () => void },
 ): Promise<ChatMessage | null> {
   const result = await api.POST(
     "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/reply",
@@ -83,13 +83,16 @@ export async function streamReply(
   onOpen?.();
   let done: ChatMessage | null = null;
   await readEvents(result.response, (event, data) => {
-    if (event === "reading") onReading?.((data as { readers: string[] }).readers);
+    if (event === "reading") onReading?.((data as components["schemas"]["ChatReadingEventDto"]).reads);
     if (event === "text") onText((data as { text: string }).text);
-    if (event === "preparing") onPreparing?.();
+    if (event === "preparing") onPreparing?.((data as components["schemas"]["ChatPreparingEventDto"]).kind);
     if (event === "done") done = data as ChatMessage;
   });
   return done;
 }
+
+/** One thing the Team chat reads before it answers, and what it looks for there. */
+export type ChatRead = components["schemas"]["ChatReadDto"];
 
 export type ChatList = components["schemas"]["ChatListDto"];
 export type ChatSummary = components["schemas"]["ChatConversationDto"];

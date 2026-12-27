@@ -228,16 +228,28 @@ export class SendChatMessageDto {
   fileIds?: string[];
 }
 
+/** One thing the Team chat reads. */
+export class ChatReadDto {
+  @ApiProperty({ description: "The reader's name, for example `products`, `orders`.", example: "product" })
+  reader: string;
+
+  @ApiProperty({ type: String, nullable: true, description: "What it looks for there, in the chat's own words: a product's name, a search. Null: nothing in particular.", example: "Classic tote" })
+  about: string | null;
+}
+
 /** The `reading` event: the Team chat is reading these parts of the workspace before it answers (docs/features/ai-and-chat.md, Reading). */
 export class ChatReadingEventDto {
-  @ApiProperty({ type: [String], description: "The readers' names, for example `products`, `orders`.", example: ["products"] })
-  readers: string[];
+  @ApiProperty({ type: [ChatReadDto], description: "In the order it asked for them." })
+  reads: ChatReadDto[];
 }
 
 /** The `preparing` event: the words are written, and the work that goes with them is being written as a card, or written again because part of it could not be read. */
 export class ChatPreparingEventDto {
   @ApiProperty({ enum: ["work"], description: "What is being prepared: the work the reply proposes, shown as its card with the `done` event." })
   what: "work";
+
+  @ApiProperty({ type: String, nullable: true, description: "The kind of the part being written now, as a proposal's item names it (`campaign`, `product_drafts`…): the event comes again with each part. Null: not known yet, or the work is written again whole.", example: "campaign" })
+  kind: string | null;
 }
 
 /** The text event of the reply stream: one piece of the reply. */
