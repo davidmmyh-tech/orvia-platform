@@ -117,7 +117,7 @@ sequenceDiagram
 - **Answered from the chat too** (2026-12-26, [ai-and-chat.md](../ai-and-chat.md), Reviewing in the chat): a proposal is a card in the chat that asked for it, and is listed in "What's waiting for me". Its card shows the store's own preview with the changes in it, read from the run alone, and has the same Approve and Discard.
 - **Ask for changes** on a proposal (`store_fillAgain`, from the chat's card): another run takes its place in one step, so two people cannot both do it. It starts from what was proposed, so what the person did not mention stays, and keeps the pictures unless new ones are asked for. It always ends as a proposal, and the chat's card goes on with it. It is charged like any other; one that fails gives the last proposal back, to approve as it was.
 - One proposal at a time: while one waits, asking again is refused (`site_proposal_open`). Approved or discarded once: the second answer finds nothing (`not_found`).
-- The owner and admins decide; a member sees neither the proposal's bar nor its preview. The credits were taken by the run, whichever the answer.
+- The owner and admins decide; a member sees neither the proposal nor its preview. The credits were taken by the run, whichever the answer.
 
 **The run is the worker's.**
 
@@ -127,7 +127,7 @@ sequenceDiagram
 - A run is not tried again by itself. The keys: `credits_exhausted`, `plan_required`, `ai_unavailable`, `workspace_locked`, `brief_incomplete`, `site_out_of_date`, `nothing_usable`, `failed`. The person asks again.
 - A run nobody ended 10 minutes after it was asked for (its worker died) reads as `failed`, and the store is free for another.
 - The page tells how a run ended only when it watched it go. A run that ended before the page was opened is history.
-- A run that made something can be rated, in the line that says how it ended and in a proposal's bar (`site_fill`, [output-feedback.md](../output-feedback.md)).
+- A run that made something can be rated, in the line that says how it ended and in a proposal (`site_fill`, [output-feedback.md](../output-feedback.md)).
 
 **Cost** (owner, 2026-12-26: an expected cost before, the real one after; it reverses "nothing is estimated beforehand").
 
@@ -147,7 +147,7 @@ sequenceDiagram
 
 | App | Path | Who | Otherwise |
 | --- | --- | --- | --- |
-| dashboard | `/w/$workspaceId/website/editor` ([editor.md](editor.md)): the button above the settings, and one inside each section the Web designer can write or that has a place for a picture | asking and deciding: the account's owner and admins. A member sees a run going and how it ended | flag off: closed |
+| dashboard | `/w/$workspaceId/website/editor` ([editor.md](editor.md)): the button at the foot of the settings panel, and one inside each section the Web designer can write or that has a place for a picture | asking and deciding: the account's owner and admins. A member sees a run going and how it ended | flag off: closed |
 | dashboard | `/w/$workspaceId/website/templates` ([templates.md](templates.md)): "Let your team adapt your texts", once a template was changed there | the account's owner and admins | the same |
 | dashboard | `/w/$workspaceId/team`: the Web designer's window leads to the editor | anyone in the workspace | - |
 | dashboard | the chat: a `site_fill` proposal's card ([ai-and-chat.md](../ai-and-chat.md)) | confirming: the account's owner and admins | - |
@@ -168,11 +168,11 @@ sequenceDiagram
 
 | Action | Where | Calls | While waiting | Result and errors |
 | --- | --- | --- | --- | --- |
-| Draft my site | the editor, above the settings | `store_saveSite` for what is waiting, then `store_fillSite` | the dialog's button is loading and it cannot close; then the form is locked under "Your Web designer is drafting your site" | the texts, choices and pictures in the form, and a line with how many settings were written, how many pictures were made of those asked for, and the credits used. A refusal stays in the dialog with the note typed. A run that made nothing: why, above the settings |
+| Draft my site | the editor, at the foot of the settings panel | `store_saveSite` for what is waiting, then `store_fillSite` | the dialog's button is loading and it cannot close; then the form is locked under "Your Web designer is drafting your site" | the texts, choices and pictures in the form, and a line with how many settings were written, how many pictures were made of those asked for, and the credits used. A refusal stays in the dialog with the note typed. A run that made nothing: why, under the editor's bar |
 | Draft this section again | inside a section | the same, with `group` | the same | the same |
 | Let your team adapt your texts | the templates page, in the line that says the template changed; owner and admins | `store_fillSite` with `from`, no pictures | the button is loading | "Your Web designer is adapting your texts. Follow it in the editor." and the way to the editor. A refusal is said under the line |
 | OK | the line that says how a run or a decision ended | none | none | the line goes |
-| Approve (a proposal) | the proposal's bar, above the settings | `store_approveProposal` | the button is loading, Discard is off | the site is read again with what was applied, and "Approved. Your store shows the changes now." A failure is said in the bar, and the proposal stays |
+| Approve (a proposal) | the proposal, at the top of the settings panel | `store_approveProposal` | the button is loading, Discard is off | the site is read again with what was applied, and "Approved. Your store shows the changes now." A failure is said there, and the proposal stays |
 | Discard (a proposal) | the same | `store_discardProposal` | the button is loading, Approve is off | the form opens again, and "Discarded. Your store is as it was." |
 | Show my store as it is / Show the proposal | the same | none: the preview is told | none | the preview draws the settings with or without the proposal |
 

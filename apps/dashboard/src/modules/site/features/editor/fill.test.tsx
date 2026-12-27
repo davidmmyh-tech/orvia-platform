@@ -234,9 +234,7 @@ describe("the fill action in the editor", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      within(form)
-        .getByRole("button", { name: /Header and footer/ })
-        .closest("[inert]"),
+      within(form).getByRole("button", { name: "All settings" }).closest("[inert]"),
     ).not.toBeNull();
     expect(screen.getByRole("button", { name: "Draft my site" })).toBeDisabled();
 
@@ -287,6 +285,7 @@ describe("the fill action in the editor", () => {
     expect(
       screen.queryByRole("button", { name: "Draft this section again" }),
     ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "All settings" }));
     fireEvent.click(screen.getByRole("button", { name: "Home: opening" }));
     fireEvent.click(await screen.findByRole("button", { name: "Draft this section again" }));
     const dialog = await screen.findByRole("dialog", {

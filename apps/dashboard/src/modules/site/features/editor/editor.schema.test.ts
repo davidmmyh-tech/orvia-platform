@@ -13,6 +13,7 @@ import {
   itemFields,
   itemTitle,
   moved,
+  partsOf,
   problemCount,
   problemKey,
   problemsIn,
@@ -26,6 +27,16 @@ const template = essential as unknown as TemplateDefinition<unknown>;
 const defaults = defaultSettings(template) as Settings;
 const group = (key: string) => template.groups.find((item) => item.key === key)!;
 const list = template.fields.find((field) => field.path === "home.highlights.items")!;
+
+describe("the list of groups", () => {
+  it("lists each group once, by where it shows, in the template's order, and no empty part", () => {
+    const parts = partsOf(template);
+    expect(parts.map((part) => part.key)).toEqual(["home", "site", "pages"]);
+    expect(parts[1]!.groups.map((item) => item.key)).toEqual(["look", "header", "menu", "announcement", "search"]);
+    expect(parts.flatMap((part) => part.groups)).toHaveLength(template.groups.length);
+    expect(partsOf({ groups: [group("look")] }).map((part) => part.key)).toEqual(["site"]);
+  });
+});
 
 describe("a group's fields", () => {
   it("are the template's own, in its order, with a list's item fields kept for the list", () => {

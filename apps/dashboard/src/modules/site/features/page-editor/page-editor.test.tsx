@@ -457,6 +457,46 @@ describe("the page editor", () => {
     expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
   });
 
+  it("hides the panel to look at the page alone, and shows it again with what was chosen", async () => {
+    mock();
+    open();
+    await ready();
+    await select({ kind: "heading", tag: "h2" });
+    const hide = screen.getByRole("button", { name: "Hide the side panel" });
+    expect(hide).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(hide);
+    expect(screen.queryByRole("group", { name: "Colour" })).not.toBeInTheDocument();
+    // The canvas's own tools stay, and it is not made again.
+    expect(screen.getByRole("button", { name: "As on a phone" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Show the side panel" }));
+    expect(screen.getByRole("group", { name: "Colour" })).toBeInTheDocument();
+    expect(canvas.destroyed).toBe(0);
+  });
+
+  it("takes a public page off the store from its settings, and says there when that fails", async () => {
+    let fails = true;
+    mock({
+      [`GET ${PAGE}`]: () => ok(page({ state: "public" })),
+      [`POST ${PAGE}/unpublish`]: () =>
+        fails ? apiError(503, "service_unavailable") : ok(page({ state: "draft" })),
+    });
+    open();
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Page settings" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Take off the store" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "The page was not changed for visitors.",
+    );
+    fails = false;
+    await waitFor(() =>
+      expect(within(dialog).getByRole("button", { name: "Take off the store" })).toBeEnabled(),
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Take off the store" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByText("Draft")).toBeInTheDocument();
+  });
+
   it("changes a page's settings at once, and puts a refusal under its field", async () => {
     let taken = true;
     const requests = mock({

@@ -211,6 +211,7 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
     expect((await typed).status()).toBe(200);
 
     // A list is edited one item at a time, and saved with Done.
+    await settings.getByRole("button", { name: "All settings" }).click();
     await settings.getByRole("button", { name: "Home: highlights" }).click();
     await settings.getByRole("button", { name: "Add an item" }).click();
     await settings.getByRole("list").getByLabel("Title").fill("Made by hand");
@@ -223,6 +224,7 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
     await page.reload();
     await settings.getByRole("button", { name: "Home: opening" }).click();
     await expect(settings.getByLabel("Title")).toHaveValue("Bags that last");
+    await settings.getByRole("button", { name: "All settings" }).click();
     await settings.getByRole("button", { name: "Home: highlights" }).click();
     await expect(settings.getByRole("list").getByText("Made by hand")).toBeVisible();
 
@@ -260,7 +262,7 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
     const settings = page.getByRole("form", { name: "Your site's settings" });
     await page.getByRole("button", { name: "Draft my site" }).click();
     const dialog = page.getByRole("dialog", { name: "Have your Web designer draft your site?" });
-    await expect(dialog.getByText("This uses AI credits.", { exact: false })).toBeVisible();
+    await expect(dialog.getByText("Everything on this list uses AI credits", { exact: false })).toBeVisible();
     // No place has a picture yet, so the Designer is asked too unless the owner says no.
     await expect(dialog.getByRole("switch", { name: "Ask your Designer for pictures" })).toBeChecked();
     // The simulated model repeats what it is asked, and the note comes first: a note that is the answer in JSON is what it "writes".
@@ -282,7 +284,6 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
     await again.getByRole("button", { name: "Draft" }).click();
     await expect(page.getByText("Your Web designer couldn't draft your site. Nothing usable came back.", { exact: false })).toBeVisible({ timeout: 30_000 });
     // The form is locked while a run goes; open again, the section has what it had.
-    await settings.getByRole("button", { name: "Home: opening" }).click();
     await expect(settings.getByLabel("Title")).toHaveValue("Bags stitched by hand");
   });
 

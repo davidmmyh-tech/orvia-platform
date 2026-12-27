@@ -109,6 +109,8 @@ type ShellProps = {
    * `main` a column, so the page takes what is left (`flex-1 min-h-0`) and scrolls inside.
    */
   flush?: boolean;
+  /** Side layout: the page alone, with no side bar and no top bar, for an editor that needs the whole screen and has its own way back. */
+  alone?: boolean;
 };
 
 /**
@@ -119,7 +121,7 @@ export function AppShell({ layout = "header", ...props }: ShellProps) {
   return layout === "side" ? <SideShell {...props} /> : <HeaderShell {...props} />;
 }
 
-function HeaderShell({ brand, nav, actions, children }: Omit<ShellProps, "layout" | "topBar" | "user">) {
+function HeaderShell({ brand, nav, actions, children }: Omit<ShellProps, "layout" | "topBar" | "user" | "alone">) {
   return (
     <div className="min-h-dvh">
       <header className="border-b border-border bg-card">
@@ -137,7 +139,7 @@ function HeaderShell({ brand, nav, actions, children }: Omit<ShellProps, "layout
   );
 }
 
-function SideShell({ brand, topBar, user, nav, navLabel, actions, children, flush }: Omit<ShellProps, "layout">) {
+function SideShell({ brand, topBar, user, nav, navLabel, actions, children, flush, alone }: Omit<ShellProps, "layout">) {
   const fallback = (
     <>
       {actions}
@@ -146,20 +148,22 @@ function SideShell({ brand, topBar, user, nav, navLabel, actions, children, flus
   );
   return (
     <div className={flush ? "flex h-dvh flex-col overflow-hidden lg:flex-row" : "min-h-dvh lg:flex"}>
-      <aside className="flex shrink-0 flex-col gap-4 border-b border-border bg-card px-4 py-3 lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:px-3 lg:gap-7 lg:border-e lg:border-b-0 lg:py-6">
-        <div className="flex items-center justify-between gap-3 px-2">
-          {brand}
-          <div className="flex items-center gap-2 lg:hidden">{user ? user("corner") : fallback}</div>
-        </div>
-        {nav && (
-          <nav aria-label={navLabel} className="-mx-1 flex gap-1 overflow-x-auto px-1 lg:mx-0 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:px-0">
-            {nav}
-          </nav>
-        )}
-        <div className={user ? "mt-auto hidden border-t border-border pt-3 lg:block" : "mt-auto hidden flex-col gap-3 border-t border-border px-2 pt-4 lg:flex"}>{user ? user("foot") : fallback}</div>
-      </aside>
+      {!alone && (
+        <aside className="flex shrink-0 flex-col gap-4 border-b border-border bg-card px-4 py-3 lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:px-3 lg:gap-7 lg:border-e lg:border-b-0 lg:py-6">
+          <div className="flex items-center justify-between gap-3 px-2">
+            {brand}
+            <div className="flex items-center gap-2 lg:hidden">{user ? user("corner") : fallback}</div>
+          </div>
+          {nav && (
+            <nav aria-label={navLabel} className="-mx-1 flex gap-1 overflow-x-auto px-1 lg:mx-0 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:px-0">
+              {nav}
+            </nav>
+          )}
+          <div className={user ? "mt-auto hidden border-t border-border pt-3 lg:block" : "mt-auto hidden flex-col gap-3 border-t border-border px-2 pt-4 lg:flex"}>{user ? user("foot") : fallback}</div>
+        </aside>
+      )}
       <div className={flush ? "flex min-h-0 min-w-0 flex-1 flex-col" : "min-w-0 flex-1"}>
-        {topBar && (
+        {topBar && !alone && (
           <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-card px-4 lg:px-8">
             {topBar}
           </header>

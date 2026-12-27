@@ -1,5 +1,5 @@
 import { Button } from "@orvistra/ui/ui/button";
-import { ArrowDown, ArrowLeft, ArrowUp, Bold, Copy, Italic, Link2, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Bold, ChevronLeft, Copy, Italic, Link2, Trash2 } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { useT } from "@/lib/i18n";
 import {
@@ -22,9 +22,9 @@ export function ElementPanel({
   ...fields
 }: FieldsProps &
   VideoAskProps & {
-  /** Words are being typed in the canvas: bold, italic and a link are offered. */ typing: boolean;
-  onAskPicture: () => void;
-}) {
+    /** Words are being typed in the canvas: bold, italic and a link are offered. */ typing: boolean;
+    onAskPicture: () => void;
+  }) {
   const { t } = useT();
   const { canvas, element } = fields;
   const block = element.attributes["data-block"];
@@ -48,20 +48,20 @@ export function ElementPanel({
     </Button>
   );
   return (
-    <div className="space-y-5">
-      <div className="space-y-2">
+    <div className="space-y-6">
+      <div className="space-y-3">
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          className="-ms-2"
+          className="-ms-2.5"
           onClick={() => canvas.unselect()}
         >
-          <ArrowLeft aria-hidden className="rtl:rotate-180" />
+          <ChevronLeft aria-hidden className="rtl:rotate-180" />
           {t("pages.panel.back")}
         </Button>
-        <div className="flex items-center gap-1">
-          <h2 className="flex-1 font-display text-base font-semibold">{name}</h2>
+        <div className="flex items-center gap-0.5">
+          <h2 className="min-w-0 flex-1 font-display text-xl font-semibold">{name}</h2>
           {tool(
             t("pages.tool.earlier"),
             <ArrowUp aria-hidden />,

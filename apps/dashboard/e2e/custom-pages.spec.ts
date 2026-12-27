@@ -83,6 +83,13 @@ test("an owner builds a page from ready sections, writes in it, publishes it and
   await expect(canvas.getByText("The newest in the store")).toBeVisible();
   await shot(page, info, "products");
 
+  // The page alone: the panel hidden, then back with what was chosen.
+  await page.getByRole("button", { name: "Hide the side panel" }).click();
+  await expect(page.getByRole("combobox", { name: "How many" })).toBeHidden();
+  await shot(page, info, "panel-hidden");
+  await page.getByRole("button", { name: "Show the side panel" }).click();
+  await expect(page.getByRole("combobox", { name: "How many" })).toBeVisible();
+
   // Read again, it is the same page, and what was chosen can be chosen differently.
   await page.reload();
   await expect(canvas.getByRole("heading", { name: "Warm for winter" })).toHaveCSS("font-size", "20px", { timeout: 20_000 });
@@ -171,12 +178,15 @@ test("the Web designer writes the page as a draft, and the old one can be put ba
 test("in Arabic and in the dark, the pages and the editor read from the right", async ({ page }, info) => {
   test.setTimeout(90_000);
   await openNewPage(page, info, 94);
+  // The editor has the whole screen: the user's menu is on the page it came from.
+  const editor = page.url();
+  await page.getByRole("link", { name: "All pages" }).click();
   await openUserMenu(page);
   await page.getByRole("menuitem", { name: "Language" }).click();
   await page.getByRole("menuitemradio", { name: "العربية" }).click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await page.addInitScript(() => window.localStorage.setItem("orvistra.theme", "dark"));
-  await page.reload();
+  await page.goto(editor);
   await expect(page.getByRole("heading", { name: "أقسام جاهزة" })).toBeVisible({ timeout: 20_000 });
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await page.getByRole("button", { name: "منتجات بعنوان" }).click();

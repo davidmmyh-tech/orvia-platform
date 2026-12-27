@@ -13,30 +13,31 @@ import { Textarea } from "@orvistra/ui/ui/textarea";
 import { directionOf } from "@orvistra/templates";
 import { Controller } from "react-hook-form";
 import { useT } from "@/lib/i18n";
-import type { StorePage } from "../../shared/pages.service";
+import { errorKeyOf } from "@orvistra/api-client/form";
+import type { PageEditorState } from "./use-page-editor";
 import type { StoreSite } from "../../shared/site.service";
 import { PAGE_DESCRIPTION_MAX, PAGE_TITLE_MAX } from "./page-settings.schema";
 import { usePageSettings } from "./use-page-settings";
 import { LANGUAGE_NAME } from "../../shared/template";
 
-/** A page's settings, which apply at once. UI only; see usePageSettings. */
+/** A page's settings, which apply at once, and taking a public page off the store. UI only; see usePageSettings. */
 export function PageSettingsDialog({
   workspaceId,
-  page,
+  editor,
   site,
-  onSaved,
   onClose,
 }: {
   workspaceId: string;
-  page: StorePage;
+  editor: PageEditorState;
   site: StoreSite;
-  onSaved: (page: StorePage) => void;
   onClose: () => void;
 }) {
   const { t } = useT();
+  const { status: page, publish } = editor;
+  const unpublishing = publish.isPending && publish.variables === "draft";
   const { languages, defaultLanguage } = site.facts;
   const { form, submit, pending } = usePageSettings(workspaceId, page, defaultLanguage, (saved) => {
-    onSaved(saved);
+    editor.setStatus(saved);
     onClose();
   });
   const { errors } = form.formState;
@@ -76,7 +77,7 @@ export function PageSettingsDialog({
     />
   );
   return (
-    <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !pending && !unpublishing && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("pages.settings.open")}</DialogTitle>
@@ -128,11 +129,39 @@ export function PageSettingsDialog({
           ))}
           {toggle("inMenu")}
           {toggle("listed")}
+          {page.state !== "draft" && (
+            <div className="flex items-center justify-between gap-4 border-t border-border pt-5">
+              {publish.isError && publish.variables === "draft" ? (
+                <p role="alert" className="text-[13px] font-semibold text-error">
+                  {t("pages.publish.failed")} {t(errorKeyOf(publish.error))}
+                </p>
+              ) : (
+                <p className="text-[13px] text-muted-foreground">
+                  {t("pages.settings.unpublish.hint")}
+                </p>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                loading={unpublishing}
+                disabled={pending || publish.isPending}
+                onClick={() => publish.mutate("draft", { onSuccess: onClose })}
+              >
+                {t("pages.unpublish")}
+              </Button>
+            </div>
+          )}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending || unpublishing}
+              onClick={onClose}
+            >
               {t("common.cancel")}
             </Button>
-            <Button type="submit" loading={pending}>
+            <Button type="submit" loading={pending} disabled={unpublishing}>
               {t("pages.settings.save")}
             </Button>
           </DialogFooter>

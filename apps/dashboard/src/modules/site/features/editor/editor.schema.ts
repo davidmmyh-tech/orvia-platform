@@ -47,6 +47,20 @@ export const problemKey = (rule: string): ProblemKey =>
 export const fieldsOf = (template: Template, group: FieldGroup): Field[] =>
   changeableFields(template).filter((field) => field.group === group.key);
 
+/**
+ * The groups in the parts the editor lists them in: the home page's sections, what is the whole
+ * site's, then the other pages. The template's own order is kept inside a part; an empty part is left out.
+ */
+export function partsOf(
+  template: Pick<Template, "groups">,
+): Array<{ key: "home" | "site" | "pages"; groups: FieldGroup[] }> {
+  const partOf = ({ page }: FieldGroup) =>
+    page === undefined ? "site" : page === "home" ? "home" : "pages";
+  return (["home", "site", "pages"] as const)
+    .map((key) => ({ key, groups: template.groups.filter((group) => partOf(group) === key) }))
+    .filter((part) => part.groups.length > 0);
+}
+
 /** The fields of one item of a list, each with the key it has inside the item. */
 export function itemFields(template: Template, list: Field): Array<Field & { key: string }> {
   const prefix = `${list.path}[].`;

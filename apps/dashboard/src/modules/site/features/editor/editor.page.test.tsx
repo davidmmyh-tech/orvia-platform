@@ -7,6 +7,7 @@ import { apiError, mockApi, ok, renderWithApp, renderWithRouter } from "@/test/r
 import { storeKey } from "../../shared/site-queries";
 import type { StoreSite } from "../../shared/site.service";
 import { EditorPage } from "./editor.page";
+import { partsOf } from "./editor.schema";
 
 const SITE = "/v1/workspaces/w1/store/site";
 const PREVIEW = "/v1/workspaces/w1/store/preview";
@@ -90,8 +91,13 @@ describe("EditorPage", () => {
       within(groups)
         .getAllByRole("button")
         .map((button) => button.textContent),
-    ).toEqual(essential.groups.map((group) => group.label.en));
-    // One group open at a time, none before the person chooses; and nothing to press to save.
+    ).toEqual(partsOf(essential).flatMap((part) => part.groups.map((group) => group.label.en)));
+    expect(
+      within(groups)
+        .getAllByRole("heading")
+        .map((heading) => heading.textContent),
+    ).toEqual(["Home page", "The whole site", "Other pages"]);
+    // One group shown at a time, none before the person chooses; and nothing to press to save.
     expect(within(groups).queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /save/i })).not.toBeInTheDocument();
     expect(
@@ -103,6 +109,34 @@ describe("EditorPage", () => {
     expect(element).toHaveAttribute("src", PREVIEW_URL);
     // One language: nothing to switch.
     expect(screen.queryByRole("tablist", { name: "Text language" })).not.toBeInTheDocument();
+  });
+
+  it("shows one group alone, and goes back to the list with the keyboard where it was", async () => {
+    mock({ [`GET ${SITE}`]: () => ok(site()), [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }) });
+    page();
+    fireEvent.click(await screen.findByRole("button", { name: "Header and footer" }));
+    expect(screen.getByRole("heading", { name: "Header and footer" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Home: opening" })).not.toBeInTheDocument();
+    const back = screen.getByRole("button", { name: "All settings" });
+    expect(back).toHaveFocus();
+    fireEvent.click(back);
+    expect(screen.queryByLabelText("A line in the footer")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Header and footer" })).toHaveFocus();
+  });
+
+  it("hides the settings to look at the store alone, and shows them again as they were", async () => {
+    mock({ [`GET ${SITE}`]: () => ok(site()), [`GET ${PREVIEW}`]: () => ok({ url: PREVIEW_URL }) });
+    page();
+    fireEvent.click(await screen.findByRole("button", { name: "Home: opening" }));
+    const { element } = await frame();
+    const hide = screen.getByRole("button", { name: "Hide the settings" });
+    expect(hide).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(hide);
+    expect(screen.queryByRole("form")).not.toBeInTheDocument();
+    // The same frame: hiding the settings loads nothing again.
+    expect(screen.getByTitle("Preview of your site")).toBe(element);
+    fireEvent.click(screen.getByRole("button", { name: "Show the settings" }));
+    expect(screen.getByLabelText("Title")).toBeInTheDocument();
   });
 
   it("says why when the site cannot be read, and tries again", async () => {
@@ -385,6 +419,8 @@ describe("EditorPage", () => {
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "x".repeat(81) } });
     expect(await screen.findByText("This is too long.")).toBeInTheDocument();
     expect(screen.getByLabelText("Title")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("1 to fix")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "All settings" }));
     expect(
       within(screen.getByRole("button", { name: /Home: opening/ })).getByText("1 to fix"),
     ).toBeInTheDocument();
@@ -603,7 +639,7 @@ describe("EditorPage", () => {
       "Not written in Arabic yet. Shoppers see the English text.",
     );
     fireEvent.change(title, { target: { value: "حقائب تدوم" } });
-    expect(within(group).queryByText("1 to translate")).not.toBeInTheDocument();
+    expect(screen.queryByText("1 to translate")).not.toBeInTheDocument();
     expect(title).not.toHaveAccessibleDescription(
       "Not written in Arabic yet. Shoppers see the English text.",
     );

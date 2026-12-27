@@ -33,17 +33,26 @@ sequenceDiagram
 
 ## Rules
 
+**The screen** (redesigned 2026-12-27: more room, fewer options, one thing at a time).
+
+- The editor has the whole screen: the shell shows no side menu and no top bar on its page (`alone` on `AppShell`), so its search and credits menu are not there either. The account's banners still show above it.
+- One bar holds four things: the way back to the website page, the button that hides or shows the settings, the page the preview shows, and the preview in a new tab. Everything else is in the settings panel.
+- **The settings panel** opens on a list of the template's groups in three parts (`partsOf`, from each group's `page`): Home page, The whole site, Other pages. Choosing a group shows it alone, with "All settings" to go back. In the Home page part a row leaves out the "Home:" its heading already says; a screen reader still hears it.
+- The panel can be hidden, to see the store at its full width. What was open in it stays, and the preview is not loaded again. The editor always opens with the panel shown.
+- At the top of the panel, the language edited (a store with two); at its foot, "Draft my site". A proposal is shown and answered at the top of the panel, beside the preview that shows it.
+- Below 1024px the settings and the store take turns on the screen, with the same button.
+
 **Every edit is live at once** (owner, 2026-12-19).
 
 - No draft, no publish step for content, no save button. A published store shows a change within seconds of it being made. What holds a store back from the public is its state ([publishing.md](publishing.md)), not its content.
-- Saving says nothing unless it fails. A failure is said above the settings with Try again, and what was typed stays; a value the API refuses is marked under its field and is not sent again until it is edited.
+- Saving says nothing unless it fails. A failure is said under the bar, across the screen, with Try again, and what was typed stays; a value the API refuses is marked under its field and is not sent again until it is edited.
 - A value the template's schema does not take (too long, not an address) is marked as it is typed, is not shown in the preview and is not saved. The preview keeps the last value that was fine.
 - **A list is saved when its open item is done with.** The preview shows the item as it is typed; Done saves the list, Cancel puts it back. An item half written never reaches the store.
 - Leaving the editor sends what is still waiting.
 
 **Every page** (owner, 2026-12-22).
 
-- Above the preview, "Page shown" names the page it shows and goes to any other: the store's own pages, the list of products, a category, a product, the search, the cart, the checkout and "not found". The preview says which it has (`ReadyMessage.places`, made by `previewPlaces` in the sites app from the template's `uses` and the store's first category and product), so the editor knows no template; the editor sends a place (`ShowMessage.page`) and the preview goes to its address in the language shown. A page with no place of its own (a custom page) shows as "Another page".
+- In the editor's bar, "Page shown" names the page it shows and goes to any other: the store's own pages, the list of products, a category, a product, the search, the cart, the checkout and "not found". The preview says which it has (`ReadyMessage.places`, made by `previewPlaces` in the sites app from the template's `uses` and the store's first category and product), so the editor knows no template; the editor sends a place (`ShowMessage.page`) and the preview goes to its address in the language shown. A page with no place of its own (a custom page) shows as "Another page".
 - Picking a page opens the first group of settings that shows on it (`FieldGroup.page`, any place: Essential's "Page not found" is `notFound`); opening a group still sends the preview to its page.
 - **Sample products in a preview** (`sampleOf` in `page-data.ts`): a store that shows no product yet shows its template's sample products, categories and pictures in their place, in its preview only, and its banner says so. A public page never does.
 - **The cart and the checkout in a preview** are the template's sample cart, inside the store's header and footer, with the cart's forms switched off and a checkout that sends nothing (the same views as the sample store, [demo.md](demo.md)). A preview serves its template's sample pictures (`/media/<id>` and their copies' addresses) from the template's files.
@@ -75,7 +84,7 @@ sequenceDiagram
 - **A text not written in the second language is marked, never refused**: counted on its group, said under the field, with the default language's text (what shoppers read meanwhile) in the empty input. Nothing is "missing" in the default language.
 - **A template's warning is not a refusal**: a colour that is hard to read is said under its setting and saved like any other ([templates.md](templates.md), "The look can always be read").
 - A list may offer items made from the store's facts (social links from the brief). An offer is added only when chosen.
-- A list is summary rows with one item open at a time. One group of settings is open at a time.
+- A list is summary rows with one item open at a time. One group of settings is shown at a time.
 
 **A 3D model** (owner, 2026-12-22). A template's `model` setting is chosen from the workspace's 3D models the team made, by name (or "3D model of <date>" for one nobody named), and removed with its own button. While the list loads it says so; when it fails it says so with a way to try again; with no model yet it says the Designer makes one in chat, and that the page shows the picture until then; a model chosen before and gone from the files is said, to choose another or remove it. While none is chosen, the preview (never a public page) shows the template's sample model in its place, labelled as a sample to replace from the editor, so the stage can be tried as a shopper would (owner, 2026-12-22); a model chosen and since gone is not replaced. The API checks it again (`not_a_model`); once saved, the preview is sent it with the settings and draws it at once ([templates.md](templates.md), "Showcase").
 
@@ -112,16 +121,18 @@ sequenceDiagram
 
 | Action | Where | Calls | While waiting | Result and errors |
 | --- | --- | --- | --- | --- |
-| Change a setting | the editor | `store_saveSite`, after a pause in typing or at once for a choice | nothing shows: the preview already has the change | nothing on success. A refusal under its field; a failure above the settings with Try again; `site_out_of_date` asks for a reload |
+| Change a setting | the editor | `store_saveSite`, after a pause in typing or at once for a choice | nothing shows: the preview already has the change | nothing on success. A refusal under its field; a failure under the editor's bar with Try again; `site_out_of_date` asks for a reload |
 | Add, edit, move or remove a list's item | the same | `store_saveSite` on Done, on a move and on a removal | the same | the same |
 | Choose a picture | the same, from the workspace's files or an upload there | `store_saveSite` | the tile shows the picture at once | the preview shows it once saved; `not_a_picture` under the field |
 | Choose or remove a 3D model | the same, a `model` setting: the workspace's models by name | `store_saveSite` | the list says it is loading, or that it failed with Try again | the preview draws it once saved; `not_a_model` under the field |
 | Ask the Videographer | the same, a `video` setting: **Ask the Videographer** beside the list; owner and admins, with `ai_video` on | `videoWork_options`, `videoWork_ask`, then `task_get` while it moves; in review `task_approve`, `task_askChanges`, `task_discard`; approving then `store_saveSite` | the window's button loads; then the work's status, read again every 5 seconds; the window can be closed and the setting says a video is being made | approved: the video is in the setting, saved at once, and the window closes. The ask's refusals under their fields or on the form's line (`ai_video_closed`, `team_closed`); a task that failed says why with Run again and Discard; the work not loading says so with Try again; with `ai_video` off, the notice and no ask ([videos.md](../videos.md)) |
 | Order the menu | the same, "Menu": a row per entry, moved up or down | `store_saveSite` | the row moves at once | the same as a setting ([templates.md](templates.md), "The menu") |
-| Choose the language edited | the tabs in the editor's header, in a store with two languages; owner and admins | none: the preview is told (`ShowMessage.language`) | none | the form edits that language's texts and the preview shows the same page in it |
-| Pick the page shown | "Page shown" above the preview; anyone in the workspace | none: the preview is told (`ShowMessage.page`) | none | the preview goes to that page, and the first group of settings that shows on it opens |
-| Open the preview | "Open in a new tab" above the preview; anyone in the workspace | none (the preview's link, in a new tab) | none | the store's preview ([preview.md](preview.md)) |
-| Try again | above the settings, after a save that failed | `store_saveSite` | nothing shows | the failure goes, or is said again |
+| Choose the language edited | the tabs at the top of the settings panel, in a store with two languages; owner and admins | none: the preview is told (`ShowMessage.language`) | none | the form edits that language's texts and the preview shows the same page in it |
+| Hide or show the settings | the editor's bar; owner and admins | none | none | the store takes the whole width; shown again, the settings are as they were |
+| Open a group, go back to the list | a row of the settings panel; "All settings" above an open group | none: the preview is told (`ShowMessage.page`) when the group belongs to a page | none | the group alone in the panel; going back leaves the preview where it is |
+| Pick the page shown | "Page shown" in the editor's bar; anyone in the workspace | none: the preview is told (`ShowMessage.page`) | none | the preview goes to that page, and the first group of settings that shows on it opens |
+| Open the preview | "Open in a new tab" in the editor's bar; anyone in the workspace | none (the preview's link, in a new tab) | none | the store's preview ([preview.md](preview.md)) |
+| Try again | under the editor's bar, after a save that failed | `store_saveSite` | nothing shows | the failure goes, or is said again |
 | Reload | the line that says the site changed (`site_out_of_date`), or that the page is older than the template | `store_site` again, or the page is loaded again | the page's loader | a new editor on the site as it is; nothing typed into the old one is carried over |
 
 The fill action's buttons ("Draft my site", a section again, a proposal's Approve and Discard) are in [fill.md](fill.md).
@@ -141,7 +152,7 @@ The fill action's buttons ("Draft my site", a section again, a proposal's Approv
 
 - `@orvistra/templates`: `kit/changes.test.ts` (paths, laying changes on settings, each refusal, what differs between two settings), the messages' shapes in `templates.test.ts`.
 - API integration (`store-site.int-spec.ts`, "in the dashboard's editor"): who reads and who saves, another account, only the named settings change and the store's pages show them, each refusal with nothing saved, another workspace's picture, another template or version, no address, the flag, two saves at once, unreadable settings; `locked-workspace.int-spec.ts`.
-- Dashboard: `editor.schema.test.ts`; `editor.page.test.tsx` (loading, failed, no address, a member, the preview's link failing, a newer template, the preview drawn before the API answers, only what changed is sent, the frame's "ready" and whose it is, a refused value, a failed save and Try again, out of date, a list's item, leaving, Arabic, the language shown and followed, what is not translated, a colour's warning, offered social links); `video-ask.test.tsx` (asking the Videographer from a video setting: the ask, the work followed after the window is closed, the review with what approving means on a public and on a draft store, approving saved as the setting, an ask found again after the page is read again, a video not made, `ai_video` off, Arabic) and `video-picker.test.tsx`; e2e in `website.spec.ts`.
+- Dashboard: `editor.schema.test.ts`; `editor.page.test.tsx` (the list of groups and one shown alone, the settings hidden and shown again, loading, failed, no address, a member, the preview's link failing, a newer template, the preview drawn before the API answers, only what changed is sent, the frame's "ready" and whose it is, a refused value, a failed save and Try again, out of date, a list's item, leaving, Arabic, the language shown and followed, what is not translated, a colour's warning, offered social links); `video-ask.test.tsx` (asking the Videographer from a video setting: the ask, the work followed after the window is closed, the review with what approving means on a public and on a draft store, approving saved as the setting, an ask found again after the page is read again, a video not made, `ai_video` off, Arabic) and `video-picker.test.tsx`; e2e in `website.spec.ts`.
 - Sites: `preview-rules.test.ts` (framing), `settings-rules.test.ts` (`EDITOR_ORIGINS`); e2e `live-preview.spec.ts` (redrawn in place with no reload, messages it ignores, going to another page or language, who may frame it).
 
 ## Code map
@@ -166,7 +177,7 @@ uses:
 -->
 _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Change the comment, then run `pnpm docs:code-map`._
 
-**Start here:** `apps/dashboard/src/modules/site/features/editor/editor.page.tsx`. The site's editor (sites/editor.md): the template's settings, one group open at a time, beside the store's own page in a frame. A change shows there as it is made and is saved behind it; there is no save button.
+**Start here:** `apps/dashboard/src/modules/site/features/editor/editor.page.tsx`. The site's editor (sites/editor.md), alone on the screen: the template's settings, one group at a time in a panel that can be hidden, beside the store's own page in a frame.
 
 **`apps/api/src/modules/core/sites/domain/`**
 
@@ -184,9 +195,12 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 | File | What it is for |
 | --- | --- |
-| `editor/editor.page.tsx` | The site's editor (sites/editor.md): the template's settings, one group open at a time, beside the store's own page in a frame. A change shows there as it is made and is saved behind it; there is no save button. |
-| `editor/editor.schema.ts` | The fields of one item of a list, each with the key it has inside the item. |
+| `editor/editor-header.tsx` | The editor's one bar (sites/editor.md, "The screen"): the way out, the settings shown or hidden, the page the preview shows, and the preview in a tab of its own. Everything else is in the settings panel. |
+| `editor/editor-notices.tsx` | What the editor has to say, under its bar and across the whole screen, so it is read with the settings hidden too: a save that failed, a site changed elsewhere, how a run ended, the answer given to a proposal. |
+| `editor/editor.page.tsx` | The site's editor (sites/editor.md), alone on the screen: the template's settings, one group at a time in a panel that can be hidden, beside the store's own page in a frame. |
+| `editor/editor.schema.ts` | The groups in the parts the editor lists them in: the home page's sections, what is the whole site's, then the other pages. The template's own order is kept inside a part; an empty part is left out. |
 | `editor/fill-review-card.tsx` | What the Web designer made of a store's site, as a card in the chat (ai-and-chat.md, Reviewing in the chat; sites/fill.md). |
+| `editor/fill-texts.ts` | What became of the template's films, asked of the Videographer apart: how many wait to be made or looked at, and why one was not asked for. |
 | `editor/fill.dialog.tsx` | Asks the Web designer to draft the store's site from its brief (sites/fill.md): what it does, that it uses credits, a list of what may be made that follows the switches, whether the Designer makes pictures and the Videographer the template's film too, and room for a note. |
 | `editor/fill.schema.ts` | The fill action's rules in the editor (sites/fill.md). Pure. |
 | `editor/list-input.tsx` | A list setting (sites/editor.md): a summary row per item, and one item open at a time with Done and Cancel. |
@@ -194,7 +208,9 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `editor/menu.schema.ts` | The rows of the menu's order in the editor (sites/templates.md, "The menu"): the store's own pages, its products and the custom pages in its menu, in the store's order (`orderMenu`, the same rule its pages are drawn with). |
 | `editor/model-input.tsx` | A 3D model: one the team made for the workspace (the Designer makes them in chat), picked by its name. The setting holds the file's id; the store's page shows the model where the template draws it. |
 | `editor/place-labels.ts` | The name of each of the store's own pages, as the editor says it (a link's target, a page of the preview). |
+| `editor/proposal-notice.tsx` | A proposal that waits (sites/fill.md), at the top of the settings panel beside the preview that shows it: what it would change, and the two answers. The store shows none of it until Approve. |
 | `editor/setting-input.tsx` | One setting's input, by its kind (sites/editor.md): the editor knows these kinds and nothing about any template. Controlled: the value comes in and each change goes out whole. |
+| `editor/settings-panel.tsx` | The settings beside the preview (sites/editor.md, "The screen"): first the list of the template's groups, then one group alone with the way back to the list. |
 | `editor/use-fill-review.ts` | A run of the fill action as a card in the chat (ai-and-chat.md, Reviewing in the chat; sites/fill.md). No markup. |
 | `editor/use-menu-pages.ts` | The store's custom pages, for the menu's order: those in the menu join its rows. No markup. |
 | `editor/use-models.ts` | The 3D models a model setting can name (sites/editor.md, "A 3D model"): the workspace's ready models the team made, newest first. The API checks the chosen one again when it is saved. |

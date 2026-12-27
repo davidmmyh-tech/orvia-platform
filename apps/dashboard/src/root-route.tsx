@@ -92,6 +92,13 @@ function AppShell() {
   // Onboarding has its steps alone: no side menu or search to lead away from them (onboarding.md).
   const onboarding = /^\/w\/[^/]+\/onboarding\/?$/.test(pathname);
   const flush = /^\/w\/[^/]+(\/|\/(chat|campaigns\/[^/]+|team|website\/editor|website\/pages\/[^/]+)\/?)?$/.test(pathname) && !suspension;
+  // A site's editors have the whole screen: no side menu and no top bar, only their own way back (sites/editor.md, "The screen").
+  // Not while one is closed: its page then only says so, and the menu is the way on.
+  const pagesOpen = useFlag("site_pages");
+  const alone =
+    sitesOpen &&
+    !suspension &&
+    (/^\/w\/[^/]+\/website\/editor\/?$/.test(pathname) || (pagesOpen && /^\/w\/[^/]+\/website\/pages\/[^/]+\/?$/.test(pathname)));
   const leave = async () => {
     await signOut();
     await router.navigate({ to: "/sign-in", search: { redirect: undefined, notice: undefined } });
@@ -106,6 +113,7 @@ function AppShell() {
     <Shell
       layout="side"
       flush={flush}
+      alone={alone}
       navLabel={t("nav.label")}
       brand={
         <Link to="/" className={brandLinkClassName}>

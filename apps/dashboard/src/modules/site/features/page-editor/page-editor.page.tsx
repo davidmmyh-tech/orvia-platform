@@ -3,19 +3,21 @@ import { RateOutput } from "@/lib/feedback/rate-output";
 import { errorKeyOf } from "@orvistra/api-client/form";
 import { PageLoader } from "@orvistra/ui/app/loader";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
-import { Badge } from "@orvistra/ui/ui/badge";
+
 import { Button } from "@orvistra/ui/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@orvistra/ui/ui/tabs";
 import { type Language, LANGUAGES } from "@orvistra/templates";
-import { ExternalLink, Settings2 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { PenLine } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
+import { createPortal } from "react-dom";
 import { useT } from "@/lib/i18n";
-import { PAGE_STATE_TONE } from "../../shared/page-state";
+
 import type { StorePage } from "../../shared/pages.service";
 import type { StoreSite } from "../../shared/site.service";
 import { pictureErrorKey, runErrorKey } from "./ask-designer.schema";
 import { AskDesignerDialog } from "./ask-designer.dialog";
 import { CanvasArea } from "./canvas-area";
+import { PageEditorHeader } from "./page-editor-header";
 import { PageSettingsDialog } from "./page-settings.dialog";
 import { type PageEditorState, usePageData, usePageEditor } from "./use-page-editor";
 import { type PageRunState, usePageRun } from "./use-page-run";
@@ -26,12 +28,13 @@ interface PageProps {
   pageId: string;
   /** The storage the account has left, for a picture uploaded from here; null when it has no limit. */
   leftBytes: number | null;
-  back: (label: string) => ReactNode;
+  /** The way back to the list of pages. `compact`: an icon with its name on hover, for the editor's bar. */
+  back: (label: string, compact?: boolean) => ReactNode;
 }
 
 /**
- * The editor of a custom page (sites/custom-pages.md): the page itself in the middle, and one
- * panel beside it that shows what can be added, or the few choices of what is pressed. Every
+ * The editor of a custom page (sites/custom-pages.md), alone on the screen: the page itself, and one
+ * panel beside it, which can be hidden, with what can be added or the few choices of what is pressed. Every
  * change is saved to the draft; visitors see it when it is published. UI only.
  */
 export function PageEditorPage(props: PageProps) {
@@ -39,10 +42,11 @@ export function PageEditorPage(props: PageProps) {
   const { page, site, link } = usePageData(props.workspaceId, props.pageId);
   const run = usePageRun(props.workspaceId, props.pageId);
   const failed = page.error ?? site.error;
+  const back = props.back(t("pages.editor.back"));
   if (failed) {
     const gone = failed instanceof ApiError && failed.status === 404;
     return (
-      <Padded>
+      <Padded back={back}>
         <Alert variant={gone ? "default" : "destructive"}>
           <AlertDescription className="flex flex-wrap items-center gap-3">
             <span>
@@ -50,9 +54,7 @@ export function PageEditorPage(props: PageProps) {
                 ? t("pages.editor.gone")
                 : `${t("pages.editor.loadFailed")} ${t(errorKeyOf(failed))}`}
             </span>
-            {gone ? (
-              props.back(t("pages.editor.back"))
-            ) : (
+            {!gone && (
               <Button
                 variant="outline"
                 size="sm"
@@ -70,7 +72,7 @@ export function PageEditorPage(props: PageProps) {
   }
   if (!page.data || !site.data)
     return (
-      <Padded>
+      <Padded back={back}>
         <PageLoader label={t("pages.editor.loading")} />
       </Padded>
     );
@@ -78,7 +80,7 @@ export function PageEditorPage(props: PageProps) {
   // A template or a version newer than this page: the page is what is old.
   if (!template)
     return (
-      <Padded>
+      <Padded back={back}>
         <Reload text={t("site.editor.outOfDate")} onReload={() => window.location.reload()} />
       </Padded>
     );
@@ -97,8 +99,12 @@ export function PageEditorPage(props: PageProps) {
   );
 }
 
-const Padded = ({ children }: { children: ReactNode }) => (
-  <div className="px-6 pt-7 pb-12 lg:px-8">{children}</div>
+/** The states that are not the editor. The way back comes first where there is no bar: the screen has no menu. */
+const Padded = ({ back, children }: { back?: ReactNode; children: ReactNode }) => (
+  <div className="space-y-6 overflow-y-auto px-6 pt-4 pb-12 lg:px-8">
+    {back}
+    {children}
+  </div>
 );
 
 function Reload({ text, onReload }: { text: string; onReload: () => void }) {
@@ -133,93 +139,32 @@ function Editor({
   run: PageRunState;
   onReload: () => void;
 }) {
-  const { t, locale } = useT();
+  const { t } = useT();
+  const panelId = useId();
   const editor = usePageEditor(workspaceId, page, site, previewUrl);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
-  const { status, publish } = editor;
+  /** The panel beside the page, shown or hidden to look at the page alone. Always shown when the editor opens. */
+  const [panelOpen, setPanelOpen] = useState(true);
+  /** The two places the canvas fills: the panel's body and the middle of the bar. */
+  const [panelBody, setPanelBody] = useState<HTMLElement | null>(null);
+  const [tools, setTools] = useState<HTMLElement | null>(null);
+  const { status } = editor;
+  const editing = status.canEdit && !run.going;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-3 lg:px-6">
-        {back(t("pages.editor.back"))}
-        <div className="min-w-40 flex-1">
-          <div className="flex items-center gap-2">
-            <h1 className="truncate font-display text-lg font-semibold" dir="auto">
-              {status.title[locale] || status.title.en || status.title.ar}
-            </h1>
-            <Badge variant={PAGE_STATE_TONE[status.state]}>
-              {t(`pages.state.${status.state}`)}
-            </Badge>
-          </div>
-          <p role="status" className="text-[13px] text-muted-foreground">
-            {t(
-              !status.canEdit
-                ? "pages.editor.readOnly"
-                : run.going
-                  ? "pages.designer.writing"
-                  : `pages.editor.${editor.saveState}`,
-            )}
-          </p>
-        </div>
-        {site.facts.languages.length > 1 && status.canEdit && !run.going && (
-          <Tabs
-            value={editor.language}
-            onValueChange={(value) => void editor.showLanguage(value as Language)}
-          >
-            <TabsList aria-label={t("pages.editor.language")}>
-              {LANGUAGES.filter((language) => site.facts.languages.includes(language)).map(
-                (language) => (
-                  <TabsTrigger key={language} value={language}>
-                    {t(LANGUAGE_NAME[language])}
-                  </TabsTrigger>
-                ),
-              )}
-            </TabsList>
-          </Tabs>
-        )}
-        {editor.previewHref && (
-          <Button asChild variant="outline" size="sm">
-            <a
-              href={editor.previewHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => void editor.flush()}
-            >
-              <ExternalLink aria-hidden />
-              {t("pages.editor.preview")}
-            </a>
-          </Button>
-        )}
-        {status.canEdit && !run.going && (
-          <>
-            <Button variant="outline" size="sm" onClick={() => setSettingsOpen(true)}>
-              <Settings2 aria-hidden />
-              {t("pages.settings.open")}
-            </Button>
-            {status.state !== "draft" && (
-              <Button
-                variant="outline"
-                size="sm"
-                loading={publish.isPending && publish.variables === "draft"}
-                disabled={publish.isPending}
-                onClick={() => publish.mutate("draft")}
-              >
-                {t("pages.unpublish")}
-              </Button>
-            )}
-            <Button
-              size="sm"
-              loading={publish.isPending && publish.variables === "public"}
-              disabled={
-                status.state === "public" && editor.saveState === "saved" && !editor.waiting
-              }
-              onClick={() => publish.mutate("public")}
-            >
-              {t("pages.publish")}
-            </Button>
-          </>
-        )}
-      </header>
+      <PageEditorHeader
+        back={back(t("pages.editor.back"), true)}
+        panel={
+          editing
+            ? { id: panelId, open: panelOpen, onToggle: () => setPanelOpen((on) => !on) }
+            : null
+        }
+        editor={editor}
+        writing={run.going}
+        toolsRef={setTools}
+        onSettings={() => setSettingsOpen(true)}
+      />
       {run.going ? (
         <div className="m-auto max-w-md p-6 text-center">
           <PageLoader label={t("pages.designer.going")} />
@@ -227,15 +172,56 @@ function Editor({
       ) : status.canEdit ? (
         <>
           <Notices workspaceId={workspaceId} editor={editor} run={run} onReload={onReload} />
-          <Workspace
-            key={editor.language}
-            workspaceId={workspaceId}
-            leftBytes={leftBytes}
-            site={site}
-            template={template}
-            editor={editor}
-            onAskDesigner={() => setAskOpen(true)}
-          />
+          {/* On a small screen the page is above and the panel under it, so a choice is seen as it is made. */}
+          <div className="flex min-h-0 flex-1 flex-col-reverse lg:flex-row">
+            <div
+              id={panelId}
+              hidden={!panelOpen}
+              className="flex min-h-0 min-w-0 flex-1 flex-col border-t border-border bg-card lg:w-88 lg:flex-none lg:border-e lg:border-t-0"
+            >
+              {site.facts.languages.length > 1 && (
+                <Tabs
+                  value={editor.language}
+                  onValueChange={(value) => void editor.showLanguage(value as Language)}
+                  className="px-5 pt-1"
+                >
+                  <TabsList aria-label={t("pages.editor.language")}>
+                    {LANGUAGES.filter((language) => site.facts.languages.includes(language)).map(
+                      (language) => (
+                        <TabsTrigger key={language} value={language}>
+                          {t(LANGUAGE_NAME[language])}
+                        </TabsTrigger>
+                      ),
+                    )}
+                  </TabsList>
+                </Tabs>
+              )}
+              <div ref={setPanelBody} className="flex min-h-0 flex-1 flex-col" />
+              <div className="border-t border-border px-5 py-3 lg:py-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => setAskOpen(true)}
+                >
+                  <PenLine aria-hidden />
+                  {t("pages.designer.open")}
+                </Button>
+              </div>
+            </div>
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-subtle">
+              <Workspace
+                key={editor.language}
+                workspaceId={workspaceId}
+                leftBytes={leftBytes}
+                site={site}
+                template={template}
+                editor={editor}
+                panel={panelBody}
+                tools={tools}
+              />
+            </div>
+          </div>
           {askOpen && (
             <AskDesignerDialog
               again={Object.values(editor.sources).some((source) => Boolean(source?.html))}
@@ -250,9 +236,8 @@ function Editor({
           {settingsOpen && (
             <PageSettingsDialog
               workspaceId={workspaceId}
-              page={status}
+              editor={editor}
               site={site}
-              onSaved={editor.setStatus}
               onClose={() => setSettingsOpen(false)}
             />
           )}
@@ -297,7 +282,7 @@ function Notices({
     ({ kind, name }) => kind !== "block" && !(kind === "picture" && name === ""),
   );
   const box = (notice: ReactNode) => (
-    <div className="border-b border-border px-4 py-3 lg:px-6">{notice}</div>
+    <div className="border-b border-border bg-card px-4 py-3">{notice}</div>
   );
   if (editor.outOfDate)
     return box(<Reload text={t("pages.editor.outOfDate")} onReload={onReload} />);
@@ -404,7 +389,8 @@ function Workspace(props: {
   site: StoreSite;
   template: Template;
   editor: PageEditorState;
-  onAskDesigner: () => void;
+  panel: HTMLElement | null;
+  tools: HTMLElement | null;
 }) {
   const { t } = useT();
   const { editor } = props;
@@ -415,6 +401,11 @@ function Workspace(props: {
   };
   return (
     <div className="m-auto max-w-md space-y-4 p-6 text-center">
+      {props.panel &&
+        createPortal(
+          <p className="p-5 text-sm text-muted-foreground">{t("pages.start.panel")}</p>,
+          props.panel,
+        )}
       <h2 className="font-display text-lg font-semibold">
         {t("pages.start.title", { language: words.language })}
       </h2>

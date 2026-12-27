@@ -1,6 +1,8 @@
 /** The dashboard's website page, at `/w/$workspaceId/website` (sites/store.md, Routes). */
 import { Button } from "@orvistra/ui/ui/button";
+
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+
 import { FlagClosed } from "@/lib/flag-gate";
 import { useFlag } from "@/lib/flags";
 import { signedInRoute, useMe } from "@/root-route";
@@ -14,6 +16,7 @@ import { PreviewCard } from "./features/preview/preview.card";
 import { PublishCard } from "./features/publish/publish.card";
 import { StorePage } from "./features/store/store.page";
 import { TemplatesPage } from "./features/templates/templates.page";
+import { EditorBack } from "./shared/editor-bar";
 
 /**
  * A workspace's website. A workspace the user cannot open sends them home. With `sites` off, the
@@ -114,7 +117,7 @@ const websiteRoute = createRoute({
 });
 
 /**
- * The site's editor (sites/editor.md), edge to edge in the shell: the settings beside the store's
+ * The site's editor (sites/editor.md), alone on the screen (the shell shows no menu here): the settings beside the store's
  * own page. Anyone who can open the workspace sees it; the account's owner and admins edit.
  */
 const editorRoute = createRoute({
@@ -133,12 +136,16 @@ const editorRoute = createRoute({
           key={workspaceId}
           workspaceId={workspaceId}
           leftBytes={workspaceLeftBytes(me, workspaceId)}
-          back={(label) => (
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/w/$workspaceId/website" params={{ workspaceId }}>
-                {label}
-              </Link>
-            </Button>
+          back={(label, compact = false) => (
+            <EditorBack
+              label={label}
+              compact={compact}
+              link={(content, name) => (
+                <Link to="/w/$workspaceId/website" params={{ workspaceId }} aria-label={name}>
+                  {content}
+                </Link>
+              )}
+            />
           )}
         />
       </FlagClosed>
@@ -225,7 +232,7 @@ const pagesRoute = createRoute({
   },
 });
 
-/** A custom page's editor, edge to edge in the shell like the site's. */
+/** A custom page's editor, alone on the screen like the site's. */
 const pageRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: "/w/$workspaceId/website/pages/$pageId",
@@ -244,12 +251,20 @@ const pageRoute = createRoute({
             workspaceId={workspaceId}
             pageId={pageId}
             leftBytes={workspaceLeftBytes(me, workspaceId)}
-            back={(label) => (
-              <Button asChild variant="ghost" size="sm">
-                <Link to="/w/$workspaceId/website/pages" params={{ workspaceId }}>
-                  {label}
-                </Link>
-              </Button>
+            back={(label, compact = false) => (
+              <EditorBack
+                label={label}
+                compact={compact}
+                link={(content, name) => (
+                  <Link
+                    to="/w/$workspaceId/website/pages"
+                    params={{ workspaceId }}
+                    aria-label={name}
+                  >
+                    {content}
+                  </Link>
+                )}
+              />
             )}
           />
         </FlagClosed>

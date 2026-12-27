@@ -169,6 +169,6 @@ describe("asking the Videographer from the site's editor", () => {
     expect(requests.filter((request) => request.method === "GET" && new URL(request.url).pathname === SITE)).toHaveLength(1);
     expect(asking).toBeInTheDocument();
     // Behind the window, the group is still open.
-    expect(screen.getByRole("button", { name: "Home: opening", hidden: true })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("heading", { name: "Home: opening", hidden: true })).toBeInTheDocument();
   });
 });

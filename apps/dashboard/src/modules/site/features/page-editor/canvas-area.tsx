@@ -2,11 +2,14 @@ import { Loader } from "@orvistra/ui/app/loader";
 import { Button } from "@orvistra/ui/ui/button";
 import { Monitor, Redo2, Smartphone, Undo2 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { FileLibraryDialog } from "@/lib/files/file-library.dialog";
 import { useFlag } from "@/lib/flags";
+import { cn } from "@orvistra/ui/lib/utils";
 import { useT } from "@/lib/i18n";
 import { AskVideoDialog, useVideoPlace } from "@/modules/team";
 import type { StoreSite } from "../../shared/site.service";
+import { IconHint } from "../../shared/editor-bar";
 import { AddPanel } from "./add-panel";
 import type { Device } from "./canvas";
 import { ElementPanel } from "./element-panel";
@@ -15,21 +18,28 @@ import { useStandIns } from "./use-choices";
 import type { PageEditorState } from "./use-page-editor";
 import type { Template } from "../../shared/template";
 
-/** One language's page on its canvas, and the panel beside it: what can be added, or the choices of what is pressed. UI only. */
+/**
+ * One language's page on its canvas. It fills two places of the editor around it: the panel, with
+ * what can be added or the choices of what is pressed, and the middle of the bar, with its tools.
+ * UI only.
+ */
 export function CanvasArea({
   workspaceId,
   leftBytes,
   site,
   template,
   editor,
-  onAskDesigner,
+  panel,
+  tools,
 }: {
   workspaceId: string;
   leftBytes: number | null;
   site: StoreSite;
   template: Template;
   editor: PageEditorState;
-  onAskDesigner: () => void;
+  /** Where the panel's content and the tools go; null until they are on the page. */
+  panel: HTMLElement | null;
+  tools: HTMLElement | null;
 }) {
   const { t } = useT();
   const source = editor.source ?? { html: "", css: "" };
@@ -62,17 +72,19 @@ export function CanvasArea({
     onClick: () => void,
     more: { disabled?: boolean; pressed?: boolean } = {},
   ) => (
-    <Button
-      type="button"
-      variant={more.pressed ? "outline" : "ghost"}
-      size="icon-sm"
-      aria-label={label}
-      aria-pressed={more.pressed}
-      disabled={!canvas || more.disabled}
-      onClick={onClick}
-    >
-      {icon}
-    </Button>
+    <IconHint label={label}>
+      <Button
+        type="button"
+        variant={more.pressed ? "secondary" : "ghost"}
+        size="icon-sm"
+        aria-label={label}
+        aria-pressed={more.pressed}
+        disabled={!canvas || more.disabled}
+        onClick={onClick}
+      >
+        {icon}
+      </Button>
+    </IconHint>
   );
   const file = element?.attributes["data-file"];
   /**
@@ -86,57 +98,72 @@ export function CanvasArea({
   const videoPlace = useVideoPlace(workspaceId, videoBlock && `page:${videoBlock}`, "page");
   const [askingVideo, setAskingVideo] = useState<string | null>(null);
   return (
-    <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-1">
-      <section
-        aria-label={t(element ? "pages.panel.element" : "pages.panel.add")}
-        className="relative overflow-y-auto border-b border-border p-4 lg:border-e lg:border-b-0 lg:p-5"
-      >
-        {canvas &&
-          (element ? (
-            <ElementPanel
-              key={element.id}
-              workspaceId={workspaceId}
-              canvas={canvas}
-              element={element}
-              typing={typing}
-              language={editor.language}
-              onAskPicture={() => setPicking(true)}
-              onAskVideo={() => setAskingVideo(element.id)}
-              videoPending={videoPlace.pending}
-              videoAskClosed={!videosOpen}
-            />
-          ) : (
-            <AddPanel
-              canvas={canvas}
-              sections={template.customPage.sections}
-              language={editor.language}
-              onAskDesigner={onAskDesigner}
-            />
-          ))}
-      </section>
-      <section aria-label={t("pages.canvas")} className="relative flex min-h-0 flex-col bg-subtle">
-        <div className="flex items-center gap-1 px-3 py-1.5">
-          {tool(
-            t("pages.tool.undo"),
-            <Undo2 aria-hidden className="rtl:-scale-x-100" />,
-            () => canvas?.undo(),
-            { disabled: !history.undo },
+    <>
+      {panel &&
+        canvas &&
+        createPortal(
+          // A box of its own per view, so each starts at its top. `relative`: labels for screen readers stay within its scrolling.
+          <section
+            key={element?.id ?? ""}
+            aria-label={t(element ? "pages.panel.element" : "pages.panel.add")}
+            className="relative min-h-0 flex-1 animate-in overflow-y-auto p-5 duration-200 fade-in-0 motion-reduce:animate-none"
+          >
+            {element ? (
+              <ElementPanel
+                key={element.id}
+                workspaceId={workspaceId}
+                canvas={canvas}
+                element={element}
+                typing={typing}
+                language={editor.language}
+                onAskPicture={() => setPicking(true)}
+                onAskVideo={() => setAskingVideo(element.id)}
+                videoPending={videoPlace.pending}
+                videoAskClosed={!videosOpen}
+              />
+            ) : (
+              <AddPanel
+                canvas={canvas}
+                sections={template.customPage.sections}
+                language={editor.language}
+              />
+            )}
+          </section>,
+          panel,
+        )}
+      {tools &&
+        createPortal(
+          <>
+            {tool(
+              t("pages.tool.undo"),
+              <Undo2 aria-hidden className="rtl:-scale-x-100" />,
+              () => canvas?.undo(),
+              { disabled: !history.undo },
+            )}
+            {tool(
+              t("pages.tool.redo"),
+              <Redo2 aria-hidden className="rtl:-scale-x-100" />,
+              () => canvas?.redo(),
+              { disabled: !history.redo },
+            )}
+            <span aria-hidden className="mx-2 h-5 w-px bg-border" />
+            {tool(t("pages.tool.desktop"), <Monitor aria-hidden />, () => show("desktop"), {
+              pressed: device === "desktop",
+            })}
+            {tool(t("pages.tool.phone"), <Smartphone aria-hidden />, () => show("phone"), {
+              pressed: device === "phone",
+            })}
+          </>,
+          tools,
+        )}
+      <section aria-label={t("pages.canvas")} className="flex min-h-0 flex-1 flex-col p-2 lg:p-4">
+        {/* The page as a sheet of its own; at a phone's width the library draws it narrower, on the ground. */}
+        <div
+          className={cn(
+            "relative min-h-0 flex-1 overflow-hidden rounded-2xl border",
+            device === "desktop" ? "border-border" : "border-transparent",
           )}
-          {tool(
-            t("pages.tool.redo"),
-            <Redo2 aria-hidden className="rtl:-scale-x-100" />,
-            () => canvas?.redo(),
-            { disabled: !history.redo },
-          )}
-          <span className="flex-1" />
-          {tool(t("pages.tool.desktop"), <Monitor aria-hidden />, () => show("desktop"), {
-            pressed: device === "desktop",
-          })}
-          {tool(t("pages.tool.phone"), <Smartphone aria-hidden />, () => show("phone"), {
-            pressed: device === "phone",
-          })}
-        </div>
-        <div className="relative min-h-0 flex-1">
+        >
           {/* The library fills this box and draws the page in a frame. Left to right: the page inside has its own direction. */}
           <div ref={setBox} dir="ltr" className="page-canvas absolute inset-0" />
           {canvas && empty && (
@@ -186,6 +213,6 @@ export function CanvasArea({
           onClose={() => setAskingVideo(null)}
         />
       )}
-    </div>
+    </>
   );
 }
