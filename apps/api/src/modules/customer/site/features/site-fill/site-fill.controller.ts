@@ -1,11 +1,11 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiTooManyRequestsResponse, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
-import { SiteFillAgainDto, SiteFillDto, SiteFills, SiteFillStateDto, StartSiteFillDto, Stores } from "@/modules/core/sites/sites.module";
+import { SiteFillAgainDto, SiteFillCostDto, SiteFillCostQuery, SiteFillDto, SiteFills, SiteFillStateDto, StartSiteFillDto, Stores } from "@/modules/core/sites/sites.module";
 
 const closed = "`sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.";
 
@@ -34,6 +34,22 @@ export class SiteFillController {
     return { latest: await this.fills.latest(caller.workspaceId!) };
   }
 
+  // Before `:fillId`, which would take it for an id.
+  @Get("cost")
+  @WorkspaceAccess("admin")
+  @ApiOperation({
+    operationId: "store_siteFillCost",
+    summary: "What a run would take",
+    description: "The most each part of a run asked for now may take, in credits: worked out from the calls it would make, at the price they are held at. What it really took is on the run once it has ended, and is usually less. Nothing is asked for or held.",
+  })
+  @ApiDataResponse(SiteFillCostDto)
+  @ApiConflictResponse({ type: ErrorResponse, description: "`store_not_set_up`" })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: `${closed} \`forbidden\`: a member; only the owner and admins ask.` })
+  async cost(@CurrentMember() caller: Membership, @Query() query: SiteFillCostQuery): Promise<SiteFillCostDto> {
+    await this.stores.assertOpen();
+    return this.fills.cost(caller.workspaceId!, query);
+  }
+
   @Get(":fillId")
   @WorkspaceAccess("member")
   @ApiOperation({ operationId: "store_getSiteFill", summary: "One run of the fill action", description: "By its id, for the chat that asked for it: the store may have had others since." })
@@ -55,7 +71,7 @@ export class SiteFillController {
       "Starts one run: the Web designer writes every text the template takes from the brief, in the store's languages, and chooses the sections and layout; with `pictures` the Designer makes pictures at the same time. Or one group again, with a note. On a store that is a draft the run writes the site; on a public store it writes nothing and ends as a proposal (`proposal: open`). It uses AI credits; what it took is on the run once it has ended. The run is the worker's: read it with `store_siteFill`. What only the run can meet (`credits_exhausted`, `plan_required`, `ai_unavailable`) ends it as `failed` with that key.",
   })
   @ApiDataResponse(SiteFillDto, { status: 201 })
-  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: `group` with `nothing_to_fill` (no such group, or none of its settings is a text written from the brief), or `note` too long." })
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: `group` with `nothing_to_fill` (no such group, or none of its settings is a text written from the brief), or `note` too long; `videoPhotos` with `exists` (not pictures of this workspace)." })
   @ApiConflictResponse({
     type: ErrorResponse,
     description: "`store_not_set_up`; `site_proposal_open` (a proposal waits to be approved or discarded); `site_out_of_date` (the editor shows another template or version); `brief_incomplete`; `site_fill_running` (one run at a time per store).",

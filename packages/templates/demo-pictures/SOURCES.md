@@ -6,6 +6,8 @@ Horizon's opening (`hero-sky`, `hero-moon`, `hero-dunes`) was made for Orvistra 
 
 Showcase's pictures and its 3D model are drawn by our own scripts, from numbers, so they are ours and need no credit: `scripts/sample-model.mjs` makes the model (`showcase/model/model.glb`) and `scripts/sample-pictures.mjs` takes every other picture of the sample from it, and draws its logo.
 
+Premiere's lantern is our own: a lantern that does not exist, modelled in code by us, whose four pictures (`lantern-lit`, `lantern-closed`, `lantern-parts`, `lantern-close`) are renders of that model and stand for the product's photos. Its film (`film` for a wide screen, `film-tall` for a phone) was made for Orvistra on 2026-12-26 through our provider account, the way a store's is: the key moments drawn from those pictures with an image model (Nano Banana Pro), the movement between them with a video model (Kling O3 Pro), then played forward and back, faded to the lit moment and written with every picture whole. `lit-wide` is that last moment. The logo is drawn by us. All of them are ours and need no credit. The wide film was then drawn back by us, so the lantern keeps clear space above and below it on every screen.
+
 To change a picture: put the new one's files in its folder at the same names, change its row here, and raise `DEMO_PICTURE_VERSION` so no browser keeps the old one. Then take the thumbnails again (`pnpm --filter @orvistra/sites thumbnails`).
 
 | Picture | Source | License | Author |

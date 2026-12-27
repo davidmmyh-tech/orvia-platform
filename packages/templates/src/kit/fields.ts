@@ -57,4 +57,27 @@ export interface SettingNote {
   source: "brief" | "brand" | "catalog" | "merchant" | "designer";
   /** Tone and length, for a text. */
   style?: string;
+  /** A `video` setting the template is drawn around: the film the Videographer makes for it, from the product's own photos. The fill action orders it and the editor's ask starts from it. */
+  video?: VideoPlan;
+}
+
+/** The bounds of a plan, the API's own for a storyboard (a scene's line, its product scenes, its note): held by `templates.test.ts`, so a plan is never cut. */
+export const VIDEO_PLAN_BOUNDS = { scenes: 3, scene: 200, note: 300 } as const;
+
+/**
+ * What the Videographer is told to make for a video setting (docs/features/videos.md, "A film
+ * played by the scroll"). Written for a model, in English, and only what is this template's: how a
+ * film of its kind is made well, and that the product is never changed or invented, is told to the
+ * role by the API with every one.
+ */
+export interface VideoPlan {
+  shape: "tall" | "square" | "wide";
+  /** The page plays it by its scroll: `scenes` are the key moments of one unbroken shot. */
+  scroll: boolean;
+  /** Each scene, or moment, in order: what is seen, in words that hold for any product. */
+  scenes: string[];
+  /** The picture setting shown in the film's place while there is none: a photo of the product itself, picked by the person or its own first one, never drawn. */
+  still?: string;
+  /** What holds for the whole film: where it is shown, and where the page writes over it. */
+  note: string;
 }

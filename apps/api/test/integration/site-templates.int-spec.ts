@@ -93,7 +93,10 @@ describe("Stores: choosing a template (integration)", () => {
     const s = await store();
     await s.choose("essential");
     expect(await t.prisma.auditEvent.count({ where: { action: "store.template_changed" } })).toBe(0);
-    await s.choose("showcase");
+    const changed = (await s.choose("showcase")).data as { templates: Array<{ key: string; saved: boolean }> };
+    // Nothing was ever saved in the one it left: there is nothing to adapt from, and the page is told.
+    expect(changed.templates.find((item) => item.key === "essential")!.saved).toBe(false);
+    expect(changed.templates.find((item) => item.key === "showcase")!.saved).toBe(true);
     expect((await drawn(s.storeId)).settings).toEqual(defaultSettings(showcase));
     expect((await s.choose("no-such-template", 400)).errorCode).toBe("validation_failed");
   });

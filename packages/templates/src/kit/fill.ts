@@ -1,5 +1,5 @@
 import { applyChanges, changeableFields, type SettingChanges, valueAt } from "./changes.ts";
-import type { Field, SettingNote } from "./fields.ts";
+import type { Field, SettingNote, VideoPlan } from "./fields.ts";
 import type { Language, Localized } from "./localized.ts";
 import type { TemplateDefinition } from "./template.ts";
 
@@ -74,11 +74,26 @@ export interface PictureSlot {
   ratio: readonly [number, number];
 }
 
-/** The template's picture settings, in its order. `group`: only that group's. */
+/** The template's picture settings the Designer makes, in its order: one that is the merchant's own (a photo of the product itself) is never drawn. `group`: only that group's. */
 export function pictureSlots(template: Pick<TemplateDefinition, "fields" | "notes">, group?: string): PictureSlot[] {
   return changeableFields(template).flatMap((field) => {
     const note = template.notes[field.path];
-    return field.kind === "picture" && note && (group === undefined || field.group === group) ? [{ path: field.path, group: field.group, note, ratio: field.ratio ?? [1, 1] }] : [];
+    return field.kind === "picture" && note?.source === "brand" && (group === undefined || field.group === group) ? [{ path: field.path, group: field.group, note, ratio: field.ratio ?? [1, 1] }] : [];
+  });
+}
+
+/** Where a film may be made for the site: a video setting whose note has a plan for it. */
+export interface VideoSlot {
+  path: string;
+  group: string;
+  plan: VideoPlan;
+}
+
+/** The films the template is drawn around, in its order: what the fill action asks the Videographer for. `group`: only that group's. */
+export function videoSlots(template: Pick<TemplateDefinition, "fields" | "notes">, group?: string): VideoSlot[] {
+  return changeableFields(template).flatMap((field) => {
+    const plan = template.notes[field.path]?.video;
+    return field.kind === "video" && plan && (group === undefined || field.group === group) ? [{ path: field.path, group: field.group, plan }] : [];
   });
 }
 

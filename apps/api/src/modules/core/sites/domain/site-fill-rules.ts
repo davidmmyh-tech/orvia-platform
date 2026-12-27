@@ -92,6 +92,8 @@ export function fillRequest(input: {
   before?: { template: string; texts: Readonly<Record<string, unknown>> } | null;
   /** Changes asked for on a proposal: what the settings say now (`now`) is what it proposed. */
   redo?: boolean;
+  /** A draft made anew: what the settings say now (`now`) is what the person did not want kept. */
+  fresh?: boolean;
 }): TextTurn {
   const parts: string[] = [];
   if (input.template) parts.push(`[The template]\n${input.template}`);
@@ -107,6 +109,7 @@ export function fillRequest(input: {
     );
   if (input.pictures?.length) parts.push(`[Pictures]\n${input.pictures.map((picture) => `"${picture.path}": ${PICTURE_STATES[picture.state]}`).join("\n")}`);
   if (input.now && input.redo) parts.push("[This is your last draft again]\nThe person read it and asked for the change above. Write what that change needs, and leave out every setting it does not touch: it stays as it says now.");
+  if (input.now && input.fresh) parts.push("[A new draft]\nThe person wants another draft, not the one below. Write every setting again with another angle, other words and, where a choice is left to you, another choice. Keep only the facts.");
   if (input.now) parts.push(`[What they say now]\n${Object.entries(input.now).map(([path, value]) => `"${path}": ${JSON.stringify(value)}`).join("\n")}`);
   return { role: "user", content: parts.join("\n\n") };
 }

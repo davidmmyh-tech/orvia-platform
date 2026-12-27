@@ -7,7 +7,7 @@ import { useId, useState } from "react";
 import { FileLibraryDialog } from "@/lib/files/file-library.dialog";
 import { PictureTile } from "@/lib/files/picture-tile";
 import { useT } from "@/lib/i18n";
-import { BRIEF_LINE_MAX, hasEndCard, videoOnOf, moved, PICTURE_SCENES_MAX, pictureScenes, PRODUCT_SCENES_MAX, productScenes, SCENE_PHOTOS_MAX, type SceneBrief, secondsOf, soundOf, type Storyboard, STORYBOARD_NOTE_MAX, VIDEO_SHAPE_IDS, type VideoOptions, type VideoShape } from "./brief";
+import { BRIEF_LINE_MAX, hasEndCard, videoOnOf, moved, PICTURE_SCENES_MAX, pictureScenes, PRODUCT_SCENES_MAX, productScenes, SCENE_PHOTOS_MAX, type SceneBrief, secondsOf, soundOf, type Storyboard, STORYBOARD_NOTE_MAX, VIDEO_SHAPE_IDS, type VideoOptions, type VideoShape, withSamePhotos } from "./brief";
 import { VideoOnEditor } from "./on-editor";
 import { SoundEditor } from "./sound-editor";
 import { usePutOnOptions } from "./use-put-on-options";
@@ -41,7 +41,7 @@ const ratioOf = (width: number, height: number) => {
  * video's order, added, moved, removed and opened one at a time. A scene is a picture brought to
  * life, or the product in a setting, drawn from photos of it with an optional scene example; each
  * may say in a line what happens. Then the video's shape, whether it loops, a note for the
- * whole of it, what is put on it (its logo, an end card), and its sound (light music, on unless it loops; a voiceover, off unless asked). The same editor in the video studio, on a plan's line and on a chat's card. Controlled; UI only.
+ * whole of it, what is put on it (its logo, an end card), and its sound (light music, on unless it loops; a voiceover, off unless asked). A film a page's scroll plays (`scroll`, asked from a store template's place) has only its moments, one product's photos for all of them, and a note: its shape is the place's, and it has no sound and nothing put on it. The same editor in the video studio, on a plan's line and on a chat's card. Controlled; UI only.
  */
 export function StoryboardEditor({ workspaceId, value, onChange, library, designer = false, shapes, photosMax = SCENE_PHOTOS_MAX, options, disabled = false }: StoryboardEditorProps) {
   const { t, locale } = useT();
@@ -54,7 +54,11 @@ export function StoryboardEditor({ workspaceId, value, onChange, library, design
   const pictureRoom = PICTURE_SCENES_MAX - pictureScenes(value);
   const productRoom = PRODUCT_SCENES_MAX - productScenes(value);
   const setScenes = (next: SceneBrief[]) => onChange({ ...value, scenes: next });
-  const setScene = (at: number, next: SceneBrief) => setScenes(scenes.map((scene, index) => (index === at ? next : scene)));
+  const film = value.scroll === true;
+  const setScene = (at: number, next: SceneBrief) => {
+    const changed = scenes.map((scene, index) => (index === at ? next : scene));
+    setScenes(film ? withSamePhotos(changed, next.photos) : changed);
+  };
   /** The photos of the product a new product scene starts with: those of the last one, the same product. */
   const lastPhotos = [...scenes].reverse().find((scene) => scene.kind === "product")?.photos ?? [];
   const nextDesigner = () => {
@@ -72,7 +76,7 @@ export function StoryboardEditor({ workspaceId, value, onChange, library, design
         <h4 id={`${id}-scenes`} className="text-sm font-medium">
           {t("team.brief.scenes")}
         </h4>
-        <p className="text-[13px] text-muted-foreground">{t("team.brief.scenes.hint", { pictures: String(PICTURE_SCENES_MAX), products: String(PRODUCT_SCENES_MAX) })}</p>
+        <p className="text-[13px] text-muted-foreground">{film ? t("team.brief.film.hint") : t("team.brief.scenes.hint", { pictures: String(PICTURE_SCENES_MAX), products: String(PRODUCT_SCENES_MAX) })}</p>
         {scenes.length > 0 && (
           <ol aria-labelledby={`${id}-scenes`} className="space-y-2">
             {scenes.map((scene, index) => {
@@ -216,7 +220,7 @@ export function StoryboardEditor({ workspaceId, value, onChange, library, design
           </ol>
         )}
         <div className="flex flex-wrap gap-2">
-          {library && (
+          {library && !film && (
             <Button type="button" variant="outline" size="sm" disabled={disabled || pictureRoom <= 0} onClick={() => setPicking({ for: "new" })}>
               <ImagePlus aria-hidden />
               {t("team.brief.scenes.add.pictures")}
@@ -247,6 +251,7 @@ export function StoryboardEditor({ workspaceId, value, onChange, library, design
         {!library && <p className="text-[13px] text-muted-foreground">{t("team.brief.scenes.sent")}</p>}
       </section>
 
+      {!film && (
       <section className="space-y-2" aria-labelledby={`${id}-shape`}>
         <h4 id={`${id}-shape`} className="text-sm font-medium">
           {t("team.video.shape")}
@@ -271,7 +276,9 @@ export function StoryboardEditor({ workspaceId, value, onChange, library, design
           })}
         </RadioGroup>
       </section>
+      )}
 
+      {!film && (
       <div className="flex items-start gap-3">
         <Switch id={`${id}-loop`} checked={value.loop} disabled={disabled} aria-describedby={`${id}-loop-hint`} onCheckedChange={(loop) => onChange({ ...value, loop, sound: { ...soundOf(value), music: { ...soundOf(value).music, on: !loop } }, on: { ...videoOnOf(value), logo: !loop } })} />
         <div className="space-y-0.5">
@@ -283,6 +290,7 @@ export function StoryboardEditor({ workspaceId, value, onChange, library, design
           </p>
         </div>
       </div>
+      )}
 
       <div className="space-y-1.5">
         <label htmlFor={`${id}-note`} className="text-sm font-medium">
@@ -294,9 +302,9 @@ export function StoryboardEditor({ workspaceId, value, onChange, library, design
         </p>
       </div>
 
-      <VideoOnEditor workspaceId={workspaceId} value={videoOnOf(value)} loop={value.loop} onChange={(on) => onChange({ ...value, on })} disabled={disabled} />
+      {!film && <VideoOnEditor workspaceId={workspaceId} value={videoOnOf(value)} loop={value.loop} onChange={(on) => onChange({ ...value, on })} disabled={disabled} />}
 
-      <SoundEditor value={soundOf(value)} onChange={(sound) => onChange({ ...value, sound })} options={options?.sound} seconds={secondsOf(value, options, hasEndCard(value) ? endSeconds : 0)} disabled={disabled} />
+      {!film && <SoundEditor value={soundOf(value)} onChange={(sound) => onChange({ ...value, sound })} options={options?.sound} seconds={secondsOf(value, options, hasEndCard(value) ? endSeconds : 0)} disabled={disabled} />}
 
       {library && (
         <FileLibraryDialog

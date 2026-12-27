@@ -20,6 +20,7 @@ const offer = (over: Partial<SiteTemplates> = {}): SiteTemplates => ({
     {
       key: "essential",
       version: essential.version,
+      saved: true,
       settings: defaultSettings(essential),
       pictures: {},
       models: [], videos: {},
@@ -28,6 +29,7 @@ const offer = (over: Partial<SiteTemplates> = {}): SiteTemplates => ({
     {
       key: "showcase",
       version: showcase.version,
+      saved: false,
       settings: defaultSettings(showcase),
       pictures: {},
       models: [], videos: {},
@@ -171,9 +173,15 @@ describe("TemplatesPage", () => {
 
   it("after a change, offers the Web designer to adapt the texts from the template left, and says where to follow it", async () => {
     let asked: unknown;
+    // The API remembers the change, however often it is asked again.
+    let current = "essential";
     mockApi({
-      [`GET ${TEMPLATES}`]: () => ok(offer()),
-      [`PUT ${CHOOSE}`]: () => ok(offer({ current: "showcase" })),
+      [`GET ${TEMPLATES}`]: () => ok(offer({ current })),
+      [`PUT ${CHOOSE}`]: () => {
+        current = "showcase";
+        return ok(offer({ current }));
+      },
+      [`GET ${FILL}/cost`]: () => ok({ texts: 40, pictures: 90, videos: 0, photosMax: 0, picturePlaces: ["home.story.picture"], videoError: null }),
       [`POST ${FILL}`]: async (request: Request) => {
         asked = await request.json();
         return ok({ id: "f1", status: "queued" }, 201);
@@ -189,6 +197,7 @@ describe("TemplatesPage", () => {
     expect(
       screen.getByText(/write your texts for Showcase, reusing your own words from Essential/),
     ).toBeInTheDocument();
+    expect(await screen.findByText(/uses up to 40 AI credits/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Let your team adapt your texts" }));
     expect(
       await screen.findByText("Your Web designer is adapting your texts. Follow it in the editor."),
@@ -202,10 +211,40 @@ describe("TemplatesPage", () => {
     });
   });
 
-  it("says why the Web designer could not start adapting", async () => {
+  it("offers no adapting when nothing was written in the template left, and says what to do instead", async () => {
+    const left = offer().templates.map((item) => ({ ...item, saved: item.key === "showcase" }));
+    // The API remembers the change, however often it is asked again.
+    let current = "essential";
     mockApi({
-      [`GET ${TEMPLATES}`]: () => ok(offer()),
-      [`PUT ${CHOOSE}`]: () => ok(offer({ current: "showcase" })),
+      [`GET ${TEMPLATES}`]: () => ok(offer({ current, templates: left })),
+      [`PUT ${CHOOSE}`]: () => {
+        current = "showcase";
+        return ok(offer({ current, templates: left }));
+      },
+      ...link,
+    });
+    page();
+    fireEvent.click(within(await card("Showcase")).getByRole("button", { name: "Use Showcase" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Use Showcase" }),
+    );
+    expect(await screen.findByText(/You hadn't written anything in Essential yet/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open the editor" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Let your team adapt your texts" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says why the Web designer could not start adapting", async () => {
+    // The API remembers the change, however often it is asked again.
+    let current = "essential";
+    mockApi({
+      [`GET ${TEMPLATES}`]: () => ok(offer({ current })),
+      [`PUT ${CHOOSE}`]: () => {
+        current = "showcase";
+        return ok(offer({ current }));
+      },
+      [`GET ${FILL}/cost`]: () => ok({ texts: 40, pictures: 90, videos: 0, photosMax: 0, picturePlaces: ["home.story.picture"], videoError: null }),
       [`POST ${FILL}`]: () => apiError(409, "fill_running"),
       ...link,
     });
@@ -294,7 +333,7 @@ describe("TemplatesPage", () => {
           offer({
             templates: [
               ...offer().templates,
-              { key: "newer", version: 1, settings: {}, pictures: {}, models: [], videos: {}, demo: null },
+              { key: "newer", version: 1, saved: false, settings: {}, pictures: {}, models: [], videos: {}, demo: null },
             ],
           }),
         ),

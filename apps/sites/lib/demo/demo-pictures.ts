@@ -12,7 +12,7 @@ import { demoPictureNamed } from "./demo-store";
  * Only a file the sample names is read.
  */
 const FOLDER = join(process.cwd(), "../../packages/templates/demo-pictures");
-const TYPES: Record<string, string> = { webp: "image/webp", png: "image/png", jpg: "image/jpeg", glb: "model/gltf-binary" };
+const TYPES: Record<string, string> = { webp: "image/webp", png: "image/png", jpg: "image/jpeg", glb: "model/gltf-binary", mp4: "video/mp4" };
 const missing = (): Response => new Response(null, { status: 404, headers: { "cache-control": "no-store" } });
 
 export async function serveDemoPicture(template: string, path: string[]): Promise<Response> {
@@ -20,7 +20,7 @@ export async function serveDemoPicture(template: string, path: string[]): Promis
   const [fileId = "", version, asked, ...more] = path;
   const picture = demoPictureNamed(templates[template].demo, fileId);
   if (!picture || more.length > 0 || (version !== undefined && version !== DEMO_PICTURE_VERSION)) return missing();
-  // A model is its one file; a picture, plainly asked, is its largest width.
+  // A model is its one file; a picture, plainly asked, is its largest width. A film is asked for whole, at its copy's address (`ScrollFilm`).
   const widths = picture.names.filter((name) => name.endsWith(".webp") || name.endsWith(".glb"));
   const name = version === undefined ? widths[widths.length - 1] : asked;
   if (!name || !picture.names.includes(name)) return missing();

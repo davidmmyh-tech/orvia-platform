@@ -25,17 +25,19 @@ import {
   LANGUAGES,
   type Language,
   pictureSlots,
+  videoSlots,
   type PreviewPlace,
   valueAt,
 } from "@orvistra/templates";
 import { ExternalLink, PenLine } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
+import { useFlag } from "@/lib/flags";
 import { useT } from "@/lib/i18n";
 import type { SiteFill, StoreSite } from "../../shared/site.service";
 import { fieldsOf, problemCount, problemsIn, untranslatedCount, warningsIn } from "./editor.schema";
 import { FillDialog } from "./fill.dialog";
-import { fillErrorKey, pictureOffer, proposedByGroup } from "./fill.schema";
+import { fillAssets, fillErrorKey, pictureOffer, placeName, proposedByGroup, videoOffer } from "./fill.schema";
 import { ListInput } from "./list-input";
 import { MenuInput } from "./menu-input";
 import { PLACE_LABEL } from "./place-labels";
@@ -165,6 +167,15 @@ function Editor({
     previewUrl,
     proposal && !showLive ? proposal.proposed : null,
   );
+  // A film that is no longer waited for is in its place: the form takes it.
+  const waited = useRef(fill.waitingVideos);
+  const { take } = editor;
+  useEffect(() => {
+    const arrived = waited.current.filter((was) => !fill.waitingVideos.some((video) => video.taskId === was.taskId));
+    waited.current = fill.waitingVideos;
+    // Not read: the site says it the next time it is opened.
+    if (arrived.length > 0) void take(arrived.map((video) => video.path)).catch(() => undefined);
+  }, [fill.waitingVideos, take]);
   const values = useWatch({ control: editor.form.control });
   const problems = problemsIn(template, values);
   const warnings = warningsIn(template, values, site.facts, problems);
@@ -181,22 +192,28 @@ function Editor({
     hold: editor.hold,
   };
   const twoLanguages = site.facts.languages.length > 1;
+  // Off, the Videographer is not asked, so its film is not offered.
+  const videosOpen = useFlag("ai_video");
   /** The fill dialog, open for the whole site (null) or for one group. */
-  const [asking, setAsking] = useState<{ group: FieldGroup | null } | null>(null);
+  const [asking, setAsking] = useState<{ group: FieldGroup | null; fresh?: boolean } | null>(null);
   // Offered once the last run is known, and not while one is going.
   const mayAsk = fill.known && !fill.running && fill.proposal === null;
   /** Nothing is typed while a run goes, or while a proposal waits: approving it applies over whatever is there. */
   const locked = fill.running || proposal !== null;
   /** What the Web designer could write in a group (or the whole site), and what the Designer could be asked for there. */
-  const offered = (group: string | null) => {
-    const pictures = pictureOffer(
-      pictureSlots(template, group ?? undefined),
-      (path) => Boolean(valueAt(editor.form.getValues(), path)),
-      group,
-    );
+  const offered = (group: string | null, fresh = false) => {
+    const has = (path: string) => Boolean(valueAt(editor.form.getValues(), path));
+    const pictureSpots = pictureSlots(template, group ?? undefined);
+    // One that is on its way is not asked for again.
+    const videoSpots = videosOpen ? videoSlots(template, group ?? undefined).filter((slot) => !fill.waitingVideos.some((video) => video.path === slot.path)) : [];
+    const texts = fillTargets(template, group ?? undefined).length;
+    const pictures = pictureOffer(pictureSpots, has, group, fresh);
+    const videos = videoOffer(videoSpots, has, group, fresh);
     return {
-      any: fillTargets(template, group ?? undefined).length > 0 || pictures !== null,
+      any: texts > 0 || pictures !== null || videos !== null,
       pictures,
+      videos,
+      assets: fillAssets(template, { texts, pictures: pictureSpots, videos: videoSpots }, has, group, locale, fresh),
     };
   };
 
@@ -215,10 +232,10 @@ function Editor({
             variant="outline"
             size="sm"
             disabled={!mayAsk}
-            onClick={() => setAsking({ group: null })}
+            onClick={() => setAsking({ group: null, fresh: fill.drafted })}
           >
             <PenLine aria-hidden />
-            {t("site.fill.open")}
+            {t(fill.drafted ? "site.fill.again" : "site.fill.open")}
           </Button>
         )}
         {site.canEdit && twoLanguages && (
@@ -249,6 +266,7 @@ function Editor({
                 {t(showLive ? "site.proposal.bodyLive" : "site.proposal.body")}{" "}
                 {proposal.picturesAsked > 0 &&
                   `${t("site.fill.pictures.made", { made: proposal.pictures, asked: proposal.picturesAsked })} `}
+                {videosText(proposal, t).map((part) => `${part} `)}
                 {t("site.fill.creditsUsed", { credits: proposal.credits })}
               </p>
               <div>
@@ -286,6 +304,9 @@ function Editor({
                   onClick={() => fill.decide("discard")}
                 >
                   {t("site.proposal.discard")}
+                </Button>
+                <Button size="sm" variant="outline" disabled={fill.deciding !== null} onClick={() => setAsking({ group: template.groups.find((group) => group.key === proposal.group) ?? null, fresh: true })}>
+                  {t("site.fill.again")}
                 </Button>
                 <Button
                   size="sm"
@@ -533,7 +554,13 @@ function Editor({
       {asking && (
         <FillDialog
           group={asking.group ? { key: asking.group.key, label: asking.group.label[locale] } : null}
-          pictures={offered(asking.group?.key ?? null).pictures}
+          fresh={asking.fresh ?? false}
+          placeName={(path) => placeName(template, path, locale)}
+          pictures={offered(asking.group?.key ?? null, asking.fresh).pictures}
+          videos={offered(asking.group?.key ?? null, asking.fresh).videos}
+          assets={offered(asking.group?.key ?? null, asking.fresh).assets}
+          workspaceId={workspaceId}
+          leftBytes={leftBytes}
           fill={fill}
           flush={editor.flush}
           onClose={() => setAsking(null)}
@@ -541,6 +568,14 @@ function Editor({
       )}
     </div>
   );
+}
+
+/** What became of the template's films, asked of the Videographer apart: how many wait to be made or looked at, and why one was not asked for. */
+function videosText(run: SiteFill, t: ReturnType<typeof useT>["t"]): string[] {
+  return [
+    ...(run.videos.length > 0 ? [t("site.fill.videos.asked", { count: run.videos.length })] : []),
+    ...(run.videoError !== null ? [t("site.fill.videos.none"), t(fillErrorKey(run.videoError))] : []),
+  ];
 }
 
 /**
@@ -558,6 +593,7 @@ function endedText(run: SiteFill, t: ReturnType<typeof useT>["t"]): string {
     if (run.pictureError !== null && run.pictureError !== run.error)
       parts.push(t(fillErrorKey(run.pictureError)));
   }
+  parts.push(...videosText(run, t));
   if (run.credits > 0) parts.push(t("site.fill.creditsUsed", { credits: run.credits }));
   return parts.join(" ");
 }

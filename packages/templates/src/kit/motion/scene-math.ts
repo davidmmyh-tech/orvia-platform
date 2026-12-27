@@ -49,3 +49,11 @@ export function reelFocus(itemCenter: number, boxCenter: number, boxWidth: numbe
 
 /** A number as a CSS variable takes it: four places, so a frame that moves nothing writes nothing new. */
 const round = (value: number): string => String(Math.round(value * 10_000) / 10_000);
+
+/**
+ * Where a film played by the scroll stands, in seconds, at progress `p`: its first picture before
+ * the window, its last after it. Kept a hair before the end, where some browsers show nothing.
+ */
+export function filmTime(p: number, window: SceneWindow, duration: number): number {
+  return within(p, window) * Math.max(0, duration - 0.05);
+}

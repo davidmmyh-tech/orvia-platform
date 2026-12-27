@@ -17,6 +17,8 @@ export const SitesEvent = {
   settingsUnreadable: "store.settings_unreadable",
   siteSaved: "store.site_saved",
   fillAsked: "store.site_fill_asked",
+  fillVideosAsked: "store.site_fill_videos_asked",
+  fillFilmPlaced: "store.site_fill_film_placed",
   fillDone: "store.site_fill_done",
   fillFailed: "store.site_fill_failed",
   fillLost: "store.site_fill_lost",

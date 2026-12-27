@@ -13,13 +13,16 @@ import { askKey, isOver, onAsksChange, pendingOf, readAsk, writeAsk } from "./vi
  * works, and forgets it once it is over: approved, discarded, or gone. `place` names the place
  * within the workspace; null is no place (nothing is remembered). `kept` is how long the place's
  * name means the same place: `tab` (a setting's path: kept in the tab's storage) or `page` (a name
- * that lasts only while this page stands, as a canvas's element: kept in memory). No markup.
+ * that lasts only while this page stands, as a canvas's element: kept in memory). `asked` is a task the
+ * team was asked for this place some other way (the fill action's film, sites/fill.md), followed
+ * while the person asked for none here themselves. No markup.
  */
-export function useVideoPlace(workspaceId: string, place: string | null, kept: "tab" | "page" = "tab") {
+export function useVideoPlace(workspaceId: string, place: string | null, kept: "tab" | "page" = "tab", asked: string | null = null) {
   const inTab = kept === "tab";
   const queryClient = useQueryClient();
   const key = place === null ? null : askKey(workspaceId, place);
-  const taskId = useSyncExternalStore(onAsksChange, () => (key === null ? null : readAsk(key, inTab)));
+  const own = useSyncExternalStore(onAsksChange, () => (key === null ? null : readAsk(key, inTab)));
+  const taskId = own ?? asked;
   const work = useQuery({ ...taskWorkQuery(workspaceId, taskId ?? ""), enabled: taskId !== null });
   /** The task is no longer there to follow. */
   const gone = work.error instanceof ApiError && work.error.status === 404;

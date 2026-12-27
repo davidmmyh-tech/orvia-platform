@@ -4,18 +4,20 @@ import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { MediaRunner } from "@/modules/core/ai/ai.module";
+import { AiRunner, MediaRunner } from "@/modules/core/ai/ai.module";
 import { Briefs } from "@/modules/core/brief/brief.module";
 import { Files } from "@/modules/core/files/files.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
-import { makerOf } from "./roles";
+import { DESIGN_FORMATS } from "./design-rules";
+import { makerOf, ROLES } from "./roles";
+import { taskSystemTurn } from "./task-rules";
 import type { TaskWorkDto } from "./task-work.dto";
 import { Tasks } from "./tasks";
 import { TaskEvent } from "./team.events";
 import { photoLimits } from "./product-rules";
 import type { Prisma } from "@/generated/prisma/client";
 import { filesOfStoryboard, readStoryboard, storyboardOfTask, storyboardProblem } from "./task-brief-rules";
-import { clipSeconds, VIDEO_MAKE, VIDEO_PICTURES_MAX, VIDEO_SCENES_DEFAULT, VIDEO_SCENES_MAX, VIDEO_SHAPE_DEFAULT, VIDEO_SHAPE_IDS, VIDEO_SHAPES } from "./video-rules";
+import { clipSeconds, FILM_SHAPES, FILM_STILLS, filmOf, VIDEO_MAKE, VIDEO_PICTURES_MAX, VIDEO_SCENES_DEFAULT, VIDEO_SCENES_MAX, VIDEO_SHAPE_DEFAULT, VIDEO_SHAPE_IDS, VIDEO_SHAPES } from "./video-rules";
 import { isVoiceLanguage, MUSIC_MOOD_MAX, readSound, soundProblem, VOICE_CHARS_PER_SECOND, VOICE_LANGUAGES, VOICE_SCRIPT_MAX, type VoiceLanguage } from "./video-sound-rules";
 import type { VideoOptionsDto } from "./video-work.dto";
 import { contentLanguage, type VideoOn, videoSeconds } from "./put-on-rules";
@@ -30,6 +32,8 @@ export interface VideoSoundSent {
 export interface VideoAsk {
   shape?: string | null;
   loop?: boolean | null;
+  /** A film a page's scroll plays (`Storyboard.scroll`). */
+  scroll?: boolean | null;
   note?: string | null;
   scenes: ReadonlyArray<{ kind: string; fileId?: string | null; picture?: number | null; photos?: readonly string[] | null; line?: string | null; example?: string | null }>;
   sound?: VideoSoundSent | null;
@@ -53,6 +57,7 @@ export class VideoWork {
     private readonly tasks: Tasks,
     private readonly files: Files,
     private readonly media: MediaRunner,
+    private readonly runner: AiRunner,
     private readonly briefs: Briefs,
     private readonly flags: FeatureFlags,
     private readonly clock: Clock,
@@ -95,6 +100,31 @@ export class VideoWork {
     };
   }
 
+  /**
+   * The most a film a page's scroll plays may take, in credits (docs/features/sites/fill.md, "Cost"):
+   * the writing, a still for each moment and the clips between them, counted as the task runner
+   * makes them. Null: none can be made now.
+   */
+  async filmCredits(workspaceId: string, film: { shape: (typeof VIDEO_SHAPE_IDS)[number]; moments: number; photos: number }): Promise<number | null> {
+    const [video, image, brief] = await Promise.all([this.media.limits("video"), this.media.limits("image"), this.briefs.compiled(workspaceId)]);
+    if (!video || !image) return null;
+    const { moments, clips } = filmOf(film.moments, video.lastFrame && image.maxInputs >= 2);
+    const role = makerOf(VIDEO_MAKE);
+    const still = async (index: number): Promise<number | null> => {
+      // A later moment is drawn from the photos and the first moment's still.
+      const inputs = Math.min(image.maxInputs, film.photos + (index > 0 ? 1 : 0));
+      const at = ([width, height]: readonly [number, number]) => this.media.quote({ kind: "image", width, height, inputs });
+      return (await at(FILM_STILLS[film.shape])) ?? (await at(DESIGN_FORMATS[film.shape]));
+    };
+    const [width, height] = FILM_SHAPES[film.shape];
+    const parts = await Promise.all([
+      this.runner.quote({ turns: [taskSystemTurn(role, brief, VIDEO_MAKE)], maxOutputTokens: ROLES[role].maxOutputTokens }),
+      ...Array.from({ length: moments }, (_, index) => still(index)),
+      this.media.quote({ kind: "video", width, height, clips, seconds: clipSeconds(video.seconds), last: moments > 1, scrub: true }),
+    ]);
+    return parts.reduce<number | null>((sum, part) => (sum === null || part === null ? null : sum + part), 0);
+  }
+
   /** Refuses the sound a person sent when it cannot be made as they sent it (`soundProblem`). `scenes`: how many clips the video has; `on`: what is put on it, whose end card the sound runs under. */
   private async assertSound(sound: Parameters<typeof soundProblem>[0], scenes: number, on: Pick<VideoOn, "end">): Promise<void> {
     if (!sound.voice.on) return;
@@ -133,7 +163,7 @@ export class VideoWork {
       data: { workspaceId, role, make: VIDEO_MAKE, format: board.shape, brief: { video: { ...decided, note: "" } } as unknown as Prisma.InputJsonObject, sourceFileIds: fileIds, askedById: userId, what: note, productIds: [], position: 0, status: "queued", createdAt: now, updatedAt: now },
       select: { id: true },
     });
-    this.logger.info({ event: TaskEvent.asked, workspaceId, taskId: task.id, role, make: VIDEO_MAKE, scenes: board.scenes.length, productScenes: board.scenes.filter((scene) => scene.kind === "product").length, loop: board.loop, shape: board.shape, music: board.sound.music.on, voice: board.sound.voice.on, ownScript: board.sound.voice.script !== null, logo: board.on.logo, endCard: board.on.end.on ? board.on.end.items : [], userId }, "A video asked for");
+    this.logger.info({ event: TaskEvent.asked, workspaceId, taskId: task.id, role, make: VIDEO_MAKE, scenes: board.scenes.length, productScenes: board.scenes.filter((scene) => scene.kind === "product").length, loop: board.loop, scroll: board.scroll === true, shape: board.shape, music: board.sound.music.on, voice: board.sound.voice.on, ownScript: board.sound.voice.script !== null, logo: board.on.logo, endCard: board.on.end.on ? board.on.end.items : [], userId }, "A video asked for");
     await this.tasks.wake(workspaceId);
     return this.tasks.work(workspaceId, task.id);
   }
@@ -155,7 +185,8 @@ export class VideoWork {
     const kept = task.silentFileId ? await this.files.videoFacts(workspaceId, [task.silentFileId]) : null;
     const silent = task.silentFileId ? kept?.get(task.silentFileId) : undefined;
     const board = storyboardOfTask(task, true);
-    if (!silent || !board) throw new AppException(ErrorCode.video_sound_unchangeable, HttpStatus.CONFLICT, "The video without its sound is no longer kept");
+    // A film a scroll plays has no sound to change.
+    if (!silent || !board || board.scroll) throw new AppException(ErrorCode.video_sound_unchangeable, HttpStatus.CONFLICT, "The video without its sound is no longer kept");
     const sound = readSound(sent, { loop: board.loop, language: await this.languageOf(workspaceId) });
     if (sound.voice.on) {
       const problem = soundProblem(sound, Math.round(silent.durationMs / 1000), await this.media.soundOptions());

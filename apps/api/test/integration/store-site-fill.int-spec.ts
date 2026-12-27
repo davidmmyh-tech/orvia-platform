@@ -1,12 +1,13 @@
 import sharp from "sharp";
 import { getQueueToken } from "@nestjs/bullmq";
-import { defaultSettings, essential, showcase } from "@orvistra/templates";
+import { defaultSettings, essential, premiere, showcase } from "@orvistra/templates";
 import type { Queue } from "bullmq";
 import type { SimulatedMediaModel } from "@/infra/providers/media/adapters/simulated-media.adapter";
 import { MEDIA_MODEL } from "@/infra/providers/media/media.port";
 import { PICTURE_WORDS_RULE } from "@/modules/core/ai/ai.module";
 import { FILL_SITE_QUEUE, FILL_STUCK_MINUTES } from "@/modules/core/sites/domain/site-fill-rules";
 import { SiteFills } from "@/modules/core/sites/sites.module";
+import { TaskRunner } from "@/modules/core/team/team.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { prepareWorkspace } from "./chat-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
@@ -197,6 +198,145 @@ describe("Stores: the fill action (integration)", () => {
     const last = await settings(s);
     expect(last.home.story.picture).not.toBe(own);
     expect(last.home.hero.picture).toBe(made[0]);
+  });
+
+  it("has the Videographer make the films the template is drawn around, from the photos of the store's own product (fill.md, \"The film\")", async () => {
+    const s = await store();
+    await t.setFlag("ai_video", true);
+    await t.setFlag("agents", true);
+    await s.browser.put(`${s.base}/store/site/templates/current`, { template: "premiere" }).expect(200);
+    const ask = async (over: object = {}) => {
+      const asked = (await s.browser.post(s.fill, body({ template: premiere.key, version: premiere.version, videos: true, note: answer({ "home.hero.title": { en: "A lantern" } }), ...over })).expect(201)).body.data;
+      await runFill(asked.id);
+      return (await latest(s)) as unknown as { status: string; error: string | null; videos: Array<{ path: string; taskId: string }>; videoError: string | null; filled: number };
+    };
+    // Nothing to make one from: said, never made up, and the texts are written all the same.
+    expect(await ask()).toMatchObject({ status: "done", filled: 1, videos: [], videoError: "photo_missing" });
+
+    const photo = async (r: number) => (await s.browser.upload(`${s.base}/files`, { kind: "photo" }, { bytes: await sharp({ create: { width: 800, height: 800, channels: 3, background: { r, g: 120, b: 200 } } }).png().toBuffer(), name: `lantern-${String(r)}.png` }).expect(201)).body.data.id as string;
+    const photos = [await photo(10), await photo(60)];
+    // No product shown yet: the person picks photos of it, and the films are made from those.
+    const cost = async (query = "") => (await s.browser.get(`${s.fill}/cost${query}`).expect(200)).body.data as { videos: number | null; photosMax: number; videoError: string | null };
+    expect(await cost()).toMatchObject({ videos: null, videoError: "photo_missing" });
+    expect((await cost()).photosMax).toBeGreaterThan(0);
+    expect(await cost("?photos=1")).toMatchObject({ videos: expect.any(Number) as number, videoError: null });
+    await s.browser.post(s.fill, body({ template: premiere.key, version: premiere.version, videos: true, videoPhotos: ["00000000-0000-4000-8000-000000000001"] })).expect(400);
+    // No film wanted: the photo itself is what the opening shows.
+    expect(await ask({ videos: false, videoPhotos: [photos[0]] })).toMatchObject({ status: "done", videos: [], videoError: null });
+    expect((await settings(s)) as object).toMatchObject({ home: { hero: { picture: photos[0] }, film: { video: null } } });
+    const picked = await ask({ videoPhotos: [photos[1]] });
+    // A place that has a picture keeps it.
+    expect((await settings(s)) as object).toMatchObject({ home: { hero: { picture: photos[0] } } });
+    expect(picked.videos).toHaveLength(2);
+    const made = await t.prisma.campaignTask.findMany({ where: { workspaceId: s.workspaceId, make: "video" } });
+    expect((made[0]!.brief as { video: { scenes: Array<{ photos: string[] }> } }).video.scenes[0]!.photos).toEqual([photos[1]]);
+    await t.prisma.campaignTask.deleteMany({ where: { workspaceId: s.workspaceId, make: "video" } });
+    const now = t.clock.now();
+    const product = (over: object, fileIds: string[]) =>
+      t.prisma.product.create({ data: { storeId: s.storeId, title: { en: "Noor lantern", ar: "" }, slug: "noor", description: { en: "", ar: "" }, createdAt: now, updatedAt: now, pictures: { create: fileIds.map((fileId, position) => ({ fileId, position, alt: { en: "", ar: "" } })) }, ...over } });
+    // One not published is not on the page: it is not what the film shows.
+    await product({ slug: "hidden", featured: true }, [await photo(90)]);
+    await product({ publishedAt: now }, photos);
+
+    await t.setFlag("ai_video", false);
+    expect(await ask()).toMatchObject({ videos: [], videoError: "ai_video_closed" });
+    await t.setFlag("ai_video", true);
+
+    expect((await cost()).videos).toBeGreaterThan(0);
+    const done = await ask();
+    expect(done).toMatchObject({ status: "done", videoError: null });
+    // On their way, they cost nothing more.
+    expect(await cost()).toMatchObject({ videos: 0, videoError: null });
+    expect(done.videos.map((video) => video.path)).toEqual(["home.film.video", "home.film.phone"]);
+    const tasks = await t.prisma.campaignTask.findMany({ where: { id: { in: done.videos.map((video) => video.taskId) } }, orderBy: { format: "asc" } });
+    expect(tasks.map((task) => [task.role, task.make, task.status, task.askedById, task.format])).toEqual(expect.arrayContaining([["video", "video", "queued", s.owner.id, "wide"], ["video", "video", "queued", s.owner.id, "tall"]]));
+    const wide = tasks.find((task) => task.format === "wide")!;
+    const plan = premiere.notes["home.film.video"]!.video!;
+    expect(wide.what).toBe(plan.note);
+    expect((wide.brief as { video: object }).video).toMatchObject({ shape: "wide", scroll: true, scenes: plan.scenes.map((line) => ({ kind: "product", photos, line })) });
+    // Not there until it is made.
+    expect((await settings(s)) as object).toMatchObject({ home: { film: { video: null, phone: null } } });
+
+    // Not asked for twice while the first are on their way, a group asked alone neither: the places still say theirs.
+    expect(await ask()).toMatchObject({ videos: done.videos, videoError: null });
+    expect(await ask({ group: "film" })).toMatchObject({ videos: done.videos });
+    expect(await t.prisma.campaignTask.count({ where: { workspaceId: s.workspaceId, make: "video" } })).toBe(2);
+
+    const plenty = () => t.prisma.creditBalance.updateMany({ data: { packs: 100_000 } });
+    await plenty();
+    // Made, on a draft store: approved by itself and in its place, each film in its own.
+    await t.app.get(TaskRunner).runWorkspace(s.workspaceId);
+    expect((await t.prisma.campaignTask.findMany({ where: { workspaceId: s.workspaceId, make: "video" } })).map((task) => [task.status, task.error])).toEqual([["approved", null], ["approved", null]]);
+    const files = async () => new Map((await t.prisma.taskDraft.findMany({ where: { workspaceId: s.workspaceId }, orderBy: { version: "asc" } })).map((draft) => [draft.taskId, draft.fileId]));
+    const first = await files();
+    const [forWide, forPhone] = done.videos.map((video) => first.get(video.taskId));
+    expect(forWide).toBeTruthy();
+    expect((await settings(s)) as object).toMatchObject({ home: { film: { video: forWide, phone: forPhone } } });
+    expect((await t.prisma.campaignTask.findMany({ where: { workspaceId: s.workspaceId, make: "video" } })).map((task) => [task.status, task.approvedAutomatically])).toEqual([["approved", true], ["approved", true]]);
+    expect((await latest(s)) as object).toMatchObject({ videos: [] });
+
+    // On a public store a film waits for a person, and the store shows what it did.
+    await t.prisma.store.update({ where: { id: s.storeId }, data: { publishedAt: t.clock.now() } });
+    await plenty();
+    const again = await ask({ group: "film" });
+    expect(again.videos).toHaveLength(2);
+    await t.app.get(TaskRunner).runWorkspace(s.workspaceId);
+    expect((await t.prisma.campaignTask.findMany({ where: { id: { in: again.videos.map((video) => video.taskId) } } })).map((task) => task.status)).toEqual(["in_review", "in_review"]);
+    expect((await settings(s)) as object).toMatchObject({ home: { film: { video: forWide, phone: forPhone } } });
+  });
+
+  it("drafts again: everything written anew, the team's pictures drawn again and the person's own kept (fill.md, \"Draft again\")", async () => {
+    const s = await store();
+    const own = (await s.browser.upload(`${s.base}/files`, { kind: "photo" }, { bytes: await sharp({ create: { width: 800, height: 800, channels: 3, background: { r: 1, g: 120, b: 200 } } }).png().toBuffer(), name: "own.png" }).expect(201)).body.data.id as string;
+    await s.browser.patch(`${s.base}/store/site`, { template: "essential", version: essential.version, changes: { "home.story.picture": own } });
+    const ask = async (over: object) => {
+      const asked = (await s.browser.post(s.fill, body({ pictures: true, ...over })).expect(201)).body.data;
+      await runFill(asked.id);
+      return latest(s);
+    };
+    await ask({ note: answer({ "home.hero.title": { en: "First words" } }) });
+    const first = (await settings(s)).home;
+    expect(first.hero.picture).not.toBeNull();
+
+    const cost = (await s.browser.get(`${s.fill}/cost?fresh=true`).expect(200)).body.data as { picturePlaces: string[] };
+    expect(cost.picturePlaces).toContain("home.hero.picture");
+    // Without `fresh` every place is filled already.
+    expect(((await s.browser.get(`${s.fill}/cost`).expect(200)).body.data as { picturePlaces: string[] }).picturePlaces).toEqual([]);
+
+    expect(await ask({ fresh: true, note: answer({ "home.hero.title": { en: "Other words" } }) })).toMatchObject({ status: "done", template: "essential" });
+    const second = (await settings(s)).home;
+    expect(second.hero.title).toMatchObject({ en: "Other words" });
+    expect(second.hero.picture).not.toBe(first.hero.picture);
+    expect(cost.picturePlaces).not.toContain("home.story.picture");
+    expect(second.story.picture).toBe(own);
+  });
+
+  it("says what a run would take before it is asked for, never less than it takes (fill.md, \"Cost\")", async () => {
+    const s = await store();
+    const cost = async (query = "") => (await s.browser.get(`${s.fill}/cost${query}`).expect(200)).body.data as { texts: number | null; pictures: number | null; videos: number | null; videoError: string | null };
+    const before = await balance(s.accountId);
+    const whole = await cost();
+    expect(whole).toMatchObject({ videos: 0, videoError: null });
+    expect(whole.texts).toBeGreaterThan(0);
+    expect(whole.pictures).toBeGreaterThan(0);
+    // One group asks for less, and one with no texts and no pictures for nothing.
+    expect((await cost("?group=hero")).texts).toBeLessThan(whole.texts!);
+    expect(await cost("?group=nothing")).toMatchObject({ texts: 0, pictures: 0, videos: 0 });
+    expect(await balance(s.accountId)).toBe(before);
+
+    const asked = (await s.browser.post(s.fill, body({ pictures: true, note: answer({ "home.hero.title": { en: "A title" } }) })).expect(201)).body.data;
+    await runFill(asked.id);
+    const took = ((await latest(s)) as unknown as { credits: number }).credits;
+    expect(took).toBeGreaterThan(0);
+    expect(took).toBeLessThanOrEqual(whole.texts! + whole.pictures!);
+
+    // Pictures switched off: not known, never a number made up. A film with nothing to make it from says why.
+    await t.setFlag("ai_media", false);
+    expect(await cost("?group=hero")).toMatchObject({ pictures: null });
+    await t.setFlag("ai_media", true);
+    await t.setFlag("ai_video", true);
+    await s.browser.put(`${s.base}/store/site/templates/current`, { template: "premiere" }).expect(200);
+    expect(await cost()).toMatchObject({ videos: null, videoError: "photo_missing" });
   });
 
   it("keeps the texts when pictures cannot be made, and says why", async () => {

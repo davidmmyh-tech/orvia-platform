@@ -1,18 +1,20 @@
 import { ApiError } from "@orvistra/api-client";
 import { useAppForm } from "@orvistra/api-client/form";
+import { filesKey } from "@/lib/files/files-queries";
 import {
   EDITOR_SOURCE,
   type Language,
   type PreviewPlace,
   type ReadyMessage,
   type ShownPage,
+  valueAt,
   withValue,
 } from "@orvistra/templates";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FieldErrors, Resolver } from "react-hook-form";
 import { previewLinkQuery, siteQuery, storeKey } from "../../shared/site-queries";
-import { saveSite, type StoreSite } from "../../shared/site.service";
+import { getSite, saveSite, type StoreSite } from "../../shared/site.service";
 import {
   changesToSave,
   problemKey,
@@ -63,7 +65,7 @@ export function useSiteEditor(
     mode: "onChange",
   });
   // The form object is new on every render; its methods are not, and the callbacks below hang on those.
-  const { getValues, setError, subscribe } = form;
+  const { getValues, setError, setValue, subscribe } = form;
   const queryClient = useQueryClient();
   const [language, setLanguage] = useState<Language>(site.facts.defaultLanguage);
   const { languages } = site.facts;
@@ -216,6 +218,27 @@ export function useSiteEditor(
     await save();
     while (running.current) await new Promise((resolve) => setTimeout(resolve, 50));
   }, [save]);
+  /**
+   * What the team put in the site by itself while it is open here (a film just made): taken into
+   * the form in place, so nothing being typed is lost. A setting changed here meanwhile keeps
+   * what the person chose.
+   */
+  const take = useCallback(
+    async (paths: readonly string[]) => {
+      await flush();
+      const [now] = await Promise.all([getSite(workspaceId), queryClient.invalidateQueries({ queryKey: filesKey(workspaceId) })]);
+      if (stopped.current || now.template !== template.key) return;
+      shownVideos.current = now.videos;
+      for (const path of paths) {
+        const value = valueAt(now.settings, path);
+        if (!value || valueAt(getValues(), path) !== valueAt(saved.current, path)) continue;
+        saved.current = withValue(saved.current, path, value);
+        setValue(path, value as never);
+      }
+      show();
+    },
+    [flush, workspaceId, queryClient, template, getValues, setValue, show],
+  );
   const hold = useCallback(
     (path: string, on: boolean) => void (on ? held.current.add(path) : held.current.delete(path)),
     [],
@@ -236,6 +259,7 @@ export function useSiteEditor(
     /** A choice, not typing (a switch, a picture, a list's Done): saved now, without the wait. */
     commit,
     flush,
+    take,
     /** A list's item is open (or no longer): its list waits for Done or Cancel before it is saved. */
     hold,
     retry: () => {

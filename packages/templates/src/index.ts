@@ -1,5 +1,6 @@
 import { essential } from "./essential/index.ts";
 import { horizon } from "./horizon/index.ts";
+import { premiere } from "./premiere/index.ts";
 import { showcase } from "./showcase/index.ts";
 import type { TemplateDefinition } from "./kit/template.ts";
 
@@ -10,7 +11,7 @@ import type { TemplateDefinition } from "./kit/template.ts";
  * from it.
  */
 export { COLOR_ROLES, type ColorRole, type PictureFacts, type StoreFacts, type VideoFacts } from "./kit/facts.ts";
-export { FIELD_KINDS, type Field, type FieldGroup, type FieldKind, type SettingNote } from "./kit/fields.ts";
+export { FIELD_KINDS, type Field, type FieldGroup, type FieldKind, type SettingNote, VIDEO_PLAN_BOUNDS, type VideoPlan } from "./kit/fields.ts";
 export { directionOf, EMPTY, type Language, languagePrefix, LANGUAGES, type Localized, localized, splitLanguage, textIn } from "./kit/localized.ts";
 export { clipText, type PageSeo, seoOf } from "./kit/seo.ts";
 export { isEmptyRichText, isRichLink, picturesInRichText, readRichText, RICH_TEXT_BOUNDS, RICH_TEXT_RULES, type RichBlock, type RichInline, type RichMark, type RichText, type RichTextRule, richTextOf } from "./kit/rich-text.ts";
@@ -31,7 +32,7 @@ export { isPolicy, type Link, LINK_URL_MAX, linkSchema, PAGE_KEYS, type PageKey,
 export { carriedSettings } from "./kit/carry.ts";
 export { defaultSettings, readSettings, settingPaths, type PageSection, type TemplateDefinition } from "./kit/template.ts";
 export { applyChanges, CHANGE_RULES, type ChangeProblem, type ChangeRule, changeableFields, changesBetween, type SettingChanges, valueAt, withValue } from "./kit/changes.ts";
-export { type FillTarget, fillTargets, type PictureSlot, pictureSlots, type FillText, readFill } from "./kit/fill.ts";
+export { type FillTarget, fillTargets, type PictureSlot, pictureSlots, type FillText, readFill, type VideoSlot, videoSlots } from "./kit/fill.ts";
 export { EDITOR_SOURCE, type EditorMessage, isPreviewPlace, PREVIEW_PLACES, PREVIEW_SOURCE, type PreviewPlace, readEditorMessage, readPreviewMessage, type ReadyMessage, type SettingsMessage, type ShowMessage } from "./kit/preview-messages.ts";
 export { contrast, CORNERS, type Corners, HEX, luminance, NEUTRAL, readableOn, type ResolvedTheme, resolveTheme, THEME_CHECK_RULES, type ThemeCheckRule, themeChecks, type ThemeSettings, themeSchema, themeVars } from "./kit/theme.ts";
 export { essential } from "./essential/index.ts";
@@ -40,6 +41,8 @@ export { showcase } from "./showcase/index.ts";
 export type { ShowcaseSettings } from "./showcase/schema.ts";
 export { horizon } from "./horizon/index.ts";
 export type { HorizonSettings } from "./horizon/schema.ts";
+export { premiere } from "./premiere/index.ts";
+export type { PremiereSettings } from "./premiere/schema.ts";
 
 /**
  * Every template, by its key, in the order a person choosing one sees them. What a template must
@@ -47,7 +50,7 @@ export type { HorizonSettings } from "./horizon/schema.ts";
  * `every-template.test.tsx` check of each: a field and a note for every setting, every page of the
  * platform drawn in both languages with one main heading, and a custom page's classes all styled.
  */
-export const templates = { essential, showcase, horizon } as const;
+export const templates = { essential, showcase, horizon, premiere } as const;
 export type TemplateKey = keyof typeof templates;
 /** The template a store has until its owner chooses another. */
 export const DEFAULT_TEMPLATE: TemplateKey = "essential";

@@ -66,11 +66,11 @@ export const VIDEO_RULES = [
   "1. No people. No person is added, and no hand, arm or body either. No person's face is ever shown, whole or in part.",
   "2. Realistic. It looks like real footage of a real place: real materials, real light, real physics. No cartoon, illustration or 3D-render look, no text or caption laid over it, no logo drawn in, no fantasy or impossible effect.",
   "3. Product-centric. The product is the subject: whole, sharp and in frame for the whole clip. Nothing covers it or competes with it, and the camera moves around it or toward it. Where a picture shows no product, its main subject is treated the same way.",
-  "4. The product's look is never invented. Its shape, colour, label, packaging and proportions are exactly those of the pictures given. It is never changed, restyled, relabelled, opened, deformed or multiplied, and no other variant of it appears.",
+  "4. The product's look is never invented. Its shape, colour, label, packaging and proportions are exactly those of the pictures given. It is never changed, restyled, relabelled, deformed or multiplied, and no other variant of it appears. It is never opened or taken apart, and its inside is never shown, unless the pictures given show it that way, and then exactly as they show it.",
 ].join("\n");
 
 /** What a video model is sent for one clip: the line of movement written for its first frame, then the rules. */
-export const clipPrompt = (line: string): string => `${line}\n${VIDEO_RULES}`;
+export const clipPrompt = (line: string, toLast = false): string => [line, ...(toLast ? [TO_LAST_PROMPT] : []), VIDEO_RULES].join("\n");
 
 /** A line that says pictures show a person's face: "### Face: 2", "### Face: 1, 3". */
 const FACE = /^#{1,6}\s*faces?\b([^\n]*)$/i;
@@ -239,13 +239,14 @@ export const STILL_OPENING = "The product from the photos, unchanged: the same s
 /**
  * What the image model draws as a scene's opening still, from the product's photos: the product
  * as the photos show it, in the scene described, as one real photograph, then the rules. With
- * `example`, the last picture sent is the person's scene example, and is said to be only that.
+ * `example`, the last picture sent is the person's scene example, and is said to be only that; with `moment`, it is an earlier moment of the same shot.
  */
-export const stillPrompt = (still: string, example: boolean): string =>
+export const stillPrompt = (still: string, example: boolean, moment = false): string =>
   [
     `${STILL_OPENING} ${still}`,
     "One realistic photograph, as a camera takes it: the product whole, sharp and in frame. Leave out everything around the product in the photos: their background, hands, people and other objects. Add nothing to the product and no logo to the picture.",
     ...(example ? ["The last picture given is not the product: it is only an example of a scene. Follow its setting, light, mood and framing. Never copy its product, its text, its logo or its people."] : []),
+    ...(moment ? [MOMENT_PROMPT] : []),
     VIDEO_RULES,
   ].join("\n");
 
@@ -253,8 +254,44 @@ export const stillPrompt = (still: string, example: boolean): string =>
 export type SceneTold = { kind: "picture"; line: string } | { kind: "product"; photos: number; example: boolean; line: string };
 
 const SHAPE_WORDS: Record<VideoShape, string> = { tall: "tall (9:16, a reel or a story)", square: "square (1:1)", wide: "wide (16:9)" };
+/** Said of a film a store's page plays by its scroll (docs/features/videos.md): what a scene is there, and how to write one that is well made. */
+export const SCROLL_NOTE = [
+  "[A film played by the scroll]",
+  "This is not a video that plays. A store's page shows it filling the whole screen and moves through it as the visitor scrolls, forward and back, as slowly or as fast as they like. So everything below stands in place of what you were told about a video's scenes:",
+  "One unbroken shot. Each scene is a key moment of that one shot, not a place of its own: the still is how that moment looks, and its movement is how it becomes the next moment. The video model is given a moment's still and the next one's, and makes the movement between them.",
+  "Before you write, look at every photo and choose what each moment shows: one of the real views the photos give (its front, another side, a close detail, its parts, it switched on). A moment never shows a view, an inside, a part or a state that no photo shows. When the moment decided for a scene asks for one, write in its place a moment the photos do show: the same view closer, or in another light.",
+  "Moment 1, its still: the whole scene, in 60 to 90 words. The surface, the background and the light; then the product standing alone, facing the camera, whole, centred, about half the frame's height and never more: at least a fifth of the frame is left clear above it and a fifth below it, because screens differ in shape and the frame's edges are cut on many of them. Calm, darker or plainer space on both sides of it (above and below it in a tall film), because the page writes its own words there. Say in the still how large it stands and the clear space around it. One strong, soft light that shows the edges and the material, a background out of focus with depth and nothing busy in it.",
+  "Every later moment, its still: the same photograph a little later. The camera's height, the surface, the background and the direction of the light do not change: say so in the first sentence, then write only what is different. Everything of the product that shows stays inside the frame, centred, with the same clear space above and below as in moment 1, also when its parts are lifted or it is seen closer.",
+  "Every movement: what changes from this moment to the next, and nothing else. One slow, even movement that goes one way and fills the whole clip; the camera is locked, or makes one small move. It must read as naturally backwards as forwards: nothing falls, pours, splashes, bursts or appears from nowhere, and mist or light only drifts. Solid parts stay solid: they move in straight lines or turn, and never bend, melt or change size. The product itself may move here, when that is what leads to the next moment.",
+  "The last moment has nothing after it: its movement is only used when the film is that moment alone, so write a slow, very slight push in. It is the picture the page rests on beside the price, so the product is at its best in it.",
+].join("\n");
+
+/** What an image model is told of a later moment of a film played by the scroll: the last picture sent is the film's first moment. */
+export const MOMENT_PROMPT = "The last picture given is an earlier moment of this same shot. Draw the same photograph a little later: the same camera, height and lens, the same surface and background, the same direction of light, the product standing in the same place. Only what is described above is different. The product itself is taken from the photos of it.";
+
+/** What a video model is told of a clip that has its last picture too. */
+export const TO_LAST_PROMPT = "The first and the last picture are both given: move from the one to the other in one unbroken, slow and even movement that fills the whole clip, with no cut, no fade and no sudden change of light.";
+
+/** The size a film played by the scroll is made in: larger than a video that is posted where it fills a computer's screen, and no larger on a phone, which holds the whole of it in memory. */
+export const FILM_SHAPES: Record<VideoShape, readonly [number, number]> = { tall: [720, 1280], square: [1080, 1080], wide: [1600, 900] };
+/** The size its stills are drawn in, where the image model takes it: the longest side it is seen at. */
+export const FILM_STILLS: Record<VideoShape, readonly [number, number]> = { tall: [864, 1536], square: [1536, 1536], wide: [1536, 864] };
+
+/**
+ * How many of a film's moments are drawn, and how many clips join them. Each clip goes from one
+ * moment to the next, so `moments` moments are one clip fewer; where that cannot be done (the
+ * video model takes no last picture, or a later moment cannot be drawn from the first), the film
+ * is its first moment alone, brought to life: one unbroken shot either way.
+ */
+export function filmOf(moments: number, chained: boolean): { moments: number; clips: number } {
+  const kept = chained ? moments : 1;
+  return { moments: kept, clips: Math.max(1, kept - 1) };
+}
+
 /** Said of a video made to loop. Best effort: no model is asked for a seamless loop, the role is told to end where it began. */
 export const LOOP_NOTE = "[A loop]\nThis video is played round and round: as it ends it starts again. Write the last clip so that it ends close to where the first clip begins (the same framing, light and stillness), with no ending flourish.";
+
+const momentsOf = (count: number): string => (count === 1 ? "one moment: one clip" : `${String(count)} moments, in this order: ${String(count - 1)} ${count === 2 ? "clip" : "clips"}, each moving from one moment to the next`);
 
 /**
  * Said to the Videographer with a task: the storyboard it carries out. Its scenes in order, what
@@ -265,12 +302,12 @@ export const LOOP_NOTE = "[A loop]\nThis video is played round and round: as it 
  * then sent each picture scene's picture and each product scene's photos (and example), in the
  * scenes' order.
  */
-export function storyboardNote(input: { scenes: readonly SceneTold[]; shape: VideoShape; seconds: number; seen: boolean; loop: boolean }): string {
+export function storyboardNote(input: { scenes: readonly SceneTold[]; shape: VideoShape; seconds: number; seen: boolean; loop: boolean; scroll?: boolean }): string {
   const count = input.scenes.length;
   const decided = input.scenes.some((scene) => scene.line !== "");
-  const loop = input.loop ? [LOOP_NOTE] : [];
+  const loop = input.scroll ? [SCROLL_NOTE] : input.loop ? [LOOP_NOTE] : [];
   if (input.scenes.every((scene) => scene.kind === "picture")) {
-    const many = count === 1 ? "one picture: one clip" : `${String(count)} pictures, in this order: a clip for each, joined in the same order`;
+    const many = input.scroll ? momentsOf(count) : count === 1 ? "one picture: one clip" : `${String(count)} pictures, in this order: a clip for each, joined in the same order`;
     return [
       `[The pictures]\nThe video is made of ${many}. Each clip is ${String(input.seconds)} seconds, and the video is ${SHAPE_WORDS[input.shape]}: every picture is placed whole in that shape, and where its own shape differs the room beside it is filled with its edge's colour or a soft blur of it.`,
       input.seen
@@ -280,7 +317,7 @@ export function storyboardNote(input: { scenes: readonly SceneTold[]; shape: Vid
       ...loop,
     ].join("\n");
   }
-  const many = count === 1 ? "one scene: one clip" : `${String(count)} scenes, in this order: a clip for each, joined in the same order`;
+  const many = input.scroll ? momentsOf(count) : count === 1 ? "one scene: one clip" : `${String(count)} scenes, in this order: a clip for each, joined in the same order`;
   const rows = input.scenes.map((scene, index) => {
     const at = `Scene ${String(index + 1)}`;
     const line = scene.line ? `Decided: ${scene.line}` : scene.kind === "product" ? "The scene is left to you: fill it from the brief and the store's look." : "What happens is left to you.";

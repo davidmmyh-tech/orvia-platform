@@ -60,6 +60,13 @@ export interface Storyboard {
   shape: VideoShape;
   /** Made to play round and round. Best effort: the role is told to end where it began. */
   loop: boolean;
+  /**
+   * A film played by a page's scroll, forward and back, never by itself (docs/features/videos.md):
+   * its scenes are the key moments of one unbroken shot, and each clip moves from one moment to
+   * the next. No sound, no logo, no end card and no loop, whatever is written. Asked for by a
+   * store's template (`VideoPlan`), there only when true.
+   */
+  scroll?: true;
   /** What should happen in the whole video. In a plan the line's own "what" says it, and this is empty. */
   note: string;
   scenes: SceneBrief[];
@@ -208,9 +215,12 @@ export function readStoryboard(written: unknown, context: BriefContext): Storybo
       return [{ kind: "picture", fileId, picture, line: line(each.line) }];
     });
   }
-  const loop = raw.loop === true;
+  const scroll = raw.scroll === true;
+  const loop = !scroll && raw.loop === true;
+  // A film a scroll moves through is seen in silence, under the page's own words: nothing is put on it.
+  const quiet = scroll ? { sound: defaultSound({ silent: true, language: context.language }), on: readVideoOn(null, { loop: false, made: true }) } : null;
   if (scenes.length === 0 && list(raw.scenes).length === 0) context.drop?.({ part: "scene", path: "scenes", code: "missing", fix: '"scenes" holds at least one scene' });
-  return scenes.length > 0 ? { shape, loop, note, scenes, sound: readSound(raw.sound, { loop, language: context.language, silent: context.silent }), on: readVideoOn(raw.on, { loop, made: context.silent, drop: dropAt(context.drop, "on") }) } : null;
+  return scenes.length > 0 ? { shape, loop, ...(scroll ? { scroll } : {}), note, scenes, ...(quiet ?? { sound: readSound(raw.sound, { loop, language: context.language, silent: context.silent }), on: readVideoOn(raw.on, { loop, made: context.silent, drop: dropAt(context.drop, "on") }) }) } : null;
 }
 
 function readPage(raw: unknown): PageBrief | null {

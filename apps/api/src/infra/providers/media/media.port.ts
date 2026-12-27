@@ -119,6 +119,8 @@ export interface VideoRequest {
   prompt: string;
   /** The clip's first frame, already cut to the shape: the clip takes its shape from it. */
   input: MediaInput;
+  /** The clip's last frame, of the same shape: the clip then moves from the first to this one. Only for a model with `lastFrame`. */
+  last?: MediaInput;
   /** How long the clip is, within the model's `seconds`. */
   seconds: number;
   /** One of the model's `qualities` (its resolutions); left out: the model's own default. */
@@ -190,7 +192,7 @@ export interface MixRequest {
  * frame of the clips, and one shown as a still after the last clip. Neither is drawn by a model.
  */
 export interface JoinRequest {
-  /** The `ref` of each clip, 2 to 10 (`JOIN_MIN`, `JOIN_MAX`), in the order they play; one alone only with `overlay` or `ending`. Only refs this provider gave, while they last. */
+  /** The `ref` of each clip, 2 to 10 (`JOIN_MIN`, `JOIN_MAX`), in the order they play; one alone only with `overlay`, `ending` or `scrub`. Only refs this provider gave, while they last. */
   refs: string[];
   width: number;
   height: number;
@@ -198,6 +200,8 @@ export interface JoinRequest {
   overlay?: MediaInput;
   /** A picture of the video's size shown after the last clip for `seconds` (whole, 1 to `ENDING_SECONDS_MAX`): an end card. The video is that much longer. */
   ending?: { picture: MediaInput; seconds: number };
+  /** The video is moved through by a page's scroll, forward and back, and never played (docs/features/videos.md, A film played by the scroll): every picture in it is whole, so any moment shows at once, and there are fewer of them, so the file stays small enough to hold in memory. */
+  scrub?: boolean;
   signal?: AbortSignal;
 }
 /** The longest an ending is shown, in seconds. */
@@ -273,6 +277,8 @@ export interface MediaModelFacts {
   seconds: { min: number; max: number } | null;
   /** How many pictures a request may send. 0: none. A video takes one: its first frame. */
   maxInputs: number;
+  /** Videos: a clip can be given its last frame too, and moves from one to the other. False for the other kinds. */
+  lastFrame: boolean;
   /** 3D: it can be asked in words. Images always can. */
   takesPrompt: boolean;
   /** 3D: it can make real-looking materials. */

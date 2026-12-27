@@ -63,6 +63,13 @@ const CLIP_TTL_SECONDS = 2 * 60 * 60;
 /** Every clip is brought to this many frames a second before the join: clips that differ cannot be joined. */
 const JOIN_FPS = 24;
 /**
+ * A video a page's scroll moves through (`scrub`): every picture whole (`-g 1`), so any moment is
+ * shown without working out the ones before it, half as many of them, which a hand on a scrollbar
+ * does not see, and none that waits for a later one.
+ */
+const SCRUB_FPS = 12;
+const SCRUB_OPTIONS = ["-g", "1", "-bf", "0", "-crf", "24"];
+/**
  * The levels of a mix (`mixFilter`). Music alone plays at a quarter of its level (about 12 dB
  * down); under a voice it is pressed down further while the voice speaks, and comes back when it
  * stops. The music fades out over the video's last moments. To be set by ear on real files
@@ -164,6 +171,8 @@ interface RunwareProfile {
   full: Record<string, unknown>;
   /** Video: it is asked for a resolution by name. */
   resolution: boolean;
+  /** Video: it takes a last frame beside the first. */
+  lastFrame: boolean;
   /** Video: it can add sound, so it is told not to. */
   audio: boolean;
   /** Music: how it is asked for no voice. `flag`: its `settings.instrumental`. `language`: its `settings.vocalLanguage` set to `unknown`, with no lyrics sent. */
@@ -252,14 +261,14 @@ const mayBe = (capabilities: unknown, kind: MediaKind): boolean => kindOf(capabi
 
 /**
  * The filter graph that joins a video's clips (`joinVideos`): inputs 0 to n-1 are the clips, each
- * scaled to the video's size at one frame rate and played one after the other. Then, when there is
+ * scaled to the video's size at one frame rate (`fps`; left out, the join's own) and played one after the other. Then, when there is
  * one, the overlay (the next input: a see-through picture of the video's size, a logo) is laid
  * over them at the top left, where it stays for every frame; and, when there is one, the ending
  * (the last input: a still read for as long as it is shown) follows, scaled the same way. Only
  * `scale`, `setsar`, `fps`, `concat` and `overlay`. Its one output is `[v]`.
  */
-export function joinFilter(input: { clips: number; size: string; overlay: boolean; ending: boolean }): string {
-  const shaped = (from: string, to: string) => `[${from}]scale=${input.size},setsar=1,fps=${String(JOIN_FPS)}[${to}]`;
+export function joinFilter(input: { clips: number; size: string; overlay: boolean; ending: boolean; fps?: number }): string {
+  const shaped = (from: string, to: string) => `[${from}]scale=${input.size},setsar=1,fps=${String(input.fps ?? JOIN_FPS)}[${to}]`;
   const clips = Array.from({ length: input.clips }, (_, index) => shaped(`${String(index)}:v`, `v${String(index)}`));
   // What the clips are once joined: the video itself, unless something is still to be put on it.
   const joined = input.overlay ? "j" : input.ending ? "o" : "v";
@@ -356,6 +365,7 @@ export class RunwareMediaModel implements MediaProvider {
     const profile = profileOf(request.profile, "video");
     if (profile.inputs !== "frameImages" || !profile.formats.includes("MP4")) throw refused(MediaOperation.video, "profile");
     if (!Number.isInteger(request.seconds) || request.seconds < 1) throw refused(MediaOperation.video, "seconds");
+    if (request.last && !profile.lastFrame) throw refused(MediaOperation.video, "last");
     const task = {
       taskType: TASK_TYPE.video,
       model: request.model,
@@ -363,7 +373,7 @@ export class RunwareMediaModel implements MediaProvider {
       duration: request.seconds,
       // No width or height: with a first frame the clip takes its shape from the picture.
       ...(profile.resolution && request.resolution ? { resolution: request.resolution } : {}),
-      inputs: { frameImages: [{ image: dataUri(request.input), frame: "first" }] },
+      inputs: { frameImages: [{ image: dataUri(request.input), frame: "first" }, ...(request.last ? [{ image: dataUri(request.last), frame: "last" }] : [])] },
       ...(profile.audio ? { settings: { audio: false } } : {}),
       outputFormat: "MP4",
     };
@@ -371,9 +381,9 @@ export class RunwareMediaModel implements MediaProvider {
   }
 
   async joinVideos(request: JoinRequest): Promise<MediaResult> {
-    const { refs, width, height, overlay, ending } = request;
-    // One clip alone is joined only to have something put on it.
-    if (refs.length < (overlay || ending ? 1 : JOIN_MIN) || refs.length > JOIN_MAX) throw refused(MediaOperation.join, "refs");
+    const { refs, width, height, overlay, ending, scrub = false } = request;
+    // One clip alone is joined only to have something put on it, or to be written again so a scroll can move through it.
+    if (refs.length < (overlay || ending || scrub ? 1 : JOIN_MIN) || refs.length > JOIN_MAX) throw refused(MediaOperation.join, "refs");
     if ((overlay && !looksLike(overlay.bytes, "png")) || (ending && !(Number.isInteger(ending.seconds) && ending.seconds >= 1 && ending.seconds <= ENDING_SECONDS_MAX))) throw refused(MediaOperation.join, "marks");
     // Only what Runware itself made is handed back to it.
     if (!refs.every((ref) => ownAddress(ref) !== null)) throw refused(MediaOperation.join, "ref");
@@ -405,9 +415,9 @@ export class RunwareMediaModel implements MediaProvider {
           ],
         },
         settings: {
-          filterComplex: joinFilter({ clips: refs.length, size, overlay: over !== null, ending: card !== null }),
+          filterComplex: joinFilter({ clips: refs.length, size, overlay: over !== null, ending: card !== null, ...(scrub ? { fps: SCRUB_FPS } : {}) }),
           maps: ["[v]"],
-          outputOptions: ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an"],
+          outputOptions: ["-c:v", "libx264", ...(scrub ? SCRUB_OPTIONS : []), "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an"],
         },
         outputFormat: "MP4",
       };
@@ -676,6 +686,7 @@ export class RunwareMediaModel implements MediaProvider {
       // A video model is used only as it is asked here: words and one picture as the first frame, an MP4 back.
       const firstFrame = (schema?.info?.["x-modes"] ?? []).some((mode) => Array.isArray(mode?.inputs) && mode.inputs.length === 1 && mode.inputs[0] === "frameImages" && (!Array.isArray(mode.frames) || (mode.frames.length === 1 && mode.frames[0] === "first")));
       if (kind === "video" && (!("positivePrompt" in fields) || !formats.includes("MP4") || !("frameImages" in inputs) || !firstFrame)) throw missing("not_generation");
+      const lastFrame = kind === "video" && (schema?.info?.["x-modes"] ?? []).some((mode) => Array.isArray(mode?.inputs) && mode.inputs.length === 1 && mode.inputs[0] === "frameImages" && Array.isArray(mode.frames) && mode.frames.length === 2 && mode.frames.includes("first") && mode.frames.includes("last"));
       const seconds = kind === "video" ? secondsOf(fields.duration) : null;
       if (kind === "video" && seconds === null) throw missing("not_generation");
 
@@ -701,6 +712,7 @@ export class RunwareMediaModel implements MediaProvider {
         seed: kind === "model3d" && "seed" in fields,
         ...(kind === "model3d" ? detailsOf(settings) : { preview: {}, full: {} }),
         resolution: kind === "video" && qualities.length > 0,
+        lastFrame,
         audio: kind === "video" && settings.audio?.type === "boolean",
         ...NO_SOUND,
       };
@@ -712,7 +724,9 @@ export class RunwareMediaModel implements MediaProvider {
         // A clip takes its shape from its first frame, never from a width and a height.
         size: kind !== "video" && min !== null && max !== null ? { min, max, step: step ?? 1 } : null,
         seconds,
-        maxInputs: field === null ? 0 : (number(most) ?? 1),
+        // A video's pictures are its first frame and, where the model takes one, its last: `lastFrame` says so, and this stays the first alone.
+        maxInputs: field === null ? 0 : kind === "video" ? 1 : (number(most) ?? 1),
+        lastFrame,
         takesPrompt: profile.prompt,
         materials: profile.pbr,
         voices: [],
@@ -781,8 +795,8 @@ function soundFacts(model: string, kind: Exclude<SoundKind, "transcript">, schem
   const formats = Array.isArray(fields.outputFormat?.enum) ? fields.outputFormat.enum.filter((value): value is string => typeof value === "string") : [];
   if (!formats.includes("MP3")) throw missing("not_generation");
   const prices = pricesOf(schema?.info?.["x-pricing"], [], missing);
-  const base = { kind, inputs: null, quality: false, pbr: false, prompt: "positivePrompt" in fields, sized: false, formats, seed: false, preview: {}, full: {}, resolution: false, audio: false } satisfies Partial<RunwareProfile>;
-  const shared = { model, kind, prices, qualities: [], size: null, maxInputs: 0, materials: false };
+  const base = { kind, inputs: null, quality: false, pbr: false, prompt: "positivePrompt" in fields, sized: false, formats, seed: false, preview: {}, full: {}, resolution: false, lastFrame: false, audio: false } satisfies Partial<RunwareProfile>;
+  const shared = { model, kind, prices, qualities: [], size: null, maxInputs: 0, lastFrame: false, materials: false };
   if (kind === "music") {
     if (!("positivePrompt" in fields)) throw missing("not_generation");
     const instrumental: RunwareProfile["instrumental"] = settings.instrumental?.type === "boolean" ? "flag" : choicesOf(settings.vocalLanguage).some((choice) => choice.value === "unknown") ? "language" : null;
@@ -820,8 +834,8 @@ function soundFacts(model: string, kind: Exclude<SoundKind, "transcript">, schem
 function transcriptFacts(model: string, schema: ModelSchema, fields: Record<string, SchemaNode>, missing: (vendorCode: string) => ProviderError): MediaModelFacts {
   if (!("audio" in (fields.inputs?.properties ?? {}))) throw missing("not_transcription");
   const clean = choicesOf(fields.settings?.properties?.transcriptStyle).some((choice) => choice.value === "clean");
-  const profile: RunwareProfile = { kind: "transcript", inputs: null, quality: false, pbr: false, prompt: false, sized: false, formats: [], seed: false, preview: {}, full: {}, resolution: false, audio: false, ...NO_SOUND, clean };
-  return { model, kind: "transcript", prices: pricesOf(schema?.info?.["x-pricing"], [], missing), qualities: [], size: null, seconds: null, maxInputs: 0, takesPrompt: false, materials: false, voices: [], textMax: null, profile: { ...profile } };
+  const profile: RunwareProfile = { kind: "transcript", inputs: null, quality: false, pbr: false, prompt: false, sized: false, formats: [], seed: false, preview: {}, full: {}, resolution: false, lastFrame: false, audio: false, ...NO_SOUND, clean };
+  return { model, kind: "transcript", prices: pricesOf(schema?.info?.["x-pricing"], [], missing), qualities: [], size: null, seconds: null, maxInputs: 0, lastFrame: false, takesPrompt: false, materials: false, voices: [], textMax: null, profile: { ...profile } };
 }
 
 /** An address of Runware's own, over HTTPS: the only place a file is fetched from, and the only clips handed to its tool. Null: not one. */
@@ -875,6 +889,7 @@ function profileOf(profile: MediaProfile, kind: MediaKind): RunwareProfile {
     preview: settingsOf(profile.preview),
     full: settingsOf(profile.full),
     resolution: profile.resolution === true,
+    lastFrame: profile.lastFrame === true,
     audio: profile.audio === true,
     instrumental: profile.instrumental === "flag" || profile.instrumental === "language" ? profile.instrumental : null,
     duration: typeof range.min === "number" && typeof range.max === "number" ? { min: range.min, max: range.max } : null,

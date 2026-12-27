@@ -12,6 +12,8 @@ import {
 } from "../../shared/site.service";
 import { fillSchema, type FillValues, type PictureOffer } from "./fill.schema";
 
+const NO_VIDEOS: SiteFill["videos"] = [];
+
 /** The fill action in the editor (sites/fill.md): asking for a run, watching it, and telling how it ended. No markup. */
 
 /**
@@ -48,11 +50,14 @@ export function useSiteFill(workspaceId: string, template: { key: string; versio
   }, [wrote, queryClient, workspaceId]);
 
   const ask = useMutation({
-    mutationFn: (input: { group: string | null; note: string; pictures: boolean }) =>
+    mutationFn: (input: { group: string | null; note: string; pictures: boolean; videos: boolean; videoPhotos: string[]; fresh: boolean }) =>
       startSiteFill(workspaceId, {
         template: template.key,
         version: template.version,
         pictures: input.pictures,
+        ...(input.fresh ? { fresh: true } : {}),
+        ...(input.videos ? { videos: true } : {}),
+        ...(input.videoPhotos.length > 0 ? { videoPhotos: input.videoPhotos } : {}),
         ...(input.group ? { group: input.group } : {}),
         ...(input.note ? { note: input.note } : {}),
       }),
@@ -85,6 +90,10 @@ export function useSiteFill(workspaceId: string, template: { key: string; versio
 
   return {
     proposal,
+    /** The whole site was drafted in this template: asking for all of it is asking for another draft. */
+    drafted: latest?.status === "done" && (latest.proposal === null || latest.proposal === "applied") && latest.group === null && latest.template === template.key,
+    /** The films the store's places still wait on: none of them is asked for again. */
+    waitingVideos: latest?.videos ?? NO_VIDEOS,
     decide: (how: "approve" | "discard") => proposal && decide.mutate({ fillId: proposal.id, how }),
     /** Which of the two is running, for its button. */
     deciding: decide.isPending ? decide.variables.how : null,
@@ -108,27 +117,42 @@ export type SiteFillState = ReturnType<typeof useSiteFill>;
  */
 export function useFillForm(
   group: string | null,
+  fresh: boolean,
   pictures: PictureOffer | null,
+  videos: { on: boolean } | null,
   fill: Pick<SiteFillState, "start">,
   flush: () => Promise<void>,
   onAsked: () => void,
 ) {
   const form = useAppForm<FillValues>({
     resolver: zodResolver(fillSchema),
-    defaultValues: { note: "", pictures: pictures?.on ?? false },
+    defaultValues: { note: "", pictures: pictures?.on ?? false, videos: videos?.on ?? false, videoPhotos: [] },
   });
   const submit = form.handleSubmit(async (values) => {
     try {
       await flush();
       await fill.start({
         group,
+        fresh,
         note: values.note,
         pictures: pictures !== null && values.pictures,
+        videos: videos !== null && values.videos,
+        videoPhotos: values.videoPhotos.map((photo) => photo.id),
       });
       onAsked();
     } catch (error) {
       form.setServerErrors(error, { fields: {} });
     }
   });
-  return { form, submit, pending: form.formState.isSubmitting };
+  const [asksPictures, asksVideos] = form.watch(["pictures", "videos"]);
+  const photos = form.watch("videoPhotos");
+  return {
+    form,
+    submit,
+    photos,
+    setPhotos: (next: FillValues["videoPhotos"]) => form.setValue("videoPhotos", next),
+    pending: form.formState.isSubmitting,
+    /** What the switches ask for as they stand, for the list of what may be made. */
+    asks: { pictures: pictures !== null && asksPictures, videos: videos !== null && asksVideos },
+  };
 }

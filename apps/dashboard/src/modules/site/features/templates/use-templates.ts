@@ -107,11 +107,15 @@ export function useAdaptTexts(workspaceId: string) {
   };
 }
 
-/** The change itself. It decides what the public sees, so it waits for the API. */
-export function useChooseTemplate(workspaceId: string, onDone: () => void) {
+/**
+ * The change itself. It decides what the public sees, so it waits for the API. `onDone` is told
+ * the template the store left, read as the change is asked for: once it is made, the page already
+ * says the new one.
+ */
+export function useChooseTemplate(workspaceId: string, onDone: (left: TemplateKey) => void) {
   const change = useMutation({
-    mutationFn: (key: TemplateKey) => chooseSiteTemplate(workspaceId, key),
-    onSuccess: (answer) => {
+    mutationFn: ({ key }: { key: TemplateKey; left: TemplateKey }) => chooseSiteTemplate(workspaceId, key),
+    onSuccess: (answer, { left }) => {
       queryClient.setQueryData(siteTemplatesKey(workspaceId), answer);
       // The site and its custom pages are drawn by the template: what was read of them is read again. The preview's link is the same.
       const same = [siteTemplatesKey(workspaceId), previewLinkKey(workspaceId)].map((queryKey) =>
@@ -121,11 +125,11 @@ export function useChooseTemplate(workspaceId: string, onDone: () => void) {
         queryKey: storeKey(workspaceId),
         predicate: ({ queryKey }) => !same.includes(JSON.stringify(queryKey)),
       });
-      onDone();
+      onDone(left);
     },
   });
   return {
-    choose: (key: TemplateKey) => change.mutate(key),
+    choose: (key: TemplateKey, left: TemplateKey) => change.mutate({ key, left }),
     pending: change.isPending,
     error: change.error,
     reset: () => change.reset(),

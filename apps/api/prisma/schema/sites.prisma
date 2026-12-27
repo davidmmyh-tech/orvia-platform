@@ -175,6 +175,16 @@ model StoreSiteFill {
   pictures      Int       @default(0)
   /// Why fewer pictures were made than asked for: a key. Null otherwise.
   pictureError  String?   @map("picture_error")
+  /// Whether the Videographer was asked for the template's videos too.
+  withVideos    Boolean   @default(false) @map("with_videos")
+  /// A draft made anew: written differently from what is there, the pictures the team made drawn again.
+  fresh         Boolean   @default(false)
+  /// The photos of the product the person picked for them, as file ids, where the store shows no product with one yet. Empty: the product's own.
+  videoPhotos   Json      @default("[]") @map("video_photos")
+  /// The videos it was asked for: the setting each is for and the task that makes it, `[{ path, taskId }]`. A person reviews each and puts it in its place.
+  videos        Json      @default("[]")
+  /// Why a video was not asked for: a key. Null otherwise.
+  videoError    String?   @map("video_error")
   /// On a public store: `open` until the person decides, then `applied` or `discarded`. Null: the run wrote the site itself.
   proposal      String?
   /// An open proposal's changes, by setting. Cleared when it is decided.

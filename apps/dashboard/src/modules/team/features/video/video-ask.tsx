@@ -8,6 +8,7 @@ import type { VideoShape } from "../../shared/brief";
 import { StoryboardEditor } from "../../shared/storyboard-editor";
 import type { TaskWork } from "../../shared/task.service";
 import { useVideoAsk } from "./use-video-ask";
+import type { PlacePlan } from "./video-ask.schema";
 
 interface VideoAskProps {
   workspaceId: string;
@@ -21,6 +22,8 @@ interface VideoAskProps {
   shape?: VideoShape;
   /** The form opens asking for a loop: the place plays the video over and over. */
   loop?: boolean;
+  /** What the place itself asks the film for: the form opens as its storyboard, and only the product's photos are left to add. */
+  plan?: PlacePlan;
 }
 
 /**
@@ -40,9 +43,9 @@ export function VideoAsk(props: VideoAskProps) {
   );
 }
 
-function VideoAskForm({ workspaceId, leftBytes, onAsked, onClose, shape, loop }: VideoAskProps) {
+function VideoAskForm({ workspaceId, leftBytes, onAsked, onClose, shape, loop, plan }: VideoAskProps) {
   const { t } = useT();
-  const ask = useVideoAsk(workspaceId, onAsked, shape, loop);
+  const ask = useVideoAsk(workspaceId, onAsked, shape, loop, plan);
 
   if (ask.options.isPending) {
     return (

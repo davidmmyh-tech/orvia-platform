@@ -435,6 +435,46 @@ describe("The Videographer (integration)", () => {
       expect(await t.prisma.workspaceFile.count({ where: { working: true, kind: "generated_design" } })).toBe(3);
     });
 
+    it("a film a store's page plays by its scroll: each later moment drawn from the photos and the first, a clip from each to the next, every picture whole, and no sound (videos.md)", async () => {
+      const a = await setUp(3);
+      const asked = (await a.browser.post(a.work, { ...board({ from: "product", fileIds: a.fileIds, scenes: 3, shape: "wide", note: "Words are written over both sides." }), scroll: true, sound: { music: { on: true, mood: "Calm" }, voice: { on: false } } }).expect(201)).body.data;
+      expect(asked.brief.video).toMatchObject({ scroll: true, loop: false, sound: { music: { on: false }, voice: { on: false } }, on: { logo: false } });
+      media().joins.length = 0;
+      const before = await balance(a.accountId);
+      const sent = writes(THREE);
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
+      expect(sent[0]!.turns[1]!.content).toContain("3 moments, in this order: 2 clips, each moving from one moment to the next");
+      expect(sent[0]!.turns[1]!.content).toContain("[A film played by the scroll]");
+      expect(sent[0]!.turns[1]!.content).toContain("Words are written over both sides.");
+      // The first still from the photos alone; each later one with the first beside them, as the same shot a little later.
+      expect(stills().map((still) => still.inputs)).toEqual([3, 4, 4]);
+      expect(stills().map((still) => still.prompt!.includes("The last picture given is an earlier moment of this same shot."))).toEqual([false, true, true]);
+      expect(clips().map((each) => each.inputs)).toEqual([2, 2]);
+      expect(clips().every((each) => each.prompt!.includes("The first and the last picture are both given"))).toBe(true);
+      expect(media().joins).toMatchObject([{ refs: [expect.any(String), expect.any(String)], width: 1600, height: 900, scrub: true, overlay: null, ending: null }]);
+      const made = await task(a, asked.taskId);
+      expect(made.status).toBe("in_review");
+      expect(await file(made.draft.fileId)).toMatchObject({ width: 1600, height: 900, durationMs: 10_000 });
+      expect(before - (await balance(a.accountId))).toBe(made.draft.credits);
+      // It has no sound to change.
+      expect((await a.browser.post(`${a.task(asked.taskId)}/sound`, { music: { on: true } })).status).not.toBe(200);
+
+      // A video model that takes no last picture: one unbroken clip from the first moment alone, and nothing drawn that is not used.
+      const facts = await media().facts(SIMULATED_MEDIA_MODELS.video);
+      media().factsNow.set(SIMULATED_MEDIA_MODELS.video, { ...facts, lastFrame: false });
+      await admin.post("/v1/admin/ai-settings/media-models/refresh", {});
+      await t.prisma.aiMediaModel.updateMany({ where: { model: SIMULATED_MEDIA_MODELS.video }, data: { lastFrame: false } });
+      media().requests.length = 0;
+      media().joins.length = 0;
+      const alone = (await a.browser.post(a.work, { ...board({ from: "product", fileIds: a.fileIds, scenes: 3, shape: "tall" }), scroll: true }).expect(201)).body.data;
+      writes(THREE);
+      await runner().runWorkspace(a.workspaceId);
+      expect(stills()).toHaveLength(1);
+      expect(clips().map((each) => each.inputs)).toEqual([1]);
+      expect(media().joins).toMatchObject([{ refs: [expect.any(String)], width: 720, height: 1280, scrub: true }]);
+      expect((await task(a, alone.taskId)).status).toBe("in_review");
+    });
+
     it("always has as many scenes as asked; with an image model that takes one picture the example guides the words only; an example deleted since is left out", async () => {
       const a = await setUp(2);
       const [photo, example] = a.fileIds as [string, string];

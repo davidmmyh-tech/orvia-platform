@@ -68,6 +68,8 @@ model AiMediaModel {
   secondsMin  Int?     @map("seconds_min")
   secondsMax  Int?     @map("seconds_max")
   maxInputs   Int      @map("max_inputs")
+  /// A video model: a clip can be given its last frame too, beside its first. False for every other kind.
+  lastFrame   Boolean  @default(false) @map("last_frame")
   takesPrompt Boolean  @map("takes_prompt")
   materials   Boolean
   /// A speech model: the voices it speaks in, each with its key, a name for people and the languages it is offered for (MediaVoice[]). Empty for every other kind.

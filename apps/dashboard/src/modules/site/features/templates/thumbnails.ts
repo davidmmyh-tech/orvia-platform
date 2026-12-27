@@ -3,6 +3,8 @@ import essentialAr from "@orvistra/templates/thumbnails/essential.ar.jpg";
 import essentialEn from "@orvistra/templates/thumbnails/essential.en.jpg";
 import horizonAr from "@orvistra/templates/thumbnails/horizon.ar.jpg";
 import horizonEn from "@orvistra/templates/thumbnails/horizon.en.jpg";
+import premiereAr from "@orvistra/templates/thumbnails/premiere.ar.jpg";
+import premiereEn from "@orvistra/templates/thumbnails/premiere.en.jpg";
 import showcaseAr from "@orvistra/templates/thumbnails/showcase.ar.jpg";
 import showcaseEn from "@orvistra/templates/thumbnails/showcase.en.jpg";
 
@@ -15,4 +17,5 @@ export const THUMBNAILS: Record<TemplateKey, Record<"en" | "ar", string>> = {
   essential: { en: essentialEn, ar: essentialAr },
   showcase: { en: showcaseEn, ar: showcaseAr },
   horizon: { en: horizonEn, ar: horizonAr },
+  premiere: { en: premiereEn, ar: premiereAr },
 };

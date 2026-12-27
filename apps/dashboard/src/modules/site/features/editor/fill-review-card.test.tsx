@@ -21,7 +21,7 @@ const site = (over: Partial<StoreSite> = {}): StoreSite =>
     fontChoices: ["Cairo"],
     ...over,
   }) as StoreSite;
-const run = (over: Partial<SiteFill> = {}): SiteFill => ({ id: F1, status: "done", group: null, error: null, filled: 1, picturesAsked: 0, pictures: 0, pictureError: null, credits: 9, proposal: "open", proposed: { "home.hero.title": { en: "Proposed title", ar: "" } }, createdAt: "2027-01-19T10:00:00.000Z", finishedAt: "2027-01-19T10:01:00.000Z", ...over });
+const run = (over: Partial<SiteFill> = {}): SiteFill => ({ id: F1, template: "essential", status: "done", group: null, error: null, filled: 1, picturesAsked: 0, pictures: 0, pictureError: null, videos: [], videoError: null, credits: 9, proposal: "open", proposed: { "home.hero.title": { en: "Proposed title", ar: "" } }, createdAt: "2027-01-19T10:00:00.000Z", finishedAt: "2027-01-19T10:01:00.000Z", ...over });
 
 async function card(first: SiteFill, more: Parameters<typeof mockApi>[0] = {}, over: Partial<StoreSite> = {}) {
   let now = first;

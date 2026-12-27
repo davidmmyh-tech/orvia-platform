@@ -12,6 +12,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@orvistra/ui/ui/tabs";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
+import type { TemplateKey } from "../../shared/site.service";
 import { ChooseTemplateDialog } from "./choose-template.dialog";
 import { type OfferedTemplate, useTemplatePreview, type useTemplates } from "./use-templates";
 
@@ -40,7 +41,7 @@ export function TemplatePreviewDialog({
   canEdit: boolean;
   link: ReturnType<typeof useTemplates>["link"];
   onClose: () => void;
-  onChanged: () => void;
+  onChanged: (left: TemplateKey) => void;
 }) {
   const { t, locale } = useT();
   const previewUrl = link.data;
@@ -119,6 +120,7 @@ export function TemplatePreviewDialog({
               templateKey={viewing.key}
               name={name}
               isPublic={isPublic}
+              current={current as TemplateKey}
               onDone={onChanged}
             />
           </DialogFooter>

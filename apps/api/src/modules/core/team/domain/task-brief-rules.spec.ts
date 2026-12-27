@@ -57,6 +57,10 @@ describe("a brief", () => {
 
 describe("a storyboard", () => {
   it("is scenes in order, each a picture brought to life or the product in a setting, mixed freely, with a shape and whether it loops", () => {
+    // A film a page's scroll plays is silent, carries nothing and never loops, whatever is written; any other says nothing of a scroll.
+    const film = readStoryboard({ shape: "tall", scroll: true, loop: true, sound: { music: { on: true }, voice: { on: true, script: "Hello" } }, on: { logo: true, end: { on: true, items: ["logo"] } }, scenes: [{ kind: "product", photos: [A] }] }, { files: null })!;
+    expect(film).toMatchObject({ scroll: true, loop: false, sound: { music: { on: false }, voice: { on: false } }, on: { logo: false, end: { on: false } } });
+    expect(readStoryboard({ shape: "tall", scroll: "yes", scenes: [{ kind: "product", photos: [A] }] }, { files: null })).not.toHaveProperty("scroll");
     const board = readStoryboard({ shape: "wide", loop: true, note: " Calm ", scenes: [{ kind: "product", photos: [A, B], line: " On a  counter ", example: C }, { kind: "picture", fileId: C, line: "It turns" }, { kind: "picture", picture: 2 }, { kind: "sound" }, "x"] }, { files: null, plan: true })!;
     expect(board).toEqual({
       shape: "wide",

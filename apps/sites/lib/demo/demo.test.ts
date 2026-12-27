@@ -27,7 +27,7 @@ describe("the demo host (docs/features/sites/demo.md)", () => {
   });
 
   it("answers a sample picture at one address whatever the language", async () => {
-    expect(await ask("/showcase/media/00000000-0000-4000-9000-000000000001/demo-4/640.webp")).toMatchObject({ kind: "demo", pathname: "/demo/showcase/media/00000000-0000-4000-9000-000000000001/demo-4/640.webp" });
+    expect(await ask("/showcase/media/00000000-0000-4000-9000-000000000001/demo-5/640.webp")).toMatchObject({ kind: "demo", pathname: "/demo/showcase/media/00000000-0000-4000-9000-000000000001/demo-5/640.webp" });
   });
 
   it("answers a sample list for its page in the browser", async () => {

@@ -21,6 +21,7 @@ export const noSuchProposal = () => new AppException(ErrorCode.not_found, HttpSt
 export const fillRunning = () => new AppException(ErrorCode.site_fill_running, HttpStatus.CONFLICT, "A fill of this store's site is already running");
 /** Adapting texts from a template the store has none saved in, or from the one it uses. */
 export const nothingToAdapt = () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field: "from", rule: "nothing_to_adapt" }]);
+export const photosNotFound = () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Not pictures of this workspace", [{ field: "videoPhotos", rule: "exists" }]);
 export const nothingToFill = () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field: "group", rule: "nothing_to_fill" }]);
 /** A template the store may not choose: a private one made for another account (sites/custom-designs.md). */
 export const notChoosable = () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field: "template", rule: "not_choosable" }]);

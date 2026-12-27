@@ -55,6 +55,12 @@ export function FillReviewCard({ workspaceId, fillId, onReplaced }: { workspaceI
         <div className="space-y-1 text-[13px] text-muted-foreground">
           <p>{t(fill.proposal === "applied" ? "site.proposal.approved" : fill.proposal === "discarded" ? "site.review.fill.discarded" : "site.review.fill.written")}</p>
           {fill.picturesAsked > 0 && <p>{t("site.fill.pictures.made", { made: fill.pictures, asked: fill.picturesAsked })}</p>}
+          {fill.videos.length > 0 && <p>{t("site.fill.videos.asked", { count: fill.videos.length })}</p>}
+          {fill.videoError !== null && (
+            <p>
+              {t("site.fill.videos.none")} {t(fillErrorKey(fill.videoError))}
+            </p>
+          )}
           <p>{t("site.fill.creditsUsed", { credits: fill.credits })}</p>
         </div>
       )}

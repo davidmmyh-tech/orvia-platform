@@ -27615,7 +27615,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: `group` with `nothing_to_fill` (no such group, or none of its settings is a text written from the brief), or `note` too long.",
+            "description": "`validation_failed`: `group` with `nothing_to_fill` (no such group, or none of its settings is a text written from the brief), or `note` too long; `videoPhotos` with `exists` (not pictures of this workspace).",
             "content": {
               "application/json": {
                 "schema": {
@@ -27681,6 +27681,121 @@
           }
         ],
         "summary": "Write the site's texts from the brief",
+        "tags": [
+          "store"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/store/site/fill/cost": {
+      "get": {
+        "description": "The most each part of a run asked for now may take, in credits: worked out from the calls it would make, at the price they are held at. What it really took is on the run once it has ended, and is usually less. Nothing is asked for or held.",
+        "operationId": "store_siteFillCost",
+        "parameters": [
+          {
+            "name": "group",
+            "required": false,
+            "in": "query",
+            "description": "Only this group of settings; left out: the whole site.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "photos",
+            "required": false,
+            "in": "query",
+            "description": "How many photos the person picked for the films (`videoPhotos` in `store_fillSite`). Left out or 0: the product's own are used.",
+            "schema": {
+              "minimum": 0,
+              "maximum": 6,
+              "type": "number"
+            }
+          },
+          {
+            "name": "fresh",
+            "required": false,
+            "in": "query",
+            "description": "As `fresh` in `store_fillSite`.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SiteFillCostDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`. `forbidden`: a member; only the owner and admins ask.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "What a run would take",
         "tags": [
           "store"
         ]
@@ -58226,6 +58341,10 @@
             "default": false,
             "description": "The video is made to play round and round. Best effort: the Videographer is told to end where it began; no model is asked for a seamless loop."
           },
+          "scroll": {
+            "type": "boolean",
+            "description": "The video is a film a store's page plays by its scroll, forward and back: its scenes are the key moments of one unbroken shot, each clip moves from one moment to the next (`n` scenes make `n - 1` clips), and it has no sound, no logo, no end card and no loop, whatever is sent. With a video model that takes no last picture, or an image model that takes one picture alone, it is one clip from its first moment. Answered only when true."
+          },
           "note": {
             "type": "string",
             "maxLength": 300,
@@ -59350,6 +59469,10 @@
             "type": "boolean",
             "default": false,
             "description": "The video is made to play round and round. Best effort: the Videographer is told to end where it began; no model is asked for a seamless loop."
+          },
+          "scroll": {
+            "type": "boolean",
+            "description": "The video is a film a store's page plays by its scroll, forward and back: its scenes are the key moments of one unbroken shot, each clip moves from one moment to the next (`n` scenes make `n - 1` clips), and it has no sound, no logo, no end card and no loop, whatever is sent. With a video model that takes no last picture, or an image model that takes one picture alone, it is one clip from its first moment. Answered only when true."
           },
           "note": {
             "type": "string",
@@ -63446,6 +63569,39 @@
         ],
         "description": "Why fewer pictures were made than asked for, as a key; null otherwise."
       },
+      "SiteFillVideoDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "example": "home.film.video",
+            "description": "The setting the video is for."
+          },
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The Videographer's task that makes it: `task_work` says how it goes, a person reviews it like any draft, and `store_saveSite` puts it in its place."
+          }
+        },
+        "required": [
+          "path",
+          "taskId"
+        ]
+      },
+      "SiteVideoError": {
+        "type": "string",
+        "enum": [
+          "photo_missing",
+          "ai_video_closed",
+          "ai_media_closed",
+          "ai_unavailable",
+          "plan_required",
+          "credits_exhausted",
+          "workspace_locked",
+          "failed"
+        ],
+        "description": "Why a video was not asked for, as a key; null otherwise. `photo_missing`: the store has no published product with a photo to make it from."
+      },
       "SiteProposalState": {
         "type": "string",
         "enum": [
@@ -63469,6 +63625,11 @@
                 "$ref": "#/components/schemas/SiteFillStatus"
               }
             ]
+          },
+          "template": {
+            "type": "string",
+            "example": "essential",
+            "description": "The template it was for."
           },
           "group": {
             "type": "string",
@@ -63502,6 +63663,22 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/StorePictureError"
+              }
+            ]
+          },
+          "videos": {
+            "description": "The videos the Videographer was asked for: one for each place the template is drawn around a film (`videos` in `store_startFill`). Each is made after this run ends, with credits of its own, and is in the store only once a person puts it there. In `store_fill`, every video the store's places still wait on, whichever run asked for it.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteFillVideoDto"
+            }
+          },
+          "videoError": {
+            "nullable": true,
+            "description": "Why a video was not asked for, as a key; null otherwise. `photo_missing`: the store has no published product with a photo to make it from.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SiteVideoError"
               }
             ]
           },
@@ -63543,12 +63720,15 @@
         "required": [
           "id",
           "status",
+          "template",
           "group",
           "error",
           "filled",
           "picturesAsked",
           "pictures",
           "pictureError",
+          "videos",
+          "videoError",
           "credits",
           "proposal",
           "proposed",
@@ -63572,6 +63752,57 @@
         },
         "required": [
           "latest"
+        ]
+      },
+      "SiteFillCostDto": {
+        "type": "object",
+        "properties": {
+          "texts": {
+            "type": "number",
+            "nullable": true,
+            "description": "The most the Web designer's texts and choices may take, in credits; 0 when there is nothing to write, null when it cannot be worked out now."
+          },
+          "pictures": {
+            "type": "number",
+            "nullable": true,
+            "description": "The most the pictures may take, asked for with `pictures`; 0 when no place needs one, null when none can be made now."
+          },
+          "videos": {
+            "type": "number",
+            "nullable": true,
+            "description": "The most the films may take, asked for with `videos`: each is charged to its own task when it is made. 0 when no place needs one, null when none would be made (`videoError`)."
+          },
+          "picturePlaces": {
+            "example": [
+              "home.story.picture"
+            ],
+            "description": "The settings a picture would be made for, with `pictures`.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "photosMax": {
+            "type": "number",
+            "description": "How many photos of the product a film can be made from; 0 when none can be made now."
+          },
+          "videoError": {
+            "nullable": true,
+            "description": "Why no film would be made, as a key; null otherwise. `photo_missing`: ask for photos of the product (`videoPhotos`).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SiteVideoError"
+              }
+            ]
+          }
+        },
+        "required": [
+          "texts",
+          "pictures",
+          "videos",
+          "picturePlaces",
+          "photosMax",
+          "videoError"
         ]
       },
       "StartSiteFillDto": {
@@ -63605,6 +63836,23 @@
             "type": "boolean",
             "description": "Also ask the Designer for pictures. For the whole site: only where a picture setting is empty. With `group`: that group's pictures, replacing what is there. Each picture uses credits of its own.",
             "default": false
+          },
+          "videos": {
+            "type": "boolean",
+            "description": "Also ask the Videographer for the films the template is drawn around, each from the template's own plan and the photos of the store's first product. For the whole site: only where the setting is empty. Never one that is already being made or waits to be looked at. Each is a task of its own with credits of its own, and costs far more than a picture. Nothing for a template with no such film."
+          },
+          "fresh": {
+            "type": "boolean",
+            "description": "A draft made anew (\"Draft again\"): every text and choice written differently from what is there now, and with `pictures` the pictures the team made drawn again (one the person uploaded is kept). It also takes the place of a proposal that waits, which is open again if this run fails."
+          },
+          "videoPhotos": {
+            "maxItems": 6,
+            "description": "Photos of the product, pictures of the workspace, for a store that shows no product with a photo yet. The first is put where the template shows a picture while it has no film, when that place is empty; with `videos` the films are made from them, in place of the photos of the store's first published product.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "required": [
@@ -63644,6 +63892,10 @@
             "type": "number",
             "description": "The version of its settings' schema these settings are in."
           },
+          "saved": {
+            "type": "boolean",
+            "description": "Whether the store has settings of its own kept in it: once it left this one, they are what the Web designer may adapt from (`from` in `store_fillSite`)."
+          },
           "settings": {
             "type": "object",
             "additionalProperties": true,
@@ -63681,6 +63933,7 @@
         "required": [
           "key",
           "version",
+          "saved",
           "settings",
           "pictures",
           "models",
@@ -63727,7 +63980,8 @@
             "enum": [
               "essential",
               "showcase",
-              "horizon"
+              "horizon",
+              "premiere"
             ],
             "example": "showcase",
             "description": "A template the store may choose: a public one, or one made for its account. Another is refused (`validation_failed`, `template`: `not_choosable`)."

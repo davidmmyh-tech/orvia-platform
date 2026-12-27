@@ -17,6 +17,7 @@ import { fitToShape, Files, UnreadableImage, withLogo } from "@/modules/core/fil
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { DESIGN_FORMAT_DEFAULT, DESIGN_FORMATS, type DesignFormat, joinPictures, postsForDesign, redonePicture, type SplitPicture, splitPictures } from "./design-rules";
 import { LandingPages } from "./landing-pages";
+import { MadeVideos } from "./made-videos";
 import { splitPosts } from "./post-rules";
 import { Posts } from "./posts";
 import { cleanPrompt, conceptPrompt, isProductPhotoType, PRODUCT_CONCEPT_ACTION, PRODUCT_MODEL_ACTION, PRODUCT_PREVIEW_ACTION, PRODUCT_PICTURE_OPENING, PRODUCT_SHOT_ACTION, PRODUCT_SHOTS_MAX, productPicturePrompt, soldAs } from "./product-rules";
@@ -28,7 +29,7 @@ import { TaskEvent } from "./team.events";
 import { briefNote, directionNote, readBrief, storyboardOfTask, usesDesignerPictures } from "./task-brief-rules";
 import { PutOn } from "./put-on";
 import { END_CARD_SECONDS, type LeftOff, type PictureOn, readLeftOff, sameLeftOff } from "./put-on-rules";
-import { clipPrompt, clipSeconds, facesIn, joinClips, joinScenes, photoRefusedIn, SCENE_TASK_DEFAULT, type SceneTold, splitClips, splitScenes, stillPrompt, storyboardNote, VIDEO_ACTION, VIDEO_MAKE, VIDEO_SHAPES, VIDEO_SOUND_ACTION, VIDEO_STILL_ACTION } from "./video-rules";
+import { clipPrompt, clipSeconds, facesIn, FILM_SHAPES, FILM_STILLS, filmOf, joinClips, joinScenes, photoRefusedIn, SCENE_TASK_DEFAULT, type SceneTold, splitClips, splitScenes, stillPrompt, storyboardNote, VIDEO_ACTION, VIDEO_MAKE, VIDEO_SHAPES, VIDEO_SOUND_ACTION, VIDEO_STILL_ACTION } from "./video-rules";
 import { type DraftSound, draftSoundOf, readDraftSound, soundIn, soundNote, soundOnlyNote, soundToMake } from "./video-sound-rules";
 import type { Storyboard } from "./task-brief-rules";
 
@@ -113,6 +114,7 @@ export class TaskRunner {
     private readonly media: MediaRunner,
     private readonly files: Files,
     private readonly landingPages: LandingPages,
+    private readonly madeVideos: MadeVideos,
     private readonly flags: FeatureFlags,
     private readonly clock: Clock,
     @Inject(REDIS) private readonly redis: Redis,
@@ -253,6 +255,8 @@ export class TaskRunner {
     // A role that approves by itself (plan 15): its draft is approved now, as a person would.
     const approver = AUTO_APPROVE_ROLES.includes(task.role as RoleId) ? await this.autoApprovals.approver(task.workspaceId, task.role) : null;
     if (approver) await this.tasks.autoApprove({ id: task.id, workspaceId: task.workspaceId, accountId: task.workspace.accountId, campaignId: task.campaignId, role: task.role }, approver, cairoOffsetMinutes(this.clock.now()));
+    // A film made for a store's template goes in its place, where that store takes it by itself.
+    if (draft.video && !task.campaignId) await this.madeVideos.tell({ taskId: task.id, workspaceId: task.workspaceId, accountId: task.workspace.accountId, fileId: draft.video.fileId });
     return true;
   }
 
@@ -426,7 +430,8 @@ export class TaskRunner {
    * working files, never drafts of their own; the first frame is the poster. Nothing is written,
    * and nothing charged, while a video cannot be made: the task then waits. A picture that shows a
    * person's face stops the task (`picture_has_face`), and photos that do not show the product
-   * well do (`photo_mismatch`), with only the text charged. Each still has its own hold and is
+   * well do (`photo_mismatch`), with only the text charged. A film played by a page's scroll
+   * (`scroll`) is one shot through its scenes' moments: its later stills are drawn from the first. Each still has its own hold and is
    * charged as made: one that fails ends the video with the earlier ones paid for. Changes asked
    * for make the whole video again, except a change of its sound alone (`videoSound`).
    *
@@ -445,7 +450,9 @@ export class TaskRunner {
     if (!board) throw new TaskStop("photo_missing");
     if (task.changeSound) return this.videoSound(task, board, role, who, charge);
     const shape = board.shape;
-    const [width, height] = VIDEO_SHAPES[shape];
+    // A film played by a page's scroll: its scenes are the moments of one shot, each clip going from one to the next (videos.md, A film played by the scroll).
+    const film = board.scroll === true;
+    const [width, height] = (film ? FILM_SHAPES : VIDEO_SHAPES)[shape];
     const withProduct = board.scenes.some((scene) => scene.kind === "product");
 
     // Before anything is written: the text would be paid for each time the task is tried again.
@@ -453,12 +460,15 @@ export class TaskRunner {
     const image = withProduct ? await this.media.limits("image") : null;
     if (withProduct && !image) throw (await this.flags.isEnabled("ai_media")) ? aiUnavailable("No picture can be made now") : new AppException(ErrorCode.ai_media_closed, HttpStatus.FORBIDDEN, "Designs and 3D models are off (flag ai_media)");
     const most = Math.max(1, image?.maxInputs ?? 1);
+    // A later moment is drawn from the product's photos and the first moment's still, and a clip is given both its ends: without either, the film is its first moment alone. Decided before anything is drawn, so nothing is paid for that is not used.
+    const chained = film && (await this.media.limits("video"))?.lastFrame === true && (!withProduct || most >= 2);
+    const planned = film ? board.scenes.slice(0, filmOf(board.scenes.length, chained).moments) : board.scenes;
 
     // What each scene starts from. A picture deleted since, or that no longer reads, is left out: the video is made of the others.
     const designed = usesDesignerPictures(board) ? await this.designedPictures(task.waitsForId) : [];
     type Ready = { kind: "picture"; fileId: string; frame: Buffer; line: string } | { kind: "product"; photos: MediaInput[]; example: MediaInput | null; drawnWithExample: boolean; line: string };
     const ready: Ready[] = [];
-    for (const scene of board.scenes) {
+    for (const scene of planned) {
       if (scene.kind === "picture") {
         const fileId = scene.fileId ?? (scene.picture ? designed[scene.picture - 1] : undefined);
         const picture = fileId ? await this.files.pictureBytes(workspaceId, fileId) : null;
@@ -471,11 +481,13 @@ export class TaskRunner {
         continue;
       }
       // The scene example, when it is still there and the image model takes a second picture: sent last, after the product's photos. Gone since, the scene is drawn without it.
-      const given = scene.example ? await this.files.pictureBytes(workspaceId, scene.example) : null;
+      const later = film && ready.length > 0;
+      // Of a film's later moments, the place is the first moment's: no other example is followed.
+      const given = scene.example && !later ? await this.files.pictureBytes(workspaceId, scene.example) : null;
       const example: MediaInput | null = given && isProductPhotoType(given.mimeType) ? { bytes: given.bytes, mimeType: given.mimeType } : null;
       const drawnWithExample = example !== null && most >= 2;
       // The product's photos, the reference of the still. Throws `photo_missing` when none is left: a product is never drawn from words.
-      const photos = (await this.photosOf(workspaceId, scene.photos)).slice(0, drawnWithExample ? most - 1 : most);
+      const photos = (await this.photosOf(workspaceId, scene.photos)).slice(0, drawnWithExample || later ? most - 1 : most);
       ready.push({ kind: "product", photos, example, drawnWithExample, line: scene.line });
     }
     if (ready.length === 0) throw new TaskStop("photo_missing");
@@ -492,7 +504,7 @@ export class TaskRunner {
     const offered = await this.media.soundOptions();
     // The end card is read and drawn before anything is written: it says how long the video is, and its sound runs under it.
     const ending = await this.putOn.videoEnding(workspaceId, board.on, { width, height });
-    const length = seconds * ready.length + (ending.picture ? END_CARD_SECONDS : 0);
+    const length = seconds * (film ? filmOf(ready.length, chained).clips : ready.length) + (ending.picture ? END_CARD_SECONDS : 0);
     const forSound = soundNote({ sound: board.sound, seconds: length, music: offered.music, voice: offered.voices.some((voice) => voice.languages.includes(board.sound.voice.language)) });
     const started = await this.runner.start({
       accountId: who.accountId,
@@ -511,7 +523,7 @@ export class TaskRunner {
           products: products.filter((product) => task.productIds.includes(product.id)).map((product) => product.name),
           startFrom: startFrom?.text ?? null,
           look: await this.looks.of(workspaceId),
-          video: [storyboardNote({ scenes: told, shape, seconds, seen, loop: board.loop }), ...(forSound ? [forSound] : [])].join("\n"),
+          video: [storyboardNote({ scenes: told, shape, seconds, seen, loop: board.loop, scroll: film }), ...(forSound ? [forSound] : [])].join("\n"),
           redo: last && task.changeNote ? { draft: last.text, note: task.changeNote } : null,
         }),
       ],
@@ -540,7 +552,9 @@ export class TaskRunner {
         continue;
       }
       // A working file: a step on the way to the video, not one of the workspace's files. Drawn in the picture format of the video's shape, then brought to the video's own size.
-      const drawn = await this.draw(who, { forPosts: [], format: shape, prompt: stillPrompt(scenes[index]!.still!, scene.drawnWithExample) }, scene.drawnWithExample ? [...scene.photos, scene.example!] : scene.photos, VIDEO_STILL_ACTION, null, true);
+      const moment: MediaInput | null = film && index > 0 ? { bytes: frames[0]!, mimeType: "image/jpeg" } : null;
+      const inputs = moment ? [...scene.photos, moment] : scene.drawnWithExample ? [...scene.photos, scene.example!] : scene.photos;
+      const drawn = await this.draw(who, { forPosts: [], format: shape, prompt: stillPrompt(scenes[index]!.still!, scene.drawnWithExample, moment !== null) }, inputs, VIDEO_STILL_ACTION, null, true, null, film ? FILM_STILLS[shape] : null);
       await charge(drawn.credits);
       const still = drawn.file ? await this.files.pictureBytes(workspaceId, drawn.file.id) : null;
       // A still that was not made ends the video: what was made before it is still paid for.
@@ -554,7 +568,14 @@ export class TaskRunner {
     // What goes on it is put by the work that joins its clips, never by the video model (videos.md, What goes on a video).
     const logo = await this.putOn.videoLogo(workspaceId, board.on, { width, height, frame: frames[0]! });
     const leftOff = [...logo.leftOff, ...ending.leftOff].filter((left, index, all) => all.findIndex((other) => sameLeftOff(left, other)) === index);
-    const made = await (await this.media.start({ kind: "video", ...who, action: VIDEO_ACTION, clips: frames.map((bytes, index) => ({ prompt: clipPrompt(scenes[index]!.movement), input: { bytes, mimeType: "image/jpeg" } })), seconds, width, height, poster: frames[0]!, sound: { music: sound.music, voice: sound.voice }, marks: { overlay: logo.overlay, ending: ending.picture ? { picture: ending.picture, seconds: END_CARD_SECONDS } : null } })).run();
+    // Of a film, a clip from each moment to the next; of any other video, one from each scene.
+    const jpeg = (bytes: Buffer): MediaInput => ({ bytes, mimeType: "image/jpeg" });
+    const starts = film ? frames.slice(0, filmOf(frames.length, chained).clips) : frames;
+    const clips = starts.map((bytes, index) => {
+      const last = film ? frames[index + 1] : undefined;
+      return { prompt: clipPrompt(scenes[index]!.movement, last !== undefined), input: jpeg(bytes), ...(last ? { last: jpeg(last) } : {}) };
+    });
+    const made = await (await this.media.start({ kind: "video", ...who, action: VIDEO_ACTION, clips, ...(film ? { scrub: true } : {}), seconds, width, height, poster: frames[0]!, sound: { music: sound.music, voice: sound.voice }, marks: { overlay: logo.overlay, ending: ending.picture ? { picture: ending.picture, seconds: END_CARD_SECONDS } : null } })).run();
     // A clip that failed ends the video: what was made before it is still paid for.
     await charge(made.credits);
     if (!made.file) return null;
@@ -698,7 +719,7 @@ export class TaskRunner {
   }
 
   /** Draws one picture in its format; a model that does not take that shape draws it square. With `photos`, the product in them is what it shows. With `logo`, it is put on the picture before it is stored, and then what `marks` puts on. `working`: a step on the way to something else, kept out of the workspace's files. */
-  private async draw(who: { accountId: string; workspaceId: string; userId: string | null; name?: string }, picture: SplitPicture, photos: MediaInput[] | null = null, action: string = photos ? PRODUCT_SHOT_ACTION : DESIGN_ACTION, logo: Logo | null = null, working = false, marks: ((bytes: Buffer) => Promise<Buffer>) | null = null) {
+  private async draw(who: { accountId: string; workspaceId: string; userId: string | null; name?: string }, picture: SplitPicture, photos: MediaInput[] | null = null, action: string = photos ? PRODUCT_SHOT_ACTION : DESIGN_ACTION, logo: Logo | null = null, working = false, marks: ((bytes: Buffer) => Promise<Buffer>) | null = null, size: readonly [number, number] | null = null) {
     // A logo that cannot be put (its file does not read) costs the person nothing: the picture is kept as it was drawn.
     const withTheLogo = (bytes: Buffer) =>
       logo
@@ -708,8 +729,16 @@ export class TaskRunner {
           })
         : Promise.resolve(bytes);
     const finish = logo || marks ? async (bytes: Buffer) => (marks ? marks(await withTheLogo(bytes)) : withTheLogo(bytes)) : undefined;
-    const ask = (format: DesignFormat) =>
-      this.media.start({ kind: "image", ...who, action, ...(picture.title ? { name: picture.title } : {}), prompt: picture.prompt, width: DESIGN_FORMATS[format][0], height: DESIGN_FORMATS[format][1], format: "png", ...(working ? { working } : {}), ...(photos ? { inputs: photos } : {}), ...(finish ? { finish } : {}) });
+    const ask = (format: DesignFormat, [width, height]: readonly [number, number] = DESIGN_FORMATS[format]) =>
+      this.media.start({ kind: "image", ...who, action, ...(picture.title ? { name: picture.title } : {}), prompt: picture.prompt, width, height, format: "png", ...(working ? { working } : {}), ...(photos ? { inputs: photos } : {}), ...(finish ? { finish } : {}) });
+    // A larger size is asked for first; a model that does not take it draws the format's own.
+    if (size) {
+      const large = await ask(picture.format, size).catch((error: unknown) => {
+        if (error instanceof AppException && error.errorCode === "validation_failed") return null;
+        throw error;
+      });
+      if (large) return large.run();
+    }
     try {
       return await (await ask(picture.format)).run();
     } catch (error) {

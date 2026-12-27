@@ -3,7 +3,7 @@
  * the API answers with, so a demo page is drawn by the same code as a real store's. Ids and
  * product keys are made here from places in the sample, the same every time. Pure.
  */
-import { DEMO_PICTURE_FILES, DEMO_PICTURE_VERSION, demoPictureId, type DemoProduct, type PictureFacts, type TemplateDemo } from "@orvistra/templates";
+import { DEMO_PICTURE_FILES, DEMO_PICTURE_VERSION, type DemoPictureKind, demoPictureId, type DemoProduct, type PictureFacts, type TemplateDemo, type VideoFacts } from "@orvistra/templates";
 import type { CardData, CatalogData, ProductData } from "../catalog-view";
 import type { CartData, CartLineData, CartWayData } from "../cart-rules";
 
@@ -27,11 +27,24 @@ export const demoIndexOf = (key: string): number => (/^[0-9a-f]{8}$/.test(key) ?
 /** A filter's choice as a list's address names it (`filter:choice`). */
 export const demoSpecPair = (filter: number, choice: number): string => `${idOf(FILTER, filter)}:${idOf(CHOICE, filter, choice)}`;
 
+const isFilm = (kind: DemoPictureKind): boolean => kind === "film" || kind === "filmTall";
+
+/** Every video the sample shows, by its id, with its kept files as a public store's copies: `video.mp4`, and its first picture at each width. */
+export function demoVideoFacts(demo: TemplateDemo): Record<string, VideoFacts> {
+  return Object.fromEntries(
+    Object.entries(demo.pictures).flatMap(([name, { kind }]) => {
+      if (!isFilm(kind)) return [];
+      const { width, height, names } = DEMO_PICTURE_FILES[kind];
+      return [[demoPictureId(name), { width, height, durationMs: 0, poster: { width, height }, copies: { version: DEMO_PICTURE_VERSION, names } }]];
+    }),
+  );
+}
+
 /** Every picture the sample shows, by its id, with its kept files as a public store's copies. */
 export function demoPictureFacts(demo: TemplateDemo): Record<string, PictureFacts> {
   return Object.fromEntries(
     Object.entries(demo.pictures).flatMap(([name, { kind }]) => {
-      if (kind === "model") return [];
+      if (kind === "model" || isFilm(kind)) return [];
       const { width, height, names } = DEMO_PICTURE_FILES[kind];
       return [[demoPictureId(name), { width, height, copies: { version: DEMO_PICTURE_VERSION, names } }]];
     }),

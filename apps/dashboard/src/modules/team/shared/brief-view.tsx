@@ -99,10 +99,15 @@ export function StoryboardView({ workspaceId, board }: { workspaceId: string; bo
   const { t } = useT();
   return (
     <div className="space-y-2 text-[13px]">
-      <p className="text-muted-foreground">{[t(`team.video.shape.${board.shape}`), t("team.brief.scenes.count", { count: String(board.scenes.length) }), board.loop && t("team.brief.loop.on")].filter(Boolean).join(" · ")}</p>
+      <p className="text-muted-foreground">{[t(`team.video.shape.${board.shape}`), t("team.brief.scenes.count", { count: String(board.scenes.length) }), board.loop && t("team.brief.loop.on"), board.scroll && t("team.brief.film.on")].filter(Boolean).join(" · ")}</p>
       {board.note && <p dir="auto">{board.note}</p>}
-      <SoundView sound={soundOf(board)} />
-      <VideoOnView workspaceId={workspaceId} on={videoOnOf(board)} />
+      {/* A film a page's scroll plays is silent and carries nothing. */}
+      {!board.scroll && (
+        <>
+          <SoundView sound={soundOf(board)} />
+          <VideoOnView workspaceId={workspaceId} on={videoOnOf(board)} />
+        </>
+      )}
       <ol aria-label={t("team.brief.scenes")} className="space-y-2">
         {board.scenes.map((scene, index) => (
           <li key={index} className="flex gap-2">

@@ -211,6 +211,11 @@ export class StoryboardDto {
   @IsBoolean()
   loop?: boolean;
 
+  @ApiPropertyOptional({ description: "The video is a film a store's page plays by its scroll, forward and back: its scenes are the key moments of one unbroken shot, each clip moves from one moment to the next (`n` scenes make `n - 1` clips), and it has no sound, no logo, no end card and no loop, whatever is sent. With a video model that takes no last picture, or an image model that takes one picture alone, it is one clip from its first moment. Answered only when true." })
+  @IsOptional()
+  @IsBoolean()
+  scroll?: boolean;
+
   @ApiPropertyOptional({ maxLength: VIDEO_NOTE_MAX, description: "What should happen in the whole video. Empty in a plan, whose line says it.", example: "Slow and calm, ending on the cup" })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value))

@@ -7,7 +7,7 @@ import { errorKeyOf } from "@orvistra/api-client/form";
 import { useT } from "@/lib/i18n";
 import { TaskWorkCard } from "../../shared/task-work";
 import type { VideoPlace } from "./use-video-place";
-import { shapeFor } from "./video-ask.schema";
+import { type PlacePlan, shapeFor } from "./video-ask.schema";
 import { VideoAsk } from "./video-ask";
 
 /**
@@ -24,6 +24,7 @@ export function AskVideoDialog({
   leftBytes,
   place,
   ratio,
+  plan,
   approveNote,
   onUse,
   onClose,
@@ -34,6 +35,8 @@ export function AskVideoDialog({
   place: VideoPlace;
   /** The place's proportions, width to height, when it has its own: the shape the form opens with suits them. */
   ratio?: readonly [number, number];
+  /** What the place's template asks the film for, where it says: the form opens as that storyboard. */
+  plan?: PlacePlan;
   approveNote: string;
   /** The approved video's file: the place shows it now. */
   onUse: (fileId: string) => void;
@@ -55,7 +58,7 @@ export function AskVideoDialog({
         </DialogHeader>
         <div className="relative min-h-0 flex-1 overflow-y-auto">
           {place.taskId === null ? (
-            <VideoAsk workspaceId={workspaceId} leftBytes={leftBytes} shape={shapeFor(ratio)} loop onAsked={place.remember} onClose={onClose} />
+            <VideoAsk workspaceId={workspaceId} leftBytes={leftBytes} shape={shapeFor(ratio)} loop plan={plan} onAsked={place.remember} onClose={onClose} />
           ) : work.isPending ? (
             <div className="flex min-h-64 items-center justify-center">
               <Loader label={t("team.work.loading")} />

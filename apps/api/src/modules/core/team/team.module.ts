@@ -23,6 +23,7 @@ import { Team } from "./domain/team";
 import { StoreLooks } from "./domain/store-looks";
 import { PutOn } from "./domain/put-on";
 import { BrandModule } from "@/modules/core/brand/brand.module";
+import { MadeVideos } from "./domain/made-videos";
 import { VideoWork } from "./domain/video-work";
 
 /** Public surface for other modules (they import only this file). */
@@ -31,9 +32,10 @@ export { can, TEAM_CHAT, isRoleId, type Role, ROLE_ABILITIES, ROLE_IDS, ROLE_TEA
 export { WORK_KINDS, type WorkKind, workKindOf } from "./domain/role-work-rules";
 export { RoleTasksDto, TeamDto, SetAutoApproveDto, TeamRoleDto } from "./domain/team.dto";
 export { ApproveTaskDto, AskChangesDto, AskProductDto, PreviewAgainDto, ProductMakeOptionsDto, ProductOptionsDto, TaskPictureDto, RoleOutputsDto, TaskDraftDto, TaskListDto, TaskListQueryDto, TaskWorkDto } from "./domain/task-work.dto";
+export { type MadeVideo, MadeVideos } from "./domain/made-videos";
 export { ProductWork } from "./domain/product-work";
 export { PRODUCT_MAKES, type ProductMake } from "./domain/product-rules";
-export { VideoWork } from "./domain/video-work";
+export { type VideoAsk, VideoWork } from "./domain/video-work";
 export { AskVideoDto, ChangeVideoSoundDto, VideoMusicOptionsDto, VideoOptionsDto, VideoProductOptionsDto, VideoShapeDto, VideoSoundOptionsDto, VideoVoiceChoiceDto, VideoVoiceOptionsDto } from "./domain/video-work.dto";
 export { PageBriefDto, PictureBriefDto, SceneBriefDto, StoryboardDto, TaskBriefDto, VideoMusicDto, VideoSoundDto, VideoVoiceDto } from "./domain/task-brief.dto";
 export { VIDEO_ACTION, VIDEO_RULES, VIDEO_SHAPE_DEFAULT, VIDEO_SHAPE_IDS, VIDEO_SOUND_ACTION, VIDEO_STILL_ACTION, type VideoShape } from "./domain/video-rules";
@@ -66,7 +68,8 @@ export { teamRules } from "./retention";
  */
 @Module({
   imports: [BullModule.registerQueue({ name: RUN_TASKS_QUEUE }), FlagsModule, AiModule, BriefModule, FilesModule, SocialModule, EntitlementsModule, BrandModule],
-  providers: [TeamSuggestions, LandingPages, PlanMakers, Team, Plans, Posts, Tasks, TaskRunner, ProductWork, VideoWork, TeamFeedback, TeamReaders, TeamProposals, TeamWaiting, TaskApprovals, StoreLooks, PutOn],
-  exports: [LandingPages, Team, Plans, Posts, Tasks, TaskApprovals, TaskRunner, ProductWork, VideoWork, StoreLooks, PutOn],
+  providers: [MadeVideos, TeamSuggestions, LandingPages, PlanMakers, Team, Plans, Posts, Tasks, TaskRunner, ProductWork, VideoWork, TeamFeedback, TeamReaders, TeamProposals, TeamWaiting, TaskApprovals, StoreLooks, PutOn],
+  exports: [MadeVideos, LandingPages, Team, Plans, Posts, Tasks, TaskApprovals, TaskRunner, ProductWork, VideoWork, StoreLooks, PutOn],
 })
 export class TeamModule {}
+export { PRODUCT_PHOTOS_MAX } from "./domain/product-rules";

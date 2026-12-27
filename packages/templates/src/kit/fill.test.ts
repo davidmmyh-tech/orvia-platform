@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { essential } from "../essential/index.ts";
+import { premiere } from "../premiere/index.ts";
 import { withValue } from "./changes.ts";
-import { fillTargets, pictureSlots, readFill } from "./fill.ts";
+import { fillTargets, pictureSlots, readFill, videoSlots } from "./fill.ts";
 import { defaultSettings } from "./template.ts";
 
 const defaults = defaultSettings(essential);
@@ -42,9 +43,27 @@ describe("what the fill action writes", () => {
   });
 
   it("says where a picture may be made, in the shape the template draws it", () => {
+    // The product itself is never drawn where a template shows it in a film's place.
+    expect(pictureSlots(premiere).map((slot) => slot.path)).not.toContain("home.hero.picture");
     expect(pictureSlots(essential).map((slot) => slot.path)).toEqual(["home.hero.picture", "home.story.picture", "about.picture"]);
     expect(pictureSlots(essential, "story")).toEqual([{ path: "home.story.picture", group: "story", note: essential.notes["home.story.picture"], ratio: [4, 3] }]);
     expect(pictureSlots(essential, "look")).toEqual([]);
+  });
+
+  it("asks for a film only where a template is drawn around one, never for any place a video may go", () => {
+    expect(videoSlots(essential)).toEqual([]);
+    expect(videoSlots(premiere).map(({ path, plan }) => [path, plan.shape, plan.scroll])).toEqual([
+      ["home.film.video", "wide", true],
+      ["home.film.phone", "tall", true],
+    ]);
+    expect(videoSlots(premiere, "story")).toEqual([]);
+    // What the Videographer keeps of a note (the API's `VIDEO_NOTE_MAX`): a longer one would be cut. The top bar lies over every film.
+    for (const { plan } of videoSlots(premiere)) {
+      expect(plan.note.length).toBeLessThanOrEqual(300);
+      expect(plan.note).toContain("top bar");
+    }
+    // Neither the film nor its place is ever written by the Web designer.
+    expect(fillTargets(premiere).map((target) => target.path)).not.toContain("home.film.video");
   });
 
   it("can be one group's alone", () => {

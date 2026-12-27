@@ -235,7 +235,11 @@ export class Tasks {
    * tasks only. One that cannot be approved (the approval refused) stays in review for a person.
    */
   async autoApprove(task: { id: string; workspaceId: string; accountId: string; campaignId: string | null; role: string }, approverId: string, utcOffsetMinutes: number): Promise<boolean> {
-    if (!task.campaignId) return false;
+    return task.campaignId ? this.approveByItself(task, approverId, utcOffsetMinutes) : false;
+  }
+
+  /** The approval of a draft nobody pressed a button for, in the name of who agreed to it before: a role that approves by itself, or a film made for a draft store's template (sites/fill.md, "The film"). False when refused: it stays in review. */
+  async approveByItself(task: { id: string; workspaceId: string; accountId: string; campaignId: string | null; role: string }, approverId: string, utcOffsetMinutes = 0): Promise<boolean> {
     try {
       await this.approve({ workspaceId: task.workspaceId, accountId: task.accountId, managesFiles: true }, task.id, approverId, utcOffsetMinutes);
       await this.prisma.campaignTask.update({ where: { id: task.id }, data: { approvedAutomatically: true }, select: { id: true } });

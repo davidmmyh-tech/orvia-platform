@@ -59,6 +59,7 @@ export class SiteTemplates {
       templates: offered.map(({ template, settings }, index) => ({
         key: template.key,
         version: template.version,
+        saved: store.templateSettings.some((row) => row.templateKey === template.key),
         settings: withSite(settings, store.siteContent),
         pictures: Object.fromEntries(named[index]!.flatMap((id) => (sizes.has(id) ? [[id, sizes.get(id)!]] : []))),
         models: modelsIn(template, settings).filter((id) => models.has(id)),

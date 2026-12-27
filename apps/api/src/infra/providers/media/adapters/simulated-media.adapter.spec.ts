@@ -122,7 +122,7 @@ describe("SimulatedMediaModel: a video", () => {
     const made = await media.generateVideo({ ...clip, resolution: "720p" });
     await media.joinVideos({ refs: [made.ref!, made.ref!], width: 1080, height: 1080 });
     expect(media.requests).toEqual([{ kind: "video", model: "simulated-video", prompt: "the cup turns", inputs: 1, seconds: 5, resolution: "720p" }]);
-    expect(media.joins).toEqual([{ refs: [made.ref, made.ref], width: 1080, height: 1080, overlay: null, ending: null }]);
+    expect(media.joins).toEqual([{ refs: [made.ref, made.ref], width: 1080, height: 1080, overlay: null, ending: null, scrub: false }]);
   });
 
   it("joins only the clips this simulator made, and fails a join when a test says so", async () => {

@@ -95,7 +95,7 @@ One fixed text, the same for both kinds. It is part of what the role is told (`V
 1. **No people.** No person is added, and no hand, arm or body either. No person's face is ever shown.
 2. **Realistic.** Real materials, light and physics. No cartoon, illustration or 3D-render look, no text or caption over it, no logo drawn in, no fantasy effect.
 3. **Product-centric.** The product is the subject: whole, sharp and in frame for the whole clip, nothing covering or competing with it; the camera moves around it or toward it.
-4. **A product's look is never invented.** Shape, colour, label, packaging and proportions are those of the pictures given: never changed, restyled, relabelled, opened, deformed or multiplied, and no variant added. With no photo of the product there is no product video (refused).
+4. **A product's look is never invented.** Shape, colour, label, packaging and proportions are those of the pictures given: never changed, restyled, relabelled, deformed or multiplied, and no variant added. It is never opened or taken apart, and its inside never shown, unless the pictures given show it that way. With no photo of the product there is no product video (refused).
 
 A picture that shows a person's face is not animated. The Videographer, the text model that is shown the pictures, is told to look at each one and, when any shows a face, to write no clip and answer with the marker `### Face: <numbers>`. The code reads it (`facesIn`) and the task fails as `picture_has_face`, with the pictures named in `campaign_tasks.face_file_ids` (`TaskWorkDto.faceFileIds`); nothing is sent to the video model, and only the reading is charged. The person is told which pictures, and that the team makes videos without people's faces. What this cannot catch: it relies on the text model reading the picture. A text model that reads no pictures is never shown them and says nothing; a model may miss a small, turned or blurred face, or call a drawn face on a label a face; and nothing looks at the clip, or at a product scene's still, after it is made, so a model that adds a person against the rules is seen only by the person who reviews the draft. For a product scene the marker is not used: the photos are not what moves, and the still is told to leave out everything around the product, people included.
 
@@ -207,7 +207,7 @@ Since 2026-12-25 (plan 17 stage 3) the item is a storyboard: the Team chat write
 - With no storyboard, the task waits for the Designer's task and uses that task's pictures, in their order (the first 6). A video line the Team chat planned beside the pictures, waiting for nothing, is read as waiting for the Designer's line and moved after it (`videoAfterPictures`).
 - With no Designer's line to wait for, the video is made of the photos the person sent in the chat (`Plans.adopt` gives them to the line). With neither, the plan is still accepted, and its task fails as `photo_missing` without anything being asked or charged.
 - A plan's video with no storyboard names no shape: it is tall; one with a storyboard has its shape (`format`). Its task is created with `make = video`, like one asked in the studio.
-- Its drafts are never approved by themselves: a person looks at every video (it is not in `AUTO_APPROVE_ROLES`).
+- Its drafts are never approved by themselves: a person looks at every video (it is not in `AUTO_APPROVE_ROLES`). The one exception is a film the fill action asked for a store that is still a draft (`sites/fill.md`, The film).
 - Approving a campaign's video keeps its file (`Files.keepAmong`), since it is made to go out in a post or be shown on the store; where storage refuses it, the draft stays in review.
 
 **In a post**
@@ -252,6 +252,17 @@ What the provider's reference shows, read 2026-12-25 (`plans/providers/runware/o
 
 - A video is a file of kind `generated_video` (`video/mp4`), with its width, height and length. It shows in the files page with a player.
 - Files are served with byte ranges (`Accept-Ranges`, 206) so a player can seek.
+
+### A film played by the scroll
+
+Owner, 2026-12-26. A store template may open on a film that the page's scroll plays, forward and back, never by itself ([sites/templates.md](sites/templates.md), "Premiere"). It is a storyboard with `scroll: true`, asked by the fill action or from the setting in the editor, always to the template's own plan.
+
+- **Its scenes are moments of one shot, not scenes.** One set, one light, one camera height. A still is drawn for each moment from the product's photos; each later one is also given the first, as the same photograph a little later (`MOMENT_PROMPT`). A clip then moves from each moment to the next, its first and last picture both given (`VideoRequest.last`), so 3 moments are 2 clips (`filmOf`).
+- **Only what the photos show.** The Videographer is told it plainly (`SCROLL_NOTE`): a moment never shows a view, an inside, a part or a state no photo shows. A product is opened or taken apart only when a photo shows it that way; otherwise the moments are a turn, a light that comes on, a step closer. It must read as well backwards as forwards, with calm space on both sides for the page's words.
+- **Where the models cannot do it** (the video model takes no last picture, or the image model only one): the first moment alone, one unbroken clip. Nothing is drawn that is not used.
+- **Written so a scroll can move through it**: the joining tool writes it again with every picture whole, 12 a second, with no sound (`JoinRequest.scrub`), 1600 by 900 for a wide screen and 720 by 1280 for a phone (`FILM_SHAPES`).
+- Silent, with no logo, end card or loop: the page writes its own words over it. Its sound cannot be changed.
+- The page fetches it whole, near the screen only, and moves its time with the scroll (`ScrollFilm`). With no script, with reduced motion or if it does not load, its first picture stands there and every word is readable.
 
 ### What goes on a video
 
@@ -339,6 +350,9 @@ Reviewing, approving and asking for changes are the tasks' own endpoints ([plan-
   - That a PNG handed to the provider's storage as a data address is served back at an address the tool reads, with its transparency kept, and that the address's ending (the storage names what it is handed by its own rule) does not stop the tool from reading it as a picture.
   - That the logo's edges are clean over moving video at 720p, and how the card's cut from the last scene looks (a hard cut; no fade is asked for).
   - What a join with two more inputs costs against the 2 cents held, and that nine scenes with a logo and a card (two calls: the tool takes ten inputs) come out as one video.
+- A film played by the scroll was tried by hand on real models while making Premiere's sample (2026-12-26): moments drawn from photos, clips between them, and the tool's writing with every picture whole (about 3.5 MB for 9 seconds). The code that asks for them has only been run against the simulator. To try in staging:
+  - A whole film from the fill action, on a product whose photos show only its outside: that nothing inside is made up, and that the join between two clips is not seen.
+  - The scroll on real phones, an older Android above all: whether moving a film's time stays smooth, and what holding it whole costs in memory.
 - Sound has only been run against the simulated models, and no music or speech model is chosen anywhere. To try in staging before either is chosen for customers:
   - The music model's terms: that music made with it may be used commercially, in customers' ads and stores. The reference says nothing about it; ask the provider in writing.
   - How the speech model's Arabic voices sound in Egyptian Arabic, with scripts written the way the Videographer writes them, and whether 13 characters a second fits a 5 second clip in Arabic and in English.
@@ -434,7 +448,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | Module | Why | What |
 | --- | --- | --- |
 | `core/accounts` | who is a member of the workspace | `CurrentMember`, `Membership`, `WorkspaceAccess` |
-| `core/ai` | the video is a media action, held and charged by the media runner, under the flag `ai_video` | `MediaRunner`, `SoundMade`, `WRITES_NO_WORDS` |
+| `core/ai` | the video is a media action, held and charged by the media runner, under the flag `ai_video` | `AiRunner`, `MediaRunner`, `SoundMade`, `WRITES_NO_WORDS` |
 | `core/auth` | the signed-in person who asks | `AuthenticatedUser`, `CurrentUser` |
 | `core/brief` | the language of the workspace's content, which a voiceover starts in | `Briefs` |
 | `core/files` | the pictures a video is made of, and the video made, are the workspace's files | `Files` |

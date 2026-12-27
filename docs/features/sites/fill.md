@@ -64,7 +64,22 @@ sequenceDiagram
 
 - Once a template is chosen on the templates page, the page offers "Let your team adapt your texts": a run for the whole site, with `from` the template the store left (`StartSiteFillDto.from`, kept on the run as `adaptFrom`).
 - The Web designer is given what the store's texts said there (each text target of that template with its saved value, read by `textsIn`) under `[What the store said in its previous template, <name>]`, and told to reuse their words and facts where a setting here has the same purpose, and to write from the brief only what they do not cover.
-- It is an ordinary run otherwise: the same checks and refusals, a proposal on a public store, the real credits said after, followed in the editor. Refused with `validation_failed` (`nothing_to_adapt` under `from`) when `from` is the template the store uses or one it has nothing saved in. It never asks for pictures.
+- It is an ordinary run otherwise: the same checks and refusals, a proposal on a public store, the real credits said after, followed in the editor. The page says what it may take before it is asked for (the texts' part of `store_siteFillCost`). Where the store saved nothing in the template it left (`saved` in `store_siteTemplates`), the page does not offer it: it says there are no words to bring over and sends the person to "Draft my site" in the editor. Refused with `validation_failed` (`nothing_to_adapt` under `from`) when `from` is the template the store uses or one it has nothing saved in. It never asks for pictures.
+
+**Draft again** (owner, 2026-12-26). Once the whole site was drafted in this template, "Draft my site" reads "Draft again"; while a proposal waits it is beside Approve and Discard. It opens the same dialog, with its list, cost and warning, and asks with `fresh`: every text and choice is written differently from what is there (the Web designer is shown it as the draft not to keep), and the pictures the team made are drawn again (`picturePlaces`), never one the person uploaded. The film is asked for again only when switched on. On a proposal the new run takes its place, and gives it back if it fails.
+
+**Photos for the film** (owner, 2026-12-26). Where the store shows no published product with a photo, the dialog asks for photos of the product, from the workspace's files or uploaded there (`videoPhotos`, up to `photosMax`), and the films are made from those. The first is also put where the template shows a picture while it has no film (`still` on its plan; Premiere's opening), so with the film switched off the page opens on that photo as it is, with no credits; with a product shown, on the product's first photo. That place is the merchant's: the Designer never draws the product for it. Never from words: with no photo at all the film is left out, which the dialog says beforehand, and the rest is made.
+
+**Before it starts** (owner, 2026-12-26). The dialog lists what the team may make (how many texts and choices, and each new picture and film by the place it goes in), following its switches, and warns that all of it uses credits, a film the most, and that used credits are not returned. Beside each part is what it may take at most (Cost, below).
+
+**The film** (owner, 2026-12-26; before, a fill never asked for a video).
+
+- A template drawn around a film says what the film is in the setting's note (`SettingNote.video`, a `VideoPlan`: the shape, whether the scroll plays it, up to 3 moments and a note), as it says what a picture is. `videoSlots` lists the places; a template with none is offered nothing.
+- With `videos` on, the run asks the Videographer for one film per place (`SiteVideos`, through the one ask every video goes through, `VideoWork.ask`): the template's words as they are, every moment drawn from the photos of the store's first published product (`StoreProductPhotos`, which commerce registers with). The film shows that product and is never made up: with no published product, or none of its photos, nothing is asked and the run says why (`photo_missing`).
+- For the whole site, only where the setting is empty. Never where a film already asked for is still being made or waits to be looked at. For one group, its own films, even where there is one.
+- **A film goes in its place by itself** (owner, 2026-12-26; before, a person approved each one). The run ends without waiting for it; it is a task of the Videographer with credits of its own. Once made, on a store that is a draft and still in that template, it is approved by itself (marked so on the task) and saved in its setting (`SiteFilmPlacing`), and an open editor takes it without starting again. On a public store it waits in review until a person approves it in its place, as all the team drafts there does. One that cannot be kept (storage full) waits in review too. `store_fill` lists the films the store's places still wait on, whichever run asked (`videos`), so each video setting in the editor follows its own.
+- In the dialog the switch is on where a place is empty, and says that a film uses far more credits than pictures. With `ai_video` off it is not shown. From the chat the proposal's `film` is off unless the Team chat puts it on.
+- One thing failing does not undo another: texts and pictures are kept when the film was not asked for (`videoError`).
 
 **What the Web designer writes.**
 
@@ -114,9 +129,9 @@ sequenceDiagram
 - The page tells how a run ended only when it watched it go. A run that ended before the page was opened is history.
 - A run that made something can be rated, in the line that says how it ended and in a proposal's bar (`site_fill`, [output-feedback.md](../output-feedback.md)).
 
-**Cost** (owner, 2026-12-19: only the real number after).
+**Cost** (owner, 2026-12-26: an expected cost before, the real one after; it reverses "nothing is estimated beforehand").
 
-- Nothing is estimated beforehand. The dialog says it uses AI credits; the line after the run says how many it took, texts and pictures together, on a failure too when a model was called.
+- The dialog says what the run may take at most, for the texts, the pictures and the films apart, and in all as its switches stand (`store_siteFillCost`). The API works it out from the very calls the run would make, priced as they are held (`AiRunner.quote`, `MediaRunner.quote`), so it is on the high side and the run usually takes less. A part that cannot be made now has no number and says so; nothing is made up; the line after the run says how many it took, texts and pictures together, on a failure too when a model was called.
 - Credits are held and charged by the AI runners like any other AI work. A picture that was not made is not charged.
 
 **Who.**
@@ -142,6 +157,7 @@ sequenceDiagram
 | Endpoint | operationId | Who |
 | --- | --- | --- |
 | `GET /v1/workspaces/{workspaceId}/store/site/fill` | `store_siteFill` | a member of the workspace |
+| `GET /v1/workspaces/{workspaceId}/store/site/fill/cost` | `store_siteFillCost` | the account's owner and admins |
 | `POST /v1/workspaces/{workspaceId}/store/site/fill` | `store_fillSite` | the account's owner and admins |
 | `GET /v1/workspaces/{workspaceId}/store/site/fill/{fillId}` | `store_getSiteFill` | a member of the workspace |
 | `POST /v1/workspaces/{workspaceId}/store/site/fill/{fillId}/again` | `store_fillAgain` | the account's owner and admins |
@@ -198,6 +214,7 @@ uses:
   core/brand: the fonts a store may use, offered to the Web designer for the look
   core/ai: the text and picture calls, their credits and their refusals
   core/team: the two roles as the model is told them, and the rule that reads the Designer's pictures
+  core/files: whether picked photos are pictures of the workspace, and which pictures the team made
   providers/ai: the shape of a turn sent to the text model
   core/brief: whether the brief is complete, and the brief as the team reads it
   core/accounts: who is a member of the workspace, and with which role
@@ -250,7 +267,8 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `core/auth` | who the acting person is | `AuthenticatedUser`, `CurrentUser` |
 | `core/brand` | the fonts a store may use, offered to the Web designer for the look | `FONT_CHOICES` |
 | `core/brief` | whether the brief is complete, and the brief as the team reads it | `Briefs`, `briefIncomplete`, `firstJsonObject` |
-| `core/team` | the two roles as the model is told them, and the rule that reads the Designer's pictures | `ROLES`, `RoleId`, `lookNote`, `pictureForPost`, `splitPictures`, `taskSystemTurn` |
+| `core/files` | whether picked photos are pictures of the workspace, and which pictures the team made | `Files` |
+| `core/team` | the two roles as the model is told them, and the rule that reads the Designer's pictures | `PRODUCT_PHOTOS_MAX`, `ROLES`, `RoleId`, `lookNote`, `pictureForPost`, `splitPictures`, `taskSystemTurn` |
 | `providers/ai` | the shape of a turn sent to the text model | `TextTurn` |
 
 **Tests**

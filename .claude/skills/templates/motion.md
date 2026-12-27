@@ -22,6 +22,8 @@ These are the kit's parts, in the order to build the rest, each with its test; u
 | `<ProductModel>` | client | A 3D model over its picture (`three-d.md`) | yes |
 | `<StoreVideo>` | client | A video of the store (one the team made, a `video` setting or a custom page's video block; `docs/features/videos.md`, "On the store"): the server draws its poster and nothing of the video is read until it is near the screen; always inline, and muted when it starts: one that has sound (`video.sound`) gets a button that turns it on (`soundLabels`: the store's words `video.unmute`, `video.mute`), and a video to watch (`controls`) keeps its sound in the browser's controls. Without `controls` it plays by itself while on screen and stays still under reduced motion, with a button that plays it; with `controls` it waits for the visitor. With no script it is the same video with the browser's controls (`kit/motion/store-video.tsx`) | yes |
 | `<ScrollScene>` | client | A tall section whose progress is written as CSS variables, one per step (`--p`, `--title`…), on the section; with `reel`, a row inside passed through sideways (`--reel-x`, and `--off`/`--dim` per item), mirrored in Arabic. Each scene runs its own loop, only while near the screen and only when the scroll moved; the variables are removed when it stops, so the markup falls back to its finished state (`kit/motion/scroll-scene.tsx`, the arithmetic in `scene-math.ts`) | yes (Horizon) |
+| `<TopBar>` | client | A header that stays in view, with nothing behind it at the page's top and a pane once the page scrolls; with no script the pane is always there | yes |
+| `<ScrollFilm>` | client | A film moved by the scroll ("A film", below) | yes |
 | `useScrollLoop` | client | One loop for the whole page, if several scenes ever share a screen | no: one loop per `ScrollScene` so far |
 | `<ScrollFrames>` | client | A frame sequence played by the scroll, loaded coarse to fine | no |
 | `<Layers>` | client | Pictures stacked and moved at their own rates in a pinned stage | no |
@@ -90,12 +92,18 @@ Depth from stills: a few pictures stacked in a pinned stage, the far ones moving
 
 ## Frame sequences
 
-A product turning, a camera moving, played by the scroll: numbered frames drawn on a canvas, never a video's `currentTime` (seeking lags under fast scroll).
+A product turning, a camera moving, played by the scroll: a film from the Videographer moved by its `currentTime` (`ScrollFilm`, below), or numbered frames drawn on a canvas.
 
 - Frames are WebP, kept small (tens of KB each), fewer on a phone than on a wide screen; a portrait set for phones. Measure the total a page downloads and tune the count to it.
 - Load the frames a scene rests on first, then every 16th, 8th, 4th… so a fast scroller always has a near frame; keep image elements, not decoded bitmaps (a phone runs out of memory).
 - The first frame is an ordinary `<img>` in the server's HTML: the still version, and what shows before script.
-- Our media generator makes pictures and 3D models, not video. A sequence comes from turning a product's 3D model (`three-d.md`) or from the merchant's own frames, so a template offers one only where the platform can fill it.
+- Frames come from turning a product's 3D model (`three-d.md`) or from the merchant's own, so a template offers a sequence only where the platform can fill it.
+
+**A film** (`<ScrollFilm>`, Premiere; decided 2026-12-26). An ordinary video lags when its `currentTime` is moved, as most of its pictures are only changes from another one. A film made for a scroll has every picture whole and is fetched whole before it is moved, so it does not: never hand `ScrollFilm` a video that was not made with `scroll: true`.
+
+- The template says what the film is in the setting's note (`video: VideoPlan`), for the Videographer: the shape, up to 3 moments and a note. Write each moment as what the camera sees, with a way out when the photos do not show it ("if a photo shows it open… otherwise…"). Never assume what the product is.
+- One film for wide screens and one for phones. Words over it stand where the plan keeps calm space. The store's top bar lies over the film too: the plan's `note` says which strip at the top stays empty, so no part of the product is behind the menu. The product stands whole and centred, about half the frame's height with a clear fifth above and below (`SCROLL_NOTE` says it for every such film), because a screen of another shape cuts the frame's edges; `ScrollFilm` stops growing past a screen twice as wide as it is high, so little is ever cut at the top and bottom. A `note` holds 300 characters at most (`VIDEO_NOTE_MAX`); a longer one is cut.
+- Under reduced motion, with no script or while it loads, its first picture is the page.
 
 ## Budgets
 

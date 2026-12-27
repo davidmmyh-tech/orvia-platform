@@ -48,6 +48,18 @@ export class DrawnPictures {
     return this.media.available("image");
   }
 
+  /** The writing of what each place's picture shows: the call `draw` starts with. */
+  private writing(ask: Pick<DrawRequest, "brief" | "note" | "places" | "look">) {
+    return { turns: [picturesSystemTurn(ask.brief), picturesRequest(ask)], maxOutputTokens: ROLES[PICTURE_ARTIST].maxOutputTokens };
+  }
+
+  /** The most `draw` may take, in credits: the writing and each picture. Null: no picture can be made now. */
+  async credits(ask: Pick<DrawRequest, "brief" | "note" | "places" | "look">): Promise<number | null> {
+    const drawn = async (place: PicturePlace) => (await this.media.quote({ kind: "image", ...pictureSize(place.ratio), inputs: 0 })) ?? (await this.media.quote({ kind: "image", ...PICTURE_SQUARE, inputs: 0 }));
+    const parts = await Promise.all([this.runner.quote(this.writing(ask)), ...ask.places.map(drawn)]);
+    return parts.reduce<number | null>((sum, part) => (sum === null || part === null ? null : sum + part), 0);
+  }
+
   /** Never throws: what could not be made is missing, with the first reason why. */
   async draw(ask: DrawRequest): Promise<Drawn> {
     let credits = 0;
@@ -57,8 +69,7 @@ export class DrawnPictures {
         workspaceId: ask.workspaceId,
         action: PICTURES_ACTION,
         role: PICTURE_ARTIST,
-        turns: [picturesSystemTurn(ask.brief), picturesRequest(ask)],
-        maxOutputTokens: ROLES[PICTURE_ARTIST].maxOutputTokens,
+        ...this.writing(ask),
         cache: "5m",
       });
       const outcome = await started.run(new AbortController().signal, () => undefined);

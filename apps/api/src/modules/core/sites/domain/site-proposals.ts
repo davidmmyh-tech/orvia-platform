@@ -13,6 +13,7 @@ const NOTE_MAX = 1_000;
 const siteFill = z.object({
   note: z.string().trim().max(NOTE_MAX).default(""),
   pictures: z.boolean().default(true),
+  film: z.boolean().default(false),
 });
 
 /**
@@ -33,7 +34,7 @@ export class SiteProposals implements OnModuleInit {
   onModuleInit(): void {
     this.kinds.register({
       kind: "site_fill",
-      about: 'the Web designer drafts the whole store site from the brief, and the Designer its pictures: {"note": "what to keep in mind, from the person", "pictures": true}. On a public store it becomes a proposal to approve in the editor. Only the owner and admins confirm it.',
+      about: 'the Web designer drafts the whole store site from the brief, and the Designer its pictures: {"note": "what to keep in mind, from the person", "pictures": true, "film": false}. Where the template of the store opens on a film of the product and has none yet, "film": true has the Videographer make it from the photos of the product, which costs far more than a picture. On a public store it becomes a proposal to approve in the editor. Only the owner and admins confirm it.',
       schema: siteFill,
       role: () => "web",
       managersOnly: true,
@@ -43,7 +44,7 @@ export class SiteProposals implements OnModuleInit {
         const store = await this.prisma.store.findUnique({ where: { workspaceId }, select: { templateKey: true } });
         if (!store) throw storeNotSetUp();
         const template = templateOf(store.templateKey);
-        const fill = await this.fills.start(workspaceId, userId, { template: template.key, version: template.version, ...(payload.note ? { note: payload.note } : {}), pictures: payload.pictures });
+        const fill = await this.fills.start(workspaceId, userId, { template: template.key, version: template.version, ...(payload.note ? { note: payload.note } : {}), pictures: payload.pictures, videos: payload.film });
         return { target: "site_fill", id: fill.id };
       },
     });

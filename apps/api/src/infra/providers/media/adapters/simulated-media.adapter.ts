@@ -65,7 +65,7 @@ const VOICE_REF = "simulated-voice:";
 
 const price = (microUsd: number, more: Partial<MediaPrice> = {}): MediaPrice => ({ microUsd, unit: "output", extra: false, measured: false, mode: null, quality: null, maxMegapixels: null, aboveMegapixels: null, megapixels: null, after: null, label: null, ...more });
 
-const NO_VOICE = { voices: [], textMax: null };
+const NO_VOICE = { voices: [], textMax: null, lastFrame: false };
 
 const FACTS: Record<string, Omit<MediaModelFacts, "model">> = {
   [SIMULATED_MEDIA_MODELS.image]: { kind: "image", prices: [price(SIMULATED_MEDIA_COST.image)], qualities: [], size: { min: 64, max: 2048, step: 16 }, seconds: null, maxInputs: 4, takesPrompt: true, materials: false, ...NO_VOICE, profile: { kind: "image" } },
@@ -77,6 +77,7 @@ const FACTS: Record<string, Omit<MediaModelFacts, "model">> = {
     size: null,
     seconds: null,
     maxInputs: 0,
+    lastFrame: false,
     takesPrompt: false,
     materials: false,
     voices: SIMULATED_VOICES.map((voice) => ({ key: voice.key, name: voice.name, languages: [...voice.languages] })),
@@ -124,6 +125,7 @@ const FACTS: Record<string, Omit<MediaModelFacts, "model">> = {
     takesPrompt: true,
     materials: false,
     ...NO_VOICE,
+    lastFrame: true,
     profile: { kind: "video" },
   },
 };
@@ -199,7 +201,7 @@ export class SimulatedMediaModel implements MediaProvider {
   readonly factsNow = new Map<string, Omit<MediaModelFacts, "model">>();
   readonly requests: Array<{ kind: MediaKind; model: string; prompt: string | null; width?: number; height?: number; format?: string; quality?: string; inputs: number; materials?: boolean; detail?: string; seed?: number; seconds?: number; resolution?: string; text?: string; language?: string; voice?: string }> = [];
   /** The joins asked for: how many clips, and the size. */
-  readonly joins: Array<{ refs: string[]; width: number; height: number; overlay: Buffer | null; ending: { picture: Buffer; seconds: number } | null }> = [];
+  readonly joins: Array<{ refs: string[]; width: number; height: number; overlay: Buffer | null; ending: { picture: Buffer; seconds: number } | null; scrub: boolean }> = [];
   /** The mixes asked for: whether the video came as its own bytes, and what was put on it. */
   readonly mixes: Array<{ video: "ref" | "bytes"; music: boolean; voice: boolean; seconds: number }> = [];
 
@@ -222,7 +224,7 @@ export class SimulatedMediaModel implements MediaProvider {
   }
 
   async generateVideo(request: VideoRequest): Promise<MediaResult> {
-    this.requests.push({ kind: "video", model: request.model, prompt: request.prompt, inputs: 1, seconds: request.seconds, resolution: request.resolution });
+    this.requests.push({ kind: "video", model: request.model, prompt: request.prompt, inputs: request.last ? 2 : 1, seconds: request.seconds, resolution: request.resolution });
     await this.take(MediaOperation.video, request.prompt, request.signal);
     const ref = `${CLIP_REF}${randomUUID()}`;
     this.clips.add(ref);
@@ -231,12 +233,12 @@ export class SimulatedMediaModel implements MediaProvider {
   }
 
   async joinVideos(request: JoinRequest): Promise<MediaResult> {
-    this.joins.push({ refs: [...request.refs], width: request.width, height: request.height, overlay: request.overlay?.bytes ?? null, ending: request.ending ? { picture: request.ending.picture.bytes, seconds: request.ending.seconds } : null });
+    this.joins.push({ refs: [...request.refs], width: request.width, height: request.height, overlay: request.overlay?.bytes ?? null, ending: request.ending ? { picture: request.ending.picture.bytes, seconds: request.ending.seconds } : null, scrub: request.scrub ?? false });
     await this.take(MediaOperation.join, "", request.signal);
     if (this.joinFailWith) throw this.joinFailWith;
     const base = { provider: this.name, operation: MediaOperation.join };
-    // One clip alone is joined only to have something put on it.
-    const fewest = request.overlay || request.ending ? 1 : JOIN_MIN;
+    // One clip alone is joined only to have something put on it, or for a scroll.
+    const fewest = request.overlay || request.ending || request.scrub ? 1 : JOIN_MIN;
     const known = request.refs.length >= fewest && request.refs.length <= JOIN_MAX && request.refs.every((ref) => this.clips.has(ref));
     const marked = (!request.overlay || looksLike(request.overlay.bytes, "png")) && (!request.ending || (Number.isInteger(request.ending.seconds) && request.ending.seconds >= 1 && request.ending.seconds <= ENDING_SECONDS_MAX));
     if (!known || !marked || !Number.isInteger(request.width) || !Number.isInteger(request.height) || request.width < 2 || request.height < 2) {

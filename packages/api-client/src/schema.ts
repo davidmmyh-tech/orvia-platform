@@ -5799,6 +5799,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/store/site/fill/cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a run would take
+         * @description The most each part of a run asked for now may take, in credits: worked out from the calls it would make, at the price they are held at. What it really took is on the run once it has ended, and is usually less. Nothing is asked for or held.
+         */
+        get: operations["store_siteFillCost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/store/site/fill/{fillId}": {
         parameters: {
             query?: never;
@@ -15116,6 +15136,8 @@ export interface components {
              * @default false
              */
             loop: boolean;
+            /** @description The video is a film a store's page plays by its scroll, forward and back: its scenes are the key moments of one unbroken shot, each clip moves from one moment to the next (`n` scenes make `n - 1` clips), and it has no sound, no logo, no end card and no loop, whatever is sent. With a video model that takes no last picture, or an image model that takes one picture alone, it is one clip from its first moment. Answered only when true. */
+            scroll?: boolean;
             /**
              * @description What should happen in the whole video. Empty in a plan, whose line says it.
              * @example Slow and calm, ending on the cup
@@ -15599,6 +15621,8 @@ export interface components {
              * @default false
              */
             loop: boolean;
+            /** @description The video is a film a store's page plays by its scroll, forward and back: its scenes are the key moments of one unbroken shot, each clip moves from one moment to the next (`n` scenes make `n - 1` clips), and it has no sound, no logo, no end card and no loop, whatever is sent. With a video model that takes no last picture, or an image model that takes one picture alone, it is one clip from its first moment. Answered only when true. */
+            scroll?: boolean;
             /**
              * @description What should happen in the whole video. Empty in a plan, whose line says it.
              * @example Slow and calm, ending on the cup
@@ -17434,6 +17458,23 @@ export interface components {
          * @enum {string}
          */
         StorePictureError: "credits_exhausted" | "plan_required" | "ai_unavailable" | "ai_media_closed" | "storage_full" | "brief_incomplete" | "workspace_locked" | "site_out_of_date" | "nothing_usable" | "failed";
+        SiteFillVideoDto: {
+            /**
+             * @description The setting the video is for.
+             * @example home.film.video
+             */
+            path: string;
+            /**
+             * Format: uuid
+             * @description The Videographer's task that makes it: `task_work` says how it goes, a person reviews it like any draft, and `store_saveSite` puts it in its place.
+             */
+            taskId: string;
+        };
+        /**
+         * @description Why a video was not asked for, as a key; null otherwise. `photo_missing`: the store has no published product with a photo to make it from.
+         * @enum {string}
+         */
+        SiteVideoError: "photo_missing" | "ai_video_closed" | "ai_media_closed" | "ai_unavailable" | "plan_required" | "credits_exhausted" | "workspace_locked" | "failed";
         /**
          * @description Null: the run wrote the site itself (the store was a draft). Otherwise the store was public and nothing was written: `open` waits for `store_approveProposal` or `store_discardProposal`; `applied` and `discarded` say which it was.
          * @enum {string}
@@ -17444,6 +17485,11 @@ export interface components {
             id: string;
             /** @description `queued` and `working`: it is running, and the site is not to be edited meanwhile. `done`: the site's settings hold what it wrote. `failed`: nothing was written; when changes were asked for on a proposal (`store_fillAgain`), that proposal is `open` again as it was. */
             status: components["schemas"]["SiteFillStatus"];
+            /**
+             * @description The template it was for.
+             * @example essential
+             */
+            template: string;
             /** @description The one group of settings it writes; null: every group. */
             group: string | null;
             /** @description Why the Web designer wrote nothing, as a key; null otherwise. On a run that is `done`: only pictures were made. */
@@ -17456,6 +17502,10 @@ export interface components {
             pictures: number;
             /** @description Why fewer pictures were made than asked for, as a key; null otherwise. */
             pictureError: components["schemas"]["StorePictureError"] | null;
+            /** @description The videos the Videographer was asked for: one for each place the template is drawn around a film (`videos` in `store_startFill`). Each is made after this run ends, with credits of its own, and is in the store only once a person puts it there. In `store_fill`, every video the store's places still wait on, whichever run asked for it. */
+            videos: components["schemas"]["SiteFillVideoDto"][];
+            /** @description Why a video was not asked for, as a key; null otherwise. `photo_missing`: the store has no published product with a photo to make it from. */
+            videoError: components["schemas"]["SiteVideoError"] | null;
             /** @description The credits it took: known once it has ended. */
             credits: number;
             /** @description Null: the run wrote the site itself (the store was a draft). Otherwise the store was public and nothing was written: `open` waits for `store_approveProposal` or `store_discardProposal`; `applied` and `discarded` say which it was. */
@@ -17480,6 +17530,25 @@ export interface components {
         SiteFillStateDto: {
             /** @description The store's last run, or null when it never had one. */
             latest: components["schemas"]["SiteFillDto"] | null;
+        };
+        SiteFillCostDto: {
+            /** @description The most the Web designer's texts and choices may take, in credits; 0 when there is nothing to write, null when it cannot be worked out now. */
+            texts: number | null;
+            /** @description The most the pictures may take, asked for with `pictures`; 0 when no place needs one, null when none can be made now. */
+            pictures: number | null;
+            /** @description The most the films may take, asked for with `videos`: each is charged to its own task when it is made. 0 when no place needs one, null when none would be made (`videoError`). */
+            videos: number | null;
+            /**
+             * @description The settings a picture would be made for, with `pictures`.
+             * @example [
+             *       "home.story.picture"
+             *     ]
+             */
+            picturePlaces: string[];
+            /** @description How many photos of the product a film can be made from; 0 when none can be made now. */
+            photosMax: number;
+            /** @description Why no film would be made, as a key; null otherwise. `photo_missing`: ask for photos of the product (`videoPhotos`). */
+            videoError: components["schemas"]["SiteVideoError"] | null;
         };
         StartSiteFillDto: {
             /**
@@ -17506,6 +17575,12 @@ export interface components {
              * @default false
              */
             pictures: boolean;
+            /** @description Also ask the Videographer for the films the template is drawn around, each from the template's own plan and the photos of the store's first product. For the whole site: only where the setting is empty. Never one that is already being made or waits to be looked at. Each is a task of its own with credits of its own, and costs far more than a picture. Nothing for a template with no such film. */
+            videos?: boolean;
+            /** @description A draft made anew ("Draft again"): every text and choice written differently from what is there now, and with `pictures` the pictures the team made drawn again (one the person uploaded is kept). It also takes the place of a proposal that waits, which is open again if this run fails. */
+            fresh?: boolean;
+            /** @description Photos of the product, pictures of the workspace, for a store that shows no product with a photo yet. The first is put where the template shows a picture while it has no film, when that place is empty; with `videos` the films are made from them, in place of the photos of the store's first published product. */
+            videoPhotos?: string[];
         };
         SiteFillAgainDto: {
             /**
@@ -17527,6 +17602,8 @@ export interface components {
             key: string;
             /** @description The version of its settings' schema these settings are in. */
             version: number;
+            /** @description Whether the store has settings of its own kept in it: once it left this one, they are what the Web designer may adapt from (`from` in `store_fillSite`). */
+            saved: boolean;
             /** @description The store's settings in it: the store's own now for the one it uses, those it saved there before, or what it would start with. */
             settings: {
                 [key: string]: unknown;
@@ -17566,7 +17643,7 @@ export interface components {
              * @example showcase
              * @enum {string}
              */
-            template: "essential" | "showcase" | "horizon";
+            template: "essential" | "showcase" | "horizon" | "premiere";
         };
         /** @enum {string} */
         StorePageKind: "campaign" | "extra";
@@ -39406,7 +39483,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed`: `group` with `nothing_to_fill` (no such group, or none of its settings is a text written from the brief), or `note` too long. */
+            /** @description `validation_failed`: `group` with `nothing_to_fill` (no such group, or none of its settings is a text written from the brief), or `note` too long; `videoPhotos` with `exists` (not pictures of this workspace). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -39457,6 +39534,77 @@ export interface operations {
             };
             /** @description `rate_limited` */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_siteFillCost: {
+        parameters: {
+            query?: {
+                /** @description Only this group of settings; left out: the whole site. */
+                group?: string;
+                /** @description How many photos the person picked for the films (`videoPhotos` in `store_fillSite`). Left out or 0: the product's own are used. */
+                photos?: number;
+                /** @description As `fresh` in `store_fillSite`. */
+                fresh?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SiteFillCostDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`. `forbidden`: a member; only the owner and admins ask.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up` */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

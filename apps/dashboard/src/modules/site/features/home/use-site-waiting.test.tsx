@@ -15,7 +15,7 @@ describe("what of the store's site waits for the person", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("is an open proposal for the owner and admins, and the team's draft pages for who may change pages", async () => {
-    mockApi({ [FILL]: () => ok({ latest: { status: "done", proposal: "open" } }), [PAGES]: () => ok({ items: [], canEdit: true, teamDrafts: 2 }) });
+    mockApi({ [FILL]: () => ok({ latest: { status: "done", proposal: "open", videos: [] } }), [PAGES]: () => ok({ items: [], canEdit: true, teamDrafts: 2 }) });
     renderWithApp(<Shown enabled manages />);
     expect(await screen.findByText("proposal 1, pages 2")).toBeInTheDocument();
   });

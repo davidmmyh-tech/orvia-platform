@@ -1,5 +1,5 @@
 /** The site module's reads with their cache keys. */
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { BEING_EDITED } from "@/lib/files/files-queries";
 import {
   checkSlug,
@@ -7,6 +7,7 @@ import {
   getSite,
   getSiteFill,
   getSiteFillById,
+  getSiteFillCost,
   getSiteTemplates,
   getStore,
   type SiteFill,
@@ -65,13 +66,26 @@ export const isFillRunning = (fill: SiteFill | null | undefined): boolean =>
   fill?.status === "queued" || fill?.status === "working";
 /** How often a run that is going is asked about. */
 const FILL_POLL_MS = 1500;
+/** How often a film that is being made for the site is asked about: it takes minutes. */
+const FILM_POLL_MS = 10_000;
 
 /** The store's last run of the fill action (sites/fill.md), asked again while it is going. */
 export const siteFillQuery = (workspaceId: string) =>
   queryOptions({
     queryKey: siteFillKey(workspaceId),
     queryFn: ({ signal }) => getSiteFill(workspaceId, signal),
-    refetchInterval: (query) => (isFillRunning(query.state.data) ? FILL_POLL_MS : false),
+    refetchInterval: (query) => (isFillRunning(query.state.data) ? FILL_POLL_MS : query.state.data?.videos.length ? FILM_POLL_MS : false),
+  });
+
+/** What a run may take, asked each time the dialog opens: prices and what the site has change. */
+export const siteFillCostQuery = (workspaceId: string, group: string | null, photos: number, fresh = false) =>
+  queryOptions({
+    queryKey: [...siteFillKey(workspaceId), "cost", group, photos, fresh] as const,
+    queryFn: ({ signal }) => getSiteFillCost(workspaceId, group, photos, fresh, signal),
+    // Photos added or removed: what was said stays until the new number is there.
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+    gcTime: 0,
   });
 
 /** One run by its id, the last one or not, asked again while it is going. */

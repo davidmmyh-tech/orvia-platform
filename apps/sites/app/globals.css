@@ -44,8 +44,9 @@
 .platform-page :where(small) {
   color: --theme(--color-s-muted);
 }
+/* A red leaning on the store's text colour, so it reads on a light page and on a dark one. */
 .platform-page :where([role="alert"]) {
-  color: #b42318;
+  color: color-mix(in oklab, #d92d20 65%, var(--s-ink));
 }
 .platform-page :where(form > p) {
   margin-block: 1.25rem;
@@ -65,8 +66,9 @@
   opacity: 0.6;
   cursor: default;
 }
-.platform-page :where(a) {
-  color: var(--s-main);
+/* The link colour, which is the main one only where it reads. A link drawn as a button keeps the button's own colours. */
+.platform-page :where(a:not(.bg-s-main)) {
+  color: var(--s-link);
   text-decoration: underline;
   text-underline-offset: 4px;
 }

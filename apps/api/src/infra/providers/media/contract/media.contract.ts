@@ -142,6 +142,18 @@ export function describeMediaContract(name: string, setup: MediaContractSetup): 
       for (const seconds of [0, 2.5, 11]) await expect(provider.joinVideos({ refs: [first.ref!, second.ref!], width: 720, height: 1280, ending: { picture: card, seconds } })).rejects.toBeInstanceOf(ProviderRejected);
     });
 
+    it("moves a clip from its first picture to its last, where the model takes one, and writes one clip alone again for a page's scroll", async () => {
+      const provider = setup(recordingLog());
+      const request = await video(provider);
+      expect((await provider.facts(request.model)).lastFrame).toBe(true);
+      const clip = await provider.generateVideo({ ...request, last: PHOTO });
+      expect(looksLike(clip.file.bytes, "mp4")).toBe(true);
+      const film = await provider.joinVideos({ refs: [clip.ref!], width: 1600, height: 900, scrub: true });
+      expect(looksLike(film.file.bytes, "mp4")).toBe(true);
+      // Only a video is moved from one picture to another.
+      expect((await provider.facts(provider.defaultModels.image)).lastFrame).toBe(false);
+    });
+
     it("makes one piece of music, as an MP3 file, with what it is mixed by", async () => {
       const provider = setup(recordingLog());
       const result = await provider.generateMusic(await music(provider));

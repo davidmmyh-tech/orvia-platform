@@ -11,6 +11,7 @@ import { ChooseTemplateDialog } from "./choose-template.dialog";
 import { TemplatePreviewDialog } from "./template-preview.dialog";
 import { THUMBNAILS } from "./thumbnails";
 import type { TemplateKey } from "../../shared/site.service";
+import { useFillCost } from "../../shared/use-fill-cost";
 import {
   type OfferedTemplate,
   offeredTemplates,
@@ -115,8 +116,8 @@ function Chooser({
   // The template the store left, once it changed here: what the Web designer may adapt from.
   const [left, setLeft] = useState<TemplateKey | null>(null);
   const inUse = offered.find((item) => item.key === current);
-  const changed = left !== null;
-  const changeTo = () => setLeft(current as TemplateKey);
+  // Only once the page knows the new one: until then the two are the same.
+  const changed = left !== null && left !== current;
 
   return (
     <div className="space-y-6">
@@ -176,7 +177,8 @@ function Chooser({
                       templateKey={item.key}
                       name={name}
                       isPublic={isPublic}
-                      onDone={changeTo}
+                      current={current as TemplateKey}
+                      onDone={setLeft}
                     />
                   )}
                 </div>
@@ -188,10 +190,12 @@ function Chooser({
       <div role="status">
         {changed && inUse && left && (
           <Adapt
+            key={`${left} ${inUse.key}`}
             workspaceId={workspaceId}
             to={inUse}
             from={left}
             fromName={offered.find((item) => item.key === left)?.name[locale] ?? left}
+            hasWords={offered.find((item) => item.key === left)?.saved ?? false}
             canEdit={canEdit}
             editor={editor}
           />
@@ -209,9 +213,9 @@ function Chooser({
           canEdit={canEdit}
           link={link}
           onClose={() => setViewing(null)}
-          onChanged={() => {
+          onChanged={(from) => {
             setViewing(null);
-            changeTo();
+            setLeft(from);
           }}
         />
       )}
@@ -225,6 +229,7 @@ function Adapt({
   to,
   from,
   fromName,
+  hasWords,
   canEdit,
   editor,
 }: {
@@ -232,6 +237,8 @@ function Adapt({
   to: OfferedTemplate;
   from: TemplateKey;
   fromName: string;
+  /** Whether the store saved anything in the template it left: with nothing there, there is nothing to adapt. */
+  hasWords: boolean;
   canEdit: boolean;
   editor: (label: string) => ReactNode;
 }) {
@@ -247,10 +254,16 @@ function Adapt({
             <p>{t("template.adapt.started")}</p>
             {editor(t("template.adapt.editor"))}
           </>
+        ) : canEdit && !hasWords ? (
+          <>
+            <p>{t("template.adapt.nothing", { from: fromName })}</p>
+            {editor(t("template.adapt.editor"))}
+          </>
         ) : (
           canEdit && (
             <>
               <p>{t("template.adapt.text", { name, from: fromName })}</p>
+              <AdaptCost workspaceId={workspaceId} />
               {error != null && (
                 <p className="font-semibold text-error">
                   {t("template.adapt.failed")} {t(errorKeyOf(error))}
@@ -265,5 +278,20 @@ function Adapt({
         )}
       </AlertDescription>
     </Alert>
+  );
+}
+
+/** What adapting the texts may take. It makes no picture and no film, so the texts' part is all of it. */
+function AdaptCost({ workspaceId }: { workspaceId: string }) {
+  const { t } = useT();
+  const { cost, loading } = useFillCost(workspaceId, null);
+  return (
+    <p>
+      {loading
+        ? t("site.fill.cost.loading")
+        : cost?.texts != null
+          ? t("template.adapt.cost", { credits: cost.texts })
+          : t("template.adapt.costUnknown")}
+    </p>
   );
 }

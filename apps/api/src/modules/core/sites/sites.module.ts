@@ -33,11 +33,15 @@ import { StorePictureSources } from "./domain/store-picture-sources";
 import { StorePictures } from "./domain/store-pictures";
 import { SiteFills } from "./domain/site-fills";
 import { DrawnPictures } from "./domain/drawn-pictures";
+import { SiteFilmPlacing } from "./domain/site-film-placing";
+import { SiteVideos } from "./domain/site-videos";
+import { StoreProductPhotos } from "./domain/store-product-photos";
 import { OwnDomains } from "./domain/own-domains";
 import { StoreAddresses } from "./domain/store-addresses";
 
 /** Public surface for other modules (they import only this file). */
 export { type StoreRef, Stores } from "./domain/stores";
+export { type ProductPhotosReader, StoreProductPhotos } from "./domain/store-product-photos";
 export { StoreOrderNumbers } from "./domain/store-order-numbers";
 export { StoreAddresses } from "./domain/store-addresses";
 export { OwnDomains } from "./domain/own-domains";
@@ -63,7 +67,7 @@ export { type Drawn, DrawnPictures } from "./domain/drawn-pictures";
 export { PICTURE_ERRORS, type PictureError, pictureErrorOf } from "./domain/drawn-picture-rules";
 export { StorePictures } from "./domain/store-pictures";
 export { PUBLIC_PREFIX, PUBLIC_WIDTHS, SYNC_PICTURES_QUEUE } from "./domain/public-picture-rules";
-export { SiteFillAgainDto, SiteFillDto, SiteFillStateDto, StartSiteFillDto } from "./domain/site-fill.dto";
+export { SiteFillAgainDto, SiteFillCostDto, SiteFillCostQuery, SiteFillDto, SiteFillStateDto, StartSiteFillDto } from "./domain/site-fill.dto";
 export { FILL_NOTE_MAX, SITE_FILL_ACTION } from "./domain/site-fill-rules";
 export { StoreModeration } from "./domain/store-moderation";
 export { StoreReports } from "./domain/store-reports";
@@ -91,7 +95,7 @@ export { sitesRules } from "./retention";
  */
 @Module({
   imports: [BullModule.registerQueue({ name: FILL_SITE_QUEUE }, { name: SYNC_PICTURES_QUEUE }), EntitlementsModule, FlagsModule, NotificationsModule, BriefModule, BrandModule, FilesModule, AiModule, OutboxModule, TeamModule],
-  providers: [SiteLook, SiteOnFacts, StoreOrderNumbers, StoreContactChanges, Stores, StoreAddresses, OwnDomains, StoreChanges, SitesCache, StoreBriefLink, StorePictureRequests, StorePictureSources, StorePictures, StoreModeration, StoreReports, StoreSites, SiteTemplates, TemplateGrants, DrawnPictures, SiteFills, SiteFillFeedback, SiteFillWaiting, StoreSiteReaders, SiteProposals],
-  exports: [Stores, StoreOrderNumbers, StoreAddresses, OwnDomains, StoreChanges, StoreModeration, StoreReports, StoreSites, SiteTemplates, TemplateGrants, DrawnPictures, SiteFills, StorePictures, StorePictureSources, StorePictureRequests, SitesCache],
+  providers: [SiteLook, SiteOnFacts, StoreOrderNumbers, StoreContactChanges, Stores, StoreAddresses, OwnDomains, StoreChanges, SitesCache, StoreBriefLink, StorePictureRequests, StorePictureSources, StorePictures, StoreModeration, StoreReports, StoreSites, SiteTemplates, TemplateGrants, DrawnPictures, StoreProductPhotos, SiteVideos, SiteFilmPlacing, SiteFills, SiteFillFeedback, SiteFillWaiting, StoreSiteReaders, SiteProposals],
+  exports: [Stores, StoreOrderNumbers, StoreProductPhotos, StoreAddresses, OwnDomains, StoreChanges, StoreModeration, StoreReports, StoreSites, SiteTemplates, TemplateGrants, DrawnPictures, SiteFills, StorePictures, StorePictureSources, StorePictureRequests, SitesCache],
 })
 export class SitesModule {}

@@ -673,6 +673,18 @@ describe("RunwareMediaModel: a video", () => {
     expect(result.ref).toBe(`https://vm.runware.ai/video/os/a1/ws/2/vi/${result.taskId}.mp4`);
   });
 
+  it("writes a video a page's scroll moves through with every picture whole, one clip alone too; and gives a clip its last picture", async () => {
+    const runware = fakeRunware();
+    const media = runware.build();
+    await media.joinVideos({ refs: ["https://vm.runware.ai/video/a.mp4"], width: 1600, height: 900, scrub: true });
+    expect(runware.submitted[0]).toMatchObject({ settings: { filterComplex: "[0:v]scale=1600:900,setsar=1,fps=12[v]", outputOptions: ["-c:v", "libx264", "-g", "1", "-bf", "0", "-crf", "24", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an"] } });
+    const facts = await media.facts(VIDEO);
+    expect(facts.lastFrame).toBe(true);
+    await media.generateVideo({ model: VIDEO, profile: facts.profile, prompt: "the lid lifts", input: frame, last: frame, seconds: 5 });
+    expect(runware.submitted.at(-1)).toMatchObject({ inputs: { frameImages: [{ frame: "first" }, { frame: "last" }] } });
+    await expect(media.generateVideo({ model: VIDEO, profile: { ...facts.profile, lastFrame: false }, prompt: "the lid lifts", input: frame, last: frame, seconds: 5 })).rejects.toMatchObject({ vendorCode: "last" });
+  });
+
   it("puts a picture over the clips and a still after them in the same join: both handed to Runware's storage, and taken away after", async () => {
     const runware = fakeRunware();
     const media = runware.build();

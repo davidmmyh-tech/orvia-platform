@@ -129,6 +129,16 @@ export class AiRunner {
   }
 
   /**
+   * The most an action may take, in credits, worked out as its hold is (`start`): what a person is
+   * told before asking. Nothing is held or sent. Null: no action can run now.
+   */
+  async quote(input: Pick<AiAction, "turns" | "maxOutputTokens">): Promise<number | null> {
+    const ready = await this.ready();
+    if (!ready.ok || (await this.gate.state()).closed !== null) return null;
+    return creditsFor(holdCostOf(input.turns, input.maxOutputTokens, ratesFrom(ready.rate)), ready.creditMicroUsd);
+  }
+
+  /**
    * Starts an action: refused with `ai_unavailable` (no provider, no prices, the gate closed, or pictures for a model that reads none),
    * `plan_required` or `credits_exhausted`, before anything is sent to the provider.
    */

@@ -104,9 +104,11 @@ export function soundOf(board: Pick<Storyboard, "loop" | "sound">): VideoSound {
 }
 
 /** How long a storyboard's video will be, in seconds: a clip per scene, as long as the models in use make them. Null until that is known. */
-export function secondsOf(board: Pick<Storyboard, "scenes">, options: VideoOptions | undefined, endSeconds = 0): number | null {
+export function secondsOf(board: Pick<Storyboard, "scenes" | "scroll">, options: VideoOptions | undefined, endSeconds = 0): number | null {
   if (!options) return null;
   const products = board.scenes.filter((scene) => scene.kind === "product").length;
+  // Moments of one shot: a clip from each to the next (the API's `filmOf`).
+  if (board.scroll) return Math.max(1, products - 1) * options.product.secondsPerScene;
   return (board.scenes.length - products) * options.secondsPerPicture + products * options.product.secondsPerScene + endSeconds;
 }
 
@@ -155,6 +157,9 @@ export function storyboardOf(raw: Record<string, unknown>): Storyboard {
     on: videoOnOf({ loop: raw.loop === true, on: raw.on && typeof raw.on === "object" ? (raw.on as VideoOn) : undefined }),
   };
 }
+
+/** A film's scenes with one of them changed: its moments show one product, so the photos of one are the photos of all. */
+export const withSamePhotos = (scenes: readonly SceneBrief[], photos: SceneBrief["photos"]): SceneBrief[] => scenes.map((scene) => (scene.kind === "product" ? { ...scene, photos: [...(photos ?? [])] } : scene));
 
 export const pictureScenes = (board: Storyboard) => board.scenes.filter((scene) => scene.kind === "picture").length;
 export const productScenes = (board: Storyboard) => board.scenes.filter((scene) => scene.kind === "product").length;

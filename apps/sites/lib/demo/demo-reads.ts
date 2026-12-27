@@ -7,7 +7,7 @@ import { defaultSettings, demoSettings, type TemplateDefinition, type TemplateKe
 import type { CartData } from "../cart-rules";
 import type { CatalogData, ListQuery, ProductData, ProductsData } from "../catalog-view";
 import type { SiteData } from "../site";
-import { DEMO_MINOR_UNITS, demoCard, demoModels, demoPictureFacts, demoCartOf, demoCatalogOf, demoIndexOf, demoLowest, demoProduct, demoSpecPair } from "./demo-store";
+import { DEMO_MINOR_UNITS, demoCard, demoModels, demoPictureFacts, demoCartOf, demoCatalogOf, demoIndexOf, demoLowest, demoProduct, demoSpecPair, demoVideoFacts } from "./demo-store";
 
 /**
  * Products on one page of a sample list. Fewer than a store's (24, `STORE_LIST_PAGE` in the API) on
@@ -19,7 +19,7 @@ export const DEMO_PAGE_SIZE = 6;
 export function demoSiteData(template: TemplateKey): SiteData {
   const definition = templates[template] as TemplateDefinition<unknown>;
   const settings = demoSettings(definition) ?? defaultSettings(definition);
-  return { template, version: definition.version, settings, facts: definition.demo.facts, pictures: demoPictureFacts(definition.demo), models: demoModels(definition.demo) };
+  return { template, version: definition.version, settings, facts: definition.demo.facts, pictures: demoPictureFacts(definition.demo), models: demoModels(definition.demo), videos: demoVideoFacts(definition.demo) };
 }
 
 export const demoCatalog = (template: TemplateKey): CatalogData => demoCatalogOf(templates[template].demo);

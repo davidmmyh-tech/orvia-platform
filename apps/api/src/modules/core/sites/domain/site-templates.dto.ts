@@ -12,6 +12,9 @@ export class SiteTemplateDto {
   @ApiProperty({ description: "The version of its settings' schema these settings are in." })
   version!: number;
 
+  @ApiProperty({ description: "Whether the store has settings of its own kept in it: once it left this one, they are what the Web designer may adapt from (`from` in `store_fillSite`)." })
+  saved!: boolean;
+
   @ApiProperty({ type: Object, additionalProperties: true, description: "The store's settings in it: the store's own now for the one it uses, those it saved there before, or what it would start with." })
   settings!: Record<string, unknown>;
 

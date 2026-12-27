@@ -62,11 +62,11 @@ export interface TemplateDemo {
   delivery: { name: Localized; cost: number; freeOver: number | null; time: Localized };
 }
 
-/** A sample picture's shape: a product's is square, a page's is wide, the logo square and small. A model is a 3D model, no picture. */
-export type DemoPictureKind = "square" | "wide" | "logo" | "model";
+/** A sample picture's shape: a product's is square, a page's is wide, the logo square and small. A model is a 3D model, no picture. A film is a video a page's scroll plays, wide or tall, kept with its first picture. */
+export type DemoPictureKind = "square" | "wide" | "logo" | "model" | "film" | "filmTall";
 
 /** Goes up when the sample pictures change, so no browser keeps an old one: it is in their addresses. */
-export const DEMO_PICTURE_VERSION = "demo-4";
+export const DEMO_PICTURE_VERSION = "demo-5";
 
 /** Each shape's size and the files kept of it: the widths a store's public copies have, and for the logo its icons and share picture. */
 export const DEMO_PICTURE_FILES: Record<DemoPictureKind, { width: number; height: number; names: string[] }> = {
@@ -74,6 +74,8 @@ export const DEMO_PICTURE_FILES: Record<DemoPictureKind, { width: number; height
   wide: { width: 1600, height: 1000, names: ["320.webp", "640.webp", "1024.webp", "1600.webp"] },
   logo: { width: 512, height: 512, names: ["320.webp", "512.webp", "icon-32.png", "icon-180.png", "icon-192.png", "icon-512.png", "share.jpg"] },
   model: { width: 0, height: 0, names: ["model.glb"] },
+  film: { width: 1280, height: 720, names: ["640.webp", "1280.webp", "video.mp4"] },
+  filmTall: { width: 720, height: 1280, names: ["320.webp", "720.webp", "video.mp4"] },
 };
 
 /** A sample picture's id, made from its name (FNV-1a, 48 bits): the same every time, in the shape of a file's id, so a template's settings take it. */

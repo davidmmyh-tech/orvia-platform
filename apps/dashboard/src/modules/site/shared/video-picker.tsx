@@ -31,6 +31,12 @@ const PENDING = {
  * the button opens that work again. With videos switched off (`askClosed`) it says so, and offers
  * no ask.
  */
+/** Whether a video is of the shape a place is drawn for: a tall one on a phone's screen, a wide one on a computer's. One whose size is not known is offered. */
+export function fitsShape(file: { width?: number | null; height?: number | null }, shape: "tall" | "square" | "wide" | undefined): boolean {
+  if (!shape || !file.width || !file.height) return true;
+  return shape === (file.width === file.height ? "square" : file.width > file.height ? "wide" : "tall");
+}
+
 export function VideoPicker({
   id,
   workspaceId,
@@ -40,6 +46,7 @@ export function VideoPicker({
   onAskVideo,
   pending = null,
   askClosed = false,
+  shape,
 }: {
   id: string;
   workspaceId: string;
@@ -50,6 +57,8 @@ export function VideoPicker({
   onAskVideo?: () => void;
   pending?: VideoPending | null;
   askClosed?: boolean;
+  /** The one shape the place is drawn for: only videos of it are offered, and the one chosen now. */
+  shape?: "tall" | "square" | "wide";
 }) {
   const { t, locale } = useT();
   const videos = useQuery(videosQuery(workspaceId));
@@ -67,10 +76,11 @@ export function VideoPicker({
       </Alert>
     );
 
-  const { items, total } = videos.data;
+  const { items: all, total } = videos.data;
+  const items = all.filter((file) => file.id === value || fitsShape(file, shape));
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
   // A video chosen before that is gone from the files: said, and it can be taken off.
-  const gone = value !== null && !items.some((file) => file.id === value) && total <= items.length;
+  const gone = value !== null && !all.some((file) => file.id === value) && total <= all.length;
   const ask = (
     <div className="space-y-2">
       {onAskVideo && pending && (
@@ -143,7 +153,7 @@ export function VideoPicker({
           );
         })}
       </ul>
-      {total > items.length && <p className="text-[13px] text-muted-foreground">{t("site.video.newest", { count: items.length })}</p>}
+      {total > all.length && <p className="text-[13px] text-muted-foreground">{t("site.video.newest", { count: items.length })}</p>}
       {gone && <p className="text-[13px] text-muted-foreground">{t("site.video.gone")}</p>}
       <div className="flex flex-wrap items-center gap-2">
         {value && (

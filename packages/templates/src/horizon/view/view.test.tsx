@@ -4,7 +4,7 @@ import { contrast, defaultSettings, readSettings, type StoreFacts, templates } f
 import { shop } from "../../test-catalog.ts";
 import { type CartPageView, views, type ViewProps } from "../../view.ts";
 import type { HorizonSettings } from "../schema.ts";
-import { NIGHT_TEXT, nightOf } from "../theme.ts";
+import { NIGHT_TEXT, nightOf } from "../../kit/night.ts";
 
 const BACK = "11111111-1111-4111-8111-111111111111";
 const RISE = "22222222-2222-4222-8222-222222222222";

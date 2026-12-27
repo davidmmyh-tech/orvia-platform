@@ -8,6 +8,8 @@ import essentialAr from "@orvistra/templates/thumbnails/essential.ar.jpg";
 import essentialEn from "@orvistra/templates/thumbnails/essential.en.jpg";
 import horizonAr from "@orvistra/templates/thumbnails/horizon.ar.jpg";
 import horizonEn from "@orvistra/templates/thumbnails/horizon.en.jpg";
+import premiereAr from "@orvistra/templates/thumbnails/premiere.ar.jpg";
+import premiereEn from "@orvistra/templates/thumbnails/premiere.en.jpg";
 import showcaseAr from "@orvistra/templates/thumbnails/showcase.ar.jpg";
 import showcaseEn from "@orvistra/templates/thumbnails/showcase.en.jpg";
 import type { StaticImageData } from "next/image";
@@ -21,6 +23,7 @@ const THUMBNAILS: Partial<Record<TemplateKey, Record<Locale, StaticImageData>>> 
   essential: { en: essentialEn, ar: essentialAr },
   showcase: { en: showcaseEn, ar: showcaseAr },
   horizon: { en: horizonEn, ar: horizonAr },
+  premiere: { en: premiereEn, ar: premiereAr },
 };
 
 export interface TemplateCard {
@@ -45,10 +48,15 @@ function demoBase(): string | null {
   return base ? base.replace(/\/+$/, "") : null;
 }
 
+/** The newest template, shown first here (the owner's choice, 2026-12-26). The others keep the order a person choosing one sees. */
+const FIRST: TemplateKey = "premiere";
+
 /** The templates as the landing shows them: their own names and summaries, in the page's language. */
 export function templateCards(locale: Locale): TemplateCard[] {
   const base = demoBase();
-  return publicTemplateKeys().flatMap((key) => {
+  const keys = publicTemplateKeys();
+  const ordered = keys.includes(FIRST) ? [FIRST, ...keys.filter((key) => key !== FIRST)] : keys;
+  return ordered.flatMap((key) => {
     const thumbnail = THUMBNAILS[key];
     if (!thumbnail) return [];
     return [

@@ -491,6 +491,13 @@ export class Files {
     return new Set(rows.map((row) => row.id));
   }
 
+  /** Which of these ids are pictures the team made, not ones a person uploaded. */
+  async madePicturesAmong(workspaceId: string, fileIds: string[]): Promise<Set<string>> {
+    if (fileIds.length === 0) return new Set();
+    const rows = await this.prisma.workspaceFile.findMany({ where: { id: { in: fileIds }, workspaceId, kind: "generated_design" }, select: { id: true } });
+    return new Set(rows.map((row) => row.id));
+  }
+
   /** Which of these ids are ready 3D models of this workspace: what a store's model setting may name. */
   async modelsAmong(workspaceId: string, fileIds: string[]): Promise<Set<string>> {
     if (fileIds.length === 0) return new Set();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reelFocus, reelOffset, sceneProgress, settle, stepValues, within } from "./scene-math.ts";
+import { filmTime, reelFocus, reelOffset, sceneProgress, settle, stepValues, within } from "./scene-math.ts";
 
 /** .claude/skills/templates/motion.md, "Scroll scenes" */
 describe("a scroll scene's arithmetic", () => {
@@ -25,6 +25,14 @@ describe("a scroll scene's arithmetic", () => {
       ["--p", "0.4"],
       ["--rise", "0.875"],
     ]);
+  });
+
+  it("stands a film where the scroll is: its first picture before its window, its last a hair before the end", () => {
+    expect(filmTime(0, [0.1, 0.9], 9)).toBe(0);
+    expect(filmTime(0.5, [0.1, 0.9], 9)).toBeCloseTo(4.475);
+    expect(filmTime(1, [0.1, 0.9], 9)).toBeCloseTo(8.95);
+    // Not read yet.
+    expect(filmTime(0.5, [0, 1], 0)).toBe(0);
   });
 
   it("moves a reel the reading direction, only as far as it overflows", () => {

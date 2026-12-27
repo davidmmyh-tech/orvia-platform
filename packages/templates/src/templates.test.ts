@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultSettings, FIELD_KINDS, isTemplateKey, LANGUAGES, modelsIn, pageOfPath, pagePath, PAGE_KEYS, picturesIn, readSettings, settingPaths, type TemplateDefinition, templates, textIn, videosIn } from "./index.ts";
+import { defaultSettings, FIELD_KINDS, isTemplateKey, LANGUAGES, modelsIn, pageOfPath, pagePath, PAGE_KEYS, picturesIn, readSettings, settingPaths, type TemplateDefinition, templates, textIn, VIDEO_PLAN_BOUNDS, videosIn } from "./index.ts";
 import { missingPolicies, readSiteContent, siteSchema, socialOffers } from "./kit/site-content.ts";
 import { languagePrefix, splitLanguage } from "./kit/localized.ts";
 import { contrast, readableOn, resolveTheme, themeChecks, themeSchema, themeVars } from "./kit/theme.ts";
@@ -24,6 +24,22 @@ describe.each(all)("template $key", (template) => {
     const paths = settingPaths(withListItems(template)).sort();
     expect(template.fields.map((field) => field.path).sort()).toEqual(paths);
     expect(Object.keys(template.notes).sort()).toEqual(paths);
+  });
+
+  it("plans its films in words the Videographer is given whole: what each moment shows, and where the page writes (videos.md)", () => {
+    for (const [path, { video: plan }] of Object.entries(template.notes)) {
+      if (!plan) continue;
+      expect(template.fields.find((field) => field.path === path)?.kind, path).toBe("video");
+      expect(plan.scenes.length, path).toBeGreaterThan(0);
+      expect(plan.scenes.length, path).toBeLessThanOrEqual(VIDEO_PLAN_BOUNDS.scenes);
+      for (const scene of plan.scenes) {
+        expect(scene.trim(), path).toBe(scene);
+        expect(scene.length, scene).toBeGreaterThan(40);
+        expect(scene.length, scene).toBeLessThanOrEqual(VIDEO_PLAN_BOUNDS.scene);
+      }
+      expect(plan.note.length, path).toBeGreaterThan(40);
+      expect(plan.note.length, path).toBeLessThanOrEqual(VIDEO_PLAN_BOUNDS.note);
+    }
   });
 
   it("gives every field a known kind, a group that exists and a label in both languages", () => {

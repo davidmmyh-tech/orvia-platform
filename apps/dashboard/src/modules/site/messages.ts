@@ -101,13 +101,18 @@ export const siteMessages = defineMessages("site", {
     "editor.offer.title": "From your brief:",
     "editor.offer.add": "Add {name}",
     "fill.open": "Draft my site",
+    "fill.again": "Draft again",
+    "fill.titleFresh": "Have your team make a new draft?",
+    "fill.descriptionFresh":
+      "Your Web designer writes everything again from your brief, in new words and with other choices of sections, layout and look. This replaces the draft there now, and what you changed in it by hand; your policies, links and menu stay as they are. On a public store nothing changes until you approve it.",
+    "fill.pictures.fresh": "Pictures your team made are made again, each for credits. Pictures you uploaded are kept.",
     "fill.openGroup": "Draft this section again",
     "fill.title": "Have your Web designer draft your site?",
     "fill.titleGroup": "Have “{group}” drafted again?",
     "fill.description":
-      "Your Web designer writes the texts from your brief, in your store's languages, and chooses which sections show and how they are laid out. They also choose your store's colours, fonts and corners from your brand kit. This replaces what is there now; your policies, links and menu stay as they are. On a public store nothing changes until you approve what they made. This uses AI credits.",
+      "Your Web designer writes the texts from your brief, in your store's languages, and chooses which sections show and how they are laid out. They also choose your store's colours, fonts and corners from your brand kit. This replaces what is there now; your policies, links and menu stay as they are. On a public store nothing changes until you approve what they made.",
     "fill.descriptionGroup":
-      "Your Web designer writes this section again from your brief. This replaces what is there now. On a public store nothing changes until you approve it. This uses AI credits.",
+      "Your Web designer writes this section again from your brief. This replaces what is there now. On a public store nothing changes until you approve it.",
     "review.preview.failed": "The preview of your store didn't load.",
     "review.fill.title": "Your store's site",
     "review.fill.preview": "Your store with these changes",
@@ -138,6 +143,39 @@ export const siteMessages = defineMessages("site", {
       "Only where there is no picture yet: yours are kept. Each picture uses more credits than the texts.",
     "fill.pictures.replaces":
       "A new picture for this section, in place of the one there now. Each picture uses more credits than the texts.",
+    "fill.photos.label": "Photos of your product",
+    "fill.photos.hint":
+      "Your store has no published product with a photo yet, so pick what the film is made from: up to {max} clear photos of the product itself. Don't want a film? Switch it off above and the first photo is shown instead.",
+    "fill.photos.stillHint":
+      "Your store has no published product with a photo yet. Add one and the first photo is what the page opens on, as it is. This uses no credits.",
+    "fill.videos.still":
+      "No film: the page opens on a still photo of your product instead. You can ask for the film later from the editor.",
+    "fill.photos.add": "Add photos",
+    "fill.photos.missing": "Add at least one photo of your product above. Without one, the film is left out and the rest is made.",
+    "fill.assets.videosPicked": "New films: {count}, from the photos you picked",
+    "fill.assets.noFilm": "The film will not be made.",
+    "fill.cost.upTo": "up to {credits} credits",
+    "fill.cost.total": "Expected cost",
+    "fill.cost.hint": "The most it should take. It is usually less.",
+    "fill.cost.loading": "Working out what it may cost",
+    "fill.cost.failed": "The expected cost didn't load.",
+    "fill.cost.unknown": "The expected cost is not known right now. You see how many credits it took when it ends.",
+    "fill.assets.title": "What your team may make",
+    "fill.assets.texts": "Texts and layout choices: up to {count}, in place of the ones there now",
+    "fill.assets.pictures": "New pictures: {count}",
+    "fill.assets.videos": "New films: {count}, from the photos of your first product",
+    "fill.assets.warning":
+      "Everything on this list uses AI credits, and credits used are not returned if you don't keep the result. You see how many it took when it ends.",
+    "fill.assets.warningFilm":
+      "Everything on this list uses AI credits, and the films use the most by far. Credits used are not returned if you don't keep the result. To spend less, switch the film off and ask for it later.",
+    "fill.videos.label": "Ask your Videographer for the film",
+    "fill.videos.hint":
+      "The film this template opens on, made from the photos of your first product. It is made after the draft and goes in its place by itself; on a public store it waits for you to approve it. It uses far more credits than pictures. One already on its way is not asked for twice.",
+    "fill.videos.asked":
+      "Films from your Videographer: {count}. They take a few more minutes, then go in their places by themselves. On a public store each one waits for you to approve it.",
+    "fill.videos.none": "The film was not asked for.",
+    "fill.error.photo_missing":
+      "It is made from photos of your product: publish a product with a photo, then try again.",
     "fill.note.label": "Anything to tell your team? (optional)",
     "fill.note.hint": "For example: shorter, warmer, about the new collection.",
     "fill.note.tooLong": "Keep this under 1,000 characters.",
@@ -356,13 +394,18 @@ export const siteMessages = defineMessages("site", {
     "editor.offer.title": "من ملخص نشاطك:",
     "editor.offer.add": "ضيف {name}",
     "fill.open": "اكتب مسودة موقعي",
+    "fill.again": "مسودة جديدة",
+    "fill.titleFresh": "تخلّي فريقك يعمل مسودة جديدة؟",
+    "fill.descriptionFresh":
+      "مصمم الموقع هيكتب كل حاجة من الأول من ملخص نشاطك، بكلام جديد واختيارات تانية للأقسام والترتيب والشكل. ده هيحل مكان المسودة الموجودة، واللي غيّرته فيها بإيدك؛ سياساتك وروابطك وترتيب القائمة هيفضلوا زي ما هم. لو المتجر منشور، مفيش حاجة هتتغيّر غير لما توافق.",
+    "fill.pictures.fresh": "الصور اللي فريقك عملها هتتعمل من جديد، وكل صورة بتاخد من رصيدك. الصور اللي إنت رفعتها هتفضل زي ما هي.",
     "fill.openGroup": "اكتب مسودة القسم ده من جديد",
     "fill.title": "مصمم الموقع يكتب لك مسودة موقعك؟",
     "fill.titleGroup": "نكتب مسودة «{group}» من جديد؟",
     "fill.description":
-      "مصمم الموقع هيكتب النصوص من ملخص نشاطك، بلغات متجرك، ويختار أنهي أقسام تظهر وتترتّب إزاي. وكمان هيختار ألوان متجرك وخطوطه وزواياه من هوية علامتك. ده هيحل مكان الموجود دلوقتي؛ سياساتك وروابطك وترتيب القائمة هيفضلوا زي ما هم. لو المتجر منشور، مفيش حاجة هتتغيّر غير لما توافق على اللي اتعمل. ده بيستخدم من رصيد الذكاء الاصطناعي.",
+      "مصمم الموقع هيكتب النصوص من ملخص نشاطك، بلغات متجرك، ويختار أنهي أقسام تظهر وتترتّب إزاي. وكمان هيختار ألوان متجرك وخطوطه وزواياه من هوية علامتك. ده هيحل مكان الموجود دلوقتي؛ سياساتك وروابطك وترتيب القائمة هيفضلوا زي ما هم. لو المتجر منشور، مفيش حاجة هتتغيّر غير لما توافق على اللي اتعمل.",
     "fill.descriptionGroup":
-      "مصمم الموقع هيكتب القسم ده من جديد من ملخص نشاطك. ده هيحل مكان الموجود دلوقتي. لو المتجر منشور، مفيش حاجة هتتغيّر غير لما توافق. ده بيستخدم من رصيد الذكاء الاصطناعي.",
+      "مصمم الموقع هيكتب القسم ده من جديد من ملخص نشاطك. ده هيحل مكان الموجود دلوقتي. لو المتجر منشور، مفيش حاجة هتتغيّر غير لما توافق.",
     "review.preview.failed": "ما قدرناش نجيب معاينة متجرك.",
     "review.fill.title": "موقع متجرك",
     "review.fill.preview": "متجرك بالتغييرات دي",
@@ -392,6 +435,38 @@ export const siteMessages = defineMessages("site", {
       "بس في الأماكن اللي لسه مفيهاش صورة: صورك هتفضل زي ما هي. كل صورة بتستخدم رصيد أكتر من النصوص.",
     "fill.pictures.replaces":
       "صورة جديدة للقسم ده، مكان الموجودة دلوقتي. كل صورة بتستخدم رصيد أكتر من النصوص.",
+    "fill.photos.label": "صور منتجك",
+    "fill.photos.hint":
+      "متجرك لسه مفيهوش منتج منشور بصورة، فاختار الفيلم يتعمل من إيه: لحد {max} صور واضحة للمنتج نفسه. مش عايز فيلم؟ اقفله من فوق وأول صورة هتظهر مكانه.",
+    "fill.photos.stillHint":
+      "متجرك لسه مفيهوش منتج منشور بصورة. ضيف صورة، وأول واحدة هي اللي الصفحة هتفتح بيها زي ما هي. ده مش بياخد من رصيدك.",
+    "fill.videos.still":
+      "من غير فيلم: الصفحة هتفتح بصورة ثابتة لمنتجك بداله. وتقدر تطلب الفيلم بعدين من المحرر.",
+    "fill.photos.add": "ضيف صور",
+    "fill.photos.missing": "ضيف صورة واحدة على الأقل لمنتجك فوق. من غيرها الفيلم مش هيتعمل والباقي هيتعمل عادي.",
+    "fill.assets.videosPicked": "أفلام جديدة: {count}، من الصور اللي اخترتها",
+    "fill.assets.noFilm": "الفيلم مش هيتعمل.",
+    "fill.cost.upTo": "لحد {credits} من رصيدك",
+    "fill.cost.total": "التكلفة المتوقعة",
+    "fill.cost.hint": "ده أكتر حاجة ممكن ياخدها، وغالبًا بياخد أقل.",
+    "fill.cost.loading": "بنحسب ممكن يكلّف قد إيه",
+    "fill.cost.failed": "ما قدرناش نجيب التكلفة المتوقعة.",
+    "fill.cost.unknown": "التكلفة المتوقعة مش معروفة دلوقتي. هتعرف استخدم قد إيه لما يخلص.",
+    "fill.assets.title": "اللي فريقك ممكن يعمله",
+    "fill.assets.texts": "نصوص واختيارات ترتيب: لحد {count}، مكان الموجودة دلوقتي",
+    "fill.assets.pictures": "صور جديدة: {count}",
+    "fill.assets.videos": "أفلام جديدة: {count}، من صور أول منتج عندك",
+    "fill.assets.warning":
+      "كل اللي في القايمة دي بيستخدم من رصيد الذكاء الاصطناعي، والرصيد اللي اتستخدم مش بيرجع لو ما عجبتكش النتيجة. هتعرف استخدم قد إيه لما يخلص.",
+    "fill.assets.warningFilm":
+      "كل اللي في القايمة دي بيستخدم من رصيد الذكاء الاصطناعي، والأفلام أكتر حاجة بكتير. الرصيد اللي اتستخدم مش بيرجع لو ما عجبتكش النتيجة. لو عايز توفّر، اقفل الفيلم واطلبه بعدين.",
+    "fill.videos.label": "اطلب الفيلم من مصوّر الفيديو",
+    "fill.videos.hint":
+      "الفيلم اللي القالب ده بيفتح بيه، بيتعمل من صور أول منتج عندك. بيتعمل بعد المسودة وبيتحط في مكانه لوحده؛ ولو المتجر منشور، بيستنى موافقتك. وبيستخدم رصيد أكتر بكتير من الصور. لو فيه فيلم بيتعمل دلوقتي مش هنطلبه مرتين.",
+    "fill.videos.asked":
+      "الأفلام من مصوّر الفيديو: {count}. هتاخد كام دقيقة كمان، وبعدها كل فيلم بيتحط في مكانه لوحده. لو المتجر منشور، كل فيلم بيستنى موافقتك.",
+    "fill.videos.none": "الفيلم ما اتطلبش.",
+    "fill.error.photo_missing": "الفيلم بيتعمل من صور منتجك: انشر منتج فيه صورة وجرّب تاني.",
     "fill.note.label": "عايز تقول حاجة لفريقك؟ (اختياري)",
     "fill.note.hint": "مثلًا: أقصر، أدفى، عن المجموعة الجديدة.",
     "fill.note.tooLong": "خليها أقل من 1,000 حرف.",

@@ -21,19 +21,22 @@ export function ChooseTemplateDialog({
   templateKey,
   name,
   isPublic,
+  current,
   onDone,
 }: {
   workspaceId: string;
   templateKey: TemplateKey;
   name: string;
   isPublic: boolean;
-  onDone: () => void;
+  /** The template the store uses now: the one it leaves. */
+  current: TemplateKey;
+  onDone: (left: TemplateKey) => void;
 }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
-  const { choose, pending, error, reset } = useChooseTemplate(workspaceId, () => {
+  const { choose, pending, error, reset } = useChooseTemplate(workspaceId, (left) => {
     setOpen(false);
-    onDone();
+    onDone(left);
   });
 
   const onOpenChange = (next: boolean) => {
@@ -68,7 +71,7 @@ export function ChooseTemplateDialog({
           >
             {t("common.cancel")}
           </Button>
-          <Button loading={pending} onClick={() => choose(templateKey)}>
+          <Button loading={pending} onClick={() => choose(templateKey, current)}>
             {t("template.use", { name })}
           </Button>
         </DialogFooter>

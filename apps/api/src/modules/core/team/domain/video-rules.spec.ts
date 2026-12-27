@@ -2,6 +2,7 @@ import { VIDEO_CLIPS_MAX } from "@/modules/core/ai/ai.module";
 import { DESIGN_FORMAT_IDS } from "./design-rules";
 import { taskRequest, TASK_MAKES } from "./task-rules";
 import { instructionsOf, ROLES } from "./roles";
+import { filmOf, FILM_SHAPES, MOMENT_PROMPT, SCROLL_NOTE, TO_LAST_PROMPT } from "./video-rules";
 import { clipPrompt, facesIn, joinScenes, photoRefusedIn, SCENE_NOTE, SCENE_STILL_FALLBACK, SCENE_STILL_MAX, SCENE_TASK_DEFAULT, splitScenes, STILL_OPENING, stillPrompt, storyboardNote, LOOP_NOTE, VIDEO_RULES, VIDEO_SCENES_DEFAULT, VIDEO_SCENES_MAX, VIDEO_STILL_ACTION } from "./video-rules";
 import { CLIP_FALLBACK, CLIP_LINE_MAX, CLIP_SECONDS, clipSeconds, isVideoShape, joinClips, splitClips, VIDEO_ACTION, VIDEO_MAKE, VIDEO_NOTE, VIDEO_NOTE_MAX, VIDEO_PICTURES_MAX, VIDEO_SHAPE_DEFAULT, VIDEO_SHAPE_IDS, VIDEO_SHAPES, videoShapeOf } from "./video-rules";
 
@@ -121,7 +122,8 @@ describe("the rules of every video", () => {
     expect(VIDEO_RULES).toContain("No cartoon, illustration or 3D-render look, no text or caption laid over it, no logo drawn in, no fantasy or impossible effect");
     expect(VIDEO_RULES).toContain("3. Product-centric. The product is the subject: whole, sharp and in frame for the whole clip");
     expect(VIDEO_RULES).toContain("4. The product's look is never invented.");
-    expect(VIDEO_RULES).toContain("never changed, restyled, relabelled, opened, deformed or multiplied");
+    expect(VIDEO_RULES).toContain("never changed, restyled, relabelled, deformed or multiplied");
+    expect(VIDEO_RULES).toContain("never opened or taken apart, and its inside is never shown, unless the pictures given show it that way");
   });
 
   it("are said to the role for both kinds of video, and sent with every clip and every still", () => {
@@ -196,6 +198,36 @@ describe("a product scene", () => {
     const mixed = joinScenes([{ still: null, movement: "The light passes." }, scenes[0]!]);
     expect(mixed).toBe("### Scene 1\nMovement: The light passes.\n\n### Scene 2\nStill: On a counter.\nMovement: A slow push in.");
     expect(splitScenes(mixed, 2).map((scene) => scene.movement)).toEqual(["The light passes.", "A slow push in."]);
+  });
+
+  describe("a film played by the scroll (videos.md)", () => {
+    const told = (count: number) => storyboardNote({ scenes: Array.from({ length: count }, () => ({ kind: "product" as const, photos: 3, example: false, line: "" })), shape: "wide", seconds: 5, seen: true, loop: false, scroll: true });
+
+    it("is one shot: a clip between each two moments, or the first moment alone where they cannot be joined", () => {
+      expect(filmOf(3, true)).toEqual({ moments: 3, clips: 2 });
+      expect(filmOf(2, true)).toEqual({ moments: 2, clips: 1 });
+      expect(filmOf(1, true)).toEqual({ moments: 1, clips: 1 });
+      expect(filmOf(3, false)).toEqual({ moments: 1, clips: 1 });
+    });
+
+    it("tells the Videographer what a moment is, how to write one, and that only what the photos show is shown", () => {
+      const note = told(3);
+      expect(note).toContain("3 moments, in this order: 2 clips, each moving from one moment to the next");
+      expect(note.endsWith(SCROLL_NOTE)).toBe(true);
+      expect(note).not.toContain(LOOP_NOTE);
+      for (const said of ["One unbroken shot", "A moment never shows a view, an inside, a part or a state that no photo shows", "The camera's height, the surface, the background and the direction of the light do not change", "It must read as naturally backwards as forwards", "darker or plainer space on both sides", "centred, about half the frame's height and never more"]) expect(SCROLL_NOTE).toContain(said);
+      expect(told(2)).toContain("2 moments, in this order: 1 clip, each");
+      expect(told(1)).toContain("one moment: one clip");
+    });
+
+    it("draws a later moment as the first one a little later, and asks for a clip that ends on the next, under the rules of every video", () => {
+      const later = stillPrompt("The same photograph, its parts apart.", false, true);
+      expect(later).toContain(MOMENT_PROMPT);
+      expect(later.endsWith(VIDEO_RULES)).toBe(true);
+      expect(stillPrompt("The product alone.", false)).not.toContain(MOMENT_PROMPT);
+      expect(clipPrompt("The parts rise slowly.", true)).toBe(`The parts rise slowly.\n${TO_LAST_PROMPT}\n${VIDEO_RULES}`);
+      for (const [width, height] of Object.values(FILM_SHAPES)) expect([width % 2, height % 2]).toEqual([0, 0]);
+    });
   });
 
   it("photos that do not show the product well are said so in a marker, and nothing is drawn", () => {

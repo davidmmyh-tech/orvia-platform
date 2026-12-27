@@ -21,6 +21,7 @@ export type SiteChanges = Schemas["SaveStoreSiteDto"];
 export type SiteFill = Schemas["SiteFillDto"];
 export type SiteFillError = Schemas["SiteFillError"];
 export type StorePictureError = Schemas["StorePictureError"];
+export type SiteVideoError = Schemas["SiteVideoError"];
 export type SiteFillAsk = Schemas["StartSiteFillDto"];
 
 const at = (workspaceId: string) => ({ params: { path: { workspaceId } } });
@@ -102,6 +103,17 @@ export async function getSiteFill(
   return unwrap(
     await api.GET("/v1/workspaces/{workspaceId}/store/site/fill", { ...at(workspaceId), signal }),
   ).latest;
+}
+
+/** The most each part of a run may take, in credits; `group`: one section alone; `photos`: how many were picked for the film. */
+export type SiteFillCost = Schemas["SiteFillCostDto"];
+export async function getSiteFillCost(workspaceId: string, group: string | null, photos: number, fresh: boolean, signal?: AbortSignal): Promise<SiteFillCost> {
+  return unwrap(
+    await api.GET("/v1/workspaces/{workspaceId}/store/site/fill/cost", {
+      params: { path: { workspaceId }, query: { ...(group ? { group } : {}), ...(photos > 0 ? { photos } : {}), ...(fresh ? { fresh } : {}) } },
+      signal,
+    }),
+  );
 }
 
 /** Asks for a run. The answer is the run, waiting: its end is read with getSiteFill. */

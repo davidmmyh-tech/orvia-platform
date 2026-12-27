@@ -7,7 +7,7 @@ import { putOnOptionsQuery } from "../../shared/use-put-on-options";
 import type { TaskWork } from "../../shared/task.service";
 import { videoOptionsQuery } from "../../shared/use-video-options";
 import { askVideo } from "../../shared/video.service";
-import { toAskVideo, VIDEO_ASK_DEFAULTS } from "./video-ask.schema";
+import { type PlacePlan, plannedBoard, toAskVideo, VIDEO_ASK_DEFAULTS } from "./video-ask.schema";
 
 export { videoOptionsQuery };
 
@@ -18,13 +18,15 @@ export { videoOptionsQuery };
  * empty again, in the same shape. `startShape` is the shape chosen when the form opens (the one
  * that suits the place it is asked from), `startLoop` whether it opens as a loop (a place on a
  * store that plays it over and over, which also opens it with no music: it plays muted there).
+ * With a `plan` (a store template's own, for the place) it opens as that plan's storyboard.
  * A script longer than the video can hold is said before sending (the API's `scriptMax`). No markup.
  */
-export function useVideoAsk(workspaceId: string, onAsked: (asked: TaskWork) => void, startShape: VideoShape = VIDEO_ASK_DEFAULTS.shape, startLoop = false) {
+export function useVideoAsk(workspaceId: string, onAsked: (asked: TaskWork) => void, startShape: VideoShape = VIDEO_ASK_DEFAULTS.shape, startLoop = false, plan?: PlacePlan) {
   const queryClient = useQueryClient();
   const options = useQuery(videoOptionsQuery(workspaceId));
   // A video that loops starts with no logo: the page it plays in shows it.
-  const [board, setBoard] = useState<Storyboard>({ ...VIDEO_ASK_DEFAULTS, shape: startShape, loop: startLoop, sound: defaultSound(startLoop), on: { logo: !startLoop } });
+  const opened = (shape: VideoShape): Storyboard => (plan ? plannedBoard(plan) : { ...VIDEO_ASK_DEFAULTS, shape, loop: startLoop, sound: defaultSound(startLoop), on: { logo: !startLoop } });
+  const [board, setBoard] = useState<Storyboard>(() => opened(startShape));
   /** How long an end card adds, by the API's own number; nothing while that is not known. */
   const endSeconds = (useQuery(putOnOptionsQuery(workspaceId)).data?.endSeconds ?? 0) * (hasEndCard(board) ? 1 : 0);
   const [problem, setProblem] = useState<ReturnType<typeof storyboardProblem> | "script">(null);
@@ -38,7 +40,7 @@ export function useVideoAsk(workspaceId: string, onAsked: (asked: TaskWork) => v
     mutationFn: (asked: Storyboard) => askVideo(workspaceId, toAskVideo({ ...asked, shape })),
     onSuccess: (asked) => {
       void queryClient.invalidateQueries({ queryKey: ["workspaces", workspaceId, "team"] });
-      setBoard({ ...VIDEO_ASK_DEFAULTS, shape, loop: startLoop, sound: defaultSound(startLoop), on: { logo: !startLoop } });
+      setBoard(opened(shape));
       onAsked(asked);
     },
     onError: (error) => {
@@ -61,7 +63,7 @@ export function useVideoAsk(workspaceId: string, onAsked: (asked: TaskWork) => v
     /** The most photos of the product a scene takes with the image model in use. */
     photosMax: product?.maxPhotos || undefined,
     /** How long the video will be with the scenes chosen, in seconds: a clip per scene, and its end card when it has one. */
-    seconds: (board.scenes.length - products) * (options.data?.secondsPerPicture ?? 0) + products * (product?.secondsPerScene ?? 0) + (board.scenes.length > 0 ? endSeconds : 0),
+    seconds: board.scroll ? (secondsOf(board, options.data) ?? 0) : (board.scenes.length - products) * (options.data?.secondsPerPicture ?? 0) + products * (product?.secondsPerScene ?? 0) + (board.scenes.length > 0 ? endSeconds : 0),
     secondsPerScene: options.data?.secondsPerPicture ?? 0,
     /** Why the storyboard cannot be asked as it is, once the person tried. */
     problem,

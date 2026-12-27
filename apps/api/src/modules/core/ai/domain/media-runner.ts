@@ -76,8 +76,10 @@ export interface MediaSoundOutcome {
 /** One video (docs/features/videos.md): a clip per picture, then the clips joined in the order given, then its sound put on. */
 export interface VideoAction extends MediaActionBase {
   kind: "video";
-  /** 1 to 10 (`VIDEO_CLIPS_MAX`). Each is one picture, already cut to the video's shape, and the words for what moves in it. A prompt is never logged, never stored here. */
-  clips: { prompt: string; input: MediaInput }[];
+  /** 1 to 10 (`VIDEO_CLIPS_MAX`). Each is one picture, already cut to the video's shape, and the words for what moves in it; with `last`, the picture it moves to, where the model takes one (`limits("video").lastFrame`). A prompt is never logged, never stored here. */
+  clips: { prompt: string; input: MediaInput; last?: MediaInput }[];
+  /** Made to be moved through by a page's scroll (videos.md, A film played by the scroll): it always goes through the join's work, also one clip alone. */
+  scrub?: boolean;
   /** How long each clip is, within the model's `seconds` (`limits("video")`). */
   seconds: number;
   /** The size of the finished video, in pixels: every clip is scaled to it when they are joined, and it is kept on the file. */
@@ -200,6 +202,20 @@ interface SoundPlan {
   sound: MediaSoundOutcome;
 }
 
+/** A picture or a silent video, as its cost is asked for before it is (`MediaRunner.quote`). `last`: its clips are given the picture they end on; `scrub`: it is played by a scroll. */
+export type MediaQuote =
+  | { kind: "image"; width: number; height: number; inputs: number }
+  | { kind: "video"; width: number; height: number; clips: number; seconds: number; last: boolean; scrub: boolean };
+
+/** The most each clip of a video and the join of them may cost. */
+function clipHoldsOf(facts: Pick<MediaModelFacts, "prices">, ask: { clips: number; last: boolean; marks: number; joined: boolean; resolution: string | undefined; seconds: number }): { clip: number; join: number } {
+  return {
+    clip: mediaHoldOf(facts.prices, { megapixels: null, inputs: ask.last ? 2 : 1, quality: ask.resolution ?? null, seconds: ask.seconds }),
+    // More than one join takes is two calls of the tool: the clips, then what is put on them.
+    join: ask.joined ? VIDEO_JOIN_HOLD_MICRO_USD * (ask.marks > 0 && ask.clips + ask.marks > VIDEO_CLIPS_MAX ? 2 : 1) : 0,
+  };
+}
+
 /**
  * Makes pictures, 3D models and videos (docs/features/ai-media.md, videos.md): checks the switch, that a provider is
  * set, the model's prices are known, staff set what a credit covers and the gate is open; holds the most the file may cost; makes it; stores it in the workspace's files, temporary until someone saves it;
@@ -236,12 +252,33 @@ export class MediaRunner {
    * asked in words, and for a video how long one clip may be, in seconds (null for the other kinds).
    * Null: none can be made now.
    */
-  async limits(kind: MediaKind): Promise<{ maxInputs: number; takesPrompt: boolean; seconds: { min: number; max: number } | null } | null> {
+  async limits(kind: MediaKind): Promise<{ maxInputs: number; lastFrame: boolean; takesPrompt: boolean; seconds: { min: number; max: number } | null } | null> {
     if (!(await this.flags.isEnabled(FLAG[kind]))) return null;
     const ready = await this.ready(kind);
     if (!ready.ok || (await this.gate.state()).closed !== null) return null;
-    const { maxInputs, takesPrompt, seconds } = factsOf(ready.row);
-    return { maxInputs, takesPrompt, seconds };
+    const { maxInputs, lastFrame, takesPrompt, seconds } = factsOf(ready.row);
+    return { maxInputs, lastFrame, takesPrompt, seconds };
+  }
+
+  /**
+   * The most a picture or a silent video with nothing put on it may take, in credits, worked out
+   * as its hold is: what a person is told before asking. Nothing is held or sent. Null: it cannot
+   * be made now, or the model in use does not take it as asked.
+   */
+  async quote(ask: MediaQuote): Promise<number | null> {
+    if (!(await this.flags.isEnabled(FLAG[ask.kind]))) return null;
+    const ready = await this.ready(ask.kind);
+    if (!ready.ok || (await this.gate.state()).closed !== null) return null;
+    const facts = factsOf(ready.row);
+    const { width, height } = ask;
+    if (ask.kind === "image") {
+      if (mediaAskProblem(facts, { width, height, inputs: ask.inputs, prompt: true })) return null;
+      return creditsFor(mediaHoldOf(facts.prices, { megapixels: megapixelsOf(width, height), inputs: ask.inputs, quality: null, seconds: null }), ready.creditMicroUsd);
+    }
+    const resolution = videoResolutionFor(facts.qualities, width, height);
+    if (mediaAskProblem(facts, { inputs: 1, prompt: true, seconds: ask.seconds, resolution })) return null;
+    const { clip, join } = clipHoldsOf(facts, { clips: ask.clips, last: ask.last, marks: 0, joined: ask.clips > 1 || ask.scrub, resolution, seconds: ask.seconds });
+    return creditsFor(clip * ask.clips + join, ready.creditMicroUsd);
   }
 
   /**
@@ -348,18 +385,18 @@ export class MediaRunner {
     for (const clip of input.clips) {
       const problem = mediaAskProblem(facts, { inputs: 1, prompt: clip.prompt.trim() !== "", seconds: input.seconds, resolution });
       if (problem) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "The model cannot make this request", [problem]);
+      if (clip.last && !facts.lastFrame) throw invalid("clips", "last_not_taken");
     }
 
     const overlay = input.marks?.overlay ?? null;
     const ending = input.marks?.ending ?? null;
     const marks = (overlay ? 1 : 0) + (ending ? 1 : 0);
     // One clip alone is the video as it is; with something to put on it, it goes through the join's work too.
-    const joined = count > 1 || marks > 0;
+    const scrub = input.scrub ?? false;
+    const joined = count > 1 || marks > 0 || scrub;
     const length = input.seconds * count + (ending?.seconds ?? 0);
     const plan = await this.planSound(input.sound, length);
-    const clipHoldMicroUsd = mediaHoldOf(facts.prices, { megapixels: null, inputs: 1, quality: resolution ?? null, seconds: input.seconds });
-    // More than one join takes is two calls of the tool: the clips, then what is put on them.
-    const joinHoldMicroUsd = joined ? VIDEO_JOIN_HOLD_MICRO_USD * (marks > 0 && count + marks > VIDEO_CLIPS_MAX ? 2 : 1) : 0;
+    const { clip: clipHoldMicroUsd, join: joinHoldMicroUsd } = clipHoldsOf(facts, { clips: count, last: input.clips.some((clip) => clip.last), marks, joined, resolution, seconds: input.seconds });
     const holdMicroUsd = clipHoldMicroUsd * count + joinHoldMicroUsd + plan.holdMicroUsd;
     await assertWorkspaceInUse(this.prisma, input.workspaceId);
     const hold = await this.credits.hold(input.accountId, creditsFor(holdMicroUsd, creditMicroUsd), input.action);
@@ -378,7 +415,7 @@ export class MediaRunner {
             const index = next;
             next += 1;
             const clip = input.clips[index]!;
-            const done = await call("clip", clipHoldMicroUsd, () => provider.generateVideo({ model: row.model, profile: facts.profile, prompt: clip.prompt, input: clip.input, seconds: input.seconds, resolution, signal }));
+            const done = await call("clip", clipHoldMicroUsd, () => provider.generateVideo({ model: row.model, profile: facts.profile, prompt: clip.prompt, input: clip.input, ...(clip.last ? { last: clip.last } : {}), seconds: input.seconds, resolution, signal }));
             // A clip that cannot be joined is no use to a video of several.
             clips[index] = done.made && joined && !done.made.ref ? { ...done, made: null, errorCode: ProviderErrorCode.badResponse } : done;
             if (!clips[index].made) stopped = true;
@@ -391,7 +428,7 @@ export class MediaRunner {
         const join =
           allMade && joined
             ? await call("join", joinHoldMicroUsd, () =>
-                provider.joinVideos({ refs: tried.map((item) => item.made!.ref!), width: input.width, height: input.height, ...(overlay ? { overlay: { bytes: overlay, mimeType: "image/png" as const } } : {}), ...(ending ? { ending: { picture: { bytes: ending.picture, mimeType: "image/png" as const }, seconds: ending.seconds } } : {}), signal }),
+                provider.joinVideos({ refs: tried.map((item) => item.made!.ref!), width: input.width, height: input.height, ...(scrub ? { scrub } : {}), ...(overlay ? { overlay: { bytes: overlay, mimeType: "image/png" as const } } : {}), ...(ending ? { ending: { picture: { bytes: ending.picture, mimeType: "image/png" as const }, seconds: ending.seconds } } : {}), signal }),
               )
             : null;
         const picture = join ? [...tried, join] : tried;
