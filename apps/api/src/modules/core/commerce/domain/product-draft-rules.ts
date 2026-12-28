@@ -386,6 +386,16 @@ export function draftRequest(input: {
   return { role: "user", content: parts.join("\n\n") };
 }
 
+/**
+ * The words of a draft asked for again without a word on the draft that waits: the new ones first,
+ * then the earlier ones, so what only those said (a price, when the stock is what changes now) is
+ * not lost. Null when the two do not fit together: nothing is cut without a word.
+ */
+export function wordsTogether(now: string, before: string): string | null {
+  const words = before.trim() === "" || before.trim() === now.trim() ? now.trim() : `${now.trim()}\n\nSaid before that; where the two differ, what is above is right:\n${before.trim()}`;
+  return words.length > DRAFT_WORDS_MAX ? null : words;
+}
+
 /** Where a draft nobody decided on yet stands, in words the Team chat can say. */
 const STANDS = { making: "being prepared now", waiting: "waits for the person to approve it", failed: "could not be prepared" } as const;
 /** The most of a draft's name the Team chat is told. */

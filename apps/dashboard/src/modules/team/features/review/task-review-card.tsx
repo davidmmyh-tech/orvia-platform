@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CostNote } from "@/lib/flow/cost-note";
 import { useWorkspaceAccount } from "@/lib/flow/use-workspace-account";
 import { useT } from "@/lib/i18n";
+import { saidDates } from "@/lib/said-dates";
 import { ReviewCard, ReviewMaking, ReviewOutdated, type ReviewPhase, ReviewUnread } from "@/lib/review/review-card";
 import { isInRow, useReviewFrame } from "@/lib/review/review-frame";
 import { useReviewHold } from "@/lib/review/review-place";
@@ -42,7 +43,7 @@ function Card({ workspaceId, work }: { workspaceId: string; work: TaskWork }) {
   const approval = useTaskApproval(workspaceId, work.taskId, work.status === "in_review" ? (work.draft?.version ?? null) : null);
   const account = useWorkspaceAccount(workspaceId);
   const named = taskTitleKey(work);
-  const title = named ? t(named) : work.what;
+  const title = named ? t(named) : saidDates(work.what);
   const phase = phaseOf(work);
   const hold = useReviewHold(work.taskId, work.campaignId);
   // The row it was opened from says what was asked for.
@@ -51,7 +52,7 @@ function Card({ workspaceId, work }: { workspaceId: string; work: TaskWork }) {
     <ReviewCard workId={work.taskId} role={work.role} title={title} badge={<TaskStatusBadge task={work} />} phase={phase} hold={hold}>
       {named && work.what && !inRow && (
         <p dir="auto" className="text-[13px] text-muted-foreground">
-          {work.what}
+          {saidDates(work.what)}
         </p>
       )}
       <TaskProblem work={work} />

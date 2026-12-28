@@ -23,6 +23,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useCallback,
 } from "react";
 import { ReplyChoices } from "@/lib/reply-choices";
 import { FileLibraryDialog } from "@/lib/files/file-library.dialog";
@@ -117,9 +118,20 @@ export function ChatPage({
   // The card the next step leads to, in this same chat.
   const [shown, setShown] = useState<string | null>(null);
   useShownWork(shown, scroller, () => setShown(null));
+  // The card last led to, from here or from the notice that opened the page: it opens what it folds.
+  const [led, setLed] = useState<{ to: string } | null>(() => (work ? { to: work } : null));
+  const [linked, setLinked] = useState(work);
+  if (work !== linked) {
+    setLinked(work);
+    if (work) setLed({ to: work });
+  }
+  const leadTo = useCallback((id: string) => {
+    setShown(id);
+    setLed({ to: id });
+  }, []);
   // What the cards in this chat are told of it: which work a reply or a newer card may change, and the way to a card.
   const { holds } = chat;
-  const place = useMemo<ReviewPlace>(() => ({ hold: (id) => holds.get(id) ?? null, show: setShown }), [holds]);
+  const place = useMemo<ReviewPlace>(() => ({ hold: (id) => holds.get(id) ?? null, show: leadTo, led }), [holds, leadTo, led]);
   const start = (words: string) => {
     setText(words);
     composer.current?.focus();
@@ -309,7 +321,7 @@ export function ChatPage({
             {campaignId && !campaignShown && <WorkCard workspaceId={workspaceId} kind="campaign" id={campaignId} />}
             {/* What to do next about the work this chat started: once nothing is being written, so it never comes between a message and its reply. */}
             {canWrite && !blank && !chat.busy && !chat.draft && chat.reply === null && last?.role === "assistant" && (
-              <FollowUp workspaceId={workspaceId} conversationId={conversationId} campaignId={campaignId} messages={messages} holds={holds} onShow={setShown} onNext={(words) => chat.send(words)} />
+              <FollowUp workspaceId={workspaceId} conversationId={conversationId} campaignId={campaignId} messages={messages} holds={holds} onShow={leadTo} onNext={(words) => chat.send(words)} />
             )}
             {/* Asking again sits right under what it is about: the person's own message (at its end), or the reply that failed. */}
             {(failedLast || unanswered) && !chat.busy && canWrite && (

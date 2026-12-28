@@ -8,6 +8,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useT } from "@/lib/i18n";
+import { saidDates } from "@/lib/said-dates";
 import { TaskReviewDialog } from "../../shared/task-review.dialog";
 import { isPaused } from "../../shared/task-rules";
 import { TaskStatusBadge } from "../../shared/task-status";
@@ -70,7 +71,7 @@ export function CampaignWork({ workspaceId, campaignId }: { workspaceId: string;
                 <AgentAvatar id={task.role} size={28} />
                 <span className="min-w-0 flex-1 space-y-0.5">
                   <span className="block truncate text-sm font-medium" dir="auto">
-                    {task.what}
+                    {saidDates(task.what)}
                   </span>
                   <span className="block truncate text-[13px] text-muted-foreground">{[t(`roles.${task.role}.name`), when.format(new Date(task.updatedAt))].join(" · ")}</span>
                   {/* Why it is paused, in full: the badge alone does not say what to do. */}

@@ -6,6 +6,7 @@ import { Check, PenLine, RefreshCw, Trash2, Volume2 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { PausedWay } from "@/lib/flow/paused-way";
 import { useT } from "@/lib/i18n";
+import { saidDates } from "@/lib/said-dates";
 import { ReviewChanging, ReviewWaits } from "@/lib/review/review-card";
 import { useReviewHold } from "@/lib/review/review-place";
 import { briefOf } from "./brief";
@@ -35,7 +36,7 @@ export function TaskDecision({ workspaceId, work, review, asking, setAsking, eff
   const { errors } = review.form.formState;
   const role = t(`roles.${work.role}.name`);
   const named = taskTitleKey(work);
-  const title = named ? t(named) : work.what;
+  const title = named ? t(named) : saidDates(work.what);
   const brief = briefOf(work.brief);
   /** Asked of a role directly, outside any campaign: kept or discarded by the person. A campaign's video has `make` too, and is a task of its plan. */
   const direct = isDirect(work);

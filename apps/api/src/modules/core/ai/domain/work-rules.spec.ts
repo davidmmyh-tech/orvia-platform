@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { ProposalKind } from "./proposal-kinds";
-import { readWork, standingOf, startedIds, startedWork, statusAfter, storedDropped, storedItems, storedResults, withReplaced, WORK_ITEMS_MAX, workPayload, writtenItems } from "./work-rules";
+import { cardNote, readWork, standingOf, startedIds, startedWork, statusAfter, storedDropped, storedItems, storedResults, withReplaced, WORK_ITEMS_MAX, workPayload, writtenItems } from "./work-rules";
 
 const kind = (name: string, extra: Partial<ProposalKind> = {}): ProposalKind => ({ kind: name, about: "", schema: z.object({ note: z.string().min(1) }), role: () => "designer", offered: async () => true, confirm: async () => ({ target: "page", id: null }), ...extra });
 const pictures = kind("shots", {
@@ -152,6 +152,14 @@ describe("a stored proposal", () => {
     expect(statusAfter([started, started])).toBe("confirmed");
     expect(statusAfter([started, refused])).toBe("partial");
     expect(statusAfter([refused, { state: "waiting" }])).toBe("failed");
+  });
+});
+
+describe("what the Team chat is told of its card", () => {
+  it("is what the card holds now, word for word, and to keep what is not asked to change", () => {
+    const note = cardNote([{ kind: "campaign", payload: { goal: "Gifts", direction: "Always mention free gift wrapping." } }]);
+    expect(note).toContain('{"items":[{"goal":"Gifts","direction":"Always mention free gift wrapping.","kind":"campaign"}]}');
+    expect(note).toContain("keep every word of it that the person did not ask to change");
   });
 });
 

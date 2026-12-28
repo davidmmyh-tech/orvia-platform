@@ -29,6 +29,7 @@ describe("Outdated work of a chat (integration)", () => {
   const approve = (a: Workspace, taskId: string, status = 200) => a.browser.post(`${a.base}/team/tasks/${taskId}/approve`, {}).expect(status);
   /** Everything the last call to the model was told. */
   const told = () => JSON.stringify(work.model().requests.at(-1));
+  const chat = async (a: Workspace) => (await a.browser.post(`${a.base}/chat/conversations`, { content: "Hello" }).expect(201)).body.data.conversation.id as string;
   const refusals = (card: WorkCard) => card.items.map((item) => item.errorCode);
 
   describe("pictures and videos asked for directly", () => {
@@ -222,6 +223,41 @@ describe("Outdated work of a chat (integration)", () => {
       expect(change.items[0]!.replaces).toEqual([draftId]);
       expect((await work.confirm(a, change.id)).items[0]).toMatchObject({ targetId: draftId, replaces: [] });
       expect(await t.prisma.productDraft.count({ where: { storeId: a.storeId } })).toBe(1);
+    });
+
+    it("of a product in the store is the one meant when only the product is named, and what it already said goes with the change", async () => {
+      const a = await work.store();
+      const product = (await a.browser.post(`${a.base}/catalog/products`, { title: { en: "Card holder", ar: "" } }).expect(201)).body.data as { id: string };
+      const item = (words: string) => ({ kind: "product_drafts", items: [{ words, productId: product.id }] });
+      const { chatId, card } = await work.confirmed(a, [item("The price is 350 EGP")]);
+      const draftId = card.items[0]!.targetId!;
+      await work.runDraft(draftId, { price: 350 });
+      expect(await t.prisma.productDraft.findUniqueOrThrow({ where: { id: draftId } })).toMatchObject({ status: "done", decision: "open" });
+
+      const change = await work.proposed(a, chatId, [item("The stock is 20")]);
+      expect(change.items[0]!.replaces).toEqual([draftId]);
+      expect((await work.confirm(a, change.id)).items[0]).toMatchObject({ state: "started", targetId: draftId });
+      const { words } = await t.prisma.productDraft.findUniqueOrThrow({ where: { id: draftId } });
+      expect(words).toMatch(/^The stock is 20\n[\s\S]*The price is 350 EGP$/);
+
+      // One asked for in another chat is not this chat's to change: nothing is replaced, and it is refused.
+      const other = await chat(a);
+      const elsewhere = await work.proposed(a, other, [item("The price is 10 EGP")]);
+      expect(elsewhere.items[0]!.replaces).toEqual([]);
+      expect(refusals(await work.confirm(a, elsewhere.id))).toEqual(["product_draft_open"]);
+      expect((await t.prisma.productDraft.findUniqueOrThrow({ where: { id: draftId } })).words).toBe(words);
+    });
+  });
+
+  describe("a card the person changed by hand", () => {
+    it("is told to the Team chat as it is now, so a change asked for in words starts from it", async () => {
+      const a = await work.store();
+      const chatId = await chat(a);
+      const card = await work.proposed(a, chatId, [CAMPAIGN([POSTS])]);
+      await a.browser.put(`${a.base}/chat/proposals/${card.id}/items/0`, { payload: { goal: "Spring sale", direction: "Always mention free gift wrapping", tasks: [POSTS] } }).expect(200);
+      await work.proposed(a, chatId, [CAMPAIGN([POSTS, POSTS])]);
+      expect(told()).toContain("Always mention free gift wrapping");
+      expect(told()).toContain("keep every word of it that the person did not ask to change");
     });
   });
 

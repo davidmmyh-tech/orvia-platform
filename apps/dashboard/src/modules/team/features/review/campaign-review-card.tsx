@@ -8,10 +8,11 @@ import { useState } from "react";
 import { CostNote } from "@/lib/flow/cost-note";
 import { useWorkspaceAccount } from "@/lib/flow/use-workspace-account";
 import { useT } from "@/lib/i18n";
+import { saidDates } from "@/lib/said-dates";
 import { ChangesForm } from "@/lib/review/changes-form";
 import { ReviewBadge, ReviewCard, ReviewChanging, ReviewMaking, ReviewUnread, ReviewWaits } from "@/lib/review/review-card";
 import { isInRow, ReviewFrameProvider, useReviewFrame } from "@/lib/review/review-frame";
-import { useReviewHold, useReviewPlace } from "@/lib/review/review-place";
+import { useLedTo, useReviewHold, useReviewPlace } from "@/lib/review/review-place";
 import type { Plan, PlanTask } from "../../shared/plan.service";
 import { isPaused } from "../../shared/task-rules";
 import { TaskStatusBadge } from "../../shared/task-status";
@@ -73,7 +74,7 @@ function DraftPlan({ workspaceId, campaignId, title, plan, answers }: { workspac
             <span className="min-w-0 flex-1">
               <span className="font-medium">{t(`roles.${task.role}.name`)}</span>
               {": "}
-              <span dir="auto">{task.what}</span>
+              <span dir="auto">{saidDates(task.what)}</span>
             </span>
           </li>
         ))}
@@ -130,12 +131,17 @@ function Running({ workspaceId, campaignId, title, tasks: planned, created }: { 
   const of = (which: ReturnType<typeof standing>) => tasks.filter((task) => standing(task) === which);
   const waiting = of("wait");
   const making = of("make").length;
+  const { hold } = useReviewPlace();
   /** The draft open in place: it stays listed while it is made again, so what comes back is seen where it was sent from. */
   const [open, setOpen] = useState("");
+  // Led here to review: the first draft that is ready opens, else the first that stopped. One already open stays.
+  useLedTo([campaignId], () => {
+    const next = waiting.find((task) => task.status === "in_review" && hold(task.id)?.why !== "changing") ?? waiting[0];
+    if (next && !waiting.some((task) => task.id === open)) setOpen(next.id);
+  });
   const shown = tasks.filter((task) => task.id === open || waiting.slice(0, CAMPAIGN_SHOWN).includes(task));
   const more = waiting.filter((task) => !shown.includes(task)).length;
   const inRow = isInRow(useReviewFrame());
-  const { hold } = useReviewPlace();
   // The one thing to answer, once there was only one: it stays open as it is answered, not swapped for a row.
   const [only, setOnly] = useState<string | null>(null);
   if (inRow && only === null && open === "" && shown.length === 1) setOnly(shown[0]!.id);
@@ -176,7 +182,7 @@ function Running({ workspaceId, campaignId, title, tasks: planned, created }: { 
                   <span className="min-w-0 flex-1 basis-40">
                     <span className="block text-[13px] font-normal text-muted-foreground">{t(`roles.${task.role}.name`)}</span>
                     <span className="line-clamp-2">
-                      <bdi>{task.what}</bdi>
+                      <bdi>{saidDates(task.what)}</bdi>
                     </span>
                   </span>
                   {task.status === "in_review" && hold(task.id)?.why === "changing" ? <ReviewBadge state="outdated" /> : task.status && <TaskStatusBadge task={{ status: task.status, error: task.error }} />}

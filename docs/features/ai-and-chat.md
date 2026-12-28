@@ -206,6 +206,10 @@ flowchart LR
 - **A draft** already made is changed by naming it. The Team chat is told, with every reply, the work this chat led to by its ids (`ProposalKind.standing`: tasks, product drafts, pages, the site's draft), and an item names what it `changes`. While that card waits for the person, the draft it is about has no Approve and leads to that card (`replaces` on the item).
 - **Confirmed, the new work takes its place.** A task becomes `cancelled` naming the one that replaced it (`replacedById`), and its draft says Outdated, never "discarded"; it leaves its campaign's plan and counts. A product draft, a page and the site's draft are made again in place, so there the same card goes on.
 - **More of something is not a change of it**: an item that names nothing adds to what there is, and nothing is outdated.
+- **A product in the store has one draft at a time**, so when it is asked for again in the chat that has its draft waiting, that draft is the one meant even when the item does not name it (`ProductDrafts.openFor`): it says a change waits, and what it was asked before goes with the new words (`wordsTogether`), so a new stock number does not lose the price asked for earlier. A draft asked for in another chat or on the products page is not this chat's to change: asking again is refused as before.
+- **What the person changed on the card is not lost** when they then ask for a change in words: with every reply the Team chat is told what its card holds now (`cardNote`), and to keep every word of it that was not asked to change. No message says what was edited there, so without this the next card went back to the old words.
+- **A story is never made a post in silence.** Posts go out in the channel's feed and nothing publishes a story, so the Team chat says so and offers a post, or a tall picture or video the person puts up themselves (`STORIES_PLAN_NOTE`); the Social manager writes none either (`POSTS_NOTE`).
+- **Dates are said as days.** A task's words hold exact dates, which the Social manager needs (`2027-01-14 at 18:30`); wherever they are shown they read "Thursday, January 14 at 6:30 PM", in the language of the words (`saidDates`). The field that edits them keeps them exact.
 
 ### What the Team chat is told about putting things on
 
@@ -259,7 +263,7 @@ Built 2026-12-26 (plan 17, stage 10).
 Built 2026-12-26. When work asked for in a chat becomes ready or stops, the chat says so by itself at its end, with a button for what to do.
 
 - **No model is called and nothing is charged.** The line is worked out from what waits (What's waiting for me), kept to what this chat asked for: its own work, and the campaigns its proposals started (`follow-up-rules.ts`).
-- **What it says:** how much is ready, with **Review**; how much stopped, with **See why**. Both bring the work's card in the same chat into view. A campaign's store page is left out: it has no card here and is published on its own page.
+- **What it says:** how much is ready, with **Review**; how much stopped, with **See why**. Both bring the work's card in the same chat into view. A campaign's store page is left out: it has no card here and is published on its own page. **Review** also opens the draft, where the card folds it: the first that is ready in a campaign's card, or the product's own row (`useLedTo`). A notice that leads to a card does the same.
 - **Once all of it is answered** while the chat is open, it offers **What's next?**, which sends "What should we do next?" as an ordinary message, charged like any other.
 - It is not shown while a reply is being written, or when nothing can be sent (no credits, the chat closed).
 

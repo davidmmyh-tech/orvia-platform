@@ -5,6 +5,7 @@ import { Textarea } from "@orvistra/ui/ui/textarea";
 import { formatNumber } from "@orvistra/content";
 import { FileText, Pencil, RotateCw, Trash2 } from "lucide-react";
 import { useT } from "@/lib/i18n";
+import { saidDates } from "@/lib/said-dates";
 import type { Plan, PlanTask } from "../../shared/plan.service";
 import { DroppedNote } from "@/lib/flow/dropped-note";
 import { PausedWay } from "@/lib/flow/paused-way";
@@ -70,7 +71,7 @@ export function PlanTaskRow(props: RowProps) {
           <EditForm {...props} />
         ) : (
           <>
-            <p dir="auto">{task.what}</p>
+            <p dir="auto">{saidDates(task.what)}</p>
             {brief && (
               <section aria-label={t("team.brief.title.named", { task: name })} className="space-y-1.5 rounded-lg bg-subtle px-3 py-2">
                 <h4 className="text-[13px] font-semibold">{t("team.brief.title")}</h4>

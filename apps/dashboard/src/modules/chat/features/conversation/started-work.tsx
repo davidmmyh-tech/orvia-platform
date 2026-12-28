@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import { ShowNewer } from "@/lib/review/review-card";
+import { useLedTo } from "@/lib/review/review-place";
 import { conversationQuery } from "../../shared/chat-queries";
 import type { ChatProposalItem } from "../../shared/chat.service";
 import { WorkCard, type WorkKind } from "../../shared/work-card";
@@ -27,6 +28,7 @@ export function StartedWork({ workspaceId, conversationId, proposalId, item, new
   const queryClient = useQueryClient();
   const [first] = item.targetIds;
   const [open, setOpen] = useState(first ?? "");
+  useLedTo(item.targetIds, setOpen);
   /** The later card that has this work now; null: it is here. */
   const movedTo = (id: string) => {
     const at = newest?.get(id);

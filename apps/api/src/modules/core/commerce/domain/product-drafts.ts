@@ -172,6 +172,19 @@ export class ProductDrafts {
   }
 
   /**
+   * The draft of a product in the store that this chat asked for and that is still being made or
+   * waits. A product has one at a time, so when it is asked for again there and no draft is named,
+   * that one is what is meant. Null for none, or for one asked for elsewhere: that is not this
+   * chat's to change, and asking again is refused (`product_draft_open`).
+   */
+  async openFor(workspaceId: string, conversationId: string, productId: string): Promise<{ draftId: string; words: string; fileIds: string[] } | null> {
+    const ids = await this.proposals.startedBy(workspaceId, conversationId);
+    if (ids.length === 0) return null;
+    const row = await this.prisma.productDraft.findFirst({ where: { id: { in: ids }, productId, store: { workspaceId }, OR: [{ decision: "open" }, { decision: null, status: { in: [...DRAFT_RUNNING] } }] }, select: { id: true, words: true, fileIds: true } });
+    return row && { draftId: row.id, words: row.words, fileIds: row.fileIds };
+  }
+
+  /**
    * Asks for one draft per entry. `again`, by an entry's place: the undecided draft it takes the
    * place of, made again whole from what is said now. That draft stays as it was if the run fails;
    * one still being made is dropped. Refused before anything is queued: an entry for a new product

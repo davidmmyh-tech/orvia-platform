@@ -52,6 +52,14 @@ export function chatWork(app: () => TestApp) {
   const fx = accountsFixtures(app, { plan: true });
   const later = () => app().clock.advance(1_000);
   const model = () => app().app.get<SimulatedTextModel>(TEXT_MODEL);
+  /** What the model answers next, in place of repeating what it was asked. */
+  const answersOnce = (spy: jest.SpyInstance, text: string) =>
+    spy.mockImplementationOnce(async function* (asked) {
+      model().requests.push(asked);
+      yield { type: "start", taskId: "task-1" };
+      yield { type: "text", text };
+      yield { type: "done", finish: "stop", usage: { inputTokens: 10, outputTokens: 10, cachedTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0, costMicroUsd: null } };
+    });
 
   /** Sends a message and reads the reply to its end. */
   async function say(a: Workspace, chatId: string, content: string, fileIds: string[] = []) {
@@ -122,22 +130,23 @@ export function chatWork(app: () => TestApp) {
     async runTasks(a: Workspace, shots = 0): Promise<void> {
       later();
       const spy = jest.spyOn(model(), "stream");
-      for (let i = 0; i < shots; i++)
-        spy.mockImplementationOnce(async function* (asked) {
-          model().requests.push(asked);
-          yield { type: "start", taskId: "task-1" };
-          yield { type: "text", text: SHOT };
-          yield { type: "done", finish: "stop", usage: { inputTokens: 10, outputTokens: 10, cachedTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0, costMicroUsd: null } };
-        });
+      for (let i = 0; i < shots; i++) answersOnce(spy, SHOT);
       try {
         await app().app.get(TaskRunner, { strict: false }).runWorkspace(a.workspaceId);
       } finally {
         spy.mockRestore();
       }
     },
-    async runDraft(draftId: string): Promise<void> {
+    /** `answer`: what the Store manager writes; without one the simulated model repeats what it was asked, which is no draft. */
+    async runDraft(draftId: string, answer?: object): Promise<void> {
       later();
-      await app().app.get(ProductDrafts, { strict: false }).run(draftId);
+      const spy = jest.spyOn(model(), "stream");
+      if (answer) answersOnce(spy, JSON.stringify(answer));
+      try {
+        await app().app.get(ProductDrafts, { strict: false }).run(draftId);
+      } finally {
+        spy.mockRestore();
+      }
     },
     async runFill(fillId: string): Promise<void> {
       later();

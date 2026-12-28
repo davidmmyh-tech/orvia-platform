@@ -9,6 +9,7 @@ import { PictureTile } from "@/lib/files/picture-tile";
 import { PictureViewerDialog } from "@/lib/files/picture-viewer.dialog";
 import { ModelPanel } from "@/lib/model/model-panel";
 import { useT } from "@/lib/i18n";
+import { saidDates } from "@/lib/said-dates";
 import { briefOf } from "./brief";
 import { DraftPosts } from "./draft-posts";
 import { DraftText } from "./draft-text";
@@ -47,7 +48,7 @@ export function TaskDraft({ workspaceId, work, busy = false, effectTold = false,
   if (!draft)
     return <p className="text-[13px] text-muted-foreground">{t(direct && work.status === "failed" ? "team.product.noDraft.failed" : `team.work.noDraft.${work.status === "waiting" ? "waiting" : work.status === "failed" ? "failed" : "soon"}`, { role })}</p>;
   const named = taskTitleKey(work);
-  const title = named ? t(named) : work.what;
+  const title = named ? t(named) : saidDates(work.what);
   /** A set: one picture of it can be made again alone. */
   const several = draft.pictures.length > 1;
   const model = work.make === "model3d";

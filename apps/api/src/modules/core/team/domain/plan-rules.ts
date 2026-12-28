@@ -67,6 +67,7 @@ export function planTasksNote(makers: readonly RoleId[], brief: string = briefSh
     PICTURES_PLAN_NOTE,
     "Posts have one writer: the social role writes every post whole, its caption included, in one task. Do not give one role a task to write captions for another to post.",
     'When posts go out: a day, an hour or an occasion the person named for a post is said in the social task\'s "what" as a date and a time (such as 2027-01-14 at 18:30), counted from today, today\'s own date included; a post they want out at once is said to go out "as soon as it is approved". What they did not name is not made up: the social role then chooses the days and hours, from the day after the person approves.',
+    STORIES_PLAN_NOTE,
     video
       ? `The video role makes one short video, which is whatever its storyboard says. Give it one task, and write the storyboard in its "brief". A video whose scenes are the designer's pictures has "waitsFor" the designer's task. A video costs far more than pictures: plan one only when a video serves the goal (a reel, a story, a video ad) or the person asked for one, and at most one in a plan.`
       : "No video can be made here now: plan no video, and when the person asked for one say that videos are not available yet.",
@@ -76,6 +77,10 @@ export function planTasksNote(makers: readonly RoleId[], brief: string = briefSh
     brief,
   ].join("\n");
 }
+
+/** A post is published in its channel's feed; nothing publishes a story, so one is never planned as a post without a word. */
+const STORIES_PLAN_NOTE =
+  "A post goes out in its channel's feed. The team does not post stories: when the person asks for one, never plan a post in its place without saying so. Say plainly that stories are not posted from here yet, and offer what can be made: a post in the feed, or a tall picture or video that they put up as a story themselves.";
 
 const PLAN_SHAPE = (makers: readonly RoleId[], sound: SoundMade) =>
   [

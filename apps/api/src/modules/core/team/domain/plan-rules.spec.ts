@@ -2,6 +2,7 @@ import { todayNote } from "@/modules/core/ai/ai.module";
 import { DIRECTION_MAX } from "./task-brief-rules";
 import { defaultSound } from "./video-sound-rules";
 import { changedPlan, directionOf, directWorkNote, makersNow, planTasksNote, storedLines, unavailableIn, parsePlan, picturesAfterPosts, videoAfterPictures, VIDEO_MAKER, type PlanLine, PLAN_MAKERS, PLAN_MAX_TASKS, planRequest, planSystemTurn, standingPlanNote, startingStatus, TASK_WHAT_MAX, withoutLine, withWhat } from "./plan-rules";
+import { POSTS_NOTE } from "./post-rules";
 
 const NOW = new Date("2026-12-26T10:00:00Z");
 const products = [
@@ -152,6 +153,11 @@ describe("a plan's pictures belong to its posts", () => {
     // Posts written from a picture: the Designer's line stays first.
     const from = [line("d", "designer"), line("s", "social", "d")];
     expect(picturesAfterPosts(from)).toBe(from);
+  });
+
+  it("no story is planned as a post in silence, and the Social manager writes none", () => {
+    expect(planTasksNote(PLAN_MAKERS)).toContain("The team does not post stories");
+    expect(POSTS_NOTE).toContain("when the task asks for one, write no post in its place, and say so");
   });
 
   it("the Team chat is told posts have one writer and what one Designer task makes", () => {

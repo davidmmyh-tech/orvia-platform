@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { runSql } from "@orvistra/testing/e2e";
 import { addPhoto, proposing, say, shot, video, workspaceOf } from "./chat";
 import { API_DIR, API_PORT, E2E_DATABASE_URL, E2E_REDIS_URL } from "./env";
@@ -181,12 +182,17 @@ test.describe("reviewing in the Team chat", () => {
       const campaign = page.getByRole("article", { name: said.goal });
       await expect(campaign.getByRole("button", { name: /Three posts for the sale/ })).toContainText(words.review, { timeout: 90_000 });
       await shot(page, info, `campaign-${locale}`, campaign);
-      await campaign.getByRole("button", { name: /Three posts for the sale/ }).click();
+      // The notice opened what it led to, whichever draft was ready first: a row is opened only when it is folded.
+      const unfold = async (row: Locator) => {
+        if ((await row.getAttribute("aria-expanded")) === "false") await row.click();
+      };
+      await unfold(campaign.getByRole("button", { name: /Three posts for the sale/ }));
       const posts = campaign.getByRole("article", { name: "Three posts for the sale" });
       await expect(posts.getByRole("button", { name: words.approveAny })).toBeVisible();
       await shot(page, info, `campaign-draft-${locale}`, posts);
 
-      // Several products are a row each, the first open.
+      // Several products are a row each, one open.
+      await unfold(page.getByRole("button", { name: new RegExp(`^1 .*${said.tote} 1`) }));
       const tote = page.getByRole("article", { name: `${said.tote} 1`, exact: true });
       await expect(tote.getByRole("button", { name: new RegExp(`${said.tote} 1$`) }).first()).toBeVisible({ timeout: 60_000 });
       await shot(page, info, `product-${locale}`, tote);

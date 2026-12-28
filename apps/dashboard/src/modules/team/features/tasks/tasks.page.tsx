@@ -9,6 +9,7 @@ import { Loader } from "@orvistra/ui/app/loader";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
+import { saidDates } from "@/lib/said-dates";
 import { ROLE_IDS } from "@/lib/roles/role-ids";
 import { taskListQuery } from "../../shared/task-queries";
 import { TaskReviewDialog } from "../../shared/task-review.dialog";
@@ -93,7 +94,7 @@ export function TasksPage({ workspaceId, group, role, onFilter }: { workspaceId:
                 <AgentAvatar id={task.role} size={28} />
                 <span className="min-w-0 flex-1 space-y-0.5">
                   <span className="block truncate text-sm font-medium" dir="auto">
-                    {task.what}
+                    {saidDates(task.what)}
                   </span>
                   <span className="block truncate text-[13px] text-muted-foreground">
                     {[t(`roles.${task.role}.name`), task.campaignTitle, when.format(new Date(task.updatedAt))].filter(Boolean).join(" · ")}

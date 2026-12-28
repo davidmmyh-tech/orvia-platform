@@ -6,6 +6,7 @@ import { chatOfAll, useChatWay } from "@/lib/chat-way";
 import { pausedTarget, personEnds } from "@/lib/flow/paused-way";
 import { workEnded } from "@/lib/flow/work-ended";
 import { useT } from "@/lib/i18n";
+import { saidDates } from "@/lib/said-dates";
 import { type ReadyToasts, settleReadyToasts, shortTitle } from "@/lib/notices";
 import type { Me } from "@/lib/session";
 import { isMoving, taskListQuery, WORK_REFRESH_MS } from "../../shared/task-queries";
@@ -43,7 +44,7 @@ export function TaskToasts({ workspaceId, account }: { workspaceId: string; acco
     seen.current = seenOf(items, seen.current);
     if (notices.some((notice) => notice.kind !== "started")) workEnded(queryClient, workspaceId);
     const titleOf = (task: TaskWork) => {
-      const title = task.make && namedByMake(task) ? t(`team.product.make.${task.make}`) : task.what;
+      const title = task.make && namedByMake(task) ? t(`team.product.make.${task.make}`) : saidDates(task.what);
       return `${t(`roles.${task.role}.name`)}: ${shortTitle(title)}`;
     };
     const tell = (notice: TaskNotice, toastId = `${notice.kind}:${notice.tasks.map((task) => task.taskId).join(",")}`) => {

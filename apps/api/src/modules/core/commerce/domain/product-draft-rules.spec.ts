@@ -1,4 +1,4 @@
-import { changesSomething, type DraftContext, draftMissing, draftRequest, draftsNote, EMPTY_PROPOSAL, numbersIn, numbersPlan, readDraft, replacesNumbers, statedPrice, statedStock, withGroup } from "./product-draft-rules";
+import { changesSomething, type DraftContext, draftMissing, draftRequest, draftsNote, EMPTY_PROPOSAL, numbersIn, numbersPlan, readDraft, replacesNumbers, statedPrice, statedStock, withGroup, wordsTogether } from "./product-draft-rules";
 
 const text = (en: string, ar = "") => ({ en, ar });
 const CATEGORY = "11111111-1111-4111-8111-111111111111";
@@ -195,6 +195,15 @@ describe("the Store manager's rules", () => {
     expect(note).toContain(`- draft d2: "${"x".repeat(80)}", for the product p1, being prepared now`);
     expect(note).toContain('- draft d3: "Belt", a new product, could not be prepared');
     expect(note).toContain('"changes": its id');
+  });
+
+  it("puts what was said later first and loses nothing said before, or says the two do not fit", () => {
+    const words = wordsTogether("Make the stock 20", "Change the price to 350 EGP")!;
+    expect(words.startsWith("Make the stock 20\n")).toBe(true);
+    expect(words.endsWith("\nChange the price to 350 EGP")).toBe(true);
+    expect(wordsTogether("The same ", " The same")).toBe("The same");
+    expect(wordsTogether("Now", "")).toBe("Now");
+    expect(wordsTogether("Now", "x".repeat(1_990))).toBeNull();
   });
 
   it("asks with the person's words first, the store's categories and specs by id, and the part asked again", () => {

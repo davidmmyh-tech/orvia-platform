@@ -4,7 +4,7 @@ import { ProposalKinds } from "@/modules/core/ai/ai.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { Stores } from "@/modules/core/sites/sites.module";
 import { MAX_PICTURES } from "./catalog-rules";
-import { DRAFT_WORDS_MAX, DRAFTS_PER_REQUEST } from "./product-draft-rules";
+import { DRAFT_WORDS_MAX, DRAFTS_PER_REQUEST, wordsTogether } from "./product-draft-rules";
 import { ProductDrafts } from "./product-drafts";
 
 const productDrafts = z.object({
@@ -14,13 +14,15 @@ const productDrafts = z.object({
         words: z.string().trim().min(1).max(DRAFT_WORDS_MAX),
         fileIds: z.array(z.uuid()).max(MAX_PICTURES).default([]),
         productId: z.uuid().nullish(),
-        // A draft of this chat that nobody decided on yet: it is made again in its place (ProductDrafts.askedIn). None: a draft more.
+        // A draft of this chat that nobody decided on yet: it is made again in its place (ProductDrafts.askedIn). None: a draft more, unless `productId` has one waiting here (`meant`).
         changes: z.uuid().nullish(),
       }),
     )
     .min(1)
     .max(DRAFTS_PER_REQUEST),
 });
+
+type DraftItem = z.infer<typeof productDrafts>["items"][number];
 
 /**
  * Products the Team chat hands to the Store manager (docs/features/ai-and-chat.md, Proposals):
@@ -62,19 +64,35 @@ export class DraftProposals implements OnModuleInit {
       offered: () => this.flags.isEnabled("sites"),
       standing: (workspaceId, conversationId) => this.drafts.toldOf(workspaceId, conversationId),
       replaces: async (workspaceId, conversationId, payload) => {
-        const asked = await Promise.all(payload.items.map(({ changes }) => (changes ? this.drafts.askedIn(workspaceId, conversationId, changes) : null)));
-        return asked.flatMap((before) => (before && "draftId" in before ? [before.draftId] : []));
+        const asked = await Promise.all(payload.items.map((item) => this.meant(workspaceId, conversationId, item)));
+        return asked.flatMap(({ again }) => (again ? [again] : []));
       },
       confirm: async ({ workspaceId, userId, conversationId }, payload) => {
         await this.stores.assertOpen();
-        const asked = await Promise.all(payload.items.map(async ({ productId, changes, ...item }) => ({ item, productId, before: changes ? await this.drafts.askedIn(workspaceId, conversationId, changes) : null })));
-        const items = asked.map(({ item, productId, before }) => {
-          const about = before && "productId" in before ? before.productId : productId;
-          return { ...item, ...(about ? { productId: about } : {}) };
-        });
-        const made = await this.drafts.ask(workspaceId, userId, { items }, asked.map(({ before }) => (before && "draftId" in before ? before.draftId : null)));
+        const asked = await Promise.all(payload.items.map((item) => this.meant(workspaceId, conversationId, item)));
+        const made = await this.drafts.ask(workspaceId, userId, { items: asked.map(({ item }) => item) }, asked.map(({ again }) => again));
         return { target: "product_drafts", id: made[0]?.id ?? null, ids: made.map((draft) => draft.id) };
       },
     });
+  }
+
+  /**
+   * What an item is asked of: the draft it takes the place of (`again`), or a new one. The model
+   * names the draft it changes; one that names only the product, while this chat has a draft of it
+   * waiting, can mean nothing else (seen in a trial: a second price left the first one there to
+   * approve, and was then refused). That draft's words and pictures go with it, as the model did
+   * not know it was changing them.
+   */
+  private async meant(workspaceId: string, conversationId: string, { changes, productId, ...item }: DraftItem): Promise<{ item: { words: string; fileIds: string[]; productId?: string }; again: string | null }> {
+    const before = changes ? await this.drafts.askedIn(workspaceId, conversationId, changes) : null;
+    if (before) {
+      const about = "productId" in before ? before.productId : productId;
+      return { item: { ...item, ...(about ? { productId: about } : {}) }, again: "draftId" in before ? before.draftId : null };
+    }
+    if (!productId) return { item, again: null };
+    const open = await this.drafts.openFor(workspaceId, conversationId, productId);
+    const words = open && wordsTogether(item.words, open.words);
+    if (!open || !words) return { item: { ...item, productId }, again: null };
+    return { item: { words, fileIds: item.fileIds.length > 0 ? item.fileIds : open.fileIds, productId }, again: open.draftId };
   }
 }

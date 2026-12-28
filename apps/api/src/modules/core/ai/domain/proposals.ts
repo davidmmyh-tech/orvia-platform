@@ -13,7 +13,7 @@ import type { ChatProposalDto, ProposalItemDto, ProposalStatus } from "./chat.dt
 import { NOTES_AFTER_START, type ProposalAsk, type ProposalKind, ProposalKinds, type ProposalNote, type ProposalResult } from "./proposal-kinds";
 import { splitProposals, type UnreadBlock, type WrittenProposal } from "./proposal-rules";
 import { RunningReplies } from "./running-replies";
-import { type ItemResult, readWork, type ReadWork, standingOf, startedIds, startedWork, statusAfter, storedDropped, storedItems, storedResults, type Talk, UNDECIDED, withReplaced, WORK_KIND, type WorkItem, workPayload } from "./work-rules";
+import { cardNote, type ItemResult, readWork, type ReadWork, standingOf, startedIds, startedWork, statusAfter, storedDropped, storedItems, storedResults, type Talk, UNDECIDED, withReplaced, WORK_KIND, type WorkItem, workPayload } from "./work-rules";
 
 const notFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "No such proposal in this workspace");
 const decided = () => new AppException(ErrorCode.proposal_decided, HttpStatus.CONFLICT, "The proposal was already confirmed or dismissed");
@@ -216,6 +216,8 @@ export class Proposals {
    * What became of the work last proposed in a chat, for the model (chat-rules.ts): a card is a
    * button's to confirm, so without this the Team chat cannot know whether anything started, and
    * says what it hopes (seen 2026-12-26: "the campaign is starting now", with nothing confirmed).
+   * With it, what the card holds now while it can still be confirmed: the person may have changed
+   * it on the card, and a change asked for in words must not lose that (`cardNote`).
    */
   async told(conversationId: string): Promise<string> {
     const row = await this.prisma.chatProposal.findFirst({ where: { message: { conversationId } }, orderBy: { createdAt: "desc" }, select });
@@ -224,9 +226,11 @@ export class Proposals {
     const items = storedItems(row.kind, row.payload);
     if (items.length === 0) return say("The last work you wrote could not be prepared: the person was told, there is no card, and nothing started. When they still want it, propose it again.");
     const kinds = items.map((item) => item.kind).join(", ");
-    if (["open", "failed", "confirming"].includes(row.status)) return say(`Your last card (${kinds}) ${row.status === "failed" ? "was confirmed and could not start: the card says why, and can be confirmed again" : "waits for the person to confirm it"}. Nothing of it has started.`);
+    if (["open", "failed", "confirming"].includes(row.status)) return say(`Your last card (${kinds}) ${row.status === "failed" ? "was confirmed and could not start: the card says why, and can be confirmed again" : "waits for the person to confirm it"}. Nothing of it has started.\n${cardNote(items)}`);
     if (row.status === "dismissed") return say(`Your last card (${kinds}) was put aside: nothing of it started.`);
-    return say(`The person confirmed your last card (${kinds})${row.status === "partial" ? ", and only a part of it started: the card says which" : ""}. It is with the team; read "tasks" before you say where any of it stands.`);
+    const results = storedResults(row, items.length);
+    const rest = row.status === "partial" ? items.filter((_, index) => results[index]!.state !== "started") : [];
+    return say(`The person confirmed your last card (${kinds})${row.status === "partial" ? ", and only a part of it started: the card says which" : ""}. It is with the team; read "tasks" before you say where any of it stands.${rest.length > 0 ? `\n${cardNote(rest)}` : ""}`);
   }
 
   /** Not now. Of a work that partly started, it leaves the rest: what started stays, and the proposal is `confirmed`. */

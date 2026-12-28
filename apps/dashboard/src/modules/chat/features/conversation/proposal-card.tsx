@@ -13,6 +13,7 @@ import { CostNote } from "@/lib/flow/cost-note";
 import { DroppedNote } from "@/lib/flow/dropped-note";
 import { PictureTile } from "@/lib/files/picture-tile";
 import { useT } from "@/lib/i18n";
+import { saidDates } from "@/lib/said-dates";
 import { storageUse } from "@/lib/limits";
 import { ShowNewer } from "@/lib/review/review-card";
 import type { Me } from "@/lib/session";
@@ -267,7 +268,7 @@ function ProposalItem({
                       <p>
                         <span className="font-medium">{t(`roles.${task.role as "social"}.name`)}</span>
                         {": "}
-                        <span dir="auto">{task.what}</span>
+                        <span dir="auto">{saidDates(task.what)}</span>
                         {task.waitsFor ? <span className="text-muted-foreground"> {t("chat.proposal.after", { n: String(task.waitsFor) })}</span> : null}
                         {task.changes ? <span className="text-muted-foreground"> {t("chat.proposal.changes")}</span> : null}
                       </p>

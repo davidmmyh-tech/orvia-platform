@@ -8,7 +8,7 @@ const BASE = "/v1/workspaces/w1/campaigns/k1";
 const TASKS = "/v1/workspaces/w1/team/tasks";
 const line = (id: string, status: string | null) => ({ id, role: "social", what: `Posts ${id}`, products: [], waitsForId: null, brief: null, status, error: null, credits: 0 });
 const plan = (status: string, tasks: object[]) => ({ id: "plan-1", status, direction: "Fresh and light", tasks, credits: 3, askedByName: "Test Owner", approvedAt: null, approvedByName: null });
-async function card(shown: object, state = "in_progress", more: Parameters<typeof mockApi>[0] = {}, holds: Record<string, ReviewHold> = {}) {
+async function card(shown: object, state = "in_progress", more: Parameters<typeof mockApi>[0] = {}, holds: Record<string, ReviewHold> = {}, led: { to: string } | null = null) {
   const show = vi.fn();
   const requests = mockApi({
     "GET /v1/me": () => apiError(401, "unauthenticated"),
@@ -18,7 +18,7 @@ async function card(shown: object, state = "in_progress", more: Parameters<typeo
     ...more,
   });
   const view = await renderWithRouter(
-    <ReviewPlaceProvider value={{ hold: (id) => holds[id] ?? null, show }}>
+    <ReviewPlaceProvider value={{ hold: (id) => holds[id] ?? null, show, led }}>
       <CampaignReviewCard workspaceId="w1" campaignId="k1" />
     </ReviewPlaceProvider>,
     "/w/w1",
@@ -52,6 +52,17 @@ describe("CampaignReviewCard", () => {
     expect(screen.getAllByRole("button", { name: /Posts/ })).toHaveLength(3);
     expect(screen.getByRole("link", { name: "Review all 5" })).toHaveAttribute("href", "/w/w1/campaigns/k1");
     expect(screen.getByText("2 more wait for you there")).toBeInTheDocument();
+  });
+
+  it("led to from “Review”, the first draft that is ready is open, not one that stopped or that a newer card would replace", async () => {
+    await card(plan("approved", [line("1", "failed"), line("2", "in_review"), line("3", "in_review")]), "in_progress", {}, { "2": { why: "changing", by: "p2" } }, { to: "k1" });
+    expect(await screen.findByRole("button", { name: /Posts 3/ })).toHaveAttribute("aria-expanded", "true");
+    for (const other of [/Posts 1/, /Posts 2/]) expect(screen.getByRole("button", { name: other })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("led to another card, or to none, it stays folded; its tasks' dates are said as days", async () => {
+    await card(plan("approved", [{ ...line("1", "in_review"), what: "A post, 2026-12-31 at 19:00" }]), "in_progress", {}, {}, { to: "k2" });
+    expect(await screen.findByRole("button", { name: /A post, Thursday, December 31 at 7:00/ })).toHaveAttribute("aria-expanded", "false");
   });
 
   it("a task that was cancelled is not counted: nothing waits for it, and it is not being made", async () => {

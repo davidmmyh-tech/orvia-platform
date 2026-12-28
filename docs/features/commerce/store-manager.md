@@ -72,7 +72,7 @@ Plan 18, stage 1: "make it 300" for a product in the store was approved and not 
 - **A number that replaces another always waits for a person**, also where the role approves by itself: shoppers may see it at once.
 - **Stock is the whole number there is.** "10 more came in" is not a stock number and is left out.
 - **An answer that changes nothing is a failed run** (`nothing_usable`), never an empty draft.
-- **Asked for again in the chat** (`changes` on the item, [ai-and-chat.md](../ai-and-chat.md), When a card is outdated): an undecided draft is made again in place, starting from what it says; one approved since is changed as the product it became. A run overtaken by a newer asking has its result dropped and its credits counted (`product_draft.superseded`).
+- **Asked for again in the chat** (`changes` on the item, [ai-and-chat.md](../ai-and-chat.md), When a card is outdated): an undecided draft is made again in place, starting from what it says; one approved since is changed as the product it became. A run overtaken by a newer asking has its result dropped and its credits counted (`product_draft.superseded`). An item that names only the product means the draft this chat has waiting for it; the words it was asked with before go along.
 
 ## Routes
 

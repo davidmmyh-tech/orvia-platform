@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Loader } from "@orvistra/ui/app/loader";
 import { PictureTile } from "@/lib/files/picture-tile";
 import { useT } from "@/lib/i18n";
+import { saidDates } from "@/lib/said-dates";
 import { briefOf } from "./brief";
 import { DecidedBrief } from "./brief-view";
 import { type Asking, TaskDecision } from "./task-decision";
@@ -42,7 +43,7 @@ export function TaskWorkCard({ workspaceId, work, onApproved }: { workspaceId: s
   /** Work asked for directly is named by what it makes, with the person's note under it. */
   const byMake = namedByMake(work);
   const named = taskTitleKey(work);
-  const title = named ? t(named) : work.what;
+  const title = named ? t(named) : saidDates(work.what);
   const video = work.make === "video";
   const brief = briefOf(work.brief);
   const preview = work.make === "model3d" && draft?.preview === true;
@@ -55,7 +56,7 @@ export function TaskWorkCard({ workspaceId, work, onApproved }: { workspaceId: s
           </h3>
           {byMake && work.what && (
             <p dir="auto" className="text-sm">
-              {work.what}
+              {saidDates(work.what)}
             </p>
           )}
           <p className="text-[13px] text-muted-foreground">
