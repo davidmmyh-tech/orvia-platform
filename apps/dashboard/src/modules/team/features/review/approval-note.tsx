@@ -39,8 +39,10 @@ export function ApprovalNote({ approval }: { approval: UseQueryResult<TaskApprov
   const count = new Intl.NumberFormat(locale);
   const names = new Intl.ListFormat(locale, { type: "conjunction" });
   const when = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", numberingSystem: "latn" });
-  const line = (post: TaskApproval["posts"][number]) =>
-    post.channel ? t("team.approval.post", { channel: t(`brief.channel.${post.channel}`), when: when.format(new Date(post.at)) }) : t("team.approval.post.noChannel", { when: when.format(new Date(post.at)) });
+  const line = (post: TaskApproval["posts"][number]) => {
+    const goes = post.atOnce ? t("team.approval.atOnce") : when.format(new Date(post.at));
+    return post.channel ? t("team.approval.post", { channel: t(`brief.channel.${post.channel}`), when: goes }) : t("team.approval.post.noChannel", { when: goes });
+  };
   const more = posts.length - POSTS_NAMED;
   return (
     <ReviewEffect>
@@ -53,7 +55,8 @@ export function ApprovalNote({ approval }: { approval: UseQueryResult<TaskApprov
                 {line(post)}
                 {post.reason && (
                   <span className="block text-muted-foreground">
-                    {t("team.approval.post.blocked")} {t(`calendar.publish.reason.${post.reason}`)}
+                    {/* The calendar says "missed" of a post it had; this one is not on it yet, and can still be given another time. */}
+                    {post.reason === "missed" ? t("team.approval.post.missed") : `${t("team.approval.post.blocked")} ${t(`calendar.publish.reason.${post.reason}`)}`}
                   </span>
                 )}
               </li>

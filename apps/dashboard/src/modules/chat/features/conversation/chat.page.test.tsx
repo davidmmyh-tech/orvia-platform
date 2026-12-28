@@ -17,6 +17,7 @@ const message = (extra: object) => ({
   role: "user",
   content: "Ideas for spring?",
   status: "complete",
+  mine: true,
   authorName: "Test Owner",
   pictures: [],
   choices: [],
@@ -29,6 +30,7 @@ const reply = message({
   id: "m2",
   role: "assistant",
   content: "Three **ideas**",
+  mine: false,
   authorName: null,
   credits: 3,
 });
@@ -36,6 +38,35 @@ const reply = message({
 const open: ChatAccess = { replies: "open", role: "chat", briefReady: true, pictures: false, maxPictures: 4, voice: false };
 const withPictures: ChatAccess = { ...open, pictures: true };
 const empty = () => ok({ conversation, messages: [] });
+
+/** A reply's stream, written piece by piece as the API would. `cut`: the connection is lost. */
+function live() {
+  let controller!: ReadableStreamDefaultController<Uint8Array>;
+  const raw = new ReadableStream<Uint8Array>({ start: (given) => void (controller = given) });
+  return {
+    raw,
+    write: (...events: [string, object][]) => controller.enqueue(new TextEncoder().encode(sse(...events))),
+    end: () => controller.close(),
+    cut: () => controller.error(new TypeError("network error")),
+  };
+}
+const write = (words: string) => {
+  const box = screen.getByRole("textbox", { name: "Message" });
+  fireEvent.change(box, { target: { value: words } });
+  fireEvent.keyDown(box, { key: "Enter" });
+};
+/** Work a card proposed, for a campaign with one post. */
+const proposal = (id: string, extra: object = {}, item: object = {}) => ({
+  id,
+  status: "open",
+  standing: "current",
+  replacedById: null,
+  notes: [],
+  dropped: [],
+  canConfirm: true,
+  items: [{ kind: "product_work", role: "designer", payload: { make: "shots", fileIds: [], note: "On marble" }, state: "waiting", target: null, targetId: null, targetIds: [], replaces: [], errorCode: null, ...item }],
+  ...extra,
+});
 
 const page = (access: ChatAccess = open, account = meAccount()) =>
   renderWithRouter(
@@ -241,6 +272,273 @@ describe("ChatPage", () => {
     expect(writeText).toHaveBeenCalledWith("Three ideas for spring.");
     expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
     vi.unstubAllGlobals();
+  });
+
+  /** ai-and-chat.md, A reply goes on */
+  describe("a reply is the chat's, not the page's", () => {
+    const later = (extra: object) => message({ id: "m3", content: "Shorter, please", createdAt: "2026-01-10T09:05:00.000Z", ...extra });
+
+    it("Stop asks the API to end it: the words stay where they were until the chat has them, marked as stopped", async () => {
+      const stream = live();
+      let messages: object[] = [message({})];
+      let stopped = false;
+      mockApi({
+        [`GET ${base}/c1`]: () => ok({ conversation, messages, replying: messages.length === 2 }),
+        [`POST ${base}/c1/messages`]: () => {
+          messages = [message({}), later({})];
+          return ok(later({}), 201);
+        },
+        [`POST ${base}/c1/reply`]: () => ({ status: 200, raw: stream.raw }),
+        [`POST ${base}/c1/stop`]: () => {
+          stopped = true;
+          return { status: 204 };
+        },
+        "GET /v1/me": () => apiError(401, "unauthorized"),
+      });
+      await page();
+      await screen.findByText("Ideas for spring?");
+      write("Shorter, please");
+      const stop = await screen.findByRole("button", { name: "Stop" });
+      stream.write(["text", { text: "A shorter" }]);
+      expect(await screen.findByText("A shorter")).toBeInTheDocument();
+      fireEvent.click(stop);
+      await waitFor(() => expect(stopped).toBe(true));
+      // Told to stop, and still being heard: the button turns, and nothing the person read is taken away.
+      expect(screen.getByRole("button", { name: "Stop" })).toBeDisabled();
+      expect(screen.getByText("A shorter")).toBeInTheDocument();
+      const saved = { ...reply, id: "m4", content: "A shorter", status: "stopped", credits: 1, createdAt: "2026-01-10T09:05:05.000Z" };
+      messages = [message({}), later({}), saved];
+      stream.write(["done", saved]);
+      stream.end();
+      expect(await screen.findByText("Stopped.")).toBeInTheDocument();
+      expect(screen.getAllByText("A shorter")).toHaveLength(1);
+      expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
+      expect(screen.queryByText("Your team didn't answer this message.")).not.toBeInTheDocument();
+    });
+
+    it("opened while a reply is being written: says so, offers Stop, and shows it once it is there", async () => {
+      let over = false;
+      mockApi({ [`GET ${base}/c1`]: () => ok({ conversation, messages: over ? [message({}), reply] : [message({})], replying: !over }) });
+      await page();
+      expect(await screen.findByText("Writing the reply…")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();
+      // Nothing went wrong: it is not said to be unanswered, and there is nothing to try again.
+      expect(screen.queryByText("Your team didn't answer this message.")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+      over = true;
+      expect(await screen.findByText("ideas", undefined, { timeout: 4000 })).toBeInTheDocument();
+      expect(screen.queryByText("Writing the reply…")).not.toBeInTheDocument();
+    });
+
+    it("the connection is lost: the words that came stay, and the rest is followed until the whole reply is there", async () => {
+      const stream = live();
+      let messages: object[] = [message({})];
+      let over = false;
+      mockApi({
+        [`GET ${base}/c1`]: () => ok({ conversation, messages: over ? [...messages, { ...reply, id: "m4", content: "Three ideas, whole." }] : messages, replying: messages.length === 2 && !over }),
+        [`POST ${base}/c1/messages`]: () => {
+          messages = [message({}), later({})];
+          return ok(later({}), 201);
+        },
+        [`POST ${base}/c1/reply`]: () => ({ status: 200, raw: stream.raw }),
+        "GET /v1/me": () => apiError(401, "unauthorized"),
+      });
+      await page();
+      await screen.findByText("Ideas for spring?");
+      write("Shorter, please");
+      await screen.findByRole("button", { name: "Stop" });
+      stream.write(["text", { text: "Three ideas," }]);
+      expect(await screen.findByText("Three ideas,")).toBeInTheDocument();
+      stream.cut();
+      expect(await screen.findByText("Writing the reply…")).toBeInTheDocument();
+      expect(screen.getByText("Three ideas,")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      over = true;
+      expect(await screen.findByText("Three ideas, whole.", undefined, { timeout: 4000 })).toBeInTheDocument();
+      expect(screen.queryByText("Three ideas,")).not.toBeInTheDocument();
+    });
+
+    it("a message sent while another person's reply is written is kept below it, and gets its own once that one is over", async () => {
+      const theirs = message({ id: "m1", mine: false, authorName: "Test Teammate", content: "What sells best?" });
+      let messages: object[] = [theirs];
+      let writing = true;
+      let asked = 0;
+      mockApi({
+        [`GET ${base}/c1`]: () => ok({ conversation, messages, replying: writing }),
+        [`POST ${base}/c1/messages`]: () => {
+          messages = [theirs, later({ content: "And in summer?" })];
+          return ok(later({ content: "And in summer?" }), 201);
+        },
+        [`POST ${base}/c1/reply`]: () => {
+          asked += 1;
+          if (writing) return apiError(409, "chat_reply_running");
+          const own = { ...reply, id: "m4", content: "In summer, the tote.", createdAt: "2026-01-10T09:07:00.000Z" };
+          messages = [...messages, own];
+          return { status: 200, raw: sse(["done", own]) };
+        },
+        "GET /v1/me": () => apiError(401, "unauthorized"),
+      });
+      await page();
+      expect(await screen.findByText("Test Teammate")).toBeInTheDocument();
+      expect(await screen.findByText("Writing the reply…")).toBeInTheDocument();
+      // The composer waits for Send, as one chat has one reply at a time; the words can be written meanwhile.
+      expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();
+      expect(asked).toBe(0);
+      // The other reply ends.
+      writing = false;
+      messages = [theirs, { ...reply, id: "m2", content: "The tote sells best.", createdAt: "2026-01-10T09:01:00.000Z" }];
+      expect(await screen.findByText("The tote sells best.", undefined, { timeout: 4000 })).toBeInTheDocument();
+      write("And in summer?");
+      expect(await screen.findByText("In summer, the tote.")).toBeInTheDocument();
+      expect(asked).toBe(1);
+    });
+
+    it("someone else's reply began a moment before: the message is kept, is no error, and is answered after it", async () => {
+      let messages: object[] = [message({}), reply];
+      let writing = false;
+      let asked = 0;
+      mockApi({
+        [`GET ${base}/c1`]: () => ok({ conversation, messages, replying: writing }),
+        [`POST ${base}/c1/messages`]: () => {
+          writing = true;
+          messages = [...messages, later({})];
+          return ok(later({}), 201);
+        },
+        [`POST ${base}/c1/reply`]: () => {
+          asked += 1;
+          if (asked === 1) return apiError(409, "chat_reply_running");
+          const own = { ...reply, id: "m4", content: "Shorter ideas.", createdAt: "2026-01-10T09:07:00.000Z" };
+          messages = [...messages, own];
+          return { status: 200, raw: sse(["done", own]) };
+        },
+        "GET /v1/me": () => apiError(401, "unauthorized"),
+      });
+      await page();
+      await screen.findByText("ideas");
+      write("Shorter, please");
+      expect(await screen.findByText("Writing the reply…")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      writing = false;
+      expect(await screen.findByText("Shorter ideas.", undefined, { timeout: 5000 })).toBeInTheDocument();
+      expect(asked).toBe(2);
+      expect(screen.queryByText("Your team didn't answer this message.")).not.toBeInTheDocument();
+    });
+
+    it("the same words sent twice are two messages", async () => {
+      let messages: object[] = [message({ content: "Yes" }), reply];
+      let save: () => void = () => undefined;
+      const saving = new Promise<void>((resolve) => (save = resolve));
+      mockApi({
+        [`GET ${base}/c1`]: () => ok({ conversation, messages, replying: false }),
+        [`POST ${base}/c1/messages`]: async () => {
+          await saving;
+          return ok(later({ content: "Yes" }), 201);
+        },
+        [`POST ${base}/c1/reply`]: () => {
+          const own = { ...reply, id: "m4", content: "Good.", createdAt: "2026-01-10T09:07:00.000Z" };
+          messages = [...messages, later({ content: "Yes" }), own];
+          return { status: 200, raw: sse(["done", own]) };
+        },
+        "GET /v1/me": () => apiError(401, "unauthorized"),
+      });
+      await page();
+      await screen.findByText("ideas");
+      write("Yes");
+      // While it is saved, and after.
+      await waitFor(() => expect(screen.getAllByText("Yes")).toHaveLength(2));
+      save();
+      expect(await screen.findByText("Good.")).toBeInTheDocument();
+      expect(screen.getAllByText("Yes")).toHaveLength(2);
+    });
+
+    it("another person's message carries their name; one whose account is gone is a former member; the reader's own carries none", async () => {
+      mockApi({ [`GET ${base}/c1`]: () => ok({ conversation, replying: false, messages: [message({ mine: false, authorName: "Test Teammate" }), message({ id: "m5", mine: false, authorName: null, content: "Old question" }), message({ id: "m6", content: "Mine" }), reply] }) });
+      await page();
+      expect(await screen.findByText("Test Teammate")).toBeInTheDocument();
+      expect(screen.getByText("Former member")).toBeInTheDocument();
+      expect(screen.getByText("Mine")).toBeInTheDocument();
+      expect(screen.queryByText("Test Owner")).not.toBeInTheDocument();
+    });
+  });
+
+  /** ai-and-chat.md, When a card is outdated */
+  describe("a card, once something was said after it", () => {
+    const offered = (id: string, extra: object, at: string, words = "Here it is.") => ({ ...reply, id, content: words, createdAt: at, proposals: [extra] });
+
+    it("writing after it holds its Confirm at once; the reply's newer card makes it outdated and leads to itself", async () => {
+      const stream = live();
+      let messages: object[] = [message({}), offered("m2", proposal("p1"), "2026-01-10T09:01:00.000Z")];
+      let replying = false;
+      const change = message({ id: "m3", content: "On wood, please", createdAt: "2026-01-10T09:02:00.000Z" });
+      mockApi({
+        [`GET ${base}/c1`]: () => ok({ conversation, messages, replying }),
+        [`POST ${base}/c1/messages`]: () => {
+          messages = [...messages, change];
+          replying = true;
+          return ok(change, 201);
+        },
+        [`POST ${base}/c1/reply`]: () => ({ status: 200, raw: stream.raw }),
+        "GET /v1/me": () => apiError(401, "unauthorized"),
+        "GET /v1/workspaces/w1/chat/waiting": () => ok({ items: [] }),
+      });
+      await page();
+      const confirm = await screen.findByRole("button", { name: "Confirm" });
+      expect(confirm).toBeEnabled();
+      write("On wood, please");
+      // From the moment it is sent, before the reply has begun.
+      await waitFor(() => expect(confirm).toBeDisabled());
+      expect(screen.getByText("Waiting for the reply to the last message, as it may change this.")).toBeInTheDocument();
+      stream.write(["text", { text: "On wood." }]);
+      expect(await screen.findByText("On wood.")).toBeInTheDocument();
+      expect(confirm).toBeDisabled();
+      const newer = offered("m4", proposal("p2", {}, { payload: { make: "shots", fileIds: [], note: "On wood" } }), "2026-01-10T09:03:00.000Z", "On wood.");
+      messages = [message({}), offered("m2", proposal("p1", { status: "dismissed", standing: "replaced", replacedById: "p2" }), "2026-01-10T09:01:00.000Z"), change, newer];
+      replying = false;
+      stream.write(["done", newer]);
+      stream.end();
+      expect(await screen.findByText("A newer version took its place, so this one can't be confirmed.")).toBeInTheDocument();
+      // One card is left to confirm: the newer one.
+      expect(screen.getAllByRole("button", { name: "Confirm" })).toHaveLength(1);
+      expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled();
+      fireEvent.click(screen.getByRole("button", { name: "See the newer one" }));
+      await waitFor(() => expect(document.activeElement).toHaveAttribute("data-review", "p2"));
+    });
+
+    it("answered with no newer card: it can be confirmed again, and says it is from before the last message", async () => {
+      let messages: object[] = [message({}), offered("m2", proposal("p1"), "2026-01-10T09:01:00.000Z")];
+      const question = message({ id: "m3", content: "How long does it take?", createdAt: "2026-01-10T09:02:00.000Z" });
+      mockApi({
+        [`GET ${base}/c1`]: () => ok({ conversation, messages, replying: false }),
+        [`POST ${base}/c1/messages`]: () => ok(question, 201),
+        [`POST ${base}/c1/reply`]: () => {
+          const own = { ...reply, id: "m4", content: "A few minutes.", createdAt: "2026-01-10T09:03:00.000Z" };
+          messages = [message({}), offered("m2", proposal("p1", { standing: "earlier" }), "2026-01-10T09:01:00.000Z"), question, own];
+          return { status: 200, raw: sse(["done", own]) };
+        },
+        "GET /v1/me": () => apiError(401, "unauthorized"),
+        "GET /v1/workspaces/w1/chat/waiting": () => ok({ items: [] }),
+      });
+      await page();
+      await screen.findByRole("button", { name: "Confirm" });
+      write("How long does it take?");
+      expect(await screen.findByText("A few minutes.")).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled());
+      expect(screen.getByText("This is from before the last message. Confirm it only if it is still what you want.")).toBeInTheDocument();
+    });
+  });
+
+  it("a refusal for want of credits offers the ways to more", async () => {
+    mockApi({
+      [`GET ${base}/c1`]: () => ok({ conversation, messages: [message({})], replying: false }),
+      [`POST ${base}/c1/reply`]: () => apiError(403, "credits_exhausted"),
+      "GET /v1/me": () => apiError(401, "unauthorized"),
+      "GET /v1/accounts/a1/add-ons": () => ok(meAddOns()),
+      "GET /v1/accounts/a1/lines": () => ok(meLines()),
+    });
+    await page();
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("There aren't enough AI credits left for this. More can be added under Billing.");
+    expect(await screen.findByRole("link", { name: "Top up once" })).toBeInTheDocument();
   });
 
   it("says when the messages did not load, and reads them again on request", async () => {

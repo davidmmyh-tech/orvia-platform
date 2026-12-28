@@ -12,6 +12,7 @@ import { AiModule } from "@/modules/core/ai/ai.module";
 import { BriefModule } from "@/modules/core/brief/brief.module";
 import { FilesModule } from "@/modules/core/files/files.module";
 import { SocialModule } from "@/modules/core/social/social.module";
+import { ChatCampaigns } from "./domain/chat-campaigns";
 import { LandingPages } from "./domain/landing-pages";
 import { PlanMakers } from "./domain/plan-makers";
 import { Plans } from "./domain/plans";
@@ -68,7 +69,7 @@ export { teamRules } from "./retention";
  */
 @Module({
   imports: [BullModule.registerQueue({ name: RUN_TASKS_QUEUE }), FlagsModule, AiModule, BriefModule, FilesModule, SocialModule, EntitlementsModule, BrandModule],
-  providers: [MadeVideos, TeamSuggestions, LandingPages, PlanMakers, Team, Plans, Posts, Tasks, TaskRunner, ProductWork, VideoWork, TeamFeedback, TeamReaders, TeamProposals, TeamWaiting, TaskApprovals, StoreLooks, PutOn],
+  providers: [ChatCampaigns, MadeVideos, TeamSuggestions, LandingPages, PlanMakers, Team, Plans, Posts, Tasks, TaskRunner, ProductWork, VideoWork, TeamFeedback, TeamReaders, TeamProposals, TeamWaiting, TaskApprovals, StoreLooks, PutOn],
   exports: [MadeVideos, LandingPages, Team, Plans, Posts, Tasks, TaskApprovals, TaskRunner, ProductWork, VideoWork, StoreLooks, PutOn],
 })
 export class TeamModule {}

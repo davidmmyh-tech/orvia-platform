@@ -75,8 +75,9 @@ function AppShell() {
   const nav = useNavContext(role);
   const { team: teamOpen, brand: brandOpen, sites: sitesOpen, messages: messagesOpen } = nav.flags;
   const supportOpen = useFlag("support_chat");
+  const chatOpen = useFlag("ai_chat");
   // One live connection for the signed-in page (realtime.md): modules hear from it what to read again.
-  useLiveConnection((messagesOpen && sitesOpen) || supportOpen);
+  useLiveConnection((messagesOpen && sitesOpen) || supportOpen || chatOpen);
   const menu = useMemo(() => navGroupsFor(nav), [nav]);
   // One page is marked at a time: the deepest the address is under (Tasks, not Your team above it).
   const currentId = workspaceId ? currentPageId([...menu.top, ...menu.groups.flatMap((group) => group.pages)], workspaceId, pathname) : null;

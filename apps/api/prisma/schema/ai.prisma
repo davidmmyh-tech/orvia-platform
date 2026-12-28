@@ -387,14 +387,19 @@ model ChatProposal {
   result      Json?
   decidedById String?   @map("decided_by_id") @db.Uuid
   decidedAt   DateTime? @map("decided_at")
+  /// The newer proposal of the same chat that took its place before all of it started: it is outdated, and what did not start is not confirmed any more. Null: none did.
+  replacedById String?  @map("replaced_by_id") @db.Uuid
   createdAt   DateTime  @map("created_at")
 
-  message   ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
-  workspace Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  decidedBy User?       @relation("ProposalDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  message    ChatMessage    @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  workspace  Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  decidedBy  User?          @relation("ProposalDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  replacedBy ChatProposal?  @relation("ProposalReplacedBy", fields: [replacedById], references: [id], onDelete: SetNull)
+  replaced   ChatProposal[] @relation("ProposalReplacedBy")
 
   @@index([messageId])
   @@index([workspaceId])
+  @@index([replacedById])
   @@map("chat_proposals")
 }
 

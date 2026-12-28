@@ -55,7 +55,7 @@ sequenceDiagram
 **Two roles do it, together** (owner, 2026-12-19).
 
 - The Web designer (`web`) owns the action. It is asked from the site's editor, never through a campaign's plan, and has no tasks of its own; in the team room it offers the way to the editor and a talk.
-- **From the chat too.** The Team chat may propose it (`site_fill`, `site-proposals.ts`; [ai-and-chat.md](../ai-and-chat.md), Proposals): confirmed by the owner or an admin, it is this same action for the whole site, on the store's template, with the note and the pictures the proposal names, and its card leads to the editor.
+- **From the chat too.** The Team chat may propose it (`site_fill`, `site-proposals.ts`; [ai-and-chat.md](../ai-and-chat.md), Proposals): confirmed by the owner or an admin, it is this same action for the whole site, on the store's template, with the note and the pictures the proposal names, and its card leads to the editor. While a draft waits for its answer, what the chat asks for is a change of that draft and takes its place (`SiteFills.ask`), its pictures kept unless new ones are asked for ([ai-and-chat.md](../ai-and-chat.md), When a card is outdated).
 - The Designer (`designer`) makes the pictures, with the same brief for pictures as in every campaign (`PICTURE_NOTE`).
 - **Neither waits for the other.** The Web designer is told where a picture is, where one is being made and where there is none, and lays the page out for that. Each part saves what it made; one failing does not undo the other.
 - Every call is recorded with its role: `site.fill` (Web designer), `site.pictures` and `site.picture` (Designer).

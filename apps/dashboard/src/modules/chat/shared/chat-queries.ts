@@ -18,11 +18,15 @@ export const suggestionsQuery = (workspaceId: string) =>
     staleTime: 60_000,
   });
 
-/** The chat's read, with its cache key: a chat with its messages. */
+/** Every chat of the workspace that was read is under this key. */
+export const conversationsKey = (workspaceId: string) => ["workspaces", workspaceId, "chat"] as const;
+
+/** The chat's read, with its cache key: a chat with its messages. Read again each time it is opened: a reply goes on, and others write, while nobody looks. */
 export const conversationQuery = (workspaceId: string, conversationId: string) =>
   queryOptions({
-    queryKey: ["workspaces", workspaceId, "chat", conversationId],
+    queryKey: [...conversationsKey(workspaceId), conversationId],
     queryFn: ({ signal }) => getConversation(workspaceId, conversationId, signal),
+    staleTime: 0,
   });
 
 /** Every list of the workspace's chats (any search) is under this key. */

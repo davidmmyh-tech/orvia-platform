@@ -66,6 +66,7 @@ export function planTasksNote(makers: readonly RoleId[], brief: string = briefSh
     `Give work only to these roles: ${makers.join(", ")}. One task makes one thing.`,
     PICTURES_PLAN_NOTE,
     "Posts have one writer: the social role writes every post whole, its caption included, in one task. Do not give one role a task to write captions for another to post.",
+    'When posts go out: a day, an hour or an occasion the person named for a post is said in the social task\'s "what" as a date and a time (such as 2027-01-14 at 18:30), counted from today, today\'s own date included; a post they want out at once is said to go out "as soon as it is approved". What they did not name is not made up: the social role then chooses the days and hours, from the day after the person approves.',
     video
       ? `The video role makes one short video, which is whatever its storyboard says. Give it one task, and write the storyboard in its "brief". A video whose scenes are the designer's pictures has "waitsFor" the designer's task. A video costs far more than pictures: plan one only when a video serves the goal (a reel, a story, a video ad) or the person asked for one, and at most one in a plan.`
       : "No video can be made here now: plan no video, and when the person asked for one say that videos are not available yet.",
@@ -231,22 +232,34 @@ export function changedPlan(lines: readonly PlanLine[], changes: ReadonlyMap<str
 /** Where a task stands, in words the Team chat can say: a bare "approved" was read as not made yet (seen 2026-12-26). */
 const STANDS: Record<string, string> = { waiting: "not started, waits for another task", queued: "about to start", working: "being made now", in_review: "made, waits for the person to approve it", changes_requested: "being made again with the person's changes", approved: "done: made and approved", failed: "stopped, needs the person" };
 
-/** What the Team chat is told of work asked for directly in a chat (pictures, a 3D model, a video): done work too, so it is never offered again as if it were not made. "" for none. */
-export function directWorkNote(tasks: ReadonlyArray<{ role: string; what: string; status: string; shots?: ReadonlyArray<{ fileId: string; name: string | null }> }>): string {
+/** What the Team chat is told of work asked for directly in a chat (pictures, a 3D model, a video): each by its id, so one still to approve can be asked for differently, and done work too, so it is never offered again as if it were not made. "" for none. */
+export function directWorkNote(tasks: ReadonlyArray<{ id: string; role: string; what: string; status: string; shots?: ReadonlyArray<{ fileId: string; name: string | null }> }>): string {
   if (tasks.length === 0) return "";
   // Approved product shots are named by file id, as a picture the person sent is: without it they could be talked about and never put on the product (seen 2026-12-27).
   const shots = (task: (typeof tasks)[number]) => (task.shots ?? []).map((shot) => `  - its picture (file id ${shot.fileId})${shot.name ? `: ${shot.name}` : ""}`);
-  return ["[Work asked for in this chat outside a campaign, the latest first]", ...tasks.flatMap((task) => [`- ${task.role}, ${STANDS[task.status] ?? task.status}: ${task.what.slice(0, TASK_WHAT_MAX)}`, ...shots(task)]), "What is done is in the workspace's Files. It is on no post by itself."].join("\n");
+  return ["[Work asked for in this chat outside a campaign, the latest first]", ...tasks.flatMap((task) => [`- work ${task.id}: ${task.role}, ${STANDS[task.status] ?? task.status}: ${task.what.slice(0, TASK_WHAT_MAX)}`, ...shots(task)]), "What is done is in the workspace's Files. It is on no post by itself.", `When the person wants work that is not done yet made differently, propose it again whole, with the change in it and "changes": the id of that work. The new one takes its place once they confirm, and its draft can no longer be approved. For one picture of a set, point at "Ask for changes" on its card instead: it changes that picture and keeps the others. More of it, or another version of work that is done, is proposed without "changes".`].join("\n");
 }
 
-/** What the Team chat is told of a campaign whose plan is approved: what it has, by id, and how to change it. Times are the workspace's, as written. */
-export function standingPlanNote(tasks: ReadonlyArray<PlannedTask & { what: string; status: string }>, posts: ReadonlyArray<{ taskId: string | null; channel: string | null; at: string; picture: boolean; video: boolean; state: string }>): string {
+/** A campaign whose plan is approved, as the Team chat is told of it: its tasks by id, and its posts. Times are the workspace's, as written. */
+export interface StandingCampaign {
+  title: string;
+  tasks: ReadonlyArray<PlannedTask & { what: string; status: string }>;
+  posts: ReadonlyArray<{ taskId: string | null; channel: string | null; at: string; picture: boolean; video: boolean; state: string }>;
+}
+
+/** What the Team chat is told of the campaigns of a chat whose plans are approved, the chat's own first: what each has, and how to change it or start another beside it. "" for none. */
+export function standingPlanNote(campaigns: readonly StandingCampaign[]): string {
+  if (campaigns.length === 0) return "";
+  const several = campaigns.length > 1;
   return [
-    "[What this campaign already has]",
-    "Its plan is approved and can still be changed: propose a campaign item with only the tasks that change or are new, never the whole campaign again. Everything you do not name stays as it is.",
-    ...tasks.map((task) => `- task ${task.id}: ${task.role}, ${STANDS[task.status] ?? task.status}${task.waitsForId ? `, starts from task ${task.waitsForId}` : ""}: ${task.what.slice(0, TASK_WHAT_MAX)}`),
-    ...(posts.length > 0 ? ["Its posts on the calendar:", ...posts.map((post) => `- ${post.channel ?? "no channel"}, ${post.at}, ${post.state}, ${post.picture ? "with a picture" : "no picture"}${post.video ? ", with a video" : ""}${post.taskId ? ` (from task ${post.taskId})` : ""}`)] : ["It has no posts on the calendar yet."]),
-    'To change something, give the new task "changes": the id of the task it changes. A social task that changes a social task writes its posts again: the ones that have not gone out come off the calendar when the person confirms, and the new ones go on it once approved. To give posts that stay a picture or a video, propose a designer or a video task alone, always with "changes" the id of the social task: the words, the day and the time stay. A post\'s day in "what" is counted from the day after approval (day 1), with its time. To move a post that stays to another day or time, the person moves it on the calendar page; say so. Say plainly what is on the calendar and when, from this list.',
+    ...campaigns.flatMap(({ title, tasks, posts }) => [
+      several ? `[What the campaign "${title}" already has]` : "[What this campaign already has]",
+      ...tasks.map((task) => `- task ${task.id}: ${task.role}, ${STANDS[task.status] ?? task.status}${task.waitsForId ? `, starts from task ${task.waitsForId}` : ""}: ${task.what.slice(0, TASK_WHAT_MAX)}`),
+      ...(posts.length > 0 ? ["Its posts on the calendar:", ...posts.map((post) => `- ${post.channel ?? "no channel"}, ${post.at}, ${post.state}, ${post.picture ? "with a picture" : "no picture"}${post.video ? ", with a video" : ""}${post.taskId ? ` (from task ${post.taskId})` : ""}`)] : ["It has no posts on the calendar yet."]),
+    ]),
+    "An approved plan can still be changed: propose a campaign item with only the tasks that change or are new, never the whole campaign again. Everything you do not name stays as it is.",
+    `A campaign for something else (another goal, offer, occasion or product, asked for beside ${several ? "these" : "this one"}) is no change of ${several ? "them" : "it"}: propose it whole, with "separate": true, and it starts as a campaign of its own. A task that is new and in a campaign item that is not separate joins ${several ? `"${campaigns[0]!.title}"` : "this campaign"}${several ? ", or the campaign of the task the item changes" : ""}.`,
+    'To change something, give the new task "changes": the id of the task it changes. A social task that changes a social task writes its posts again: the ones that have not gone out come off the calendar when the person confirms, and the new ones go on it once approved. To give posts that stay a picture or a video, propose a designer or a video task alone, always with "changes" the id of the social task: the words, the day and the time stay. When posts are written again, "what" gives each one that keeps its day the date and the time it has in this list, else they are planned anew. To move a post that stays to another day or time, the person moves it on the calendar page; say so. Say plainly what is on the calendar and when, from this list.',
   ].join("\n");
 }
 

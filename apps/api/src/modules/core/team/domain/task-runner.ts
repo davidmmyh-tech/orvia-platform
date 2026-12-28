@@ -10,7 +10,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { REDIS } from "@/infra/redis/redis.module";
-import { AiRunner, aiUnavailable, AutoApprovals, cairoOffsetMinutes, Campaigns, MediaRunner, type MadeBy, madeBy } from "@/modules/core/ai/ai.module";
+import { AiRunner, aiUnavailable, AutoApprovals, Campaigns, MediaRunner, type MadeBy, madeBy, nowNote } from "@/modules/core/ai/ai.module";
 import type { MediaInput } from "@/infra/providers/media/media.port";
 import { Briefs } from "@/modules/core/brief/brief.module";
 import { fitToShape, Files, UnreadableImage, withLogo } from "@/modules/core/files/files.module";
@@ -50,6 +50,8 @@ const RECOVERIES_KEPT_SECONDS = 24 * 60 * 60;
 const MAX_PER_RUN = 20;
 /** The most workspaces one sweep wakes. */
 const SWEEP_WORKSPACES = 200;
+/** How far back a task that took another's place looks for a draft to start from: each step is one more change confirmed before anything was made. */
+const REPLACED_STEPS = 5;
 
 /** The action a picture is recorded as: a product shot when it is drawn for an ask for shots, from its photos; a campaign's picture otherwise. Both are the Designer's. */
 /** A business's logo, as `withLogo` takes it. */
@@ -254,7 +256,7 @@ export class TaskRunner {
     this.logger.info({ event: TaskEvent.draftMade, ...base, version, credits: spent.credits, pictures: draft.pictures.length, leftOff: draft.leftOff?.length ?? 0 }, "Draft made");
     // A role that approves by itself (plan 15): its draft is approved now, as a person would.
     const approver = AUTO_APPROVE_ROLES.includes(task.role as RoleId) ? await this.autoApprovals.approver(task.workspaceId, task.role) : null;
-    if (approver) await this.tasks.autoApprove({ id: task.id, workspaceId: task.workspaceId, accountId: task.workspace.accountId, campaignId: task.campaignId, role: task.role }, approver, cairoOffsetMinutes(this.clock.now()));
+    if (approver) await this.tasks.autoApprove({ id: task.id, workspaceId: task.workspaceId, accountId: task.workspace.accountId, campaignId: task.campaignId, role: task.role }, approver);
     // A film made for a store's template goes in its place, where that store takes it by itself.
     if (draft.video && !task.campaignId) await this.madeVideos.tell({ taskId: task.id, workspaceId: task.workspaceId, accountId: task.workspace.accountId, fileId: draft.video.fileId });
     return true;
@@ -293,6 +295,7 @@ export class TaskRunner {
     // Changes for one picture of the set: only it is written and drawn again.
     const one = last && task.changePicture ? (last.pictures[task.changePicture - 1] ?? null) : null;
     const redo = last && task.changeNote ? (one ? { draft: one.prompt, note: task.changeNote, picture: task.changePicture } : { draft: last.text, note: task.changeNote }) : null;
+    const replaced = redo ? null : await this.replacedDraft(task.id, role);
     // Whoever makes a picture is told what the store looks like, so the picture belongs on its pages.
     const look = ROLES[role].output === "media" ? await this.looks.of(workspaceId) : null;
     // The writer is shown the photo when the model in use reads pictures; the image model is given it either way.
@@ -306,7 +309,8 @@ export class TaskRunner {
       workspaceId,
       action: TASK_ACTION,
       role,
-      turns: [taskSystemTurn(role, brief, task.make), taskRequest({ goal: context?.goal ?? null, summary: context?.summary ?? "", photo: photos === null ? false : photos.length === 0 ? "none" : true, what: task.what, products: products.filter((product) => task.productIds.includes(product.id)).map((product) => product.name), startFrom: startFrom?.text ?? null, posts, product, logo: logo !== null, look, direction: task.plan?.direction ?? null, brief: briefNote(role, decided, reference ? task.sourceFileIds : []), redo })],
+      // The Social manager plans the days its posts go out on, so it is told what day it is.
+      turns: [taskSystemTurn(role, brief, task.make), taskRequest({ today: role === "social" ? nowNote(this.clock.now()) : null, goal: context?.goal ?? null, summary: context?.summary ?? "", photo: photos === null ? false : photos.length === 0 ? "none" : true, what: task.what, products: products.filter((product) => task.productIds.includes(product.id)).map((product) => product.name), startFrom: startFrom?.text ?? null, posts, product, logo: logo !== null, look, direction: task.plan?.direction ?? null, brief: briefNote(role, decided, reference ? task.sourceFileIds : []), replaces: replaced?.text, redo })],
       maxOutputTokens: ROLES[role].maxOutputTokens,
       cache: "1h",
       ...(shown.length > 0 ? { images: shown } : {}),
@@ -377,11 +381,27 @@ export class TaskRunner {
     return pictures.length > 0 ? { text, pictures, by: madeBy(written), leftOff } : null;
   }
 
-  /** A campaign's landing page, made by the store's pages. */
+  /**
+   * The last draft of the work this task took the place of (`replacedById`), when the same role made
+   * it: what the person did not speak of is kept from it. One replaced before anything was made
+   * leads to the one it took the place of itself. Null: there is none.
+   */
+  private async replacedDraft(taskId: string, role: string): Promise<{ text: string; pageId: string | null } | null> {
+    for (let id = taskId, step = 0; step < REPLACED_STEPS; step += 1) {
+      const before = await this.prisma.campaignTask.findFirst({ where: { replacedById: id, role }, orderBy: { createdAt: "desc" }, select: { id: true, drafts: { orderBy: { version: "desc" }, take: 1, select: { text: true, pageId: true } } } });
+      if (!before) return null;
+      if (before.drafts[0]) return before.drafts[0];
+      id = before.id;
+    }
+    return null;
+  }
+
+  /** A campaign's landing page, made by the store's pages: a new one, or the page of the task this one took the place of, written again. */
   private async landingPage(task: Task, who: { accountId: string; workspaceId: string; userId: string | null }, charge: (credits: number) => Promise<void>): Promise<Made | null> {
     // The store's address, custom pages or room for one more went after the plan was approved.
     const last = await this.prisma.taskDraft.findFirst({ where: { taskId: task.id }, orderBy: { version: "desc" }, select: { pageId: true } });
-    if (!task.campaignId || (!last?.pageId && !(await this.landingPages.offered(task.workspaceId)))) throw new TaskStop("failed");
+    const pageId = last?.pageId ?? (await this.replacedDraft(task.id, task.role))?.pageId ?? null;
+    if (!task.campaignId || (!pageId && !(await this.landingPages.offered(task.workspaceId)))) throw new TaskStop("failed");
     const [campaign, startFrom] = await Promise.all([
       this.prisma.campaign.findUniqueOrThrow({ where: { id: task.campaignId }, select: { title: true } }),
       task.waitsForId ? this.prisma.taskDraft.findFirst({ where: { taskId: task.waitsForId }, orderBy: { version: "desc" }, select: { text: true } }) : null,
@@ -389,7 +409,7 @@ export class TaskRunner {
     // What was decided for the page, and the campaign's direction, go with what the task says: the page's own module words the rest.
     const decided = briefNote("web", readBrief("web", task.brief, { files: null }));
     const what = [task.what, ...(task.plan?.direction ? [directionNote(task.plan.direction)] : []), ...(decided ? [decided] : [])].join("\n\n");
-    const made = await this.landingPages.make({ ...who, campaignId: task.campaignId, title: campaign.title, what, startFrom: startFrom?.text ?? null, pageId: last?.pageId ?? null, note: task.changeNote }, charge);
+    const made = await this.landingPages.make({ ...who, campaignId: task.campaignId, title: campaign.title, what, startFrom: startFrom?.text ?? null, pageId, note: task.changeNote }, charge);
     return made ? { text: made.text, pictures: [], pageId: made.pageId, by: made.by } : null;
   }
 

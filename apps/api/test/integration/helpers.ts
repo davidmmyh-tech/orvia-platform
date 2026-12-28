@@ -11,6 +11,7 @@ import { REDIS } from "@/infra/redis/redis.module";
 import { getQueueToken } from "@nestjs/bullmq";
 import type { Queue } from "bullmq";
 import { PasswordHasher } from "@/modules/admin/auth/auth.module";
+import { RunningReplies } from "@/modules/core/ai/ai.module";
 import { FLAG_CACHE_MS } from "@/modules/core/flags/flags.module";
 import { type EmailMessage, SEND_EMAIL_QUEUE, type SendEmailJob } from "@/modules/core/notifications/notifications.module";
 
@@ -55,6 +56,8 @@ export async function createTestApp() {
     http: () => request(app.getHttpServer()),
     /** Each test owns its data: every table emptied, and Redis (sessions, rate limits). */
     reset: async () => {
+      // What a chat's reply left behind it (its summary) is over first: it writes to the tables emptied here.
+      await app.get(RunningReplies, { strict: false }).idle();
       // TRUNCATE, not DELETE: it leaves each table as new, so rows read back in the order they were
       // written. Deleting is faster, and tests that sort by a time the still clock gives twice then fail.
       tables ??= (await prisma.$queryRaw<{ tablename: string }[]>`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`).map((row) => row.tablename);

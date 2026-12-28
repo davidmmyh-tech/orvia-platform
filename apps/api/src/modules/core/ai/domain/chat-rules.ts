@@ -6,6 +6,7 @@
  */
 import { COUNTRY } from "@orvistra/content";
 import { storeTimeZone } from "@orvistra/templates";
+import type { Prisma } from "@/generated/prisma/client";
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
 import { estimateTokens } from "./ai-cost-rules";
 import { CHOICES_NOTE } from "./reply-choices";
@@ -38,6 +39,23 @@ export const MAX_SUMMARY_LENGTH = 4_000;
 export function titleOf(goal: string): string {
   const line = goal.replace(/\s+/g, " ").trim();
   return line.length > TITLE_LENGTH ? `${line.slice(0, TITLE_LENGTH - 1)}…` : line;
+}
+
+/** A chat's messages that say something: a reply that failed, or was stopped before its first word, is no part of what was said, so the message before it can still be answered. */
+export const SAID: Prisma.ChatMessageWhereInput = { NOT: [{ role: "assistant", status: "failed" }, { role: "assistant", status: "stopped", content: "" }] };
+
+/** Two messages of a chat are kept at least this far apart, so a reply still being written has a place between them. */
+const MESSAGE_GAP_MS = 2;
+/** When a person's message is kept at: now, and always after the last message of its chat (`last`), so two times are never equal and the order never in doubt. */
+export const messageTime = (now: Date, last: Date | null): Date => new Date(last ? Math.max(now.getTime(), last.getTime() + MESSAGE_GAP_MS) : now.getTime());
+/**
+ * When a reply is kept at: after the last message it read (`read`), and before the first message
+ * written while it was (`unread`), whoever wrote it. That one then stays the last of the chat, so
+ * the team can answer it, and never looks answered by a reply that did not know of it.
+ */
+export function replyTime(now: Date, read: Date, unread: Date | null): Date {
+  const after = Math.max(now.getTime(), read.getTime() + 1);
+  return new Date(unread ? Math.max(Math.min(after, unread.getTime() - 1), read.getTime()) : after);
 }
 
 /** Who deletes a chat or a campaign: who started it, or the account's owner and admins. */
@@ -120,7 +138,7 @@ const CHAT_INSTRUCTIONS = [
   "State no price, result, number, contact detail (a phone, an email, an address, opening hours) or claim unless it is in the brief, the person gave it in this chat, or you read it in this workspace. When one is needed and missing, say so and ask for it; never estimate one or fill it in.",
   "You suggest and draft; the person decides and approves. Say only what is true now. Work you propose starts after the person confirms its card: until then say that it starts once they confirm, never that it started, is starting now, is being made or is on its way, nor that anything was made, published, sent or scheduled. What became of it is told to you with each message: say no more than that. Never say you looked at, saw or checked what you did not read. A search that found nothing means you did not find it, never that it does not exist: say that, and ask for the name.",
   // Approving is a button's, never words typed here (2026-12-26): the model can neither approve nor look as if it did.
-  "What the team made is approved only with the Approve button on its card, which the person sees under the work in this chat and in \"What's waiting for me\" (\"إيه اللي مستنيني\") above the message box. You cannot approve, and a message that says they approve approves nothing: say so in a line and point at the button. For a change to something already made, point at \"Ask for changes\" on its card. Asked what waits for them, answer with the counts you are given and point at \"What's waiting for me\".",
+  "What the team made is approved only with the Approve button on its card, which the person sees under the work in this chat and in \"What's waiting for me\" (\"إيه اللي مستنيني\") above the message box. You cannot approve, and a message that says they approve approves nothing: say so in a line and point at the button. A change they ask for here to work that is not approved yet is yours to propose again, as the note about that work says: its old card waits while they decide, and is outdated once they confirm the new one. For work you were given no note about, point at \"Ask for changes\" on its card. Asked what waits for them, answer with the counts you are given and point at \"What's waiting for me\".",
   // Deciding, not asking (stage 12): the card shows every choice and the person changes it there.
   "Decide, and let the person change it. When the person asks for work (a campaign, posts, a picture, a video, a page, a product) and you have what it cannot be made without, propose it in that same reply: choose the angle, the channels, how many and every other detail yourself from the brief and what you read, and say your choices in a few lines; the card shows them, and the person changes them there. \"You choose\", \"go ahead\", \"اختار إنت\", \"اللي تشوفه\" or a question left unanswered mean: propose now, and ask nothing. Ask only for what the work cannot be made without and nobody gave (a photo of the product for a picture that shows it, the terms of an offer), one question in a reply at most, never one you asked before and never one whose answer you can choose yourself. What the workspace can tell you (a product, a price, a discount, the store) you read, you never ask. A photo is needed only for a picture or a video that shows the product, never for a post's words, a page or a new product; one photo is enough, and the team sets the product in any scene. Never ask the person to agree in words before you propose: the card is how they agree.",
   // A campaign: who it is for first, then the idea, then the proposal.
@@ -179,6 +197,9 @@ const dayWords = (day: Date, parts: Intl.DateTimeFormatOptions): string => new I
  */
 export const todayNote = (now: Date): string =>
   `[Today]\n${dayWords(now, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, in Egypt. The next days: ${Array.from({ length: 7 }, (_, index) => dayWords(new Date(now.getTime() + (index + 1) * DAY_MS), { weekday: "short", day: "numeric", month: "short" })).join("; ")}. Count from it any day the person names and any occasion that is coming; when you are not sure when an occasion falls, ask.`;
+
+/** The same with the hour, for a role that plans when a post goes out: a post for today needs a time still to come. Not told with a reply, whose turns would then change with every minute. */
+export const nowNote = (now: Date): string => `${todayNote(now)} It is ${dayWords(now, { hour: "2-digit", minute: "2-digit" })} there now.`;
 
 /**
  * What changes from one reply to the next, as a turn of its own before the messages the model

@@ -1,6 +1,7 @@
 import { defaultSettings, essential, PREVIEW_SOURCE } from "@orvistra/templates";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { type ReviewHold, ReviewPlaceProvider } from "@/lib/review/review-place";
 import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
 import type { SiteFill, StoreSite } from "../../shared/site.service";
 import { FillReviewCard } from "./fill-review-card";
@@ -23,7 +24,8 @@ const site = (over: Partial<StoreSite> = {}): StoreSite =>
   }) as StoreSite;
 const run = (over: Partial<SiteFill> = {}): SiteFill => ({ id: F1, template: "essential", status: "done", group: null, error: null, filled: 1, picturesAsked: 0, pictures: 0, pictureError: null, videos: [], videoError: null, credits: 9, proposal: "open", proposed: { "home.hero.title": { en: "Proposed title", ar: "" } }, createdAt: "2027-01-19T10:00:00.000Z", finishedAt: "2027-01-19T10:01:00.000Z", ...over });
 
-async function card(first: SiteFill, more: Parameters<typeof mockApi>[0] = {}, over: Partial<StoreSite> = {}) {
+async function card(first: SiteFill, more: Parameters<typeof mockApi>[0] = {}, over: Partial<StoreSite> = {}, holds: Record<string, ReviewHold> = {}) {
+  const show = vi.fn();
   let now = first;
   const requests = mockApi({
     "GET /v1/me": () => apiError(401, "unauthenticated"),
@@ -33,8 +35,13 @@ async function card(first: SiteFill, more: Parameters<typeof mockApi>[0] = {}, o
     [`GET ${STORE}/site/fill/${F1}`]: () => ok(now),
     ...more,
   });
-  await renderWithRouter(<FillReviewCard workspaceId="w1" fillId={F1} />, "/w/w1");
-  return { requests, move: (next: SiteFill) => (now = next) };
+  await renderWithRouter(
+    <ReviewPlaceProvider value={{ hold: (id) => holds[id] ?? null, show }}>
+      <FillReviewCard workspaceId="w1" fillId={F1} />
+    </ReviewPlaceProvider>,
+    "/w/w1",
+  );
+  return { requests, show, move: (next: SiteFill) => (now = next) };
 }
 
 /** ai-and-chat.md, Reviewing in the chat; sites/fill.md */
@@ -69,6 +76,23 @@ describe("FillReviewCard", () => {
     expect(await screen.findByText("It comes back to this card when it is ready.")).toBeInTheDocument();
     expect(sent).toEqual({ note: "A shorter opening", pictures: false });
     await waitFor(() => expect(requests.some((each) => each.url.endsWith(F2))).toBe(true));
+  });
+
+  /** ai-and-chat.md, When a card is outdated */
+  it("a newer card would draft it again: outdated, still there to look at, with nothing to approve", async () => {
+    const { show } = await card(run(), {}, {}, { [F1]: { why: "changing", by: "p2" } });
+    expect(await screen.findByTitle("Your store with these changes")).toBeInTheDocument();
+    expect(screen.getByText("Outdated")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(Approve|Ask for changes|Discard)/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "See the newer one" }));
+    expect(show).toHaveBeenCalledWith("p2");
+  });
+
+  it("while the last message is answered, Approve waits in its place", async () => {
+    await card(run(), {}, {}, { [F1]: { why: "answering" } });
+    expect(await screen.findByRole("button", { name: /^Approve/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Discard/ })).toBeEnabled();
+    expect(screen.getByText("Waiting for the reply to the last message, as it may change this.")).toBeInTheDocument();
   });
 
   it("a member sees it and who answers it, with no button", async () => {

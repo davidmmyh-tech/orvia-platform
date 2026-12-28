@@ -27,12 +27,16 @@ export interface WaitingRef {
   campaignId: string | null;
   chatId: string | null;
 }
-interface WorkCard {
+export interface WorkCard {
   id: string;
   status: string;
-  items: Array<{ kind: string; state: string; target: string | null; targetId: string | null; targetIds: string[]; errorCode: string | null }>;
+  standing: string;
+  replacedById: string | null;
+  notes: string[];
+  canConfirm: boolean;
+  items: Array<{ kind: string; payload: Record<string, unknown>; state: string; target: string | null; targetId: string | null; targetIds: string[]; errorCode: string | null; replaces: string[] }>;
 }
-interface Workspace {
+export interface Workspace {
   browser: Browser;
   accountId: string;
   workspaceId: string;
@@ -56,9 +60,22 @@ export function chatWork(app: () => TestApp) {
     await a.browser.post(`${a.base}/chat/conversations/${chatId}/reply`).buffer(true).expect(200);
   }
 
+  /** The work as the chat shows it: the card under its latest reply. */
+  const card = async (a: Pick<Workspace, "browser" | "base">, chatId: string): Promise<WorkCard> => (await a.browser.get(`${a.base}/chat/conversations/${chatId}`).expect(200)).body.data.messages.at(-1).proposals[0];
+  /** The simulated model repeats the message, so a block in it comes back as what the Team chat proposed. */
+  const asking = (items: object[]) => `Do it \`\`\`proposal work ${JSON.stringify({ items })} \`\`\``;
+  const confirm = async (a: Pick<Workspace, "browser" | "base">, cardId: string): Promise<WorkCard> => (await a.browser.post(`${a.base}/chat/proposals/${cardId}/confirm`).expect(200)).body.data;
+
   return {
     model,
     say,
+    card,
+    confirm,
+    /** The Team chat proposes this work in a chat there is: its card, not confirmed. */
+    async proposed(a: Workspace, chatId: string, items: object[], fileIds: string[] = []): Promise<WorkCard> {
+      await say(a, chatId, asking(items), fileIds);
+      return card(a, chatId);
+    },
     async begin(): Promise<void> {
       const t = app();
       await t.setBaseStorage(0);
@@ -91,16 +108,14 @@ export function chatWork(app: () => TestApp) {
       await writePolicies(app().prisma, a.storeId);
       await app().prisma.store.update({ where: { id: a.storeId }, data: { publishedAt: app().clock.now() } });
     },
-    /** A chat in which the Team chat proposed this work and the person confirmed it, every item started. The simulated model repeats the message, so the block in it comes back as the proposal. */
+    /** A new chat in which the Team chat proposed this work and the person confirmed it, every item started. */
     async confirmed(a: Workspace, items: object[], fileIds: string[] = []): Promise<{ chatId: string; card: WorkCard }> {
-      const content = `Do it \`\`\`proposal work ${JSON.stringify({ items })} \`\`\``;
-      const chatId = (await a.browser.post(`${a.base}/chat/conversations`, { content, fileIds }).expect(201)).body.data.conversation.id as string;
+      const chatId = (await a.browser.post(`${a.base}/chat/conversations`, { content: asking(items), fileIds }).expect(201)).body.data.conversation.id as string;
       later();
       await a.browser.post(`${a.base}/chat/conversations/${chatId}/reply`).buffer(true).expect(200);
-      const proposal = (await a.browser.get(`${a.base}/chat/conversations/${chatId}`).expect(200)).body.data.messages.at(-1).proposals[0] as WorkCard;
-      const card = (await a.browser.post(`${a.base}/chat/proposals/${proposal.id}/confirm`).expect(200)).body.data as WorkCard;
-      expect(card.items.map((item) => item.errorCode ?? item.state)).toEqual(items.map(() => "started"));
-      return { chatId, card };
+      const done = await confirm(a, (await card(a, chatId)).id);
+      expect(done.items.map((item) => item.errorCode ?? item.state)).toEqual(items.map(() => "started"));
+      return { chatId, card: done };
     },
     // The worker's part of each kind.
     /** `shots`: how many of the tasks are product shots. The simulated model otherwise repeats what it was asked, which holds no shot. */
@@ -108,7 +123,8 @@ export function chatWork(app: () => TestApp) {
       later();
       const spy = jest.spyOn(model(), "stream");
       for (let i = 0; i < shots; i++)
-        spy.mockImplementationOnce(async function* () {
+        spy.mockImplementationOnce(async function* (asked) {
+          model().requests.push(asked);
           yield { type: "start", taskId: "task-1" };
           yield { type: "text", text: SHOT };
           yield { type: "done", finish: "stop", usage: { inputTokens: 10, outputTokens: 10, cachedTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0, costMicroUsd: null } };
@@ -129,7 +145,7 @@ export function chatWork(app: () => TestApp) {
     },
     async runPage(pageId: string): Promise<void> {
       later();
-      const run = await app().prisma.storePageRun.findFirstOrThrow({ where: { pageId }, select: { id: true } });
+      const run = await app().prisma.storePageRun.findFirstOrThrow({ where: { pageId }, orderBy: { createdAt: "desc" }, select: { id: true } });
       await app().app.get(PageRuns, { strict: false }).run(run.id);
     },
   };

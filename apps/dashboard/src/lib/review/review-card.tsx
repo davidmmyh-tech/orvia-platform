@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import type { ROLE_IDS } from "@/lib/roles/role-ids";
 import { isInRow, useReviewFrame } from "./review-frame";
+import { type ReviewHold, useReviewPlace } from "./review-place";
 
 /** Where the work a card shows stands, for telling it: on its way, waiting for the person, or neither. */
 export type ReviewPhase = "making" | "ready" | "settled";
@@ -19,10 +20,14 @@ export type ReviewPhase = "making" | "ready" | "settled";
  * drew it, in a chat and in what waits for the person. `workId` marks it for a link that leads to
  * it (`?work=`). A draft that becomes ready while the card is on screen is announced politely; the
  * rest of the card changes in silence, as it sits inside the chat's own log. Opened from a row that
- * already says some of it, it draws the rest (review-frame.ts). UI only.
+ * already says some of it, it draws the rest (review-frame.ts). A draft a newer card would take the
+ * place of (`hold`) no longer waits: it is told as outdated. UI only.
  */
-export function ReviewCard({ workId, role, title, badge, phase, children }: { workId: string; role: (typeof ROLE_IDS)[number]; title: string; badge: ReactNode; phase: ReviewPhase; children?: ReactNode }) {
+export function ReviewCard({ workId, role, title, badge: stands, phase: at, hold = null, children }: { workId: string; role: (typeof ROLE_IDS)[number]; title: string; badge: ReactNode; phase: ReviewPhase; hold?: ReviewHold | null; children?: ReactNode }) {
   const { t } = useT();
+  const outdated = at === "ready" && hold?.why === "changing";
+  const phase = outdated ? "settled" : at;
+  const badge = outdated ? <ReviewBadge state="outdated" /> : stands;
   const told = useReadyAnnouncement(phase);
   const frame = useReviewFrame();
   return (
@@ -63,7 +68,7 @@ function useReadyAnnouncement(phase: ReviewPhase): boolean {
 
 type Tone = ComponentProps<typeof Badge>["variant"];
 /** The badge of a kind of work that has no status badge of its own: one tone per meaning, as a task's. */
-export const REVIEW_TONE = { making: "info", waiting: "warn", approved: "ok", done: "ok", discarded: "off", failed: "bad" } as const satisfies Record<string, Tone>;
+export const REVIEW_TONE = { making: "info", waiting: "warn", approved: "ok", done: "ok", discarded: "off", outdated: "off", failed: "bad" } as const satisfies Record<string, Tone>;
 export function ReviewBadge({ state }: { state: keyof typeof REVIEW_TONE }) {
   const { t } = useT();
   return <Badge variant={REVIEW_TONE[state]}>{t(`review.${state}`)}</Badge>;
@@ -105,6 +110,53 @@ export function ReviewUnread({ workId, error, onRetry }: { workId: string; /** N
           </Button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** The way to the card that has the newer version, where the place can lead to it. */
+export function ShowNewer({ cardId }: { cardId: string }) {
+  const { t } = useT();
+  const { show } = useReviewPlace();
+  if (!show) return null;
+  return (
+    <Button variant="outline" size="sm" onClick={() => show(cardId)}>
+      {t("review.newer.show")}
+    </Button>
+  );
+}
+
+/**
+ * In place of the answers of a draft that a newer card would take the place of (ai-and-chat.md,
+ * When a card is outdated): why it is not answered here, and the way to that card. Put aside, the
+ * draft has its answers again.
+ */
+export function ReviewChanging({ by }: { by: string }) {
+  const { t } = useT();
+  return (
+    <ReviewEffect>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 flex-1 basis-60">{t("review.hold.changing")}</p>
+        <ShowNewer cardId={by} />
+      </div>
+    </ReviewEffect>
+  );
+}
+
+/** Under a draft's answers while they wait for what is being written: why they do. Its own line, last, so no button moves as it comes and goes. */
+export function ReviewWaits({ hold }: { hold: ReviewHold | null }) {
+  const { t } = useT();
+  if (hold?.why !== "answering") return null;
+  return <p className="basis-full text-[13px] text-muted-foreground">{t("review.hold.answering")}</p>;
+}
+
+/** A draft whose place was taken: that it is outdated, and the way to the newer one (`by`). */
+export function ReviewOutdated({ by }: { by: string }) {
+  const { t } = useT();
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted-foreground">
+      <p className="min-w-0 flex-1 basis-60">{t("review.outdated.detail")}</p>
+      <ShowNewer cardId={by} />
     </div>
   );
 }

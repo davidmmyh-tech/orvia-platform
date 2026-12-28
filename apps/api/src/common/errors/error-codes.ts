@@ -95,6 +95,10 @@ export const ErrorCode = {
   chat_nothing_to_answer: "chat_nothing_to_answer",
   /** A proposal in a chat was already confirmed or dismissed (plan 15). */
   proposal_decided: "proposal_decided",
+  /** Something was written in the chat after the proposal and is being answered now: the proposal may be about to change (docs/features/ai-and-chat.md, When a card is outdated). */
+  proposal_held: "proposal_held",
+  /** A newer proposal of the chat took its place. */
+  proposal_outdated: "proposal_outdated",
   chat_pictures_unsupported: "chat_pictures_unsupported",
   // Feedback on outputs (docs/features/output-feedback.md)
   ai_feedback_closed: "ai_feedback_closed",

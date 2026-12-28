@@ -1,6 +1,6 @@
 import { describeUses, templates } from "@orvistra/templates";
 import { ROLES } from "@/modules/core/team/team.module";
-import { isRunLost, PAGE_PICTURES_MAX, PAGE_RUN_STUCK_MINUTES, type PageChoices, pageRequest, pageRunErrorOf, pageSystemTurn, readPages } from "./page-run-rules";
+import { isRunLost, PAGE_PICTURES_MAX, PAGE_RUN_STUCK_MINUTES, type PageChoices, pageRequest, pageRunErrorOf, pagesNote, pageSystemTurn, readPages } from "./page-run-rules";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const CATEGORY = "22222222-2222-4222-8222-222222222222";
@@ -83,6 +83,19 @@ describe("the pictures it asks its Designer for", () => {
   it("keeps a picture the page had, and no other file it names", () => {
     const html = (file: string) => `<img data-file="${file}" alt="x">`;
     expect(read(html(ID) + html(CATEGORY), "", { kept: [ID] }).pages.en!.html).toBe(html(ID) + html(""));
+  });
+});
+
+describe("the pages a chat asked for, as its Team chat is told of them", () => {
+  it("are named by their ids with where each stands, and nothing is said when there is none", () => {
+    expect(pagesNote([])).toBe("");
+    const told = pagesNote([
+      { id: "p-1", title: "Winter sale", state: "draft", going: false },
+      { id: "p-2", title: "Eid", state: "public", going: false },
+      { id: "p-3", title: "Gifts", state: "changed", going: true },
+    ]).split("\n");
+    expect(told.slice(1, 4)).toEqual(['- page p-1: "Winter sale", waits for the person to publish it', '- page p-2: "Eid", on the store', '- page p-3: "Gifts", being written now']);
+    expect(told.at(-1)).toContain('"changes": its id');
   });
 });
 

@@ -1,14 +1,20 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { type ReviewHold, ReviewPlaceProvider } from "@/lib/review/review-place";
 import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
 import { PageReviewCard } from "./page-review-card";
 
 const PAGE = "/v1/workspaces/w1/store/pages/p1";
 const page = (over: object = {}) => ({ id: "p1", kind: "extra", campaignId: null, title: { en: "Winter sale", ar: "" }, description: { en: "", ar: "" }, slug: "winter-sale", state: "draft", inMenu: false, listed: true, updatedAt: "2026-12-20T10:00:00.000Z", slugOpen: true, draft: { en: { html: "<p>Winter</p>", css: "" }, ar: null }, revision: 3, missing: [], canEdit: true, ...over });
 const run = (over: object = {}) => ({ id: "r1", status: "done", error: null, picturesAsked: 0, pictures: 0, pictureError: null, credits: 4, createdAt: "2026-12-20T10:00:00.000Z", finishedAt: "2026-12-20T10:01:00.000Z", ...over });
-async function card(shown: object = page(), last: object | null = run(), more: Parameters<typeof mockApi>[0] = {}) {
+async function card(shown: object = page(), last: object | null = run(), more: Parameters<typeof mockApi>[0] = {}, holds: Record<string, ReviewHold> = {}, show: (id: string) => void = vi.fn()) {
   const requests = mockApi({ "GET /v1/me": () => apiError(401, "unauthenticated"), [`GET ${PAGE}`]: () => ok(shown), [`GET ${PAGE}/run`]: () => ok({ latest: last }), "GET /v1/workspaces/w1/store/preview": () => ok({ url: "https://preview.stores.test/token" }), ...more });
-  await renderWithRouter(<PageReviewCard workspaceId="w1" pageId="p1" />, "/w/w1");
+  await renderWithRouter(
+    <ReviewPlaceProvider value={{ hold: (id) => holds[id] ?? null, show }}>
+      <PageReviewCard workspaceId="w1" pageId="p1" />
+    </ReviewPlaceProvider>,
+    "/w/w1",
+  );
   return requests;
 }
 
@@ -38,6 +44,19 @@ describe("PageReviewCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send back" }));
     await waitFor(() => expect(sent).toEqual({ note: "A shorter opening", pictures: false }));
     expect(await screen.findByText("It comes back to this card when it is ready.")).toBeInTheDocument();
+  });
+
+  /** ai-and-chat.md, When a card is outdated */
+  it("a newer card would write it again: outdated, no longer led to be published or changed here", async () => {
+    const show = vi.fn();
+    await card(page(), run(), {}, { p1: { why: "changing", by: "p2" } }, show);
+    expect(await screen.findByText("Outdated")).toBeInTheDocument();
+    expect(screen.getByTitle("Preview: Winter sale")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open it to publish" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open the page" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Ask/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "See the newer one" }));
+    expect(show).toHaveBeenCalledWith("p2");
   });
 
   it("a member sees it, and that it is the owner's or an admin's to change and publish", async () => {

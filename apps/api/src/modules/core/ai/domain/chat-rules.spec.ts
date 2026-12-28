@@ -1,4 +1,4 @@
-import { briefApart, READ_MESSAGES_MAX, readWindow, replyLanguageNote, writtenIn, campaignContext, earlierPictures, EARLIER_PICTURES_MAX, EARLIER_WORDS_MAX, CHAT_ACTIONS, chatContext, CHAT_ROLE, CHAT_WINDOW_MESSAGES, chatSystemTurn, chatWindow, cutToWords, mayDelete, pictureTurns, summaryTurns, titleOf, todayNote, unsummarised, withPictureWords, wordCount } from "./chat-rules";
+import { briefApart, READ_MESSAGES_MAX, readWindow, replyLanguageNote, writtenIn, campaignContext, earlierPictures, EARLIER_PICTURES_MAX, EARLIER_WORDS_MAX, CHAT_ACTIONS, chatContext, CHAT_ROLE, CHAT_WINDOW_MESSAGES, chatSystemTurn, chatWindow, cutToWords, mayDelete, messageTime, nowNote, pictureTurns, replyTime, summaryTurns, titleOf, todayNote, unsummarised, withPictureWords, wordCount } from "./chat-rules";
 
 const NOW = new Date("2026-12-26T10:00:00Z");
 const TODAY = `${todayNote(NOW)}\n\n`;
@@ -165,6 +165,30 @@ describe("chat rules", () => {
 });
 
 /** docs/features/ai-and-chat.md, Chats (plan 15) */
+/** docs/features/ai-and-chat.md, A reply goes on: two people may write in one chat while a reply is written. */
+describe("when a message is kept at", () => {
+  const at = (ms: number) => new Date(Date.UTC(2026, 2, 1, 10, 0, 0, ms));
+
+  it("a person's is kept now, and always after the last message, with room for a reply between them", () => {
+    expect(messageTime(at(500), null)).toEqual(at(500));
+    expect(messageTime(at(500), at(100))).toEqual(at(500));
+    expect(messageTime(at(500), at(500))).toEqual(at(502));
+  });
+
+  it("a reply comes after what it read, and before what was written while it was", () => {
+    expect(replyTime(at(900), at(100), null)).toEqual(at(900));
+    // Written while the reply was: it stays the last of the chat, so the team can answer it.
+    expect(replyTime(at(900), at(100), at(400))).toEqual(at(399));
+    // At the very same moment as what it read, it is still after it.
+    expect(replyTime(at(100), at(100), null)).toEqual(at(101));
+    const read = at(100);
+    const unread = messageTime(at(100), read);
+    const reply = replyTime(at(900), read, unread);
+    expect(reply.getTime()).toBeGreaterThan(read.getTime());
+    expect(reply.getTime()).toBeLessThan(unread.getTime());
+  });
+});
+
 describe("a chat about nothing in particular", () => {
   it("is told what day it is in Cairo, never in the system turn, which stays the same from day to day", () => {
     expect(todayNote(NOW)).toMatch(/^\[Today\]\nSaturday,? 26 December 2026, in Egypt\. The next days: Sun,? 27 Dec; .*Thu,? 31 Dec; /);
@@ -173,6 +197,11 @@ describe("a chat about nothing in particular", () => {
     expect(chatSystemTurn("BRIEF").content).not.toMatch(/\[Today\]|2026/);
     // Outside what MAX_CONTEXT_TOKENS counts (chats.ts): its size there is the "about 100".
     expect(todayNote(NOW).length / 2).toBeLessThan(170);
+  });
+
+  it("the hour is told only to a role that plans when a post goes out, so a chat's turns stay the same all day", () => {
+    expect(nowNote(NOW)).toBe(`${todayNote(NOW)} It is 12:00 there now.`);
+    expect(chatContext(NOW, "").content).not.toContain("there now");
   });
 
   it("reads only the day and its summary, once it has one", () => {

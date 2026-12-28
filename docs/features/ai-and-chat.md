@@ -26,14 +26,24 @@ sequenceDiagram
     M-->>A: last event: the provider's own cost and token counts
     A->>C: settle the real cost, give the rest back
     A->>A: record the call (AiCall), add its cost to today's total
-    A-->>D: done event: the saved reply, its proposals and its credits
-    A->>M: when 8 messages have left the last 8: bring the working summary up to date (its own charged action)
-    A-->>D: the stream ends
+    A-->>D: done event: the saved reply, its proposals and its credits; the stream ends
+    A->>M: after it, when 8 messages have left the last 8: bring the working summary up to date (its own charged action)
 ```
 
 - The message is saved first; the reply is asked for next. If the reply fails, or never starts (refused, or lost with the connection), the message stays and **Try again** asks again: it shows under any last message of a person's that nothing is answering, also when the chat is opened again later (decided 2026-12-23).
 - One reply at a time per chat (`chat_reply_running`). What the model reads is under Campaigns. A reply writes at most 2,048 tokens (raised from 1,024 on 2026-12-25, the owner: a reply now carries a few lines of ideas and a work of several items).
-- Closing the connection (**Stop**) stops the reply: what was written is saved as `stopped` and charged.
+- The reply belongs to the chat, not to the page that asked for it (A reply goes on).
+
+### A reply goes on
+
+Plan 18, stage 1 (`running-replies.ts`). Before it, a reload cut the reply, and a message box and card stayed locked until the hidden summary was written.
+
+- **Closing or reloading the page does not stop a reply.** It is written to its end, saved and charged. A page that opens the chat meanwhile is told so (`replying` in `chat_get`), says the team is answering, and shows the reply once it is saved.
+- **Stop is an action of its own** (`chat_stopReply`), for anyone in the chat, whoever asked. What was written stays on the page at once, is saved as `stopped` and charged. It is heard within about a second, on whichever copy of the API writes it. A reply stopped before its first word is no part of the chat: the message can be answered again.
+- **One reply at a time per chat, on every copy of the API**: a lock in Redis that the writing process renews every second and that ends 30 seconds after its last sign of life, so a server that died holds a chat no longer than that. A process that is going away stops and saves its replies first.
+- **A message sent while a reply is written is kept after it** (`replyTime`): the reply did not read it, so it stays the last of the chat and is answered next, never looking answered.
+- **Nobody waits for the working summary.** It is brought up to date after the reply, and what it does not hold yet is read whole.
+- **A chat is shared as it happens.** A message, a reply that begins or ends, and a card that is changed or answered reach everyone who has the chat open (`team-chat.changed`, [realtime.md](realtime.md)). A message says who wrote it, and which are the reader's own (`mine`).
 
 ## Chats
 
@@ -48,7 +58,7 @@ Built 2026-12-21 (plan 15, stage 3). The Team chat is the dashboard's place to a
 - **A chat with nothing in it says "Everything starts here"** above its question (2026-12-24): the chat is where all work with the team begins.
 - **A reference is told again with every reply** (decided 2026-12-24, the owner: the references a person chose are always repeated). The Team chat reads the latest messages, and the summary of the older ones carries no file id, so a photo sent early in a long chat could be talked about and no longer named. Each reply's context turn (with the goal and the summary, outside the system turn) now lists the pictures sent in messages no longer read: the latest 6, each with its file id and the start of its words (`earlierPictures`, `EARLIER_PICTURES_MAX`, `EARLIER_WORDS_MAX`). Nothing is read again for it. The Team chat is told to name every photo of the product in each proposal, again when it proposes again.
 - **A proposal names only the chat's own pictures** (decided 2026-12-23, the owner: "make sure it never invents a product image"). A kind whose item names pictures says so (`keepPictures`), and what the Team chat wrote is held, item by item, to the file ids the person sent in that chat (`Proposals.read`): any other id (made up, mistyped, or a picture of the workspace never sent there; approved shots made in the chat are the one exception, above) is left out of a product's draft, and product work or a video left with no picture is dropped from the work; a work left with no item is no card at all. A person who edits a card may still choose any picture of the workspace. Product work with no photo is not proposed: the Team chat asks for a photo (team-roles.md, "A product's picture is never made up").
-- **A chat holds one work to decide on** (decided 2026-12-24 for a campaign, every work since 2026-12-25; Proposals). The work proposed again puts aside the one still undecided before it (`Proposals.putAside`), so asking for a change never leaves two cards to choose between. The Team chat is told to answer a change with the whole work again, every item that still stands, at once, never with a question about what was just asked, and never to announce a plan its answer does not carry.
+- **A chat holds one work to decide on** (decided 2026-12-24 for a campaign, every work since 2026-12-25; Proposals). The work proposed again takes the place of the one still undecided before it, which is then **Outdated** (When a card is outdated), so asking for a change never leaves two cards to choose between. The Team chat is told to answer a change with the whole work again, every item that still stands, at once, never with a question about what was just asked, and never to announce a plan its answer does not carry.
 - **A card says what confirming will not do by itself** (`notes`, keys the dashboard words, worked out each time an open card is shown): `no_social_account` when a campaign has posts and no channel is connected, `pictures_without_product` when it has pictures about a product and no photo of it was sent. A note never stops confirming.
 - **A note that is still true after confirming stays on the card** (2026-12-25, plan 17 stage 2; `NOTES_AFTER_START`): `no_social_account` is asked again for an item that started, each time the card is read, and shown with **Open Channels**, until a channel is connected. A note about what was sent with the ask (`pictures_without_product`) ends with confirming. A dismissed card shows none.
 - **One fixed line stands beside Confirm** (2026-12-25; `CostNote`): confirming starts the work and uses credits, each draft says what it used, and nothing is posted or published until the person approves it; then the credits the account has left (from `me`, no new call), or that none are left. It says no amount for the work: nothing is estimated beforehand.
@@ -70,7 +80,7 @@ Built 2026-12-15 (plan 08, step 6). A campaign's plan, drafts and tasks are in p
 
 - **The campaign is the idea** (decided 2026-12-15). Its chat is where an idea is drafted; the person keeps the campaign for later or starts making it ready. There is no separate list of saved ideas.
 - **A campaign's state** (decided 2026-12-15, built 2026-12-15 with the plan (plan-and-tasks.md)) follows what was done with it, never set by hand: **draft** while it is only a chat (kept for later); **being prepared** once it is passed to the team's agents; **created** once everything made for it is approved. The API works it out from the campaign's plan and tasks (`campaignStateOf`) and answers it as `state`; the list and the campaign's page show it. Nothing is stored.
-- **A campaign starts from a goal** the person writes (up to 500 characters). Its name in lists is the goal on one line, cut at 80 characters. It has one chat: the chat it was proposed in when a `campaign` proposal is confirmed (Proposals), which then goes with it. The list shows the latest 100. The workspace chats written before campaigns were deleted by the migration (decided 2026-12-13).
+- **A campaign starts from a goal** the person writes (up to 500 characters). Its name in lists is the goal on one line, cut at 80 characters. It has one chat: the chat it was proposed in when a `campaign` proposal is confirmed (Proposals), which then goes with it. A second campaign asked for in that chat, for something else, is one of its own (`separate` on the item; plan 18, stage 1): it gets a chat of its own, and the chat that started it is still told what it has. Work that is not separate joins the chat's campaign, and its card says so (note `joins_campaign`). `ChatCampaigns.placeOf` is the one answer to where a proposed campaign goes. The list shows the latest 100. The workspace chats written before campaigns were deleted by the migration (decided 2026-12-13).
 - **The chat is the one way to a plan** (2026-12-25, plan 17, fix 9). **New campaign** on the campaigns page asks for the goal and opens a new Team chat with it in the composer (`/w/{workspaceId}?goal=`, worded "I want to start a campaign. The goal: …"), the cursor there: nothing is sent and nothing is created until the person sends it, and the campaign exists once the chat's card is confirmed. The dashboard no longer calls `campaigns_start`; the endpoint stays, and a campaign it made (one with no plan) keeps its page and **Ask for a plan** on its plan's page (plan-and-tasks.md).
 - **A campaign's page shows its work** (2026-12-25, plan 17, fix 8; `CampaignWork`, the team's part of the page, behind `agents`). From its plan (`plan_get`): no plan yet, or a draft that waits for approval with how many tasks it has, each with the way to the plan. Once the plan is approved, the campaign's tasks as the API groups them (`task_list` with `campaignId`, a read per group): how many wait for the person (the API's `needsYou`), are being made and are done, as three figures; then the tasks that wait and the ones being made, each row opening its review in place as on the Tasks page; what is done is counted, and every task is on the plan's page, one click away. Which task is in which group is the API's answer, never worked out from statuses in the app. It follows the work without a reload: the groups are read at the plan's pace and again whenever the plan is seen to change. Under it, the campaign's posts: on the calendar once the campaign is created, and until then that they reach it when every task is approved (the campaign's own `state`), with **Open the calendar**; no count of posts, since no answer the page has carries one. With `agents` off the page says the team is off in place of the work.
 - **It needs the workspace prepared.** A campaign does not start, and a reply is not written, until the brief's required sections are done (`brief_incomplete`, workspace-brief.md). `campaigns_list` says so (`briefReady`), and the pages send the owner and admins to the preparation screen. A campaign whose brief became incomplete later stays readable.
@@ -146,7 +156,7 @@ flowchart LR
   3. *What is lost after that is told to the person*, as keys on the proposal (`dropped`: `part`, `brief`, `scene`, `picture`, `photo`, `put_on`) the dashboard words, on the card. A work of which nothing could be read is kept with no item: a notice in place of a card, that says nothing started and to ask again. It never puts aside the work before it.
   4. *Logged* as `chat.work_unread`: paths and codes, whether it was asked again and what was left; never what was written.
 - **The stream says it too**: a `preparing` event once the block begins, and again with the kind of each part as it is written (`kindBeingWritten`): the dashboard says "Planning the campaign…", "Planning the video…" under the words, or "Preparing the work…" while no kind is known and when the work is written again.
-- **The Team chat knows what became of what it proposed** (`Proposals.told`, with every message after the first): that its card waits, was put aside, was confirmed or could not be prepared. Without it, it said that work had started when nobody had confirmed.
+- **The Team chat knows what became of what it proposed** (`Proposals.told`, with every message after the first): that its card waits, was replaced or put aside, was confirmed or could not be prepared. Without it, it said that work had started when nobody had confirmed.
 - **A block of one kind is still read** (````proposal campaign`, or the kind alone): as a work of that one item, and several blocks in one answer as one work (up to 3 blocks are read). So the Team chat always answers with a work from now on, and what it writes the old way is not lost.
 - **Proposals kept before 2026-12-25 held one kind each** (`kind` = `campaign`, `page`…). They are read as a work of that one item, with what they made or why they were refused (`storedItems`, `storedResults`), shown and confirmed like any other; nothing was migrated. One that is changed is stored as a work from then on.
 - **Nothing is made, charged or changed before Confirm.** Confirming runs each item that has not started through the module whose work it is, in the work's order, with all its own rules, gates and charges; nothing is estimated beforehand, and each task's real credits show where the work is.
@@ -171,11 +181,31 @@ flowchart LR
 - **A video is proposed only from pictures that exist.** Its item names pictures the person sent in this chat. When they want a video of pictures the team has not made yet, the work holds the Designer's item and no video item, and the Team chat says plainly that the video is asked for once those pictures are made and approved; it never promises that it follows by itself. It is also told that a video costs far more than pictures: proposed only when asked for or clearly needed, and said so.
 - **A work that holds an owner's and admins' item is theirs to confirm whole** (`canConfirm`): a member is told who can, and may still dismiss it.
 - **A card is `open`, `confirmed`, `partial`, `failed` or `dismissed`**; each item is `waiting`, `started` (with `target` and `targetId`) or `refused` (with `errorCode`). `confirmed`: every item started. `partial`: some started and the others were refused; confirming again tries those, and Not now leaves them (the card becomes `confirmed`, what started stays). `failed`: none started; it can be confirmed again. A card confirmed or dismissed cannot be again (`proposal_decided`). One confirmation runs at a time (`confirming`, stored only while it runs).
-- **A chat holds one work to decide on** (decided 2026-12-24 for a campaign; every work since 2026-12-25). Proposed again, the work still undecided before it is put aside (`Proposals.putAside`: `open` and `failed` become `dismissed`, by nobody; a `partial` one becomes `confirmed`), so asking for a change never leaves two cards to choose between.
+- **A chat holds one work to decide on** (decided 2026-12-24 for a campaign; every work since 2026-12-25). Proposed again, it takes the place of the work still undecided before it (`Proposals.replaceBefore`, in the transaction that saves the reply: `open` and `failed` become `dismissed`, by nobody; a `partial` one becomes `confirmed`; each names the newer one in `replacedById`), so asking for a change never leaves two cards to choose between.
 - **A proposal goes with its reply**: deleted with the chat, and removed with the reply when old messages are compacted. What confirming made stays.
 - **Change** one item before it starts (plan 15, stage 6; `chat_editProposalItem`): the pencil on the item opens its words (a campaign's goal and tasks, a task taken out, a product's words, a note, a page's title), checked by its kind's schema as the Team chat's own was. Only while the card is undecided and the item has not started, by whoever may confirm the work; an item that was refused waits again. An item is not added or taken out by hand: the person asks in the Team chat, which proposes the work again whole.
 - **Not now** dismisses it; anyone in the workspace may.
 - **The card** (dashboard): the items in order, each with its role's avatar and name and what it will do in a line, then its details; the notes; one **Confirm**. While confirming it says the work is being handed over; after, each item says **Started** with the link to its work, or that it could not start and why (the error's text from `@orvistra/i18n`). Partly refused: **Try the rest again** and **Leave the rest**. When the request itself fails, the card says what happened and the chat is read again, since some items may have started.
+
+### When a card is outdated
+
+Plan 18, stage 1, asked for by the owner: a card or a draft that something said later changes must not still offer Confirm or Approve.
+
+```mermaid
+flowchart LR
+    card[a card or a draft waits] --> said[the person writes something] --> held["held: no Confirm, no Approve"]
+    held -->|the reply brings a newer card| newer[the newer card]
+    held -->|the reply brings none| back["it can be answered again; the card says it is from before the last message"]
+    newer -->|it takes a card's place| out[Outdated, with the way to the newer one]
+    newer -->|it changes a draft| waits["the draft waits: Not now on the newer card gives it back"]
+    waits -->|confirmed| out
+```
+
+- **A card's standing** is worked out by the API each time (`standingOf`, answered as `standing`): `current`; `held` while a reply is being written; `earlier` when something was said after it and no newer card came; `replaced` once a newer one took its place. The API holds to it as well: `proposal_held` and `proposal_outdated` refuse a confirmation or a change from a page that was not read again.
+- **A replaced card** says **Outdated**, folds what was asked for, has no button but **See the newer one**. Of one that partly started, what started stays and what never did is outdated.
+- **A draft** already made is changed by naming it. The Team chat is told, with every reply, the work this chat led to by its ids (`ProposalKind.standing`: tasks, product drafts, pages, the site's draft), and an item names what it `changes`. While that card waits for the person, the draft it is about has no Approve and leads to that card (`replaces` on the item).
+- **Confirmed, the new work takes its place.** A task becomes `cancelled` naming the one that replaced it (`replacedById`), and its draft says Outdated, never "discarded"; it leaves its campaign's plan and counts. A product draft, a page and the site's draft are made again in place, so there the same card goes on.
+- **More of something is not a change of it**: an item that names nothing adds to what there is, and nothing is outdated.
 
 ### What the Team chat is told about putting things on
 
@@ -209,7 +239,7 @@ flowchart LR
 | A store page (`page`) | the preview, ask for changes, **Open it to publish** | the only approval a page has is publishing, which is confirmed on its own page |
 
 - **The card says what approving does** before it is pressed, from what the API answers: when each post goes out and where, or what stands in its way (`task_approval`); "saved as a draft product, not published" (`approves` on the draft); "shows to shoppers as soon as you approve".
-- **Asking for changes** is the card's own field, up to 1,000 characters, with a line that it uses credits. It goes the way it always went, to the same role; the new draft comes back to **the same card**, so a chat holds one card per piece of work, where it was asked. A change typed in the message box is an ordinary message: the Team chat points at the card's button.
+- **Asking for changes** is the card's own field, up to 1,000 characters, with a line that it uses credits. It goes the way it always went, to the same role; the new draft comes back to **the same card**, so a chat holds one card per piece of work, where it was asked. A change typed in the message box is an ordinary message: the Team chat proposes the work again with the change in it, and the draft waits meanwhile (When a card is outdated); for one picture of a set it points at the card's button.
 - **Every state is shown:** loading, did not load (with a way to try again), waiting for something, being made, ready, approved, discarded, failed with its reason, removed since, and what a member may not answer. A draft that becomes ready while its card is on screen is announced politely, once.
 - **No polling of its own for the team's tasks and products:** the shell reads those lists again for its notices, and the cards show that same reading. A site run and a page's run are followed by their card while they go.
 - **Nothing new is shown to anyone.** Every chat of a workspace is open to everyone in it, and a card's reads and answers are checked by the API like any other page's.
@@ -405,6 +435,7 @@ To add a provider:
 | `POST /v1/workspaces/{workspaceId}/chat/voice` (multipart, one recording) | `chat_voice` | same |
 | `POST /v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/messages` | `chat_send` | same |
 | `POST /v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/reply` | `chat_reply` (server-sent events) | same |
+| `POST /v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/stop` | `chat_stopReply` | same |
 | `GET`, `PUT /v1/admin/ai-settings` | `aiSettings_get`, `aiSettings_update` | staff, `admin` |
 | `GET /v1/admin/ai-settings/models` | `aiSettings_models` | staff, `admin` |
 | `POST /v1/admin/ai-settings/rates-refresh` | `aiSettings_refreshRates` | staff, `admin` |
@@ -421,6 +452,7 @@ flowchart LR
     work --> rest[Try the rest again] --> work
     card --> change[an item's pencil: dialog] --> card
     card --> later[Not now]
+    card --> newer[a newer card took its place: Outdated, See the newer one]
     nav[side bar: Campaigns] --> list["/w/id/campaigns"]
     list --> new[New campaign: goal dialog] --> goal["/w/id?goal=: a new chat, the goal in the composer"] --> send
     work --> page["/w/id/campaigns/id"]
@@ -439,12 +471,13 @@ The chat's actions are on the chat page (`/w/{workspaceId}`); a campaign's page 
 | Action | Where, who | Calls | While waiting | Result, errors |
 | --- | --- | --- | --- | --- |
 | Start a chat | chat page, **New chat** (the list's head, or beside the conversation when the list is hidden), then the first message; members | `chat_start`, then `chat_reply` | as sending a message | the chat is in the address (`?c=`) and at the top of the list, named after its first message. Refused as sending a message |
-| Open a chat | its row in the list | `chat_get` | the conversation's loader | its messages. Failed: what happened and **Try again** |
-| Search the chats, show more | the list's search field; **Show more** under the list | `chat_list` | the list's loader; the button is busy | the chats whose name has every word, 30 a page. Failed: what happened and **Try again**; none: "No chat has that name" with **Clear the search** |
+| Open a chat | its row in the list | `chat_get` | the conversation's loader | its messages, and that the team is answering when a reply is being written. Failed: what happened and **Try again** |
+| Search the chats, show more | the list's search field; **Show more** under the list | `chat_list` | the list's loader; the button is busy | the chats whose name has every word, 30 a page. Failed: what happened and **Try again**; none: "No chat has that name" with **Clear the search**. The open chat and what is typed in it stay |
 | Rename a chat | its row, the menu → **Rename**, dialog; who started it, the owner and admins (not a campaign's chat) | `chat_rename` | the button is busy | the new name in the list; a refusal shows in the dialog |
 | Delete a chat | its row, the menu → **Delete**, dialog; same people | `chat_delete` | the button is busy | gone from the list, and a new chat shows when it was the open one; a refusal shows in the dialog |
-| Confirm the work | the card under a reply, one **Confirm** for all its items (**Try again** when none started, **Try the rest again** when some did); members, a work that holds the site's or a page's item: the owner and admins (others are told who can) | `chat_confirmProposal` | waits for the API: the button is busy and the card says the work is being handed over | every item started: the card says "With your team", each item "Started" with the link to its work (the campaign's plan, Tasks, the video studio, the products page, the site editor, the page). An item its module refused says it could not start and why, and stops no other: the card says "Partly started". A request that fails (`proposal_decided`, `forbidden`, no connection) shows on the card, which is read again |
-| Change an item | the card, the item's pencil → dialog; whoever may confirm the work, while the item has not started | `chat_editProposalItem` | waits for the API: the button is busy | the card with the new words; `validation_failed`, `proposal_decided` show in the dialog |
+| Confirm the work | the card under a reply, one **Confirm** for all its items (**Try again** when none started, **Try the rest again** when some did); members, a work that holds the site's or a page's item: the owner and admins (others are told who can) | `chat_confirmProposal` | waits for the API: the button is busy and the card says the work is being handed over | every item started: the card says "With your team", each item "Started" with the link to its work (the campaign's plan, Tasks, the video studio, the products page, the site editor, the page). An item its module refused says it could not start and why, and stops no other: the card says "Partly started". A request that fails (`proposal_decided`, `forbidden`, no connection) shows on the card, which is read again. Not offered while a reply is written (`proposal_held`), nor once a newer card took its place (`proposal_outdated`) |
+| See the newer one | an outdated card or draft, or a draft a waiting card would change; members | none | at once | the newer card comes into view |
+| Change an item | the card, the item's pencil → dialog; whoever may confirm the work, while the item has not started | `chat_editProposalItem` | waits for the API: the button is busy | the card with the new words; `validation_failed`, `proposal_decided`, `proposal_held`, `proposal_outdated` show in the dialog |
 | Not now | the card, **Not now** (**Leave the rest** on a card that partly started); members | `chat_dismissProposal` | waits for the API: the button is busy | the card says "Not now"; one that partly started says "With your team" and keeps what started; `proposal_decided` |
 | Start a campaign | campaigns page, **New campaign** → dialog with the goal, **Open in the Team chat**; members, once the workspace is prepared and chat is on | none | — | a new chat opens with the goal in its composer, ready to send; the campaign is created when the chat's card is confirmed (Confirm the work). An empty goal shows under the field |
 | Open a campaign | its row in the list (name, last worked on, credits used, state) | `campaigns_get` | the page's loader | the campaign's page: its goal, state, credits and summary. Failed: what happened and **Try again**; gone: a notice with the way back |
@@ -456,7 +489,7 @@ The chat's actions are on the chat page (`/w/{workspaceId}`); a campaign's page 
 | Pick a quick answer | under the latest reply, when it asked for a choice; members | `chat_send`, then `chat_reply` | as sending a message | as sending a message; the answers go once the question is answered |
 | Send a message | composer (Enter sends, Shift+Enter a new line); members | `chat_send`, then `chat_reply` | the message shows at once; the reply shows as it is written | reply saved with its credits; the top bar's credits and the list of chats refresh. While the Team chat reads the workspace the reply says what it is looking at. `ai_chat_closed`, `brief_incomplete`, `credits_exhausted`, `ai_unavailable`, `workspace_locked`, `chat_reply_running`, `chat_nothing_to_answer`; the reason shows above the composer |
 | Add pictures | composer, **Add pictures** → the library dialog; or paste or drop on the composer (owner, admins); members who can write, while the model reads pictures | `files_list`, `files_upload` | the dialog's loader; "Uploading…" in the composer | thumbnails in the composer, each with a remove button; sent with the message as `fileIds`. `validation_failed` (not a picture of this workspace), `chat_pictures_unsupported`, and the upload's refusals (files-and-storage.md) |
-| Stop | composer button while a reply streams | closes the stream | — | reply saved as `stopped`, charged what it wrote |
+| Stop | composer button while a reply is written, on any page that has the chat open; members | `chat_stopReply` | the words written stay | reply saved as `stopped`, charged what it wrote |
 | Start from a suggestion | an empty chat's three starters; members who can write | none | — | the text fills the composer; nothing is sent until the person sends it |
 | Read and correct the summary | campaign page, **Summary** → dialog; it opens as text, **Correct it** (or **Write one**) opens the field with a word count; members | `campaigns_correctSummary` | the button is busy | back to the text, as saved. Over 300 words shows under the field |
 | Try again | under a failed reply, or under the person's last message when it has no reply | `chat_reply` | as sending | a new reply; refused again, the reason shows above the composer and the way to try stays |
@@ -489,7 +522,7 @@ erDiagram
     Workspace ||--o{ AiCall : made
 ```
 
-A `Campaign` holds its goal, its name and the credits it used. A `ChatConversation` holds its name, the campaign it is about when it is one's, the working summary with the last message it covers, and when it was last compacted (rules `ai.campaigns`, `ai.chat_conversations`: with their parent; `ai.chat_messages`: 12 months). `ChatMessageFile` is one picture of a message: the file's id, its place in the order and, once read, what it shows in words (rule `ai.chat_message_files`, with the message). A `ChatProposal` is one card of a reply: its kind (`work`; one kept before 2026-12-25 has the kind of its single item), what was proposed (the work's items), its status, and where each item stands (`result.items`: what it made, or the error code of its refusal) (rule `ai.chat_proposals`, with the reply; no column changed on 2026-12-25). A reply's row keeps its status, credits, cost, tokens, provider and model. Each call's full record is its `AiCall` row, kept 2 years. Both feed the admin numbers. Deleting an account removes its campaigns with its workspaces.
+A `Campaign` holds its goal, its name and the credits it used. A `ChatConversation` holds its name, the campaign it is about when it is one's, the working summary with the last message it covers, and when it was last compacted (rules `ai.campaigns`, `ai.chat_conversations`: with their parent; `ai.chat_messages`: 12 months). `ChatMessageFile` is one picture of a message: the file's id, its place in the order and, once read, what it shows in words (rule `ai.chat_message_files`, with the message). A `ChatProposal` is one card of a reply: its kind (`work`; one kept before 2026-12-25 has the kind of its single item), what was proposed (the work's items), its status, and where each item stands (`result.items`: what it made, or the error code of its refusal) and the newer proposal that took its place when one did (`replacedById`) (rule `ai.chat_proposals`, with the reply). A reply's row keeps its status, credits, cost, tokens, provider and model. Each call's full record is its `AiCall` row, kept 2 years. Both feed the admin numbers. Deleting an account removes its campaigns with its workspaces.
 
 ## Admin monitoring and controls
 
@@ -505,7 +538,7 @@ A `Campaign` holds its goal, its name and the credits it used. A `ChatConversati
 - **Audit:** `ai_settings.updated` with the fields changed.
 - **Log:**
   - `ai.ran` and `ai.failed`, with the account, action, provider, model, tokens, cost and credits;
-  - `campaign.started`, `campaign.deleted`, `chat.started`, `chat.deleted` and `chat.replied`;
+  - `campaign.started`, `campaign.deleted`, `chat.started`, `chat.deleted`, `chat.replied` and `chat.reply_stopped`;
   - `chat.proposal_confirmed` (with the status it ended in and how many of its items started), `chat.proposal_failed` (one for each item that did not start, with its kind and error code) and `chat.proposals_adopted`; `chat.compacted`, with whether it was and how many messages went;
   - `chat.summarised` and `chat.summary_skipped`, with the status, the credits and how many messages it took;
   - `ai_settings.saved`, `ai_settings.balance_check_requested` and `ai_settings.rates_refresh_requested`;
@@ -582,6 +615,7 @@ uses:
   core/files: a message's pictures are workspace files: checked and read there
   core/brief: every reply starts from the workspace's compiled brief; a campaign waits for it
   core/social: a campaign's card notes when no social account is connected
+  core/realtime: everyone with a chat open is told when something in it changed
   providers/media: the settings page also sets the picture and 3D models (ai-media.md)
 -->
 _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Change the comment, then run `pnpm docs:code-map`._
@@ -714,6 +748,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `proposals.ts` | The work the Team chat proposed (docs/features/ai-and-chat.md, Proposals): kept with its reply as one proposal of items, each checked by its kind's schema, and done only when a person confirms it: each item by the module whose work it is (ProposalKinds), one after the other. | `ChatMessage`, `ChatProposal` |
 | `reading-rules.ts` | How the Team chat reads the workspace (docs/features/ai-and-chat.md, Reading): the model cannot call tools, so it asks in lines of its own answer, our code reads and hands it what it found, and it answers. |  |
 | `reply-choices.ts` | Answers a person picks with one click (docs/features/ai-and-chat.md, Quick answers): when the team needs a choice, it ends its reply with the options, each on a line of its own after `>>`. |  |
+| `running-replies.ts` | The replies being written now (docs/features/ai-and-chat.md, A reply goes on): one at a time per chat, on every copy of the API. |  |
 | `suggestion-rules.ts` | What the chat may suggest without being asked (docs/features/ai-and-chat.md, Suggestions): the shape of one, whatever module says it, and which are shown. Facts of the business only, no model. |  |
 | `suggestions.dto.ts` | What the chat suggests, as it is answered (docs/features/ai-and-chat.md, Suggestions). |  |
 | `suggestions.ts` | What the chat suggests doing before it is asked (docs/features/ai-and-chat.md, Suggestions): facts of the business, each said by the module that knows them, which registers here. |  |
@@ -745,7 +780,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 | File | What it is for |
 | --- | --- |
-| `page-proposals.ts` | A page of the store, handed by the Team chat to the Web designer (docs/features/ai-and-chat.md, Proposals): confirmed, a new page is made and written by the page editor's own action, as a draft that only a person publishes. |
+| `page-proposals.ts` | A page of the store, handed by the Team chat to the Web designer (docs/features/ai-and-chat.md, Proposals): confirmed, a new page is made, or one this chat asked for before is written again, by the page editor's own action, as a draft that only a person publishes. |
 
 **`apps/api/src/modules/core/sites/domain/`**
 
@@ -822,21 +857,24 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `conversation/chat-actions.tsx` | Renaming or deleting one chat, from its row in the list. UI only; see useChats. |
 | `conversation/chat-groups.ts` | The chat list's groups by day, as chat apps show them: today, yesterday, the seven days before, and earlier. Pure: the list is already newest first, and each group keeps that order. |
 | `conversation/chat-help.tsx` | The question button of the chat (ai-and-chat.md, Chats): in brief, what can be asked for here. Fixed words, so it costs nothing to open; what staff have turned off is not told. |
-| `conversation/chat.page.tsx` | A campaign's chat (ai-and-chat.md), filling the space its page gives it: the messages on the page's ground, the composer at the foot. UI only; see useChat. |
+| `conversation/chat.page.tsx` | A campaign's chat (ai-and-chat.md), filling the space its page gives it: the messages on the page's ground, the composer at the foot. |
 | `conversation/chats.page.tsx` | The chat (ai-and-chat.md, Chats): the workspace's chats, by day, beside the open one. `open` is the chat in the address; null shows a new one, started by its first message. |
 | `conversation/copy-reply.tsx` | Copies a reply's text, from the row under it. It says "Copied" for a moment, then is itself again. |
 | `conversation/edit-proposal.dialog.tsx` | Changing one item of a proposal before it starts (ai-and-chat.md, Proposals): the words the Team chat wrote for that role, one form. The API checks it by its kind, as the Team chat's own; what it refuses shows here. |
-| `conversation/follow-up-rules.ts` | Of what waits in the workspace, what this chat asked for. |
+| `conversation/follow-up-rules.ts` | Of what waits in the workspace, what this chat asked for. `holds`: the work a newer card is about (thread-rules.ts). |
 | `conversation/follow-up.tsx` | What the chat says by itself about the work it started, with the next step (ai-and-chat.md, The next step): drafts are ready, some of it stopped, or everything here was answered and what comes after can be asked. |
 | `conversation/proposal-card.tsx` | The work the Team chat proposed (ai-and-chat.md, Proposals): one card, an item for each role that has something to do, then one Confirm and Not now. |
 | `conversation/started-work.tsx` | The work an item started, back in the chat that asked for it (ai-and-chat.md, Reviewing in the chat): its card, which follows it from being made to its answer. |
 | `conversation/suggestion-rules.ts` | What a new chat suggests (ai-and-chat.md, Suggestions): its name in the person's language, and which were put aside here. Pure. |
 | `conversation/suggestions.tsx` | What a new chat suggests before it is asked (ai-and-chat.md, Suggestions): a fact of the business and what to do about it. Choosing one writes the message, for the person to change and send. |
+| `conversation/thread-rules.ts` | What a chat shows, worked out from what was read of it and what this page is in the middle of (ai-and-chat.md, A reply goes on and When a card is outdated): where a reply being written goes among the messages, whether one was answered, which cards wait for a reply, and which work a newer card is about. |
 | `conversation/use-activity.ts` | What the Team chat is doing, one line at a time. What it reads ends in milliseconds and often several at once, so the lines wait in a queue and each is shown long enough to be read; the last one stays. |
 | `conversation/use-chat.ts` | A chat (ai-and-chat.md): its messages, and sending. With no chat yet (`conversationId` null), the first message starts one and `onStarted` is told its id; its reply streams on as for any message. |
-| `conversation/use-chats.ts` | The workspace's chats (ai-and-chat.md, Chats): the list and its search, renaming and deleting one. No markup. |
+| `conversation/use-chats.ts` | The workspace's chats (ai-and-chat.md, Chats): the list and its search, renaming and deleting one. |
+| `conversation/use-live-chats.ts` | Keeps the workspace's chats current while one is open (realtime.md): what someone else wrote, a reply that began or ended in another place, a card that was answered. |
 | `conversation/use-proposal.ts` | Confirming, changing or dismissing a proposal (ai-and-chat.md, Proposals). Each waits for the API: confirming starts work and may charge. |
 | `conversation/use-shown-work.ts` | Brings a piece of work's card into view and gives it the focus, once (ai-and-chat.md, Reviewing in the chat): a "ready" notice leads to `?work=<id>`. |
+| `conversation/use-unanswered.ts` | Whether the chat's last message was left without a reply (ai-and-chat.md, A reply goes on). `left` is that message while it is a person's and nothing answers it; undefined while the chat is not read yet. |
 | `waiting/use-waiting.ts` | The list while it is open: its rows, which one is open, and those opened here kept once they are answered. |
 | `waiting/waiting-button.tsx` | "What's waiting for me", above the message box (ai-and-chat.md): how many things wait for the person in the whole workspace, and the list of them. No message is sent and no model is asked. |
 | `waiting/waiting-rules.ts` | The rows of what waits for the person (ai-and-chat.md, What's waiting for me). Pure. |
@@ -878,6 +916,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `core/entitlements` | credits are held before a call and settled after it; the plan decides who has any | `Credits` |
 | `core/files` | a message's pictures are workspace files: checked and read there | `Files` |
 | `core/flags` | `ai_chat` turns chat on or off, for everyone at once | `FeatureFlags` |
+| `core/realtime` | everyone with a chat open is told when something in it changed | `Realtime` |
 | `core/social` | a campaign's card notes when no social account is connected | `SocialAccounts` |
 | `providers/media` | the settings page also sets the picture and 3D models (ai-media.md) | `MEDIA_MODEL`, `MediaPrice`, `MediaSlot`, `MediaVoice`, `isSoundKind` |
 
@@ -919,6 +958,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 - `apps/dashboard/src/modules/chat/features/conversation/follow-up-rules.test.ts`
 - `apps/dashboard/src/modules/chat/features/conversation/next-step.test.tsx`
 - `apps/dashboard/src/modules/chat/features/conversation/proposal-card.test.tsx`
+- `apps/dashboard/src/modules/chat/features/conversation/thread-rules.test.ts`
 - `apps/dashboard/src/modules/chat/features/waiting/waiting-button.test.tsx`
 - `apps/dashboard/src/modules/chat/features/waiting/waiting-rules.test.ts`
 - `apps/dashboard/src/modules/chat/shared/chat.service.test.ts`

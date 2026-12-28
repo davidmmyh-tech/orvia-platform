@@ -23,6 +23,24 @@ describe("task rules", () => {
     expect(taskRequest({ goal: null, summary: "", what: "Three shots", products: [], startFrom: null, look: null }).content).toBe("[Your task]\nThree shots");
   });
 
+  it("tells what day it is before anything else, to a role that plans days, and nothing to the others", () => {
+    const base = { goal: "Spring sale", summary: "", what: "Three posts", products: [], startFrom: null };
+    expect(taskRequest({ ...base, today: "[Today]\nThursday" }).content).toMatch(/^\[Today\]\nThursday\n\n\[Campaign goal\]\nSpring sale/);
+    expect(taskRequest(base).content).toMatch(/^\[Campaign goal\]/);
+  });
+
+  it("starts from the draft it takes the place of, its own task first; a draft of its own takes over once it has one", () => {
+    const base = { goal: null, summary: "", what: "Three warmer posts", products: [], startFrom: null };
+    const asked = taskRequest({ ...base, replaces: "### Post: instagram" }).content;
+    expect(asked).toContain("[The draft this takes the place of]");
+    expect(asked.indexOf("[Your task]")).toBeLessThan(asked.indexOf("[The draft this takes the place of]"));
+    expect(asked).toMatch(/### Post: instagram$/);
+    const again = taskRequest({ ...base, replaces: "The one before", redo: { draft: "Mine", note: "Shorter" } }).content;
+    expect(again).toContain("[Your last draft]\nMine");
+    expect(again).not.toContain("The one before");
+    expect(taskRequest(base).content).not.toContain("takes the place of");
+  });
+
   it("when changes were asked for, ends with the last draft and the note", () => {
     const again = taskRequest({ goal: "Winter launch", summary: "", what: "A banner", products: [], startFrom: null, redo: { draft: "Old text", note: "Shorter" } }).content;
     expect(again).toBe("[Campaign goal]\nWinter launch\n\n[Your task]\nA banner\n\n[Your last draft]\nOld text\n\n[Changes asked for: write the whole draft again with them]\nShorter");

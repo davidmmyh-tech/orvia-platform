@@ -1,6 +1,7 @@
 import { EDITOR_SOURCE, withValue } from "@orvistra/templates";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useWorkEnded } from "@/lib/flow/work-ended";
 import { waitingKey } from "@/lib/review/waiting-key";
 import { isFillRunning, previewLinkQuery, siteFillByIdQuery, siteFillKey, siteKey, siteQuery, storeKey } from "../../shared/site-queries";
 import { approveSiteProposal, changeSiteProposal, discardSiteProposal, type SiteFill, type StoreSite } from "../../shared/site.service";
@@ -18,13 +19,8 @@ export function useFillReview(workspaceId: string, fillId: string, onReplaced?: 
   const [next, setNext] = useState<{ of: string; id: string } | null>(null);
   const id = next?.of === fillId ? next.id : fillId;
   const fill = useQuery(siteFillByIdQuery(workspaceId, id));
-  // A run that ends may leave a proposal waiting: what waits for the person is counted again.
-  const going = isFillRunning(fill.data);
-  const was = useRef(going);
-  useEffect(() => {
-    if (was.current && !going) void queryClient.invalidateQueries({ queryKey: waitingKey(workspaceId) });
-    was.current = going;
-  }, [going, queryClient, workspaceId]);
+  // A run that ends may leave a proposal waiting, and used credits.
+  useWorkEnded(workspaceId, isFillRunning(fill.data));
   const answered = (run: SiteFill) => {
     queryClient.setQueryData(siteFillByIdQuery(workspaceId, run.id).queryKey, run);
     // The editor and the Dashboard read the store's last run: it is this one.

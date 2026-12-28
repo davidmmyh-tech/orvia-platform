@@ -3,6 +3,7 @@ import { ApiError } from "@orvistra/api-client";
 import { useAppForm } from "@orvistra/api-client/form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { useWorkEnded } from "@/lib/flow/work-ended";
 import { isPageRunGoing, pageQuery, pageRunQuery } from "../../shared/pages-queries";
 import { askForPage, undoPageRun } from "../../shared/pages.service";
 import { type AskDesignerValues, askDesignerSchema } from "./ask-designer.schema";
@@ -19,6 +20,7 @@ export function usePageRun(workspaceId: string, pageId: string) {
   const query = useQuery(pageRunQuery(workspaceId, pageId));
   const latest = query.data ?? null;
   const going = isPageRunGoing(latest);
+  useWorkEnded(workspaceId, going);
   const [watched, setWatched] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   /** The run whose page this editor has read. */

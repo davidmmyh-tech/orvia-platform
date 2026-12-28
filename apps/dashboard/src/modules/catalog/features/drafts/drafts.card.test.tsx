@@ -9,7 +9,7 @@ import { DraftsCard } from "./drafts.card";
 
 const BASE = "/v1/workspaces/w1/catalog";
 
-const running: ProductDraft = { id: "d1", productId: null, words: "A test bag, two sizes, 250 EGP", status: "working", error: null, group: null, decision: null, approves: null, chatId: null, proposal: null, missing: [], credits: 0, createdAt: "2027-01-20T10:00:00.000Z", finishedAt: null };
+const running: ProductDraft = { id: "d1", productId: null, words: "A test bag, two sizes, 250 EGP", status: "working", error: null, group: null, decision: null, approves: null, chatId: null, proposal: null, missing: [], product: null, credits: 0, createdAt: "2027-01-20T10:00:00.000Z", finishedAt: null };
 const ready: ProductDraft = {
   ...running,
   id: "d2",
@@ -150,6 +150,19 @@ describe("DraftsCard", () => {
     expect(screen.getByText("It is not published yet. Publish it from its page when it is ready.")).toBeInTheDocument();
     const sent = requests.find((request) => request.url.endsWith("/approve"))!;
     expect(await sent.json()).toEqual({ withoutNewSpecs: ["new-1"] });
+  });
+
+  it("a product the store has: the review says what each number becomes, as the chat's card does", async () => {
+    const changed: ProductDraft = { ...ready, productId: "p1", missing: [], product: { title: { en: "Test tote", ar: "" }, price: { from: 30000, effect: "set" }, stock: { from: 20, effect: null }, saleEnds: true } };
+    mockApi(reads(() => ok({ items: [changed] })));
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: /^Review / }));
+    const dialog = await screen.findByRole("dialog");
+    const fact = (label: string) => within(dialog).getByText(label, { selector: "dt" }).nextElementSibling;
+    expect(fact("Price")).toHaveTextContent(/300\.00.*becomes.*250\.00/);
+    expect(fact("Stock")).toHaveTextContent("20, no change");
+    expect(within(dialog).getByText("Changed only when you wrote the number yourself. Nothing is worked out or guessed.")).toBeInTheDocument();
+    expect(within(dialog).getByText(/takes off the product's discounted price/)).toBeInTheDocument();
   });
 
   it("asks for one part again with a note, and waits while it is made", async () => {

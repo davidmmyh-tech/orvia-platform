@@ -41,7 +41,7 @@ describe("design rules", () => {
   });
 
   it("lists the posts for the Designer, numbered, with their channel and words", () => {
-    const post = { hashtags: [], day: null, time: null };
+    const post = { hashtags: [], day: null, date: null, now: false, time: null };
     expect(postsForDesign([{ ...post, channel: "instagram", caption: "Gift sets are here.", callToAction: "Shop now." }, { ...post, channel: null, caption: "Free delivery.", callToAction: null }])).toBe("Post 1 (instagram):\nGift sets are here.\nShop now.\n\nPost 2 (no channel):\nFree delivery.");
   });
 

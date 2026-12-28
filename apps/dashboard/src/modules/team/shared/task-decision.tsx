@@ -6,6 +6,8 @@ import { Check, PenLine, RefreshCw, Trash2, Volume2 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { PausedWay } from "@/lib/flow/paused-way";
 import { useT } from "@/lib/i18n";
+import { ReviewChanging, ReviewWaits } from "@/lib/review/review-card";
+import { useReviewHold } from "@/lib/review/review-place";
 import { briefOf } from "./brief";
 import { CHANGE_NOTE_MAX } from "./change-note.schema";
 import { ChangeSoundDialog } from "./change-sound.dialog";
@@ -20,8 +22,9 @@ export type Asking = "all" | "again" | number | null;
  * What a person can do with a task (plan-and-tasks.md, Reviewing a draft): a draft in review is
  * approved, or sent back with a note; work asked for directly is kept or discarded; what failed or
  * is paused is run again, with the way to end what it waits for. The same on a task's card and in
- * the chat, which adds what approving does (`effect`) and what changes cost (`cost`), and leaves
- * out approving for who may not (`mayApprove`, the API's answer). UI only; see useTaskReview.
+ * the chat, which adds what approving does (`effect`) and what changes cost (`cost`), leaves
+ * out approving for who may not (`mayApprove`, the API's answer), and holds a draft that what was
+ * said after it may change (review-place.ts). UI only; see useTaskReview.
  */
 export function TaskDecision({ workspaceId, work, review, asking, setAsking, effect, cost, mayApprove = true }: { workspaceId: string; work: TaskWork; review: TaskReview; asking: Asking; setAsking: (next: Asking) => void; effect?: ReactNode; cost?: ReactNode; mayApprove?: boolean }) {
   const { t } = useT();
@@ -45,6 +48,7 @@ export function TaskDecision({ workspaceId, work, review, asking, setAsking, eff
   /** Failed, or paused with its reason: it can be run again now, a campaign's task as well as work asked for directly. */
   const retryable = work.status === "failed" || isPaused(work);
   const busy = review.busy;
+  const hold = useReviewHold(work.taskId, work.campaignId);
   const changesHint = video ? t("team.video.changes.hint", { max: String(CHANGE_NOTE_MAX) }) : t(cost ? "team.review.note.hint.costed" : "team.review.note.hint", { max: String(CHANGE_NOTE_MAX), role });
   const discard = (
     <Button variant="ghost" size="sm" loading={review.acting === "discard"} disabled={busy} aria-label={t("team.product.discard.named", { task: title })} onClick={() => review.act("discard")}>
@@ -115,13 +119,15 @@ export function TaskDecision({ workspaceId, work, review, asking, setAsking, eff
                 </Button>
               </div>
             </form>
+          ) : hold?.why === "changing" ? (
+            <ReviewChanging by={hold.by} />
           ) : (
             <>
             {/* What approving does, where the place says it: the last thing read before deciding. */}
             {effect}
             <div className="flex flex-wrap gap-2">
               {mayApprove && (
-              <Button size="sm" loading={review.approving} disabled={busy} aria-label={t(preview ? "team.product.full.named" : keeps ? "team.product.keep.named" : "team.review.approve.named", { task: title })} onClick={review.approve}>
+              <Button size="sm" loading={review.approving} disabled={busy || hold !== null} aria-label={t(preview ? "team.product.full.named" : keeps ? "team.product.keep.named" : "team.review.approve.named", { task: title })} onClick={review.approve}>
                 <Check aria-hidden />
                 {t(preview ? "team.product.full" : keeps ? "team.product.keep" : "team.review.approve")}
               </Button>
@@ -148,6 +154,7 @@ export function TaskDecision({ workspaceId, work, review, asking, setAsking, eff
                 </Button>
               )}
               {direct && discard}
+              {mayApprove && <ReviewWaits hold={hold} />}
             </div>
             </>
           )}

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api";
 import { renderWithApp } from "@/test/render";
-import { ReviewBadge, ReviewCard, type ReviewPhase, ReviewUnread } from "./review-card";
+import { ReviewBadge, ReviewCard, ReviewChanging, type ReviewPhase, ReviewUnread, ReviewWaits, ShowNewer } from "./review-card";
+import { ReviewPlaceProvider } from "./review-place";
 
 /** A card whose work moves when the button is pressed. */
 function Moving({ from, to }: { from: ReviewPhase; to: ReviewPhase }) {
@@ -40,6 +41,43 @@ describe("ReviewCard", () => {
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
+  it("a draft a newer card would take the place of says it is outdated, whatever its own state; put aside, it waits again", () => {
+    const card = (by: string | null, phase: ReviewPhase = "ready") => <ReviewCard workId="t1" role="designer" title="Two pictures" badge={<ReviewBadge state={phase === "ready" ? "waiting" : "approved"} />} phase={phase} hold={by ? { why: "changing", by } : null} />;
+    const { unmount } = renderWithApp(card("p2"));
+    expect(screen.getByText("Outdated")).toBeInTheDocument();
+    expect(screen.queryByText("Needs review")).not.toBeInTheDocument();
+    unmount();
+    const again = renderWithApp(card(null));
+    expect(screen.getByText("Needs review")).toBeInTheDocument();
+    again.unmount();
+    // Work that waits for nobody is as it is.
+    renderWithApp(card("p2", "settled"));
+    expect(screen.getByText("Approved")).toBeInTheDocument();
+  });
+});
+
+/** ai-and-chat.md, When a card is outdated */
+describe("what holds a draft", () => {
+  it("a newer card: why it is not answered here, and the way there; no button where nothing can be shown", () => {
+    const show = vi.fn();
+    const { unmount } = renderWithApp(
+      <ReviewPlaceProvider value={{ hold: () => null, show }}>
+        <ReviewChanging by="p2" />
+      </ReviewPlaceProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "See the newer one" }));
+    expect(show).toHaveBeenCalledWith("p2");
+    unmount();
+    renderWithApp(<ShowNewer cardId="p2" />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("only what is being answered is said under the buttons", () => {
+    const { container, unmount } = renderWithApp(<ReviewWaits hold={{ why: "answering" }} />);
+    expect(container).toHaveTextContent("Waiting for the reply to the last message, as it may change this.");
+    unmount();
+    expect(renderWithApp(<ReviewWaits hold={null} />).container).toBeEmptyDOMElement();
+  });
 });
 
 describe("ReviewUnread", () => {

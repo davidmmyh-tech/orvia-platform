@@ -6,7 +6,7 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { REDIS } from "@/infra/redis/redis.module";
 import { AiRunner } from "./ai-runner";
 import { ChatEvent } from "./ai.events";
-import { CHAT_ROLE, chatWindow, cutToWords, SUMMARY_ACTION, SUMMARY_EVERY_MESSAGES, SUMMARY_MAX_TOKENS, SUMMARY_MAX_WORDS, summaryTurns, unsummarised } from "./chat-rules";
+import { CHAT_ROLE, chatWindow, cutToWords, SAID, SUMMARY_ACTION, SUMMARY_EVERY_MESSAGES, SUMMARY_MAX_TOKENS, SUMMARY_MAX_WORDS, summaryTurns, unsummarised } from "./chat-rules";
 
 /** One summary at a time per chat; the lock outlives the longest one. */
 const LOCK_MS = 5 * 60 * 1000;
@@ -37,7 +37,7 @@ export class ChatSummaries {
     try {
       const chat = await this.prisma.chatConversation.findFirst({
         where: { id: conversationId, workspaceId },
-        select: { summary: true, summarizedThroughId: true, campaign: { select: { id: true, goal: true } }, messages: { where: { NOT: { role: "assistant", status: "failed" } }, orderBy: { createdAt: "asc" }, select: { id: true, role: true, content: true } } },
+        select: { summary: true, summarizedThroughId: true, campaign: { select: { id: true, goal: true } }, messages: { where: SAID, orderBy: { createdAt: "asc" }, select: { id: true, role: true, content: true } } },
       });
       if (!chat) return false;
       const { before } = chatWindow(chat.messages);

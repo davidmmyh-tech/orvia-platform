@@ -3,7 +3,7 @@ import { PinoLogger } from "nestjs-pino";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { ChatEvent } from "./ai.events";
-import { CHAT_COMPACT_DAYS } from "./chat-rules";
+import { CHAT_COMPACT_DAYS, SAID } from "./chat-rules";
 import { ChatSummaries } from "./chat-summaries";
 
 /** The daily job's queue. */
@@ -42,7 +42,7 @@ export class ChatCompaction {
     let done = 0;
     for (const chat of chats) {
       // The newest message past the limit: everything up to it goes into the summary.
-      const last = await this.prisma.chatMessage.findFirst({ where: { conversationId: chat.id, createdAt: { lt: before }, NOT: { role: "assistant", status: "failed" } }, orderBy: { createdAt: "desc" }, select: { id: true } });
+      const last = await this.prisma.chatMessage.findFirst({ where: { conversationId: chat.id, createdAt: { lt: before }, ...SAID }, orderBy: { createdAt: "desc" }, select: { id: true } });
       const covered = last ? await this.summaries.bringUpToDate(chat.workspace.accountId, chat.workspaceId, chat.id, last) : true;
       if (!covered) {
         this.logger.info({ event: ChatEvent.compacted, conversationId: chat.id, workspaceId: chat.workspaceId, compacted: false }, "Chat not compacted: its summary could not be written");

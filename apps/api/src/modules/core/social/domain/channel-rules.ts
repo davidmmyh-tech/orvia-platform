@@ -104,6 +104,8 @@ export const takesVideo = (channel: SocialChannel | null): boolean => channel !=
 
 /** A post is sent up to this late. Later, it is `missed` and waits for the person. */
 export const LATE_MINUTES = 60;
+/** Whether a post still to be sent is too late to go out by itself at `now`. */
+export const isTooLate = (scheduledAt: Date, now: Date): boolean => scheduledAt.getTime() < now.getTime() - LATE_MINUTES * 60_000;
 /** Tries of one send when the provider cannot be reached. */
 export const SEND_ATTEMPTS = 3;
 /** The wait before the second and the third try, in minutes. */

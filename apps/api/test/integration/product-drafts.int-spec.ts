@@ -6,7 +6,7 @@ import { TEXT_MODEL } from "@/infra/providers/ai/text-model.port";
 import { ProductDrafts } from "@/modules/core/commerce/commerce.module";
 import { DRAFT_PRODUCT_QUEUE, DRAFT_STUCK_MINUTES } from "@/modules/core/commerce/domain/product-draft-rules";
 import { accountsFixtures } from "./accounts-fixtures";
-import { prepareWorkspace } from "./chat-fixtures";
+import { heldAnswer, prepareWorkspace, until } from "./chat-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 type Browser = Awaited<ReturnType<typeof newBrowser>>;
@@ -169,7 +169,7 @@ describe("The Store manager: product drafts (integration)", () => {
     expect(after.missing).toEqual(["picture", "description"]);
   });
 
-  it("prepares an existing product: texts and details over what it says, a price and stock only where it has none", async () => {
+  it("prepares an existing product: texts and details over what it says, and the price the person wrote in place of the one it had", async () => {
     const s = await store();
     const product = (await s.browser.post(`${s.base}/products`, { title: text("Old name") }).expect(201)).body.data;
     await s.browser.patch(`${s.base}/products/${product.id as string}/variants/${product.variants[0].id as string}`, { price: 10_000 }).expect(200);
@@ -182,15 +182,150 @@ describe("The Store manager: product drafts (integration)", () => {
     expect(draft.proposal).toMatchObject({ price: 25_000, stock: 7, category: { id: null, name: text("Wallets") } });
     // The product has its price already, so only the description in Arabic is still missing after approving.
     expect(draft.missing).toEqual(["picture", "description"]);
+    // What it is now beside what approving makes of it.
+    expect(draft.product).toEqual({ title: text("Old name"), price: { from: 10_000, effect: "set" }, stock: { from: null, effect: "set" }, saleEnds: false });
     expect((await ask(s, [{ productId: product.id, words: "again" }], 409)).errorCode).toBe("product_draft_open");
 
     // Approved without the new category.
     const after = (await s.browser.post(`${s.at}/${asked.id as string}/approve`, { withoutNewCategory: true }).expect(200)).body.data;
     expect(after).toMatchObject({ id: product.id, slug: product.slug, title: text("New name", "اسم جديد"), description: text("Now described."), categoryIds: [] });
-    expect(after.variants).toMatchObject([{ price: 10_000, stock: 7 }]);
+    expect(after.variants).toMatchObject([{ price: 25_000, stock: 7 }]);
+    expect(await t.prisma.auditEvent.findFirstOrThrow({ where: { action: "product.price_changed" }, orderBy: { occurredAt: "desc" } })).toMatchObject({ actorId: s.owner.id, targetId: product.id, before: { price: 10_000 }, after: { price: 25_000 } });
+    // Decided: it answers for no product any more.
+    expect((await one(s, asked.id)).product).toBeNull();
     expect((await s.browser.get(`${s.base}/categories`).expect(200)).body.data).toEqual([]);
     // Decided: the product can be prepared again.
     expect((await ask(s, [{ productId: product.id, words: "once more" }])).data.items[0].status).toBe("queued");
+  });
+
+  /** A product with these numbers, and what approving a draft that says only this makes of it. */
+  async function numbered(s: Store, name: string, now: { price: number; salePrice?: number; stock: number }, sizes: string[] = []) {
+    const product = (await s.browser.post(`${s.base}/products`, { title: text(name) }).expect(201)).body.data;
+    await s.browser.patch(`${s.base}/products/${product.id as string}/variants/${product.variants[0].id as string}`, now).expect(200);
+    if (sizes.length === 0) return product.id as string;
+    await s.browser.put(`${s.base}/products/${product.id as string}/options`, { options: [{ name: text("Size"), values: sizes.map((size) => ({ label: text(size) })) }], allCombinations: true }).expect(200);
+    return product.id as string;
+  }
+  async function draftOf(s: Store, productId: string, answer: object, more: string) {
+    const asked = (await ask(s, [{ productId, words: saying(answer, more) }])).data.items[0];
+    await run(asked.id);
+    return one(s, asked.id);
+  }
+  const variantsOf = async (s: Store, productId: string) => (await s.browser.get(`${s.base}/products/${productId}`).expect(200)).body.data.variants as Array<{ id: string; price: number | null; salePrice: number | null; stock: number | null }>;
+  const approve = (s: Store, draftId: string) => s.browser.post(`${s.at}/${draftId}/approve`, {}).expect(200);
+
+  it("changes a price alone, says so beside the old one, ends a sale that is not under it, and leaves the rest of the product", async () => {
+    const s = await store();
+    const id = await numbered(s, "Classic tote", { price: 25_000, salePrice: 20_000, stock: 9 });
+    const draft = await draftOf(s, id, { price: 180 }, "Make it 180");
+    expect(draft).toMatchObject({ status: "done", decision: "open", proposal: { title: text(""), price: 18_000, stock: null }, product: { title: text("Classic tote"), price: { from: 25_000, effect: "set" }, stock: { from: 9, effect: null }, saleEnds: true } });
+    await approve(s, draft.id);
+    expect(await variantsOf(s, id)).toMatchObject([{ price: 18_000, salePrice: null, stock: 9 }]);
+    expect((await s.browser.get(`${s.base}/products/${id}`).expect(200)).body.data.title).toEqual(text("Classic tote"));
+  });
+
+  it("gives every size the new price they share, and leaves a count of its own where it is", async () => {
+    const s = await store();
+    const id = await numbered(s, "Shirt", { price: 25_000, stock: 9 }, ["S", "M"]);
+    const [small, medium] = await variantsOf(s, id);
+    expect([small!.stock, medium!.stock]).toEqual([9, null]);
+    const draft = await draftOf(s, id, { price: 300, stock: 12 }, "300 now, 12 in stock");
+    expect(draft.product).toMatchObject({ price: { from: 25_000, effect: "set" }, stock: { from: null, effect: "fills" } });
+    await approve(s, draft.id);
+    expect(await variantsOf(s, id)).toMatchObject([{ id: small!.id, price: 30_000, stock: 9 }, { id: medium!.id, price: 30_000, stock: 12 }]);
+
+    // Sizes with prices of their own keep them, and the draft says so before anyone approves.
+    await s.browser.patch(`${s.base}/products/${id}/variants/${medium!.id}`, { price: 40_000 }).expect(200);
+    const kept = await draftOf(s, id, { price: 350 }, "350");
+    expect(kept.product).toMatchObject({ price: { from: null, effect: "kept" }, stock: { effect: null } });
+    await approve(s, kept.id);
+    expect((await variantsOf(s, id)).map((variant) => variant.price)).toEqual([30_000, 40_000]);
+  });
+
+  it("has nothing to show for a product the store has when the answer changes nothing of it", async () => {
+    const s = await store();
+    const id = await numbered(s, "Classic tote", { price: 25_000, stock: 9 });
+    const photo = await picture(s, "tote.png");
+    await s.browser.patch(`${s.base}/products/${id}`, { pictures: [{ fileId: photo }] }).expect(200);
+    // Its own picture comes back with any answer: that alone is no change.
+    expect(await draftOf(s, id, { nothing: true }, "")).toMatchObject({ status: "failed", error: "nothing_usable", decision: null, proposal: null, product: null });
+    // The same price again is a draft with nothing to do, and says so.
+    expect(await draftOf(s, id, { price: 250 }, "250")).toMatchObject({ status: "done", product: { price: { from: 25_000, effect: null } } });
+  });
+
+  it("waits for a person where a price or a stock number takes another's place, also when the Store manager approves by itself", async () => {
+    const s = await store();
+    await s.browser.put(`/v1/workspaces/${s.workspaceId}/team/roles/store/auto-approve`, { on: true }).expect(200);
+    const id = await numbered(s, "Classic tote", { price: 25_000, stock: 9 });
+    const cheaper = await draftOf(s, id, { price: 25 }, "25");
+    expect(cheaper).toMatchObject({ status: "done", decision: "open" });
+    expect(await variantsOf(s, id)).toMatchObject([{ price: 25_000 }]);
+    await s.browser.post(`${s.at}/${cheaper.id as string}/discard`).expect(204);
+    // Words alone, or a first price, are still approved by it.
+    expect(await draftOf(s, id, { title: text("Classic tote, large") }, "")).toMatchObject({ decision: "applied" });
+    const plain = (await s.browser.post(`${s.base}/products`, { title: text("Belt") }).expect(201)).body.data.id as string;
+    expect(await draftOf(s, plain, { price: 90 }, "90")).toMatchObject({ decision: "applied" });
+    expect(await variantsOf(s, plain)).toMatchObject([{ price: 9_000 }]);
+  });
+
+  describe("a draft asked for differently (what the Team chat's \"changes\" does)", () => {
+    const again = (s: Store, draftId: string, item: { words: string; productId?: string }) => drafts().ask(s.workspaceId, s.owner.id, { items: [item] }, [draftId]);
+
+    it("is made again in its own place, from what it said, and cannot be approved meanwhile", async () => {
+      const s = await store();
+      const asked = (await ask(s, [{ words: saying({ title: text("Leather tote"), description: text("A long story."), price: 250 }, "250") }])).data.items[0];
+      await run(asked.id);
+      const [next] = await again(s, asked.id, { words: saying({ title: text("Leather tote"), description: text("Short."), price: 300 }, "300") });
+      expect(next).toMatchObject({ id: asked.id, status: "queued", decision: "open" });
+      await s.browser.post(`${s.at}/${asked.id as string}/approve`, {}).expect(404);
+      await run(asked.id);
+      const made = await one(s, asked.id);
+      expect(made).toMatchObject({ status: "done", decision: "open", proposal: { description: text("Short."), price: 30_000 } });
+      expect(made.credits).toBeGreaterThan(next!.credits);
+      // The role is shown the draft it replaces, so what nobody spoke of stays.
+      expect(model().requests.at(-1)!.turns.at(-1)!.content).toMatch(/\[The draft this takes the place of\]\nKeep of it what the person's words do not change\.\n.*Leather tote.*A long story\./);
+      expect(await t.prisma.productDraft.count()).toBe(1);
+    });
+
+    it("stays as it was when the new run fails", async () => {
+      const s = await store();
+      const asked = (await ask(s, [{ words: saying({ title: text("Leather tote") }) }])).data.items[0];
+      await run(asked.id);
+      await again(s, asked.id, { words: "Something with no answer in it" });
+      await run(asked.id);
+      expect(await one(s, asked.id)).toMatchObject({ status: "failed", error: "nothing_usable", decision: "open", proposal: { title: text("Leather tote") } });
+      await approve(s, asked.id);
+    });
+
+    it("drops what a run already going comes back with, and counts what it took", async () => {
+      const s = await store();
+      const asked = (await ask(s, [{ words: "Leather tote" }])).data.items[0];
+      const held = heldAnswer(t, JSON.stringify({ title: text("Too late") }), "");
+      const late = run(asked.id);
+      await until(held.asked);
+      t.clock.advance(1_000);
+      await again(s, asked.id, { words: saying({ title: text("Leather tote, large") }) });
+      held.go();
+      await late;
+      const waiting = await one(s, asked.id);
+      expect(waiting).toMatchObject({ status: "queued", decision: null, proposal: null });
+      expect(waiting.credits).toBeGreaterThan(0);
+      await run(asked.id);
+      const made = await one(s, asked.id);
+      expect(made).toMatchObject({ status: "done", decision: "open", proposal: { title: text("Leather tote, large") } });
+      expect(await balance(s.accountId)).toBe(5_000 - made.credits);
+    });
+
+    it("is refused once somebody decided on it, and for another workspace's draft", async () => {
+      const s = await store();
+      const other = await store(5_000, "owner-2@example.test", "test-store-2");
+      const asked = (await ask(s, [{ words: saying({ title: text("Leather tote") }) }])).data.items[0];
+      await run(asked.id);
+      await expect(again(other, asked.id, { words: "Mine now" })).rejects.toMatchObject({ errorCode: "not_found" });
+      await s.browser.post(`${s.at}/${asked.id as string}/discard`).expect(204);
+      await expect(again(s, asked.id, { words: "Again" })).rejects.toMatchObject({ errorCode: "not_found" });
+      expect(await t.prisma.productDraft.count()).toBe(1);
+    });
   });
 
   it("takes up to five products in one request, each its own run, and refuses what cannot be drafted", async () => {

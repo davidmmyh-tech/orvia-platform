@@ -12,9 +12,10 @@ import { type ReactNode, useState } from "react";
 import { PictureTile } from "@/lib/files/picture-tile";
 import { useT } from "@/lib/i18n";
 import { isDraftRunning } from "../../shared/catalog-queries";
-import { formatMoney, isWritten, localText } from "../../shared/catalog-rules";
+import { isWritten, localText } from "../../shared/catalog-rules";
 import type { Catalog, DraftGroup, LocalText, ProductDraft, ProductProposal } from "../../shared/catalog.service";
 import { ChangeError, Fact } from "../../shared/parts";
+import { DraftNumbers } from "./draft-numbers";
 import { useDraftReview } from "./use-drafts";
 
 /**
@@ -104,13 +105,9 @@ export function ReviewDraftDialog({ workspaceId, draft, catalog, onClose, onAppr
               <h3 className="font-semibold">{t("catalog.draft.review.numbers")}</h3>
               <p className="text-sm text-muted-foreground">{t(draft.productId ? "catalog.draft.review.numbers.hint.product" : "catalog.draft.review.numbers.hint")}</p>
               <dl className="divide-y divide-border">
-                <Fact label={t("catalog.draft.review.price")}>
-                  <span className="tabular-nums">{proposal.price === null ? t("catalog.draft.review.noPrice") : formatMoney(proposal.price, catalog.currency, catalog.minorUnits, locale)}</span>
-                </Fact>
-                <Fact label={t("catalog.draft.review.stock")}>
-                  <span className="tabular-nums">{proposal.stock === null ? t("catalog.draft.review.noStock") : number(proposal.stock)}</span>
-                </Fact>
+                <DraftNumbers draft={draft} proposal={proposal} catalog={catalog} />
               </dl>
+              {draft.product?.saleEnds && <p className="text-sm">{t("catalog.draft.approves.saleEnds")}</p>}
             </section>
             {draft.missing.length > 0 && (
               <Alert>

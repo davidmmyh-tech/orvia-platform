@@ -114,6 +114,14 @@ export function fillRequest(input: {
   return { role: "user", content: parts.join("\n\n") };
 }
 
+/** What the Team chat is told of the store's one draft that nobody answered yet: what is asked for next takes its place. */
+export const siteStandingNote = (state: "waiting" | "making"): string =>
+  `[The draft of the store's site]\n${
+    state === "making"
+      ? "The Web designer is drafting the store's site now. Another site_fill cannot start before that draft is ready: say so, and propose it then."
+      : 'The Web designer\'s draft of the store\'s site waits for the person to approve it; until then the store shows what it did. When they want it different, propose site_fill again: "note" says only what to change, since everything else of that draft stays, and "pictures" is true only when they want new ones. Once they confirm, the new draft takes the place of the one there is, which can then no longer be approved.'
+  }`;
+
 const PICTURE_STATES = { there: "has a picture.", coming: "the Designer is making one now.", none: "has no picture." } as const;
 
 export const FILL_MIN_TOKENS = 400;

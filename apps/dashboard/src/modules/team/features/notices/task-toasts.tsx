@@ -1,9 +1,10 @@
 import { toast } from "@orvistra/ui/ui/sonner";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { chatOfAll, useChatWay } from "@/lib/chat-way";
 import { pausedTarget, personEnds } from "@/lib/flow/paused-way";
+import { workEnded } from "@/lib/flow/work-ended";
 import { useT } from "@/lib/i18n";
 import { type ReadyToasts, settleReadyToasts, shortTitle } from "@/lib/notices";
 import type { Me } from "@/lib/session";
@@ -22,12 +23,14 @@ const IDLE_REFRESH_MS = 30_000;
  * where its reason is credits or a plan and the person may settle that (`account`: their role in
  * the workspace's account), its button leads there instead. A "ready" toast of work asked for in a
  * chat leads to its card there, and is not told to a person looking at that chat; it goes once its draft is answered. It reads the workspace's tasks, often
- * while something is being made and seldom otherwise, and draws nothing itself. Mounted once per
+ * while something is being made and seldom otherwise, and draws nothing itself; work that ended has
+ * used credits, so those left are read again with it. Mounted once per
  * workspace by the shell, with `key` the workspace, so another workspace starts from its own tasks.
  */
 export function TaskToasts({ workspaceId, account }: { workspaceId: string; account?: Me["accounts"][number] }) {
   const { t } = useT();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { looking, open: openChat } = useChatWay(workspaceId);
   const tasks = useQuery({ ...taskListQuery(workspaceId, {}), refetchInterval: (query) => (query.state.data?.items.some((task) => isMoving(task.status)) ? WORK_REFRESH_MS : IDLE_REFRESH_MS) });
   const seen = useRef<Seen | null>(null);
@@ -38,6 +41,7 @@ export function TaskToasts({ workspaceId, account }: { workspaceId: string; acco
     if (!items) return;
     const notices = taskNotices(seen.current, items);
     seen.current = seenOf(items, seen.current);
+    if (notices.some((notice) => notice.kind !== "started")) workEnded(queryClient, workspaceId);
     const titleOf = (task: TaskWork) => {
       const title = task.make && namedByMake(task) ? t(`team.product.make.${task.make}`) : task.what;
       return `${t(`roles.${task.role}.name`)}: ${shortTitle(title)}`;
@@ -73,7 +77,7 @@ export function TaskToasts({ workspaceId, account }: { workspaceId: string; acco
     const inReview = new Set(items.filter((task) => task.status === "in_review").map((task) => task.taskId));
     settleReadyToasts(ready.current, inReview, (toastId, left) => tell({ kind: "ready", tasks: items.filter((task) => left.includes(task.taskId)) }, toastId));
     notices.forEach((notice) => tell(notice));
-  }, [account, items, looking, navigate, openChat, t, workspaceId]);
+  }, [account, items, looking, navigate, openChat, queryClient, t, workspaceId]);
 
   return null;
 }

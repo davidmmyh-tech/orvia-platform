@@ -24,7 +24,10 @@ export class PlannedPostDto {
   @ApiProperty({ type: String, format: "date-time", description: "When it would go out." })
   at: Date;
 
-  @ApiProperty({ enum: PUBLISH_REASONS, enumName: "PostPublishReason", nullable: true, description: "What would stand in its way now (no connected account, no plan…): the calendar's own answer. Null when nothing does, and while publishing is off." })
+  @ApiProperty({ description: "Whether it would go out as soon as this is approved (`at` is now)." })
+  atOnce: boolean;
+
+  @ApiProperty({ enum: PUBLISH_REASONS, enumName: "PostPublishReason", nullable: true, description: "What would stand in its way now (no connected account, no plan, a time that has passed: `missed`…): the calendar's own answer. Null when nothing does, and while publishing is off." })
   reason: PublishReason | null;
 }
 

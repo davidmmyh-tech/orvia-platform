@@ -66,18 +66,19 @@ export async function sendMessage(
 /**
  * Asks for the reply to the last message and reads it as it is written: `onReading` is told what
  * the Team chat reads first (ai-and-chat.md, Reading), `onText` gets each piece, `onPreparing`
- * is told the kind of each part of the work it proposes as it is written, and the saved reply comes back at the end.
- * `onOpen`: the API began the reply, so the pictures sent are read. Aborting `signal` stops it (the API saves what was
- * written). A refusal before the stream throws an ApiError, like any call.
+ * is told the kind of each part of the work it proposes as it is written, and the saved reply comes back at the end;
+ * null when the connection ended first. `onOpen`: the API began the reply, so the pictures sent are read. The reply is
+ * the chat's: it goes on when nobody reads it here any more, and only `stopReply` ends it early (ai-and-chat.md, A reply
+ * goes on). A refusal before the stream throws an ApiError, like any call.
  */
 export async function streamReply(
   workspaceId: string,
   conversationId: string,
-  { signal, onText, onReading, onPreparing, onOpen }: { signal: AbortSignal; onText: (text: string) => void; onReading?: (reads: ChatRead[]) => void; onPreparing?: (kind: string | null) => void; onOpen?: () => void },
+  { onText, onReading, onPreparing, onOpen }: { onText: (text: string) => void; onReading?: (reads: ChatRead[]) => void; onPreparing?: (kind: string | null) => void; onOpen?: () => void },
 ): Promise<ChatMessage | null> {
   const result = await api.POST(
     "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/reply",
-    { ...inConversation(workspaceId, conversationId), parseAs: "stream", signal },
+    { ...inConversation(workspaceId, conversationId), parseAs: "stream" },
   );
   if (!result.response.ok || !result.response.body) unwrap(result);
   onOpen?.();
@@ -89,6 +90,11 @@ export async function streamReply(
     if (event === "done") done = data as ChatMessage;
   });
   return done;
+}
+
+/** Stops the reply being written in a chat, whoever asked for it. What was written so far is saved. */
+export async function stopReply(workspaceId: string, conversationId: string): Promise<void> {
+  unwrap(await api.POST("/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/stop", inConversation(workspaceId, conversationId)));
 }
 
 /** One thing the Team chat reads before it answers, and what it looks for there. */

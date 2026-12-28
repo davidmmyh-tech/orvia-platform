@@ -1,23 +1,22 @@
-import { HttpStatus, Inject, Injectable } from "@nestjs/common";
-import type { Redis } from "ioredis";
+import { HttpStatus, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { REDIS } from "@/infra/redis/redis.module";
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
 import { Briefs } from "@/modules/core/brief/brief.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { manages, type Membership } from "@/modules/core/accounts/accounts.module";
 import { Files } from "@/modules/core/files/files.module";
+import { Realtime } from "@/modules/core/realtime/realtime.module";
 import { estimateTokens, fitContext } from "./ai-cost-rules";
 import { AiRunner } from "./ai-runner";
 import { ChatEvent } from "./ai.events";
 import { type ReadProposal } from "./proposals";
 import { correctionTurn, type Dropped, droppedForLog } from "./dropped-rules";
 import { MediaRunner } from "./media-runner";
-import { briefApart, campaignContext, earlierPictures, CHAT_PAGE, PICTURE_ACTION, PICTURE_WORDS_TOKENS, pictureTurns, PICTURES_NOTE, PROPOSE_NOTE, withPictureWords, CHAT_ROLE, chatContext, chatSystemTurn, mayDelete, readWindow, REPLY_ACTION, replyLanguageNote, titleOf } from "./chat-rules";
+import { briefApart, campaignContext, earlierPictures, CHAT_PAGE, PICTURE_ACTION, PICTURE_WORDS_TOKENS, pictureTurns, PICTURES_NOTE, PROPOSE_NOTE, withPictureWords, CHAT_ROLE, chatContext, chatSystemTurn, mayDelete, messageTime, readWindow, REPLY_ACTION, replyLanguageNote, replyTime, SAID, titleOf } from "./chat-rules";
 import { Campaigns } from "./campaigns";
 import { ChatSummaries } from "./chat-summaries";
 import { OutputFeedbacks } from "./output-feedback";
@@ -26,6 +25,7 @@ import { ProposalKinds } from "./proposal-kinds";
 import { Proposals } from "./proposals";
 import { foundTurn, type ReadAsk, READ_ROUNDS, readingNote, readsIn, readStart, toldQuery, withoutReads } from "./reading-rules";
 import { choiceStart, splitChoices } from "./reply-choices";
+import { RunningReplies } from "./running-replies";
 import { WORK_KIND } from "./work-rules";
 import { WaitingWork } from "./waiting-work";
 import { WorkspaceReaders } from "./workspace-readers";
@@ -46,15 +46,11 @@ export const MAX_REPLY_TOKENS = 4_096;
  * what waits for the person, a line a kind, under 300; the goal, the summary and the earlier pictures), which each have their own cap.
  */
 const MAX_CONTEXT_TOKENS = 27_000;
-/** One reply at a time per conversation; the lock outlives the longest reply. */
-const REPLY_LOCK_MS = 10 * 60 * 1000;
 
 const notFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "No such conversation in this workspace");
 const closed = () => new AppException(ErrorCode.ai_chat_closed, HttpStatus.FORBIDDEN, "Chat is off (flag ai_chat)");
 
 const linksOf = (fileIds: string[]) => fileIds.map((fileId, position) => ({ fileId, position }));
-
-/** Said to the model on the message whose pictures are sent, so it knows which message they came with. */
 
 type MessageRow = {
   id: string;
@@ -63,6 +59,7 @@ type MessageRow = {
   status: "complete" | "stopped" | "failed";
   credits: number | null;
   createdAt: Date;
+  authorId: string | null;
   author: { name: string } | null;
   files: Array<{ fileId: string | null; file: { originalName: string | null } | null }>;
 };
@@ -70,7 +67,8 @@ type MessageRow = {
 /** A complete reply's closing options are answered apart from its text; the row keeps them, so the model reads its own question. */
 const shown = (row: MessageRow) => (row.role === "assistant" && row.status === "complete" ? splitChoices(row.content) : { text: row.content, choices: [] });
 
-const toMessage = (row: MessageRow): ChatMessageDto => ({
+/** A message as `userId` reads it. */
+const toMessage = (row: MessageRow, userId: string | null): ChatMessageDto => ({
   id: row.id,
   role: row.role,
   content: shown(row).text,
@@ -78,6 +76,7 @@ const toMessage = (row: MessageRow): ChatMessageDto => ({
   pictures: row.files.map((link) => ({ fileId: link.fileId, name: link.file?.originalName ?? null })),
   status: row.status,
   authorName: row.author?.name ?? null,
+  mine: row.authorId !== null && row.authorId === userId,
   credits: row.credits,
   feedback: null,
   proposals: [],
@@ -91,6 +90,7 @@ const messageSelect = {
   status: true,
   credits: true,
   createdAt: true,
+  authorId: true,
   author: { select: { name: true } },
   files: { orderBy: { position: "asc" }, select: { fileId: true, file: { select: { originalName: true } } } },
 } as const;
@@ -109,13 +109,21 @@ const decodeCursor = (cursor: string | undefined): { at: Date; id: string } | nu
   return id && !Number.isNaN(when.getTime()) ? { at: when, id } : null;
 };
 const refusedEdit = () => new AppException(ErrorCode.forbidden, HttpStatus.FORBIDDEN, "Only who started a chat, or the owner and admins, change it; a campaign's chat goes with its campaign");
+/** Holds a chat until the transaction ends, so what is written in it at the same moment is kept one after the other. Refused with `not_found` once it is deleted. */
+async function hold(tx: Prisma.TransactionClient, conversationId: string): Promise<void> {
+  const rows = await tx.$queryRaw<unknown[]>`SELECT id FROM chat_conversations WHERE id = ${conversationId}::uuid FOR UPDATE`;
+  if (rows.length === 0) throw notFound();
+}
 
 /** A reply that can run: refusals already checked and credits held. */
 export interface StartedReply {
-  /** `onReading`: the Team chat is reading these parts of the workspace before it answers. `onPreparing`: its words are written and the work that goes with them is being, told again with each part's kind as it is reached. */
-  run(signal: AbortSignal, onText: (text: string) => void, onReading?: (reads: ChatReadDto[]) => void, onPreparing?: (kind: string | null) => void): Promise<ChatMessageDto>;
-  /** What follows a saved reply and never fails it: the chat's working summary. */
-  settle(): Promise<void>;
+  /**
+   * Writes it, whether or not anybody still listens, and answers it as it was saved; `stop` ends
+   * it early. `onReading`: the Team chat is reading these parts of the workspace before it answers.
+   * `onPreparing`: its words are written and the work that goes with them is being, told again with
+   * each part's kind as it is reached.
+   */
+  run(onText: (text: string) => void, onReading?: (reads: ChatReadDto[]) => void, onPreparing?: (kind: string | null) => void): Promise<ChatMessageDto>;
 }
 
 /** What calls to the AI used, added up over the calls of one reply. */
@@ -154,8 +162,9 @@ export class Chats {
     private readonly waiting: WaitingWork,
     private readonly media: MediaRunner,
     private readonly flags: FeatureFlags,
+    private readonly running: RunningReplies,
+    private readonly realtime: Realtime,
     private readonly clock: Clock,
-    @Inject(REDIS) private readonly redis: Redis,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(Chats.name);
@@ -196,6 +205,7 @@ export class Chats {
       select: { id: true },
     });
     this.logger.info({ event: ChatEvent.started, accountId: caller.accountId, workspaceId, conversationId: row.id, pictures: fileIds.length }, "Chat started");
+    this.realtime.teamChatChanged(workspaceId, row.id);
     return this.get(caller, row.id, userId);
   }
 
@@ -205,9 +215,10 @@ export class Chats {
     return toConversation(saved, caller, userId);
   }
 
-  /** Deleted with its messages. What the team made from it stays. */
+  /** Deleted with its messages. What the team made from it stays; a reply being written in it is stopped. */
   async remove(caller: Membership, userId: string, conversationId: string): Promise<void> {
     const row = await this.editable(caller, userId, conversationId);
+    await this.running.stop(row.id);
     await this.prisma.chatConversation.delete({ where: { id: row.id } });
     this.logger.info({ event: ChatEvent.deleted, accountId: caller.accountId, workspaceId: caller.workspaceId, conversationId, actorId: userId }, "Chat deleted");
   }
@@ -230,7 +241,7 @@ export class Chats {
     const { messages, ...rest } = conversation;
     const mine = await this.feedback.mine(workspaceId, userId, "chat_reply", messages.filter((message) => message.role === "assistant").map((message) => message.id));
     const proposed = await this.proposals.ofMessages(caller, messages.filter((message) => message.role === "assistant").map((message) => message.id));
-    return { conversation: toConversation(rest, caller, userId), messages: messages.map((row) => ({ ...toMessage(row), feedback: mine.get(row.id) ?? null, proposals: proposed.get(row.id) ?? [] })) };
+    return { conversation: toConversation(rest, caller, userId), messages: messages.map((row) => ({ ...toMessage(row, userId), feedback: mine.get(row.id) ?? null, proposals: proposed.get(row.id) ?? [] })), replying: await this.running.isRunning(conversationId) };
   }
 
   /** A message in a conversation; the reply is asked for next. */
@@ -238,20 +249,31 @@ export class Chats {
     await this.assertCanWrite();
     await this.find(caller.workspaceId!, conversationId);
     await this.assertPictures(caller.workspaceId!, fileIds);
-    const now = this.clock.now();
-    const [message] = await this.prisma.$transaction([
-      this.prisma.chatMessage.create({ data: { conversationId, role: "user", content, authorId: userId, createdAt: now, files: { create: linksOf(fileIds) } }, select: messageSelect }),
-      this.prisma.chatConversation.update({ where: { id: conversationId }, data: { updatedAt: now }, select: { id: true } }),
+    const message = await this.prisma.$transaction(async (tx) => {
+      await hold(tx, conversationId);
+      const last = await tx.chatMessage.findFirst({ where: { conversationId }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+      const now = this.clock.now();
+      const saved = await tx.chatMessage.create({ data: { conversationId, role: "user", content, authorId: userId, createdAt: messageTime(now, last?.createdAt ?? null), files: { create: linksOf(fileIds) } }, select: messageSelect });
+      await tx.chatConversation.update({ where: { id: conversationId }, data: { updatedAt: now }, select: { id: true } });
       // A campaign's chat moves its campaign up the list too.
-      this.prisma.campaign.updateMany({ where: { conversation: { id: conversationId } }, data: { updatedAt: now } }),
-    ]);
-    return toMessage(message);
+      await tx.campaign.updateMany({ where: { conversation: { id: conversationId } }, data: { updatedAt: now } });
+      return saved;
+    });
+    this.realtime.teamChatChanged(caller.workspaceId!, conversationId);
+    return toMessage(message, userId);
+  }
+
+  /** Stops the reply being written in a chat, whoever asked for it: what was written so far is saved as `stopped`, and charged. Nothing happens when none is. */
+  async stop(caller: Membership, userId: string, conversationId: string): Promise<void> {
+    await this.find(caller.workspaceId!, conversationId);
+    if (await this.running.stop(conversationId)) this.logger.info({ event: ChatEvent.replyStopped, accountId: caller.accountId, conversationId, actorId: userId }, "Chat reply stopped");
   }
 
   /**
    * Prepares the reply to the conversation's last message: refused with `ai_chat_closed`,
    * `brief_incomplete`, `plan_required`, `ai_unavailable`, `credits_exhausted`, `chat_reply_running` or
-   * `chat_nothing_to_answer` before anything streams. `run` streams it, then saves it.
+   * `chat_nothing_to_answer` before anything streams. `run` streams it, then saves it: it belongs to
+   * the chat, so it goes on when nobody listens any more, until it is done or stopped (`stop`).
    */
   async reply(caller: Membership, conversationId: string): Promise<StartedReply> {
     const workspaceId = caller.workspaceId!;
@@ -259,13 +281,15 @@ export class Chats {
     const { campaign, summary, summarizedThroughId } = await this.find(workspaceId, conversationId);
     // Throws `brief_incomplete`: every reply starts from the brief.
     const brief = await this.briefs.compiled(workspaceId);
-    const lock = `chat-reply:${conversationId}`;
-    if ((await this.redis.set(lock, "1", "PX", REPLY_LOCK_MS, "NX")) !== "OK") throw new AppException(ErrorCode.chat_reply_running, HttpStatus.CONFLICT, "A reply is already running");
+    const running = await this.running.begin(conversationId);
+    if (!running) throw new AppException(ErrorCode.chat_reply_running, HttpStatus.CONFLICT, "A reply is already running");
+    this.realtime.teamChatChanged(workspaceId, conversationId);
     try {
-      const history = await this.prisma.chatMessage.findMany({ where: { conversationId, NOT: { role: "assistant", status: "failed" } }, orderBy: { createdAt: "asc" }, select: { id: true, role: true, content: true, files: { orderBy: { position: "asc" }, select: { id: true, fileId: true, description: true } } } });
-      if (history.at(-1)?.role !== "user") throw new AppException(ErrorCode.chat_nothing_to_answer, HttpStatus.CONFLICT, "The last message is not the person's");
+      const history = await this.prisma.chatMessage.findMany({ where: { conversationId, ...SAID }, orderBy: { createdAt: "asc" }, select: { id: true, role: true, content: true, createdAt: true, files: { orderBy: { position: "asc" }, select: { id: true, fileId: true, description: true } } } });
+      const last = history.at(-1);
+      if (last?.role !== "user") throw new AppException(ErrorCode.chat_nothing_to_answer, HttpStatus.CONFLICT, "The last message is not the person's");
       // A picture is read into words once, the first time the team answers after it was sent; from then on its words are read in its place (plan 15).
-      const { words, spent: spentReading } = await this.pictureWords(caller.accountId, workspaceId, history.flatMap((m) => m.files));
+      const { words, spent: spentReading } = await this.pictureWords(caller.accountId, workspaceId, history.flatMap((m) => m.files), running.signal);
       // What it may propose (proposal-rules.ts): the work the person confirms, done by the module whose it is.
       const offered = await this.kinds.told(workspaceId);
       const proposing = proposalNote(offered);
@@ -301,7 +325,8 @@ export class Chats {
       // Refused here, before the stream, when it cannot start at all.
       const first = await ask(turns);
       return {
-        run: async (signal, onText, onReading, onPreparing) => {
+        run: async (onText, onReading, onPreparing) => {
+          let message: MessageRow;
           try {
             const sent = sentIn(history);
             // What the team made here and the person approved may be named too, by the kinds that take it (a product's pictures).
@@ -314,7 +339,7 @@ export class Chats {
               turns,
               language,
               kinds,
-              signal,
+              signal: running.signal,
               onText,
               onReading: (asks) => onReading?.(asks.map((ask) => ({ reader: readers.find((reader) => reader.name.toLowerCase() === ask.name.toLowerCase())?.name ?? ask.name, about: toldQuery(ask.query) }))),
               onPreparing: onPreparing ?? (() => undefined),
@@ -322,17 +347,21 @@ export class Chats {
               read: (asks) => this.readers.read(asker, asks),
               readWork: (text) => this.proposals.read(workspaceId, splitProposals(text, kinds), sent, made),
             });
-            const now = this.clock.now();
             // The proposal block is taken off what is shown, and kept as one card: the work, with the items their kinds read, and what of it could not be.
             const { text: said } = splitProposals(outcome.text, kinds);
             const kept = outcome.status === "complete" ? this.proposals.rowOf(outcome.work) : null;
-            const [message] = await this.prisma.$transaction([
-              this.prisma.chatMessage.create({
+            message = await this.prisma.$transaction(async (tx) => {
+              await hold(tx, conversationId);
+              // Written while the reply was: it did not read this one, which stays the last of the chat, still to be answered.
+              const unread = await tx.chatMessage.findFirst({ where: { conversationId, role: "user", createdAt: { gt: last.createdAt } }, orderBy: { createdAt: "asc" }, select: { createdAt: true } });
+              const now = this.clock.now();
+              const at = replyTime(now, last.createdAt, unread?.createdAt ?? null);
+              const saved = await tx.chatMessage.create({
                 data: {
                   conversationId,
                   role: "assistant",
                   content: said,
-                  ...(kept ? { proposals: { create: { workspaceId, ...kept, createdAt: now } } } : {}),
+                  ...(kept ? { proposals: { create: { workspaceId, ...kept, createdAt: at } } } : {}),
                   status: outcome.status,
                   credits: outcome.credits,
                   costMicroUsd: outcome.costMicroUsd,
@@ -340,27 +369,29 @@ export class Chats {
                   outputTokens: outcome.outputTokens,
                   provider: outcome.provider,
                   model: outcome.model,
-                  createdAt: now,
+                  createdAt: at,
                 },
                 select: messageSelect,
-              }),
-              this.prisma.chatConversation.update({ where: { id: conversationId }, data: { updatedAt: now }, select: { id: true } }),
-              ...(campaign ? [this.prisma.campaign.update({ where: { id: campaign.id }, data: { updatedAt: now, creditsUsed: { increment: outcome.credits } }, select: { id: true } })] : []),
-            ]);
-            // The work proposed again replaces the one still open: the chat shows one work to decide on. One that could not be prepared replaces nothing.
-            if (kept?.status === "open") await this.proposals.putAside(conversationId, message.id);
+              });
+              await tx.chatConversation.update({ where: { id: conversationId }, data: { updatedAt: now }, select: { id: true } });
+              if (campaign) await tx.campaign.update({ where: { id: campaign.id }, data: { updatedAt: now, creditsUsed: { increment: outcome.credits } }, select: { id: true } });
+              // The work proposed again replaces the one still open: the chat shows one work to decide on. One that could not be prepared replaces nothing.
+              if (kept?.status === "open") await this.proposals.replaceBefore(tx, conversationId, saved.id);
+              return saved;
+            });
             this.logger.info({ event: ChatEvent.replied, accountId: caller.accountId, conversationId, status: outcome.status, credits: outcome.credits, proposals: kept?.status === "open" ? 1 : 0 }, "Chat replied");
-            return { ...toMessage(message), proposals: (await this.proposals.ofMessages(caller, [message.id])).get(message.id) ?? [] };
+            // The working summary follows the reply, and neither fails it nor makes anyone wait: what no summary holds yet is read whole (`readWindow`).
+            void this.running.track(this.summaries.bringUpToDate(caller.accountId, workspaceId, conversationId));
           } finally {
-            await this.redis.del(lock);
+            await running.end();
+            this.realtime.teamChatChanged(workspaceId, conversationId);
           }
-        },
-        settle: async () => {
-          await this.summaries.bringUpToDate(caller.accountId, workspaceId, conversationId);
+          return { ...toMessage(message, null), proposals: (await this.proposals.ofMessages(caller, [message.id])).get(message.id) ?? [] };
         },
       };
     } catch (error) {
-      await this.redis.del(lock);
+      await running.end();
+      this.realtime.teamChatChanged(workspaceId, conversationId);
       throw error;
     }
   }
@@ -481,17 +512,19 @@ export class Chats {
   /**
    * Reads each picture not read yet into words, one AI call each, and keeps the words with it. A
    * picture removed since stays without words. Refused like any action before the reply starts
-   * (`ai_unavailable`, `credits_exhausted`). Returns the new words by link id and what they used: part of the reply they are read for.
+   * (`ai_unavailable`, `credits_exhausted`), and none is read any more once the reply is stopped.
+   * Returns the new words by link id and what they used: part of the reply they are read for.
    */
-  private async pictureWords(accountId: string, workspaceId: string, links: ReadonlyArray<{ id: string; fileId: string | null; description: string | null }>): Promise<{ words: Map<string, string>; spent: Spent }> {
+  private async pictureWords(accountId: string, workspaceId: string, links: ReadonlyArray<{ id: string; fileId: string | null; description: string | null }>, signal: AbortSignal): Promise<{ words: Map<string, string>; spent: Spent }> {
     const words = new Map<string, string>();
     const spent = nothingSpent();
     for (const link of links) {
+      if (signal.aborted) break;
       if (link.description !== null || link.fileId === null) continue;
       const picture = await this.files.pictureBytes(workspaceId, link.fileId);
       if (!picture) continue;
       const started = await this.runner.start({ accountId, workspaceId, action: PICTURE_ACTION, role: CHAT_ROLE, turns: pictureTurns(), maxOutputTokens: PICTURE_WORDS_TOKENS, images: [picture.bytes] });
-      const outcome = await started.run(new AbortController().signal, () => undefined);
+      const outcome = await started.run(signal, () => undefined);
       addSpent(spent, outcome);
       const said = outcome.status === "complete" ? outcome.text.trim() : "";
       if (!said) continue;

@@ -66,6 +66,10 @@ export const DRAFT_EFFECTS = ["new_product", "changes_product", "changes_public_
 export type DraftEffect = (typeof DRAFT_EFFECTS)[number];
 export const draftEffect = (product: { state: string } | null): DraftEffect => (product === null ? "new_product" : product.state === "published" ? "changes_public_product" : "changes_product");
 
+/** What approving does to one number of a product that exists (its price, how many are in stock). `set`: it becomes the drafted one. `fills`: only the variants that have none get it. `kept`: its variants have numbers of their own, which stay: they are changed on the product's page. */
+export const DRAFT_NUMBER_EFFECTS = ["set", "fills", "kept"] as const;
+export type DraftNumberEffect = (typeof DRAFT_NUMBER_EFFECTS)[number];
+
 /** What became of a draft: it waits (`open`) until the person approves or discards it. */
 export const DRAFT_DECISIONS = ["open", "applied", "discarded"] as const;
 export type DraftDecision = (typeof DRAFT_DECISIONS)[number];
@@ -249,8 +253,63 @@ export function readDraft(answer: unknown, context: DraftContext): ProductPropos
   return draft;
 }
 
-/** Whether a draft holds anything worth showing: at least a name. */
+/** Whether a draft of a new product holds anything worth showing: at least a name. */
 export const isUsable = (draft: ProductProposal): boolean => isWritten(draft.title);
+
+/** Whether a draft of a product that exists changes anything of it: that one has its name already, so a price alone is enough. `pictures`: it was asked for with pictures, which are news; its own pictures are not. */
+export const changesSomething = (draft: ProductProposal, pictures: boolean): boolean =>
+  isWritten(draft.title) || isWritten(draft.description) || draft.category !== null || draft.specs.length > 0 || draft.options.length > 0 || draft.price !== null || draft.stock !== null || (pictures && draft.pictures.length > 0);
+
+/** One number of a product, as a draft of it reads it: what it is now when it is one number for the whole product (`from`), and what approving does to it. A null effect: nothing changes. */
+export interface NumberChange {
+  from: number | null;
+  effect: DraftNumberEffect | null;
+}
+interface VariantNumbers {
+  id: string;
+  price: number | null;
+  salePrice: number | null;
+  stock: number | null;
+}
+export interface NumbersPlan {
+  price: NumberChange;
+  stock: NumberChange;
+  /** A sale price that is not under the new price any more comes off with it. */
+  saleEnds: boolean;
+  /** What each variant that changes gets. */
+  variants: Array<{ id: string; price?: number; salePrice?: null; stock?: number }>;
+}
+
+/** `one`: the number is the whole product's, so the new one takes the place of whatever is there. Else only what is empty is filled. */
+function numberChange(to: number | null, now: ReadonlyArray<number | null>, one: boolean): NumberChange & { gets: boolean[] } {
+  const own = [...new Set(now.filter((value) => value !== null))];
+  const from = one ? (own[0] ?? null) : null;
+  const gets = now.map((value) => to !== null && (one ? value !== to : value === null));
+  return { from, gets, effect: to === null ? null : gets.includes(true) ? (one ? "set" : "fills") : one ? null : "kept" };
+}
+
+/**
+ * What the price and the stock number of a draft do to a product that exists. The price is the
+ * product's while every variant that has one has the same: the new one is then every variant's.
+ * Variants with prices of their own keep them. How many are in stock is a variant's number: it is
+ * replaced on a product with one variant, and otherwise given only to those never counted.
+ */
+export function numbersPlan(draft: Pick<ProductProposal, "price" | "stock">, variants: readonly VariantNumbers[]): NumbersPlan {
+  const prices = variants.map((variant) => variant.price);
+  const stocks = variants.map((variant) => variant.stock);
+  const price = numberChange(draft.price, prices, new Set(prices.filter((value) => value !== null)).size <= 1);
+  const stock = numberChange(draft.stock, stocks, stocks.length === 1 || stocks.every((value) => value === null));
+  const ends = (variant: VariantNumbers, at: number) => price.gets[at]! && variant.salePrice !== null && variant.salePrice >= draft.price!;
+  return {
+    price: { from: price.from, effect: price.effect },
+    stock: { from: stock.from, effect: stock.effect },
+    saleEnds: variants.some(ends),
+    variants: variants.flatMap((variant, at) => (price.gets[at] || stock.gets[at] ? [{ id: variant.id, ...(price.gets[at] ? { price: draft.price! } : {}), ...(ends(variant, at) ? { salePrice: null } : {}), ...(stock.gets[at] ? { stock: draft.stock! } : {}) }] : [])),
+  };
+}
+
+/** Whether approving replaces a price or a stock number the product has: a person always looks at that, also where the Store manager approves by itself. */
+export const replacesNumbers = ({ price, stock }: NumbersPlan): boolean => [price, stock].some(({ from, effect }) => effect === "set" && from !== null);
 
 /** A draft with one group taken from a newer answer and everything else as it was. */
 export function withGroup(before: ProductProposal, fresh: ProductProposal, group: DraftGroup): ProductProposal {
@@ -261,12 +320,12 @@ export function withGroup(before: ProductProposal, fresh: ProductProposal, group
 }
 
 /** What the draft still lacks, given what its product already has (nothing, for a new one). */
-export function draftMissing(draft: ProductProposal, has: { price: boolean; stock: boolean; pictures: boolean }, languages: readonly CatalogLanguage[]): DraftMissing[] {
+export function draftMissing(draft: ProductProposal, has: { price: boolean; stock: boolean; pictures: boolean; description: LocalText }, languages: readonly CatalogLanguage[]): DraftMissing[] {
   const missing: DraftMissing[] = [];
   if (draft.price === null && !has.price) missing.push("price");
   if (draft.stock === null && !has.stock) missing.push("stock");
   if (draft.pictures.length === 0 && !has.pictures) missing.push("picture");
-  if (languages.some((language) => draft.description[language] === "")) missing.push("description");
+  if (languages.some((language) => (draft.description[language] || has.description[language]) === "")) missing.push("description");
   return missing;
 }
 
@@ -279,7 +338,7 @@ const SHAPE = [
   `"category": { "existing": "<id>" } for one of the store's categories, or { "new": <text> } when none fits. Always give one: where a product belongs is your call, not a fact to be told.`,
   `"specs": a list of facts about the product. For one of the store's specs: { "spec": "<id>", and "text": <text>, "number": a number, or "choice": "<choice id>" as its kind asks }. For a fact the store has no spec for: { "new": <text, the spec's name>, "type": "text" or "number", and its "text" or "number" }, at most ${String(DRAFT_NEW_SPECS)} new ones. Give one for every fact the person stated or a picture plainly shows (a flavour, a material, a weight or volume, how many in a pack), each once.`,
   `"options": what a shopper chooses between, at most ${String(MAX_OPTIONS)}: [{ "name": <text>, "values": [<text>, …] }]. Whenever the person named the values (sizes, colours, flavours); never from a count alone.`,
-  `"price" and "stock": only the numbers the person wrote, exactly as written, with no currency sign. Never work one out, round it, convert it or guess it; if the person gave none, or gave a price in another currency than the store's, leave it out.`,
+  `"price" and "stock": only the numbers the person wrote, exactly as written, with no currency sign. Never work one out, round it, convert it or guess it; if the person gave none, or gave a price in another currency than the store's, leave it out. "stock" is how many there are in all: when they only say how many more came in or were sold, leave it out.`,
   `"pictures": the pictures you were shown, best first: [{ "picture": its number, "alt": <text, what it shows, at most ${String(ALT_MAX)} characters> }].`,
   "Use only what the person said, the brief and what the pictures show. Never invent a material, a size, a benefit, a rating, a guarantee, a delivery time or any other fact, and leave no placeholder: leave the part out instead. Texts are plain: no HTML, no Markdown. Never say a text was written by a machine.",
   "A picture may show something other than the product as it is sold (one item where a pack is sold, another colour or size). Describe the product from the person's words, never from such a picture; its alt says what the picture really shows.",
@@ -297,6 +356,10 @@ export function draftRequest(input: {
   currency: string;
   /** What the product or the draft says now. */
   now: ProductProposal | null;
+  /** The draft made again whole, asked for differently: what the person's words do not change is kept from it. */
+  replaced?: ProductProposal | null;
+  /** The product is in the store's catalog already. */
+  exists?: boolean;
   group: DraftGroup | null;
   note: string | null;
   /** How many of the pictures are sent with the request. */
@@ -317,7 +380,25 @@ export function draftRequest(input: {
   parts.push(`[Pictures]\n${context.fileIds.length === 0 ? "None were given." : `${String(context.fileIds.length)} given, numbered from 1 in the order given${input.picturesShown < context.fileIds.length ? `; you see the first ${String(input.picturesShown)}` : ""}.`}`);
   if (context.hasOptions) parts.push("[Options]\nThe product has its options already: propose none.");
   if (input.now) parts.push(`[What it says now]\n${JSON.stringify({ title: input.now.title, description: input.now.description })}`);
+  if (input.replaced) parts.push(`[The draft this takes the place of]\nKeep of it what the person's words do not change.\n${JSON.stringify({ title: input.replaced.title, description: input.replaced.description, options: input.replaced.options })}`);
+  // A product in the store whose price is to change is not written anew for it: what is left out stays.
+  if (input.exists && !input.group && context.words) parts.push("[A product the store already has]\nGive only the parts the person's words ask to change: a part you leave out stays as it is. Give every part only when they ask for the whole product to be prepared or improved.");
   return { role: "user", content: parts.join("\n\n") };
+}
+
+/** Where a draft nobody decided on yet stands, in words the Team chat can say. */
+const STANDS = { making: "being prepared now", waiting: "waits for the person to approve it", failed: "could not be prepared" } as const;
+/** The most of a draft's name the Team chat is told. */
+const NAME_TOLD = 80;
+
+/** What the Team chat is told of the drafts its chat asked for that nobody decided on yet: each by its id, so one of them can be asked for differently. "" for none. */
+export function draftsNote(drafts: ReadonlyArray<{ id: string; name: string; productId: string | null; state: keyof typeof STANDS }>): string {
+  if (drafts.length === 0) return "";
+  return [
+    "[Products the Store manager drafted for this chat, not approved yet]",
+    ...drafts.map((draft) => `- draft ${draft.id}: "${draft.name.replace(/\s+/g, " ").slice(0, NAME_TOLD)}", ${draft.productId ? `for the product ${draft.productId}` : "a new product"}, ${STANDS[draft.state]}`),
+    'When the person wants one of them different, propose it again (product_drafts, that product alone) with "changes": its id, and in "words" and "fileIds" everything known about it again, the change included. Once they confirm, it is made again in place of the draft there is, which can then no longer be approved.',
+  ].join("\n");
 }
 
 const GROUP_KEYS: Record<DraftGroup, string> = { texts: `"title", "description" and "slug"`, details: `"category" and "specs"`, variants: `"options", "price" and "stock"`, pictures: `"pictures"` };

@@ -7,6 +7,8 @@ export const RealtimeEvent = {
   inboxChanged: "inbox.changed",
   /** A chat has a new line, or was closed: to the shopper's browser. `{ chatId }`. */
   chatChanged: "chat.changed",
+  /** A workspace's Team chat has a new message, is being answered or was, or its proposal was changed or decided: to everyone in the workspace. `{ workspaceId, conversationId }`. */
+  teamChatChanged: "team-chat.changed",
   /** A support conversation has a new line, was taken or closed: to its user, and to staff. `{ conversationId }`. */
   supportChanged: "support.changed",
 } as const;

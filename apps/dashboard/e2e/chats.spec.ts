@@ -1,6 +1,9 @@
-import { expect, test } from "./test";
-import { prepareWorkspace, signUpAndVerify, useArabic } from "./journeys";
-import { uniqueEmail } from "./outbox";
+import { type ChatWords, proposing, send, slowly } from "./chat";
+import { goFromMenu, onAPlan, PASSWORD, prepareWorkspace, signUpAndVerify, useArabic } from "./journeys";
+import { emailTo, linkIn, uniqueEmail } from "./outbox";
+import { expect, openNavGroups, test } from "./test";
+
+const COMPOSER: ChatWords = { message: "Message", add: "Add pictures", addOne: "Add 1 picture" };
 
 /**
  * The work the simulated Team chat proposes: the model repeats the message, so a message holding a
@@ -9,7 +12,7 @@ import { uniqueEmail } from "./outbox";
  */
 function proposal(goal: string, direction: string, posts: string, pictures: string, shows: string): string {
   const work = { items: [{ kind: "campaign", goal, direction, tasks: [{ role: "social", what: posts }, { role: "designer", what: pictures, waitsFor: 1, brief: { pictures: [{ shows, format: "square" }] } }] }] };
-  return `\`\`\`proposal work ${JSON.stringify(work)} \`\`\``;
+  return proposing(...work.items);
 }
 
 /** The Team chat (docs/features/ai-and-chat.md, Chats). */
@@ -51,6 +54,111 @@ test.describe("the Team chat", () => {
     await expect(page.getByText("Test reply: Ideas for a spring sale")).toHaveCount(0);
     await chats.getByRole("button", { name: /^Spring plans/ }).click();
     await expect(page.getByText("Test reply: Ideas for a spring sale")).toBeVisible();
+  });
+
+  /** docs/features/ai-and-chat.md, A reply goes on */
+  test("a reply goes on while nobody looks: read again it is whole, and there once; Stop ends one and keeps what was written", async ({ page }, testInfo) => {
+    await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 91");
+    await prepareWorkspace(page);
+    await page.getByRole("link", { name: "Team chat", exact: true }).click();
+    await send(page, COMPOSER, `Count ${slowly()}`);
+    await expect(page.getByText(/^Test reply: Count word1 /)).toBeVisible();
+    await expect(page).toHaveURL(/\?c=[0-9a-f-]{36}$/);
+    await page.reload();
+    // Still being written, by the API: this page no longer hears it word by word.
+    await expect(page.getByText("Writing the reply…")).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("reply-goes-on.png") });
+    await expect(page.getByText(/^Test reply: Count word1 .* word150$/)).toHaveCount(1, { timeout: 20_000 });
+    await expect(page.getByText("Writing the reply…")).toHaveCount(0);
+    await expect(page.getByText("Your team didn't answer this message.")).toHaveCount(0);
+
+    // Another page of the dashboard and back: the same.
+    await send(page, COMPOSER, `Once more ${slowly()}`);
+    await expect(page.getByText(/^Test reply: Once more word1 /)).toBeVisible();
+    await page.getByRole("link", { name: "Campaigns", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Campaigns" })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByText(/^Test reply: Once more word1 .* word150$/)).toHaveCount(1, { timeout: 20_000 });
+
+    await send(page, COMPOSER, `Again ${slowly(290)}`);
+    await expect(page.getByText(/^Test reply: Again word1 /)).toBeVisible();
+    await page.getByRole("button", { name: "Stop", exact: true }).click();
+    await expect(page.getByText("Stopped.", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Test reply: Again word1 /)).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Send", exact: true })).toBeVisible();
+    // The API ended it, not this page alone: what was written is what the chat keeps, and no more comes.
+    const kept = await page.getByText(/^Test reply: Again word1 /).innerText();
+    expect(kept).not.toContain("word290");
+    await page.reload();
+    await expect(page.getByText("Stopped.", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Test reply: Again word1 /)).toHaveText(kept);
+  });
+
+  test("looking for a chat leaves the open one as it is, with what was being typed", async ({ page }, testInfo) => {
+    await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 92");
+    await prepareWorkspace(page);
+    await page.getByRole("link", { name: "Team chat", exact: true }).click();
+    await send(page, COMPOSER, "Ideas for a spring sale");
+    await expect(page.getByText("Test reply: Ideas for a spring sale")).toBeVisible();
+    await page.getByRole("textbox", { name: "Message" }).fill("Half a thought");
+    const chats = page.getByRole("complementary", { name: "Chats" });
+    await chats.getByRole("searchbox", { name: "Search chats" }).fill("winter");
+    await expect(chats.getByText("No chat has that name.")).toBeVisible();
+    await expect(page.getByText("Test reply: Ideas for a spring sale")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Message" })).toHaveValue("Half a thought");
+    await chats.getByRole("button", { name: "Clear the search" }).click();
+    await expect(chats.getByRole("button", { name: /^Ideas for a spring sale/ })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Message" })).toHaveValue("Half a thought");
+  });
+
+  test("two people in one chat: each sees what the other writes, its reply and what becomes of a card, with no reload", async ({ page }, testInfo) => {
+    test.setTimeout(150_000);
+    const member = uniqueEmail(testInfo, "member");
+    await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 93");
+    await onAPlan(page);
+    await prepareWorkspace(page);
+    const home = page.url().split("?")[0]!;
+    await goFromMenu(page, "Members");
+    await page.getByRole("button", { name: "Invite someone" }).click();
+    await page.getByLabel("Their email").fill(member);
+    const workspace = page.getByRole("checkbox", { name: "Test Business 93" });
+    if ((await workspace.getAttribute("aria-checked")) !== "true") await workspace.click();
+    await page.getByRole("button", { name: "Send invite" }).click();
+    await page.getByRole("button", { name: "Done" }).click();
+
+    // The other person, in a browser of their own.
+    const other = await page.context().browser()!.newContext();
+    await openNavGroups(other);
+    const second = await other.newPage();
+    await second.goto(linkIn(await emailTo(member, "invite")));
+    await second.getByLabel("Your name").fill("Test Member");
+    await second.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await second.getByLabel("Confirm password").fill(PASSWORD);
+    await second.getByRole("button", { name: "Join" }).click();
+    await expect(second).toHaveURL(/\/w\/[0-9a-f-]{36}$/);
+    await expect(second.getByRole("complementary", { name: "Chats" }).getByText("No chats yet. Start one: your team answers from your brief.")).toBeVisible();
+
+    await page.goto(home);
+    await send(page, COMPOSER, `Ideas for our sale ${slowly(100)}`);
+    // The chat appears in the other person's list by itself; opened, the reply being written is there, and then whole.
+    await second.getByRole("complementary", { name: "Chats" }).getByRole("button", { name: /^Ideas for our sale/ }).click({ timeout: 20_000 });
+    await expect(second.getByText("Test Owner", { exact: true })).toBeVisible();
+    await expect(second.getByText(/^Test reply: Ideas for our sale .* word100$/)).toHaveCount(1, { timeout: 20_000 });
+
+    // The member writes: the owner sees whose words they are, and the card that comes with the reply.
+    await send(second, COMPOSER, `A campaign please ${proposal("Spring sale", "Fresh and light.", "Three posts for the sale", "A picture for each post", "Spring flowers")}`);
+    await expect(page.getByText("Test Member", { exact: true })).toBeVisible();
+    const mine = page.getByRole("region", { name: "Work for your team" });
+    const theirs = second.getByRole("region", { name: "Work for your team" });
+    await expect(mine.getByRole("button", { name: "Confirm" })).toBeEnabled({ timeout: 20_000 });
+    await page.screenshot({ path: testInfo.outputPath("two-people-owner.png") });
+    // Put aside by one, it is put aside for the other.
+    await expect(theirs.getByRole("button", { name: "Not now" })).toBeVisible();
+    await mine.getByRole("button", { name: "Not now" }).click();
+    await expect(theirs.getByRole("button", { name: "Not now" })).toHaveCount(0);
+    await expect(theirs.getByText("Not now", { exact: true })).toBeVisible();
+    await second.screenshot({ path: testInfo.outputPath("two-people-member.png") });
+    await other.close();
   });
 
   test("the Team chat proposes the work as one card; confirming it starts the campaign and its plan (docs/features/ai-and-chat.md, Proposals)", async ({ page }, testInfo) => {

@@ -3,6 +3,8 @@ import { Toaster } from "@orvistra/ui/ui/sonner";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryClient } from "@/lib/api";
+import { waitingKey } from "@/lib/review/waiting-key";
+import { meQuery } from "@/lib/session";
 import { mockApi, ok, renderWithRouter } from "@/test/render";
 import { draftsQuery } from "../../shared/catalog-queries";
 import { DraftToasts } from "./draft-toasts";
@@ -69,5 +71,17 @@ describe("DraftToasts", () => {
     const move = await watch([draft("a", "working")]);
     await move([draft("a", "done")]);
     expect((await toastOf("فيه منتج جاهز لمراجعتك")).getByRole("button", { name: "راجع" })).toBeInTheDocument();
+  });
+
+  it("a draft that ended has used credits: those left, and what waits, are read again; one that starts changes neither", async () => {
+    const move = await watch([]);
+    queryClient.setQueryData(meQuery.queryKey, null);
+    queryClient.setQueryData(waitingKey("w1"), []);
+    const stale = () => [meQuery.queryKey, waitingKey("w1")].map((key) => queryClient.getQueryState(key)?.isInvalidated);
+    await move([draft("e1", "working", "A silk tie")]);
+    expect(await screen.findByText("Store manager: A silk tie")).toBeInTheDocument();
+    expect(stale()).toEqual([false, false]);
+    await move([draft("e1", "failed", "A silk tie")]);
+    await vi.waitFor(() => expect(stale()).toEqual([true, true]));
   });
 });

@@ -9,8 +9,9 @@ import { CostNote } from "@/lib/flow/cost-note";
 import { useWorkspaceAccount } from "@/lib/flow/use-workspace-account";
 import { useT } from "@/lib/i18n";
 import { ChangesForm } from "@/lib/review/changes-form";
-import { ReviewBadge, ReviewCard, ReviewMaking, ReviewUnread } from "@/lib/review/review-card";
+import { ReviewBadge, ReviewCard, ReviewChanging, ReviewMaking, ReviewUnread, ReviewWaits } from "@/lib/review/review-card";
 import { isInRow, ReviewFrameProvider, useReviewFrame } from "@/lib/review/review-frame";
+import { useReviewHold, useReviewPlace } from "@/lib/review/review-place";
 import type { Plan, PlanTask } from "../../shared/plan.service";
 import { isPaused } from "../../shared/task-rules";
 import { TaskStatusBadge } from "../../shared/task-status";
@@ -55,10 +56,11 @@ function DraftPlan({ workspaceId, campaignId, title, plan, answers }: { workspac
   const account = useWorkspaceAccount(workspaceId);
   const [asking, setAsking] = useState(false);
   const { draft, approve } = answers;
+  const hold = useReviewHold(campaignId);
   const count = new Intl.NumberFormat(locale);
   const more = plan.tasks.length - CAMPAIGN_SHOWN;
   return (
-    <ReviewCard workId={campaignId} role="chat" title={title} badge={<ReviewBadge state={draft.isPending ? "making" : "waiting"} />} phase={draft.isPending ? "making" : "ready"}>
+    <ReviewCard workId={campaignId} role="chat" title={title} badge={<ReviewBadge state={draft.isPending ? "making" : "waiting"} />} phase={draft.isPending ? "making" : "ready"} hold={hold}>
       {plan.direction && (
         <p className="text-[13px]">
           <span className="text-muted-foreground">{t("team.card.direction")}</span> <span dir="auto">{plan.direction}</span>
@@ -84,7 +86,8 @@ function DraftPlan({ workspaceId, campaignId, title, plan, answers }: { workspac
           <ChangesForm workspaceId={workspaceId} send={draft.mutateAsync} onClose={() => setAsking(false)} />
         </div>
       )}
-      {!asking && !draft.isPending && (
+      {!asking && !draft.isPending && hold?.why === "changing" && <ReviewChanging by={hold.by} />}
+      {!asking && !draft.isPending && hold?.why !== "changing" && (
         <div className="space-y-3">
           <CostNote kind="plan" account={account} className="rounded-lg bg-subtle px-3 py-2" />
           {approve.error != null && (
@@ -93,7 +96,7 @@ function DraftPlan({ workspaceId, campaignId, title, plan, answers }: { workspac
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" loading={approve.isPending} aria-label={t("review.approve.named", { title })} onClick={() => approve.mutate()}>
+            <Button size="sm" loading={approve.isPending} disabled={hold !== null} aria-label={t("review.approve.named", { title })} onClick={() => approve.mutate()}>
               <Check aria-hidden />
               {t("review.approve")}
             </Button>
@@ -101,6 +104,7 @@ function DraftPlan({ workspaceId, campaignId, title, plan, answers }: { workspac
               <PenLine aria-hidden />
               {t("review.changes")}
             </Button>
+            <ReviewWaits hold={hold} />
           </div>
         </div>
       )}
@@ -118,8 +122,10 @@ function DraftPlan({ workspaceId, campaignId, title, plan, answers }: { workspac
 const standing = (task: PlanTask): "wait" | "make" | "done" =>
   task.status === "in_review" || task.status === "failed" || (task.status !== null && isPaused({ status: task.status, error: task.error })) ? "wait" : task.status === "approved" ? "done" : "make";
 
-function Running({ workspaceId, campaignId, title, tasks, created }: { workspaceId: string; campaignId: string; title: string; tasks: readonly PlanTask[]; created: boolean }) {
+function Running({ workspaceId, campaignId, title, tasks: planned, created }: { workspaceId: string; campaignId: string; title: string; tasks: readonly PlanTask[]; created: boolean }) {
   const { t, locale } = useT();
+  // A task that was cancelled is nothing the campaign still waits for.
+  const tasks = planned.filter((task) => task.status !== "cancelled");
   const count = new Intl.NumberFormat(locale);
   const of = (which: ReturnType<typeof standing>) => tasks.filter((task) => standing(task) === which);
   const waiting = of("wait");
@@ -129,6 +135,7 @@ function Running({ workspaceId, campaignId, title, tasks, created }: { workspace
   const shown = tasks.filter((task) => task.id === open || waiting.slice(0, CAMPAIGN_SHOWN).includes(task));
   const more = waiting.filter((task) => !shown.includes(task)).length;
   const inRow = isInRow(useReviewFrame());
+  const { hold } = useReviewPlace();
   // The one thing to answer, once there was only one: it stays open as it is answered, not swapped for a row.
   const [only, setOnly] = useState<string | null>(null);
   if (inRow && only === null && open === "" && shown.length === 1) setOnly(shown[0]!.id);
@@ -172,7 +179,7 @@ function Running({ workspaceId, campaignId, title, tasks, created }: { workspace
                       <bdi>{task.what}</bdi>
                     </span>
                   </span>
-                  {task.status && <TaskStatusBadge task={{ status: task.status, error: task.error }} />}
+                  {task.status === "in_review" && hold(task.id)?.why === "changing" ? <ReviewBadge state="outdated" /> : task.status && <TaskStatusBadge task={{ status: task.status, error: task.error }} />}
                 </span>
               </AccordionTrigger>
               <AccordionContent className="pb-3">

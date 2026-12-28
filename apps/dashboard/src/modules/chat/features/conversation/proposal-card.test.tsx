@@ -3,13 +3,14 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { queryOptions } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryClient } from "@/lib/api";
-import { meAccount } from "@/test/me-fixtures";
+import { ReviewPlaceProvider } from "@/lib/review/review-place";
+import { meAccount, meAddOns, meLines } from "@/test/me-fixtures";
 import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
 import type { ChatProposal, ChatProposalItem } from "../../shared/chat.service";
 import { ProposalCard } from "./proposal-card";
 
 const base = "/v1/workspaces/w1/chat/proposals/p1";
-const item = (kind: string, role: string | null, payload: Record<string, unknown>, extra: Partial<ChatProposalItem> = {}): ChatProposalItem => ({ kind, role, payload, state: "waiting", target: null, targetId: null, targetIds: [], errorCode: null, ...extra });
+const item = (kind: string, role: string | null, payload: Record<string, unknown>, extra: Partial<ChatProposalItem> = {}): ChatProposalItem => ({ kind, role, payload, state: "waiting", target: null, targetId: null, targetIds: [], replaces: [], errorCode: null, ...extra });
 const campaign = (extra: Partial<ChatProposalItem> = {}) => item("campaign", "chat", { goal: "Spring sale", tasks: [{ role: "web", what: "A page for the sale" }, { role: "social", what: "Three posts", waitsFor: 1 }] }, extra);
 const shots = (extra: Partial<ChatProposalItem> = {}) => item("product_work", "designer", { make: "shots", fileIds: ["f1"], note: "On a marble shelf" }, extra);
 /** A picture scene of a storyboard, as the Team chat proposes it. */
@@ -26,7 +27,7 @@ const decided = () =>
       { role: "social", what: "Three posts", waitsFor: 1 },
     ],
   });
-const work = (items: ChatProposalItem[], extra: Partial<ChatProposal> = {}): ChatProposal => ({ id: "p1", items, status: "open", notes: [], dropped: [], canConfirm: true, ...extra });
+const work = (items: ChatProposalItem[], extra: Partial<ChatProposal> = {}): ChatProposal => ({ id: "p1", items, status: "open", standing: "current", replacedById: null, notes: [], dropped: [], canConfirm: true, ...extra });
 const card = (proposal: ChatProposal) => renderWithRouter(<ProposalCard workspaceId="w1" conversationId="c1" proposal={proposal} />, "/w/w1/chat");
 /** The work's items, in any language: the rows of the card's own list. */
 const rows = () => Array.from(screen.getByRole("region").querySelector("ol")!.children) as HTMLElement[];
@@ -71,8 +72,8 @@ describe("ProposalCard", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Handing the work to your team…");
     expect(screen.getByRole("region", { name: "Work for your team" })).toHaveAttribute("aria-busy", "true");
     expect(screen.getByRole("button", { name: "Not now" })).toBeDisabled();
-    // Nothing is changed while it is handed over.
-    expect(screen.queryByRole("button", { name: /^Change:/ })).not.toBeInTheDocument();
+    // Nothing is changed while it is handed over, and no button moves.
+    for (const pencil of screen.getAllByRole("button", { name: /^Change:/ })) expect(pencil).toBeDisabled();
   });
 
   it("says what confirming will not do by itself, while there is still something to decide", async () => {
@@ -211,6 +212,106 @@ describe("ProposalCard", () => {
     expect(rows()[0]!.querySelector("p")?.textContent).toBe("Your team · Other work");
     expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Change:/ })).not.toBeInTheDocument();
+  });
+
+  /** ai-and-chat.md, When a card is outdated */
+  describe("when something was said after it", () => {
+    it("while that is answered, Confirm and changing wait in their places, and it can still be put aside", async () => {
+      mockApi({ [`POST ${base}/dismiss`]: () => ok(work([campaign()], { status: "dismissed" })) });
+      await renderWithRouter(<ProposalCard workspaceId="w1" conversationId="c1" proposal={work([campaign()])} held />, "/w/w1/chat");
+      expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Change: Team chat, A campaign for your team" })).toBeDisabled();
+      expect(screen.getByText("Waiting for the reply to the last message, as it may change this.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Not now" })).toBeEnabled();
+      expect(screen.queryByText("Outdated")).not.toBeInTheDocument();
+    });
+
+    it("the API says it too, for a page that is not the one answering", async () => {
+      mockApi({});
+      await card(work([campaign()], { standing: "held" }));
+      expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
+    });
+
+    it("answered with no newer card: it can still be confirmed, and says it is from before the last messages", async () => {
+      mockApi({});
+      await card(work([campaign()], { standing: "earlier" }));
+      expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled();
+      expect(screen.getByText("This is from before the last message. Confirm it only if it is still what you want.")).toBeInTheDocument();
+    });
+
+    it("a newer card took its place: it says it is outdated, folds, has nothing to confirm, and leads to the newer one", async () => {
+      mockApi({});
+      const show = vi.fn();
+      await renderWithRouter(
+        <ReviewPlaceProvider value={{ hold: () => null, show }}>
+          <ProposalCard workspaceId="w1" conversationId="c1" proposal={work([campaign(), video()], { status: "dismissed", standing: "replaced", replacedById: "p2" })} account={meAccount()} />
+        </ReviewPlaceProvider>,
+        "/w/w1/chat",
+      );
+      const section = screen.getByRole("region", { name: "Work for your team" });
+      expect(within(section).getAllByText("Outdated").length).toBeGreaterThan(0);
+      for (const name of ["Confirm", "Not now", /^Change:/, "Try the rest again"]) expect(within(section).queryByRole("button", { name })).not.toBeInTheDocument();
+      expect(within(section).queryByText(/Confirming starts the work/)).not.toBeInTheDocument();
+      expect(within(section).queryByText("Not now")).not.toBeInTheDocument();
+      // What it was stays one click away.
+      expect(within(section).getByText("Spring sale").closest("details")).not.toHaveAttribute("open");
+      fireEvent.click(within(section).getByRole("button", { name: "See the newer one" }));
+      expect(show).toHaveBeenCalledWith("p2");
+    });
+
+    it("partly started when it was replaced: what started stays, the rest is outdated and not tried again", async () => {
+      mockApi({});
+      await card(work([campaign({ state: "started", target: "campaign", targetId: "k1" }), video({ state: "refused", errorCode: "ai_video_closed" })], { status: "confirmed", standing: "replaced", replacedById: "p2" }));
+      expect(within(rows()[0]!).getByText("Started")).toBeInTheDocument();
+      expect(within(rows()[1]!).getByText("Outdated")).toBeInTheDocument();
+      expect(within(rows()[1]!).queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Try the rest again" })).not.toBeInTheDocument();
+      // Nowhere to lead to here: no dead button.
+      expect(screen.queryByRole("button", { name: "See the newer one" })).not.toBeInTheDocument();
+    });
+
+    it("confirmed a moment too late: the refusal is not an error, the card is read again and says how it stands", async () => {
+      const requests = mockApi({ [`POST ${base}/confirm`]: () => apiError(409, "proposal_outdated") });
+      await card(work([campaign()]));
+      fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+      await waitFor(() => expect(requests.some((request) => request.url.endsWith("/confirm"))).toBe(true));
+      await waitFor(() => expect(screen.getByRole("region", { name: "Work for your team" })).toHaveAttribute("aria-busy", "false"));
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("in Arabic", async () => {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+      mockApi({});
+      await renderWithRouter(
+        <ReviewPlaceProvider value={{ hold: () => null, show: vi.fn() }}>
+          <ProposalCard workspaceId="w1" conversationId="c1" proposal={work([campaign()], { status: "dismissed", standing: "replaced", replacedById: "p2" })} />
+        </ReviewPlaceProvider>,
+        "/w/w1/chat",
+      );
+      expect(screen.getAllByText("قديم").length).toBeGreaterThan(0);
+      expect(screen.getByRole("button", { name: "شوف الأحدث" })).toBeInTheDocument();
+    });
+  });
+
+  it("work a later card changed is shown there: here is that it is outdated, and the way to it", async () => {
+    mockApi({});
+    const show = vi.fn();
+    await renderWithRouter(
+      <ReviewPlaceProvider value={{ hold: () => null, show }}>
+        <ProposalCard workspaceId="w1" conversationId="c1" proposal={work([shots({ state: "started", target: "product_work", targetId: "t1", targetIds: ["t1"] })], { status: "confirmed" })} newest={new Map([["t1", "p2"]])} />
+      </ReviewPlaceProvider>,
+      "/w/w1/chat",
+    );
+    expect(within(rows()[0]!).getByText("Outdated")).toBeInTheDocument();
+    fireEvent.click(within(rows()[0]!).getByRole("button", { name: "See the newer one" }));
+    expect(show).toHaveBeenCalledWith("p2");
+  });
+
+  it("refused for want of credits: offers the ways to more beside the reason", async () => {
+    mockApi({ "GET /v1/accounts/a1/add-ons": () => ok(meAddOns()), "GET /v1/accounts/a1/lines": () => ok(meLines()) });
+    await renderWithRouter(<ProposalCard workspaceId="w1" conversationId="c1" proposal={work([campaign({ state: "refused", errorCode: "credits_exhausted" })], { status: "failed" })} account={meAccount()} />, "/w/w1/chat");
+    expect(within(rows()[0]!).getByRole("alert")).toHaveTextContent("There aren't enough AI credits left for this. More can be added under Billing.");
+    expect(await within(rows()[0]!).findByRole("link", { name: "Top up once" })).toBeInTheDocument();
   });
 
   it("speaks Arabic", async () => {

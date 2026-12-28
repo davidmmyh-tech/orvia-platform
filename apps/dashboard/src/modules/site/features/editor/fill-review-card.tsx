@@ -9,7 +9,8 @@ import { RateOutput } from "@/lib/feedback/rate-output";
 import { PausedWay } from "@/lib/flow/paused-way";
 import { useT } from "@/lib/i18n";
 import { ChangesForm } from "@/lib/review/changes-form";
-import { ReviewBadge, ReviewCard, ReviewEffect, ReviewMaking, ReviewUnread } from "@/lib/review/review-card";
+import { ReviewBadge, ReviewCard, ReviewChanging, ReviewEffect, ReviewMaking, ReviewUnread, ReviewWaits } from "@/lib/review/review-card";
+import { type ReviewHold, useReviewHold } from "@/lib/review/review-place";
 import { isFillRunning } from "../../shared/site-queries";
 import type { SiteFill, StoreSite } from "../../shared/site.service";
 import { StoreFrame } from "../../shared/store-frame";
@@ -27,6 +28,7 @@ export function FillReviewCard({ workspaceId, fillId, onReplaced }: { workspaceI
   const { t } = useT();
   const review = useFillReview(workspaceId, fillId, onReplaced);
   const fill = review.fill.data;
+  const hold = useReviewHold(fill?.id ?? null, fillId);
   if (!fill) return <ReviewUnread workId={fillId} error={review.fill.error} onRetry={() => void review.fill.refetch()} />;
   const running = isFillRunning(fill);
   const open = !running && fill.proposal === "open";
@@ -39,11 +41,12 @@ export function FillReviewCard({ workspaceId, fillId, onReplaced }: { workspaceI
       title={title}
       badge={<ReviewBadge state={running ? "making" : open ? "waiting" : fill.proposal === "applied" ? "approved" : fill.proposal === "discarded" ? "discarded" : failed ? "failed" : "done"} />}
       phase={running ? "making" : open ? "ready" : "settled"}
+      hold={hold}
     >
       {running ? (
         <ReviewMaking label={t("site.fill.running")} />
       ) : open ? (
-        <Proposal workspaceId={workspaceId} fill={fill} title={title} review={review} />
+        <Proposal workspaceId={workspaceId} fill={fill} title={title} review={review} hold={hold} />
       ) : failed ? (
         <div className="space-y-2">
           <p role="alert" className="text-[13px] font-semibold text-error">
@@ -75,7 +78,7 @@ export function FillReviewCard({ workspaceId, fillId, onReplaced }: { workspaceI
 }
 
 /** An open proposal: the store with it, what it changes, and what can be answered. */
-function Proposal({ workspaceId, fill, title, review }: { workspaceId: string; fill: SiteFill; title: string; review: FillReview }) {
+function Proposal({ workspaceId, fill, title, review, hold }: { workspaceId: string; fill: SiteFill; title: string; review: FillReview; hold: ReviewHold | null }) {
   const { t } = useT();
   const { site, link } = useProposedStore(workspaceId);
   const template = site.data ? templateOf(site.data) : null;
@@ -90,10 +93,10 @@ function Proposal({ workspaceId, fill, title, review }: { workspaceId: string; f
         </Button>
       </div>
     );
-  return <Changes workspaceId={workspaceId} fill={fill} title={title} review={review} site={site.data} template={template} link={link} />;
+  return <Changes workspaceId={workspaceId} fill={fill} title={title} review={review} hold={hold} site={site.data} template={template} link={link} />;
 }
 
-function Changes({ workspaceId, fill, title, review, site, template, link }: { workspaceId: string; fill: SiteFill; title: string; review: FillReview; site: StoreSite; template: Template; link: ReturnType<typeof useProposedStore>["link"] }) {
+function Changes({ workspaceId, fill, title, review, hold, site, template, link }: { workspaceId: string; fill: SiteFill; title: string; review: FillReview; hold: ReviewHold | null; site: StoreSite; template: Template; link: ReturnType<typeof useProposedStore>["link"] }) {
   const { t, locale } = useT();
   const [asking, setAsking] = useState(false);
   const [pictures, setPictures] = useState(false);
@@ -141,6 +144,8 @@ function Changes({ workspaceId, fill, title, review, site, template, link }: { w
             </p>
           </div>
         </ChangesForm>
+      ) : hold?.why === "changing" ? (
+        <ReviewChanging by={hold.by} />
       ) : (
         <>
           <ReviewEffect>
@@ -152,7 +157,7 @@ function Changes({ workspaceId, fill, title, review, site, template, link }: { w
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" loading={approve.isPending} disabled={busy} aria-label={t("review.approve.named", { title })} onClick={() => approve.mutate()}>
+            <Button size="sm" loading={approve.isPending} disabled={busy || hold !== null} aria-label={t("review.approve.named", { title })} onClick={() => approve.mutate()}>
               <Check aria-hidden />
               {t("review.approve")}
             </Button>
@@ -164,6 +169,7 @@ function Changes({ workspaceId, fill, title, review, site, template, link }: { w
               <Trash2 aria-hidden />
               {t("review.discard")}
             </Button>
+            <ReviewWaits hold={hold} />
           </div>
         </>
       )}

@@ -1,6 +1,6 @@
 import { describeUses, essential, fillTargets } from "@orvistra/templates";
 import { ROLES } from "@/modules/core/team/team.module";
-import { FILL_MAX_TOKENS, FILL_MIN_TOKENS, FILL_STUCK_MINUTES, fillErrorOf, fillMaxTokens, fillRequest, fillSystemTurn, isLost } from "./site-fill-rules";
+import { FILL_MAX_TOKENS, FILL_MIN_TOKENS, FILL_STUCK_MINUTES, fillErrorOf, fillMaxTokens, fillRequest, fillSystemTurn, isLost, siteStandingNote } from "./site-fill-rules";
 
 const all = fillTargets(essential);
 const hero = fillTargets(essential, "hero");
@@ -40,6 +40,12 @@ describe("the fill action's rules", () => {
     const { content } = fillRequest({ targets: hero, languages: ["en"], note: "Shorter", now: { "home.hero.title": { en: "Bags that last" } }, redo: true });
     expect(content).toContain("[This is your last draft again]");
     expect(content).toContain('[What they say now]\n"home.hero.title": {"en":"Bags that last"}');
+  });
+
+  it("tells the Team chat of the draft that waits: a change takes its place, and none can start while one is made", () => {
+    expect(siteStandingNote("waiting")).toContain("propose site_fill again");
+    expect(siteStandingNote("making")).toContain("cannot start before that draft is ready");
+    for (const state of ["waiting", "making"] as const) expect(siteStandingNote(state)).toMatch(/^\[The draft of the store's site\]\n/);
   });
 
   it("asks for the Web designer's choices by what each may be, and says where a picture is or will be", () => {

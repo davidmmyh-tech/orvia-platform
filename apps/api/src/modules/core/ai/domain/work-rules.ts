@@ -3,9 +3,11 @@
  * one proposal holds an item for each role that has something to do, each of a kind a module
  * registered (ProposalKinds). What a block's items are, which of them are worth keeping, how a
  * stored proposal is read back (one written before the work held items is a work of one), what
- * could not be read of it (`Dropped`), and where a work stands once its items were tried. Pure: no database and no model.
+ * could not be read of it (`Dropped`), where a work stands once its items were tried, and whether
+ * it still stands in its chat. Pure: no database and no model.
  */
 import { type Dropped, dropAt, type DroppedPart, readDroppedParts } from "./dropped-rules";
+import type { ProposalStanding, ProposalStatus } from "./chat.dto";
 import type { ProposalKind, ProposalResult } from "./proposal-kinds";
 import type { WrittenProposal } from "./proposal-rules";
 
@@ -170,6 +172,27 @@ export function storedResults(row: { result: unknown; errorCode: string | null; 
   if (count !== 1) return waiting;
   if (isObject(row.result) && typeof row.result.target === "string") return [{ state: "started", ...madeOf(row.result) }];
   return row.status === "failed" && row.errorCode ? [{ state: "refused", errorCode: row.errorCode }] : waiting;
+}
+
+/** The states a proposal can still be confirmed, changed or dismissed from. */
+export const UNDECIDED: string[] = ["open", "failed", "partial"];
+
+/** What was said in a proposal's chat, for where the proposal stands: whether a reply is being written now, and when a person last wrote. */
+export interface Talk {
+  answering: boolean;
+  lastSaid: Date | null;
+}
+
+/**
+ * Where a proposal stands in its chat (`ProposalStanding`): `replaced` once a newer one took its
+ * place, whatever became of it. Else only one that can still be confirmed is `held` while a reply
+ * is written, or left behind (`earlier`) by what was said after it.
+ */
+export function standingOf(row: { status: ProposalStatus; replacedById: string | null; proposedAt: Date }, talk: Talk): ProposalStanding {
+  if (row.replacedById !== null) return "replaced";
+  if (!UNDECIDED.includes(row.status)) return "current";
+  if (talk.answering) return "held";
+  return talk.lastSaid !== null && talk.lastSaid > row.proposedAt ? "earlier" : "current";
 }
 
 /**

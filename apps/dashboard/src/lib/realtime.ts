@@ -7,7 +7,7 @@ import { API_URL } from "./api";
 import { getRealtimeTicket } from "./realtime.service";
 
 /** The API's events the dashboard listens for. */
-const EVENTS = ["inbox.changed", "support.changed"] as const;
+const EVENTS = ["inbox.changed", "support.changed", "team-chat.changed"] as const;
 export type RealtimeEventName = (typeof EVENTS)[number] | "ready";
 
 export const { emitRealtime, useRealtimeEvent, useLiveConnection } = createRealtime({ url: API_URL, ticket: getRealtimeTicket, events: EVENTS });

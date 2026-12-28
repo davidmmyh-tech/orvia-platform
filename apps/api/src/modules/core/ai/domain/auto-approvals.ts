@@ -5,14 +5,6 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { ChatEvent } from "./ai.events";
 
-/** Egypt's offset from UTC now, in minutes: a post approved automatically is planned on Cairo's clock, as the store's. */
-export function cairoOffsetMinutes(at: Date): number {
-  const name = new Intl.DateTimeFormat("en-US", { timeZone: "Africa/Cairo", timeZoneName: "shortOffset" }).formatToParts(at).find((part) => part.type === "timeZoneName")?.value ?? "GMT";
-  const [, sign, hours, minutes] = /GMT([+-])?(\d+)?(?::(\d+))?/.exec(name) ?? [];
-  const total = Number(hours ?? 0) * 60 + Number(minutes ?? 0);
-  return sign === "-" ? -total : total;
-}
-
 /**
  * Auto-approve per role (docs/features/team-roles.md, Auto-approve): a role's drafts are approved
  * as soon as they are ready, by the same approval a person makes, in the name of who switched it

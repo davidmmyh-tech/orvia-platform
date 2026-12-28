@@ -8,6 +8,7 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { REDIS } from "@/infra/redis/redis.module";
 import type { Membership } from "@/modules/core/accounts/accounts.module";
+import { ChatCampaigns } from "./chat-campaigns";
 import { AiRunner, Campaigns, type Dropped, droppedForLog, type MadeBy, madeBy, MediaRunner } from "@/modules/core/ai/ai.module";
 import { Briefs, firstJsonObject } from "@/modules/core/brief/brief.module";
 import type { PlanDto, PlanTaskDto } from "./plan.dto";
@@ -25,8 +26,9 @@ import { PlanEvent } from "./team.events";
 import { VIDEO_MAKE, VIDEO_PICTURES_MAX } from "./video-rules";
 import { soundMade } from "./video-sound-rules";
 
-/** The most of a campaign's posts the Team chat is told. */
+/** The most of a campaign's posts the Team chat is told, and the most of a chat's campaigns: its own, and the latest started from it. */
 const STANDING_POSTS = 40;
+const STANDING_CAMPAIGNS = 3;
 const CAIRO = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", dateStyle: "full", timeStyle: "short" });
 /** A moment as the Team chat says it to the person: on Cairo's clock. */
 const cairoTime = (at: Date): string => `${CAIRO.format(at)} (Cairo)`;
@@ -61,7 +63,8 @@ const planSelect = {
   approvedAt: true,
   createdBy: { select: { name: true } },
   approvedBy: { select: { name: true } },
-  tasks: { orderBy: { position: "asc" }, select: { id: true, role: true, what: true, productIds: true, waitsForId: true, status: true, error: true, credits: true, brief: true } },
+  // One that a change took the place of is no part of the plan any more: the task that replaced it is.
+  tasks: { where: { replacedById: null }, orderBy: { position: "asc" }, select: { id: true, role: true, what: true, productIds: true, waitsForId: true, status: true, error: true, credits: true, brief: true } },
 } as const;
 
 /** A stored task's brief, as it is answered: read by the one reader, so a task with none, or one stored before there were briefs, answers null. */
@@ -80,6 +83,7 @@ export class Plans {
     private readonly planMakers: PlanMakers,
     private readonly files: Files,
     private readonly campaigns: Campaigns,
+    private readonly chatCampaigns: ChatCampaigns,
     private readonly briefs: Briefs,
     private readonly runner: AiRunner,
     private readonly media: MediaRunner,
@@ -245,7 +249,31 @@ export class Plans {
     const workspaceId = caller.workspaceId!;
     await this.campaigns.assertIn(workspaceId, campaignId);
     const approved = (await this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: { status: true } }))?.status === "approved";
-    const makers = await this.assertAdoptable(workspaceId, tasks);
+    const proposed = await this.linesOf(workspaceId, await this.assertAdoptable(workspaceId, tasks), tasks, photos, direction);
+    if (!proposed) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "The proposed tasks are not a plan this workspace can run", [{ field: "tasks", rule: "plan" }]);
+    const { lines } = proposed;
+    if (approved) return this.reapprove(caller, userId, campaignId, lines, proposed.changes, proposed.direction);
+    const now = this.clock.now();
+    const data = { lines: lines as object[], direction: proposed.direction, directionEdited: false, credits: 0, createdAt: now, createdById: userId };
+    const { count } = await this.prisma.campaignPlan.updateMany({ where: { campaignId, status: "draft" }, data });
+    if (count === 0) await this.prisma.campaignPlan.create({ data: { campaignId, workspaceId, ...data } });
+    this.logger.info({ event: PlanEvent.drafted, accountId: caller.accountId, workspaceId, campaignId, tasks: lines.length, credits: 0, from: "chat" }, "Plan given from a chat");
+    return this.approve(caller, userId, campaignId);
+  }
+
+  /**
+   * The tasks of a campaign that these proposed ones would take the place of, by id: the ones
+   * `adopt` ends, by the same reading. None when they are no plan, or name a task it has no more.
+   */
+  async wouldReplace(workspaceId: string, campaignId: string, tasks: unknown, photos: readonly string[]): Promise<string[]> {
+    const proposed = await this.linesOf(workspaceId, await this.planMakers.of(workspaceId), tasks, photos, "");
+    if (!proposed) return [];
+    const standing = await this.prisma.campaignTask.findMany({ where: { campaignId, workspaceId, status: { not: "cancelled" } }, orderBy: { position: "asc" }, select: { id: true, role: true, waitsForId: true } });
+    return [...(changedPlan(proposed.lines, proposed.changes, standing)?.ended.keys() ?? [])];
+  }
+
+  /** The tasks a chat proposed as a plan's lines, read by the rules of a written plan (`parsePlan`) and given the photos they start from; and, by line, the task each one says it changes. Null: they are no plan these roles can run. */
+  private async linesOf(workspaceId: string, makers: readonly RoleId[], tasks: unknown, photos: readonly string[], direction: string): Promise<{ lines: PlanLine[]; direction: string; changes: Map<string, string> } | null> {
     const { products } = await this.briefs.get(workspaceId);
     // A brief names only pictures of this workspace: the photos the campaign carries, and those its scenes and pictures name themselves (all the person's own from its chat, held to it when the card was made).
     const named = (Array.isArray(tasks) ? (tasks as Array<{ role?: unknown; brief?: unknown }>) : []).flatMap((task) => filesOfBrief(readBrief(String(task?.role), task?.brief, { files: null, plan: true })));
@@ -254,7 +282,8 @@ export class Plans {
     const ids = (Array.isArray(tasks) ? tasks : []).map(() => randomUUID() as string);
     const left = [...ids];
     const planned = parsePlan(JSON.stringify({ direction, tasks }), makers, products, () => left.shift() ?? randomUUID(), files);
-    const designers = new Set((planned?.lines ?? []).filter((line) => line.role === "designer").map((line) => line.id));
+    if (!planned) return null;
+    const designers = new Set(planned.lines.filter((line) => line.role === "designer").map((line) => line.id));
     // The product's photos go to whoever draws it: the Designer's pictures start from them. A video with a storyboard starts from what its scenes name; one with none and no Designer's pictures to wait for is made of the photos themselves.
     const given = (line: PlanLine): PlanLine =>
       line.role === VIDEO_MAKER && line.brief?.video
@@ -266,23 +295,13 @@ export class Plans {
             : line.role === VIDEO_MAKER && !designers.has(line.waitsForId ?? "")
               ? { ...line, sourceFileIds: photos.slice(0, VIDEO_PICTURES_MAX) }
               : line;
-    const lines = planned?.lines.map(given) ?? null;
-    if (!planned || !lines) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "The proposed tasks are not a plan this workspace can run", [{ field: "tasks", rule: "plan" }]);
-    if (approved) {
-      const changes = new Map((tasks as Array<{ changes?: string | null }>).flatMap((task, index) => (task.changes ? [[ids[index]!, task.changes] as const] : [])));
-      return this.reapprove(caller, userId, campaignId, lines, changes, planned.direction);
-    }
-    const now = this.clock.now();
-    const data = { lines: lines as object[], direction: planned.direction, directionEdited: false, credits: 0, createdAt: now, createdById: userId };
-    const { count } = await this.prisma.campaignPlan.updateMany({ where: { campaignId, status: "draft" }, data });
-    if (count === 0) await this.prisma.campaignPlan.create({ data: { campaignId, workspaceId, ...data } });
-    this.logger.info({ event: PlanEvent.drafted, accountId: caller.accountId, workspaceId, campaignId, tasks: lines.length, credits: 0, from: "chat" }, "Plan given from a chat");
-    return this.approve(caller, userId, campaignId);
+    return { lines: planned.lines.map(given), direction: planned.direction, changes: new Map((tasks as Array<{ changes?: string | null }>).flatMap((task, index) => (task.changes ? [[ids[index]!, task.changes] as const] : []))) };
   }
 
   /**
    * Changes an approved plan and approves it again (decided 2026-12-26, the owner): the new lines
-   * become tasks, the ones they take the place of are cancelled with their posts that have not gone
+   * become tasks, the ones they take the place of end, each outdated and naming the one that
+   * replaced it (`replacedById`), with their posts that have not gone
    * out, and what waited for one waits for the new one (changedPlan). The posts of the new tasks
    * are stored once all of the campaign is approved again (Posts.storeForCampaign).
    */
@@ -296,10 +315,12 @@ export class Plans {
       if (!next) throw changedSince();
       const now = this.clock.now();
       const ended = [...next.ended.keys()];
-      await tx.campaignTask.updateMany({ where: { id: { in: ended } }, data: { status: "cancelled", error: null, changeNote: null, changePicture: null, updatedAt: now } });
       const off = await tx.post.deleteMany({ where: { workspaceId, campaignId, taskId: { in: ended }, publishState: { in: [...CHANGEABLE] } } });
       await this.createTasks(tx, { planId: plan.id, campaignId, workspaceId }, next.lines, (tasks.at(-1)?.position ?? -1) + 1, now);
-      for (const [before, line] of next.ended) await tx.campaignTask.updateMany({ where: { campaignId, waitsForId: before, id: { not: line }, status: { not: "cancelled" } }, data: { waitsForId: line } });
+      for (const [before, line] of next.ended) {
+        await tx.campaignTask.update({ where: { id: before }, data: { status: "cancelled", replacedById: line, error: null, changeNote: null, changePicture: null, updatedAt: now }, select: { id: true } });
+        await tx.campaignTask.updateMany({ where: { campaignId, waitsForId: before, id: { not: line }, status: { not: "cancelled" } }, data: { waitsForId: line } });
+      }
       await tx.campaignPlan.update({ where: { id: plan.id }, data: { approvedAt: now, approvedById: userId, postsStoredAt: null, ...(direction ? { direction } : {}) }, select: { id: true } });
       return { ended: ended.length, posts: off.count };
     });
@@ -342,17 +363,22 @@ export class Plans {
     return this.read(workspaceId, campaignId);
   }
 
-  /** What the Team chat is told of the campaign of a chat once its plan is approved: its tasks by id and its posts, so it changes them and never plans them twice. "" for any other chat. */
+  /** What the Team chat is told of a chat's campaigns whose plans are approved (its own, and those started from it): their tasks by id and their posts, so it changes them and never plans them twice. "" when it has none. */
   async standing(workspaceId: string, conversationId: string): Promise<string> {
-    const plan = await this.prisma.campaignPlan.findFirst({
-      where: { workspaceId, status: "approved", campaign: { conversation: { id: conversationId } } },
+    const approved = (await this.chatCampaigns.of(workspaceId, conversationId)).filter((campaign) => campaign.plan === "approved");
+    const told = approved.length > STANDING_CAMPAIGNS ? [approved[0]!, ...approved.slice(1 - STANDING_CAMPAIGNS)] : approved;
+    const plans = await this.prisma.campaignPlan.findMany({
+      where: { workspaceId, status: "approved", campaignId: { in: told.map((campaign) => campaign.id) } },
       select: {
+        campaignId: true,
         tasks: { where: { status: { not: "cancelled" } }, orderBy: { position: "asc" }, select: { id: true, role: true, waitsForId: true, what: true, status: true } },
         campaign: { select: { posts: { orderBy: { scheduledAt: "asc" }, take: STANDING_POSTS, select: { taskId: true, channel: true, scheduledAt: true, fileId: true, videoFileId: true, publishState: true } } } },
       },
     });
-    if (!plan) return "";
-    return standingPlanNote(plan.tasks, plan.campaign.posts.map((post) => ({ taskId: post.taskId, channel: post.channel, at: `${cairoTime(post.scheduledAt)}, ${daysAway(post.scheduledAt, this.clock.now())}`, picture: post.fileId !== null, video: post.videoFileId !== null, state: post.publishState })));
+    return standingPlanNote(told.flatMap(({ id, title }) => {
+      const plan = plans.find((each) => each.campaignId === id);
+      return plan ? [{ title, tasks: plan.tasks, posts: plan.campaign.posts.map((post) => ({ taskId: post.taskId, channel: post.channel, at: `${cairoTime(post.scheduledAt)}, ${daysAway(post.scheduledAt, this.clock.now())}`, picture: post.fileId !== null, video: post.videoFileId !== null, state: post.publishState })) }] : [];
+    }));
   }
 
   /**

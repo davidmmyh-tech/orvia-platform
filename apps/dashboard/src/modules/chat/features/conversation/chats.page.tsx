@@ -15,6 +15,7 @@ import { ChatActions } from "./chat-actions";
 import { ChatHelp } from "./chat-help";
 import { groupChats } from "./chat-groups";
 import { useChats } from "./use-chats";
+import { useLiveChats } from "./use-live-chats";
 
 type Account = Me["accounts"][number];
 
@@ -61,6 +62,7 @@ export function ChatsPage({
 }) {
   const { t } = useT();
   const chats = useChats(workspaceId);
+  useLiveChats(workspaceId);
   // A chat started here keeps its page while its first answer streams: only choosing another starts a new one.
   const [started, setStarted] = useState<string | null>(null);
   const [listOnPhone, setListOnPhone] = useState(false);
@@ -114,21 +116,23 @@ export function ChatsPage({
             className="h-9 w-full rounded-lg border border-border bg-card ps-9 pe-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-focus"
           />
         </div>
-        <div className="relative min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-          {chats.list.isPending ? (
-            <Loader className="mt-8" label={t("chat.list.loading")} />
-          ) : chats.list.isError ? (
-            <Alert variant="destructive" className="m-2">
+        <div className={cn("relative min-h-0 flex-1 overflow-y-auto px-2 pb-3", chats.list.isPlaceholderData && "opacity-60")} aria-busy={chats.list.isPlaceholderData}>
+          {/* Nothing was read at all: beside the list, the page says it. On a phone the list is a screen of its own. */}
+          {chats.list.isError && (
+            <Alert variant="destructive" className={cn("m-2", chats.unread && "lg:hidden")}>
               <AlertDescription className="space-y-2">
                 <p>
                   {t("chat.list.failed")} {t(errorKeyOf(chats.list.error))}
                 </p>
-                <Button variant="outline" size="sm" onClick={() => void chats.list.refetch()}>
+                <Button variant="outline" size="sm" loading={chats.list.isFetching} onClick={() => void chats.list.refetch()}>
                   {t("chat.retry")}
                 </Button>
               </AlertDescription>
             </Alert>
-          ) : chats.items.length === 0 ? (
+          )}
+          {chats.list.isPending ? (
+            <Loader className="mt-8" label={t("chat.list.loading")} />
+          ) : chats.list.isLoadingError ? null : chats.items.length === 0 ? (
             <div className="space-y-2 p-4 text-center text-sm text-muted-foreground">
               <p>{t(chats.searching ? "chat.list.noMatch" : "chat.list.empty")}</p>
               {chats.searching && (
@@ -203,7 +207,18 @@ export function ChatsPage({
             onWorkShown={onWorkShown}
             starter={open === null ? starter : undefined}
           />
-        ) : chats.list.isError ? null : (
+        ) : chats.unread ? (
+          <Alert variant="destructive" className="m-auto w-fit max-w-md">
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+              <p>
+                {t("chat.list.failed")} {t(errorKeyOf(chats.unread.error))}
+              </p>
+              <Button variant="outline" size="sm" loading={chats.unread.retrying} onClick={chats.unread.retry}>
+                {t("chat.retry")}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        ) : (
           <Loader className="m-auto" />
         )}
       </div>

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { ProposalKind } from "./proposal-kinds";
-import { readWork, startedIds, startedWork, statusAfter, storedDropped, storedItems, storedResults, withReplaced, WORK_ITEMS_MAX, workPayload, writtenItems } from "./work-rules";
+import { readWork, standingOf, startedIds, startedWork, statusAfter, storedDropped, storedItems, storedResults, withReplaced, WORK_ITEMS_MAX, workPayload, writtenItems } from "./work-rules";
 
 const kind = (name: string, extra: Partial<ProposalKind> = {}): ProposalKind => ({ kind: name, about: "", schema: z.object({ note: z.string().min(1) }), role: () => "designer", offered: async () => true, confirm: async () => ({ target: "page", id: null }), ...extra });
 const pictures = kind("shots", {
@@ -51,6 +51,33 @@ describe("the work a block holds", () => {
 
   it("reads what an answer wrote in several blocks as one work", () => {
     expect(keptItems([{ kind: "page", payload: { note: "a" } }, work([{ kind: "shots", fileIds: ["f1"] }])], offered, sent).map((item) => item.kind)).toEqual(["page", "shots"]);
+  });
+});
+
+/** docs/features/ai-and-chat.md, When a card is outdated */
+describe("where a proposal stands in its chat", () => {
+  const proposedAt = new Date("2026-03-01T10:00:00Z");
+  const before = new Date("2026-03-01T09:59:59Z");
+  const after = new Date("2026-03-01T10:00:01Z");
+  const quiet = { answering: false, lastSaid: before };
+  const open = { status: "open" as const, replacedById: null, proposedAt };
+
+  it("is current until something is said after it, held while that is answered, and then from before", () => {
+    expect(standingOf(open, quiet)).toBe("current");
+    expect(standingOf(open, { answering: false, lastSaid: null })).toBe("current");
+    expect(standingOf(open, { answering: true, lastSaid: after })).toBe("held");
+    expect(standingOf(open, { answering: false, lastSaid: after })).toBe("earlier");
+  });
+
+  it("the same for one that failed or partly started: what is left of it can still be confirmed", () => {
+    for (const status of ["failed", "partial"] as const) expect([standingOf({ ...open, status }, quiet), standingOf({ ...open, status }, { answering: true, lastSaid: after })]).toEqual(["current", "held"]);
+  });
+
+  it("is outdated for good once a newer one took its place, and a decided one is never held or left behind", () => {
+    for (const status of ["dismissed", "confirmed"] as const) {
+      expect(standingOf({ ...open, status, replacedById: "newer" }, { answering: true, lastSaid: after })).toBe("replaced");
+      expect(standingOf({ ...open, status }, { answering: true, lastSaid: after })).toBe("current");
+    }
   });
 });
 

@@ -1,8 +1,9 @@
 import { toast } from "@orvistra/ui/ui/sonner";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { chatOfAll, useChatWay } from "@/lib/chat-way";
+import { workEnded } from "@/lib/flow/work-ended";
 import { useT } from "@/lib/i18n";
 import { type ReadyToasts, settleReadyToasts, shortTitle } from "@/lib/notices";
 import { draftsQuery, isDraftRunning } from "../../shared/catalog-queries";
@@ -17,12 +18,14 @@ const RUNNING_REFRESH_MS = 3_000;
  * Tells the person, on any page of the workspace, when the Store manager's drafts move
  * (commerce/store-manager.md, Notices): one started, one ready to look at, one that failed, each as
  * a toast with the way to the products page, where drafts are answered; a "ready" one goes once its draft is answered,
- * and leads to its card in the chat that asked for it (not told to a person looking at that chat). Draws nothing itself.
+ * and leads to its card in the chat that asked for it (not told to a person looking at that chat). Draws nothing itself;
+ * a draft that ended has used credits, so those left are read again with it.
  * Mounted once per workspace by the shell, with `key` the workspace.
  */
 export function DraftToasts({ workspaceId }: { workspaceId: string }) {
   const { t } = useT();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { looking, open: openChat } = useChatWay(workspaceId);
   const drafts = useQuery({ ...draftsQuery(workspaceId), refetchInterval: (query) => (query.state.data?.some(isDraftRunning) ? RUNNING_REFRESH_MS : IDLE_REFRESH_MS) });
   const seen = useRef<SeenDrafts | null>(null);
@@ -33,6 +36,7 @@ export function DraftToasts({ workspaceId }: { workspaceId: string }) {
     if (!items) return;
     const notices = draftNotices(seen.current, items);
     seen.current = seenDrafts(items);
+    if (notices.some((notice) => notice.kind !== "started")) workEnded(queryClient, workspaceId);
     const tell = (notice: DraftNotice, toastId = `draft:${notice.kind}:${notice.drafts.map((draft) => draft.id).join(",")}`) => {
       const [first] = notice.drafts;
       const one = notice.drafts.length === 1 && first;
@@ -51,7 +55,7 @@ export function DraftToasts({ workspaceId }: { workspaceId: string }) {
     const open = new Set(items.filter((draft) => draft.status === "done" && draft.decision === "open").map((draft) => draft.id));
     settleReadyToasts(ready.current, open, (toastId, left) => tell({ kind: "ready", drafts: items.filter((draft) => left.includes(draft.id)) }, toastId));
     notices.forEach((notice) => tell(notice));
-  }, [items, looking, navigate, openChat, t, workspaceId]);
+  }, [items, looking, navigate, openChat, queryClient, t, workspaceId]);
 
   return null;
 }

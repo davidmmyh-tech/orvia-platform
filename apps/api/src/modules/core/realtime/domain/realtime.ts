@@ -32,6 +32,11 @@ export class Realtime {
     return (await server.in(roomOf.user(userId)).fetchSockets()).length > 0;
   }
 
+  /** To everyone of the workspace with the dashboard open: the Team chat is shared, so what one person does in it the others see. */
+  teamChatChanged(workspaceId: string, conversationId: string): void {
+    this.gateway.server?.to(roomOf.workspace(workspaceId)).emit(RealtimeEvent.teamChatChanged, { workspaceId, conversationId });
+  }
+
   /** To the shopper's browser in that chat. */
   chatChanged(chatId: string): void {
     this.gateway.server?.to(roomOf.chat(chatId)).emit(RealtimeEvent.chatChanged, { chatId });

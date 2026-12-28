@@ -23,6 +23,8 @@ import { Chats } from "./domain/chats";
 import { FeedbackTargets } from "./domain/feedback-targets";
 import { Suggestions } from "./domain/suggestions";
 import { VoiceMessages } from "./domain/voice-messages";
+import { RealtimeModule } from "@/modules/core/realtime/realtime.module";
+import { RunningReplies } from "./domain/running-replies";
 import { WaitingWork } from "./domain/waiting-work";
 import { WorkspaceReaders } from "./domain/workspace-readers";
 import { OutputFeedbacks } from "./domain/output-feedback";
@@ -42,9 +44,9 @@ export { Chats } from "./domain/chats";
 export { CHOICES_NOTE, splitChoices } from "./domain/reply-choices";
 export { MAKES_NOTE, type SoundMade, soundMakesNote } from "./domain/team-makes";
 export { type Drop, dropAt, type Dropped, droppedForLog, droppedLines, type DroppedPart, DROPPED_PARTS, droppedParts, readDroppedParts } from "./domain/dropped-rules";
-export { CHAT_ACTIONS, CHAT_ROLE, REPLY_ACTION, SUMMARY_ACTION, todayNote } from "./domain/chat-rules";
+export { CHAT_ACTIONS, CHAT_ROLE, nowNote, REPLY_ACTION, SUMMARY_ACTION, todayNote } from "./domain/chat-rules";
 export { Campaigns } from "./domain/campaigns";
-export { FeedbackEvent } from "./domain/ai.events";
+export { ChatEvent, FeedbackEvent } from "./domain/ai.events";
 
 // For this module's features in the caller groups.
 export { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, ListChatsQueryDto, RenameChatDto, ChatPictureDto, ChatProposalDto, EditProposalDto, ProposalItemDto, ChatPreparingEventDto, ChatReadingEventDto, ChatTextEventDto, SendChatMessageDto } from "./domain/chat.dto";
@@ -59,6 +61,7 @@ export { type SharedText, splitProposals } from "./domain/proposal-rules";
 export { readWork } from "./domain/work-rules";
 export { PROPOSAL_NOTES, type ProposalAsk, type ProposalKind, ProposalKinds, type ProposalNote, type ProposalResult } from "./domain/proposal-kinds";
 export { Proposals } from "./domain/proposals";
+export { RunningReplies } from "./domain/running-replies";
 export { Suggestions, type SuggestionSource } from "./domain/suggestions";
 export { isNamed, NEW_PRODUCT_DAYS, type Suggestion, SUGGEST_AHEAD_DAYS, weekOf } from "./domain/suggestion-rules";
 export { SuggestionListDto } from "./domain/suggestions.dto";
@@ -66,7 +69,7 @@ export { VoiceMessages, VoiceTextDto } from "./domain/voice-messages";
 export { WAITING_LISTED, type WaitingSource, WaitingWork } from "./domain/waiting-work";
 export type { WaitingItem, WaitingState } from "./domain/waiting-rules";
 export { WaitingListDto } from "./domain/waiting.dto";
-export { AutoApprovals, cairoOffsetMinutes } from "./domain/auto-approvals";
+export { AutoApprovals } from "./domain/auto-approvals";
 export { type Asker, asText, type WorkspaceReader, WorkspaceReaders } from "./domain/workspace-readers";
 
 /**
@@ -75,8 +78,8 @@ export { type Asker, asText, type WorkspaceReader, WorkspaceReaders } from "./do
  * without touching this module.
  */
 @Module({
-  imports: [FlagsModule, AccountsModule, CustomerAuthModule, EntitlementsModule, FilesModule, BriefModule],
-  providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, ChatSummaries, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, CampaignReaders, ChatCompaction, ProposalKinds, Proposals, WaitingWork, Suggestions, VoiceMessages, AutoApprovals],
-  exports: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, ChatCompaction, ProposalKinds, Proposals, WaitingWork, Suggestions, VoiceMessages, AutoApprovals],
+  imports: [FlagsModule, AccountsModule, CustomerAuthModule, EntitlementsModule, FilesModule, BriefModule, RealtimeModule],
+  providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, RunningReplies, Campaigns, ChatSummaries, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, CampaignReaders, ChatCompaction, ProposalKinds, Proposals, WaitingWork, Suggestions, VoiceMessages, AutoApprovals],
+  exports: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, RunningReplies, Campaigns, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, ChatCompaction, ProposalKinds, Proposals, WaitingWork, Suggestions, VoiceMessages, AutoApprovals],
 })
 export class AiModule {}

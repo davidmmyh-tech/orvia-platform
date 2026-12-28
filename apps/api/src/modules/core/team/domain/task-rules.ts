@@ -87,9 +87,9 @@ export const LOGO_PLACED =
 export const PRODUCT_NOT_SHOWN =
   "[The product]\nNo photo of the product was given, so no picture shows the product, its pack, its bottle or can, or its label: drawing it would make it up. Show what goes with it instead: the moment it is for, the setting, the people it is for (hands and figures, no face of a real person), what it is made from when the brief says, or a design of the brand's colours and shapes. Say in a note before the first picture that the pictures do not show the product because no photo of it was sent.";
 
-/** What a role works from: the campaign (none for work asked directly) and its direction, what was decided for the task (its brief, as `briefNote` words it), the task, its products and, when it waited for one, that task's approved draft (for the Designer after the Social manager, its posts, numbered); for product shots, that the product's photos are what every shot shows; and, when changes were asked for, its last draft and the note. */
-export function taskRequest(input: { goal: string | null; summary: string; what: string; products: readonly string[]; startFrom: string | null; posts?: string | null; photo?: boolean | "none"; product?: "photo" | "none" | null; logo?: boolean; look?: string | null; video?: string | null; direction?: string | null; brief?: string | null; redo?: { draft: string; note: string; picture?: number | null } | null }): TextTurn {
-  const parts = input.goal === null ? [] : [`[Campaign goal]\n${input.goal}`];
+/** What a role works from: what day it is, for the one that plans days (`today`), the campaign (none for work asked directly) and its direction, what was decided for the task (its brief, as `briefNote` words it), the task, its products and, when it waited for one, that task's approved draft (for the Designer after the Social manager, its posts, numbered); for product shots, that the product's photos are what every shot shows; when it took another task's place (`replaces`), what that one's draft said; and, when changes were asked for, its last draft and the note. */
+export function taskRequest(input: { today?: string | null; goal: string | null; summary: string; what: string; products: readonly string[]; startFrom: string | null; posts?: string | null; photo?: boolean | "none"; product?: "photo" | "none" | null; logo?: boolean; look?: string | null; video?: string | null; direction?: string | null; brief?: string | null; replaces?: string | null; redo?: { draft: string; note: string; picture?: number | null } | null }): TextTurn {
+  const parts = [...(input.today ? [input.today] : []), ...(input.goal === null ? [] : [`[Campaign goal]\n${input.goal}`])];
   // The one place a campaign's direction reaches a role: every task of the campaign is given it.
   if (input.direction) parts.push(directionNote(input.direction));
   if (input.photo === "none") parts.push("[The product]\nNo photo of the product was given. A picture of it is drawn first from your Product block, and every shot is drawn from that picture.");
@@ -111,6 +111,8 @@ export function taskRequest(input: { goal: string | null; summary: string; what:
   if (input.video) parts.push(input.video);
   // A video asked for with no note: the pictures say what it is of.
   parts.push(`[Your task]\n${input.what || (input.video ? "One video from the pictures." : "")}`);
+  // Asked for differently in the chat: a task of its own, that starts from what was there.
+  if (input.replaces && !input.redo) parts.push(`[The draft this takes the place of]\nThe person asked for it differently. What your task says comes first: keep of this draft what your task does not change, and add nothing your task does not ask for.\n${input.replaces}`);
   // A person read the draft and asked for changes: the role writes it again, whole.
   // For one picture of a set: only that picture, the others are kept as they are.
   if (input.redo?.picture) parts.push(`[Picture ${String(input.redo.picture)} of your set, as you described it]\n${input.redo.draft}`, `[Changes asked for on this one picture: write this picture again with them, as one block, and no other picture]\n${input.redo.note}`);

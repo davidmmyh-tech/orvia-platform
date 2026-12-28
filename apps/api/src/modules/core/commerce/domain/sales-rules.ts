@@ -4,29 +4,12 @@
  * clock of its own.
  */
 
+import { addDays, dayOf, daysBetween, startOf } from "@/common/time/zone-days";
+
 /** The store's days are counted in its country's time zone, from the one list in @orvistra/templates. */
 export { storeTimeZone } from "@orvistra/templates";
 
-/** Minutes the zone is ahead of UTC at `at`. */
-function offsetMinutes(at: Date, zone: string): number {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(at).map((part) => [part.type, part.value]));
-  const local = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute), Number(parts.second));
-  return Math.round((local - Math.floor(at.getTime() / 1000) * 1000) / 60000);
-}
-
-/** The store's day `at` falls in, as `YYYY-MM-DD`. */
-export const dayOf = (at: Date, zone: string): string => new Date(at.getTime() + offsetMinutes(at, zone) * 60000).toISOString().slice(0, 10);
-
-/** The instant a store's day starts. */
-export function startOf(day: string, zone: string): Date {
-  const guess = Date.parse(`${day}T00:00:00Z`);
-  const first = guess - offsetMinutes(new Date(guess), zone) * 60000;
-  // Across a clock change the offset at the start differs from the guess's: once more settles it.
-  return new Date(guess - offsetMinutes(new Date(first), zone) * 60000);
-}
-
-export const addDays = (day: string, days: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
-export const daysBetween = (from: string, to: string): number => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
+export { addDays, dayOf, daysBetween, startOf };
 
 export const SALES_PERIODS = ["today", "7d", "30d", "month", "range"] as const;
 export type SalesPeriod = (typeof SALES_PERIODS)[number];

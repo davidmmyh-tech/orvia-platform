@@ -38,6 +38,13 @@ export const ChatEvent = {
   proposalFailed: "chat.proposal_failed",
   autoApproveChanged: "team.auto_approve_changed",
   replied: "chat.replied",
+  /** A person stopped a reply. */
+  replyStopped: "chat.reply_stopped",
+  /** This process is going away: the replies it was writing are saved as they are. */
+  repliesStopped: "chat.replies_stopped",
+  replyNotReleased: "chat.reply_not_released",
+  /** A reply was written and could not be kept: its chat was deleted meanwhile, or the database failed. */
+  replyNotSaved: "chat.reply_not_saved",
   proposalsAdopted: "chat.proposals_adopted",
   /** Part of the work a reply proposed could not be read: where and why, never what was written. */
   workUnread: "chat.work_unread",

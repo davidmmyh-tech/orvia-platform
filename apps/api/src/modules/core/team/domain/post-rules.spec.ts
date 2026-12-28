@@ -1,7 +1,7 @@
-import { type ChainTask, getsVideo, hashtagsOf, plannedDays, plannedInstant, POST_CAPTION_MAX, POST_HASHTAGS_MAX, POSTS_PER_DRAFT_MAX, splitPosts, type SplitPost, VIDEO_FIRST_CHANNELS, videoTaskFor } from "./post-rules";
+import { type ChainTask, getsVideo, hashtagsOf, plannedInstants, POST_CAPTION_MAX, POST_HASHTAGS_MAX, POSTS_PER_DRAFT_MAX, postsZone, SCHEDULE_DATE_DAYS_MAX, splitPosts, type SplitPost, VIDEO_FIRST_CHANNELS, videoTaskFor } from "./post-rules";
 import { ROLES } from "./roles";
 
-const post = (over: Partial<SplitPost>): SplitPost => ({ channel: null, caption: "x", callToAction: null, hashtags: [], day: null, time: null, ...over });
+const post = (over: Partial<SplitPost>): SplitPost => ({ channel: null, caption: "x", callToAction: null, hashtags: [], day: null, date: null, now: false, time: null, ...over });
 
 describe("post rules", () => {
   it("reads a post written in the shape the Social manager is told: its channel, schedule and each part on its own", () => {
@@ -20,8 +20,8 @@ describe("post rules", () => {
       "Free delivery in December.",
     ].join("\n");
     expect(splitPosts(draft)).toEqual([
-      { channel: "instagram", day: 3, time: "18:30", caption: "Gift sets are here.\n\nMade for the season.", callToAction: "Shop now — link in bio.", hashtags: ["gifts", "WinterSets"] },
-      { channel: "facebook", day: 4, time: "09:00", caption: "Free delivery in December.", callToAction: null, hashtags: [] },
+      post({ channel: "instagram", day: 3, time: "18:30", caption: "Gift sets are here.\n\nMade for the season.", callToAction: "Shop now — link in bio.", hashtags: ["gifts", "WinterSets"] }),
+      post({ channel: "facebook", day: 4, time: "09:00", caption: "Free delivery in December." }),
     ]);
   });
 
@@ -53,6 +53,21 @@ describe("post rules", () => {
     ]);
   });
 
+  it("reads a date the person named, and a post that goes out at once; a date that is none of the calendar's is no date", () => {
+    const posts = splitPosts(["instagram | 2027-01-14 | 18:30", "facebook | 2027-02-30 | 18:30", "tiktok | now", "tiktok | Right now | 18:30", "tiktok | 14-01-2027 | 6 PM"].map((heading) => `### Post: ${heading}\nA`).join("\n"));
+    expect(posts.map(({ day, date, now, time }) => [day, date, now, time])).toEqual([
+      [null, "2027-01-14", false, "18:30"],
+      [null, null, false, "18:30"],
+      [null, null, true, null],
+      // It has no hour of its own: it goes out when it is approved.
+      [null, null, true, null],
+      [null, null, false, "18:00"],
+    ]);
+    // Written as a line of its own, unless the heading said when.
+    expect(splitPosts("### Post: instagram\n**Date:** 2027-01-14\n**Time:** 6 PM\n**Caption:** A")[0]).toEqual(post({ channel: "instagram", caption: "A", date: "2027-01-14", time: "18:00" }));
+    expect(splitPosts("### Post: instagram | day 2\n**Date:** 2027-01-14\n**Caption:** A")[0]).toMatchObject({ day: 2, date: null });
+  });
+
   it("reads a post a model wrote its own way: labels fill the channel and day, and what is not published is left out", () => {
     const draft = [
       "## WEEK 1",
@@ -82,9 +97,9 @@ describe("post rules", () => {
       "Confirm the dates.",
     ].join("\n");
     expect(splitPosts(draft)).toEqual([
-      { channel: "facebook", day: 2, time: null, caption: "This is what premium tastes like.\n\nThis is crafted.", callToAction: "Learn our story — link in bio.", hashtags: [] },
+      post({ channel: "facebook", day: 2, caption: "This is what premium tastes like.\n\nThis is crafted.", callToAction: "Learn our story — link in bio." }),
       // The heading wins over a label, and a line that only looks like a label stays.
-      { channel: "tiktok", day: 4, time: "19:00", caption: "**Big news:** it is here.\nNote: bring a friend.", callToAction: null, hashtags: [] },
+      post({ channel: "tiktok", day: 4, time: "19:00", caption: "**Big news:** it is here.\nNote: bring a friend." }),
     ]);
   });
 
@@ -94,25 +109,53 @@ describe("post rules", () => {
     expect(hashtagsOf(Array.from({ length: POST_HASHTAGS_MAX + 5 }, (_, i) => `t${String(i)}`))).toHaveLength(POST_HASHTAGS_MAX);
   });
 
-  it("gives every post a day: the Social manager's, or the day after the post before it", () => {
-    expect(plannedDays([post({}), post({}), post({ day: 5, time: "18:30" }), post({}), post({ day: 2 })])).toEqual([
-      { day: 1, time: null },
-      { day: 2, time: null },
-      { day: 5, time: "18:30" },
-      { day: 6, time: null },
-      { day: 2, time: null },
-    ]);
-    expect(plannedDays([post({ day: 90 }), post({})])[1]).toEqual({ day: 90, time: null });
+  describe("when a post goes out", () => {
+    // Half past one in the afternoon of Thursday 14 January in Cairo.
+    const approved = new Date("2027-01-14T11:30:00.000Z");
+    const CAIRO = "Africa/Cairo";
+    const planned = (posts: Partial<SplitPost>[], at = approved, zone = CAIRO) => plannedInstants(posts.map(post), at, zone).map((each) => each.toISOString());
+
+    it("gives every post a day: the Social manager's, or the day after the post before it", () => {
+      expect(planned([{}, {}, { day: 5, time: "18:30" }, {}, { day: 2 }])).toEqual(["2027-01-15T07:00:00.000Z", "2027-01-16T07:00:00.000Z", "2027-01-19T16:30:00.000Z", "2027-01-20T07:00:00.000Z", "2027-01-16T07:00:00.000Z"]);
+      // Never past the last day a campaign is planned for. Egypt is on its summer clock by then.
+      const [last, after] = planned([{ day: 90 }, {}]);
+      expect([last, after]).toEqual(["2027-04-14T07:00:00.000Z", "2027-04-14T07:00:00.000Z"]);
+    });
+
+    it("puts it on the date the person named, today's included, and at once when they asked for that", () => {
+      expect(planned([{ date: "2027-01-21", time: "18:30" }, {}, { date: "2027-01-14", time: "18:30" }, { now: true }, {}])).toEqual(["2027-01-21T16:30:00.000Z", "2027-01-22T07:00:00.000Z", "2027-01-14T16:30:00.000Z", approved.toISOString(), "2027-01-15T07:00:00.000Z"]);
+    });
+
+    it("for today with no hour, takes the usual one while it is still to come, else goes out at once", () => {
+      expect(planned([{ date: "2027-01-14" }])).toEqual([approved.toISOString()]);
+      expect(planned([{ date: "2027-01-14" }], new Date("2027-01-14T05:00:00.000Z"))).toEqual(["2027-01-14T07:00:00.000Z"]);
+    });
+
+    it("leaves a date that has passed where it was given, and reads one more than a year away as a slip", () => {
+      expect(planned([{ date: "2027-01-12", time: "18:30" }])).toEqual(["2027-01-12T16:30:00.000Z"]);
+      expect(planned([{ date: "2072-01-14", time: "18:30" }])).toEqual(["2027-01-15T16:30:00.000Z"]);
+      expect(SCHEDULE_DATE_DAYS_MAX).toBeGreaterThan(365);
+    });
+
+    it("counts days on the clock it is given: day 1 is tomorrow there", () => {
+      // 23:30 on the 14th in Cairo, still the 14th in UTC, and already the 15th in Dubai.
+      const late = new Date("2027-01-14T21:30:00.000Z");
+      expect(planned([{ day: 1, time: "18:30" }], late)).toEqual(["2027-01-15T16:30:00.000Z"]);
+      expect(planned([{ day: 1, time: "18:30" }], late, "+00:00")).toEqual(["2027-01-15T18:30:00.000Z"]);
+      expect(planned([{ day: 1, time: "00:15" }], late, "+04:00")).toEqual(["2027-01-15T20:15:00.000Z"]);
+    });
+
+    it("keeps the hour when Egypt's clocks change between the approval and the post", () => {
+      expect(planned([{ date: "2027-04-20", time: "18:30" }, { date: "2027-05-02", time: "18:30" }], new Date("2027-04-10T09:00:00.000Z"))).toEqual(["2027-04-20T16:30:00.000Z", "2027-05-02T15:30:00.000Z"]);
+    });
   });
 
-  it("plans a post on its day of the campaign, day 1 being tomorrow on the person's clock", () => {
-    // 23:30 on 14 January in UTC+2 (the browser says -120): tomorrow there is the 15th.
-    const created = new Date("2027-01-14T21:30:00.000Z");
-    expect(plannedInstant(created, -120, 1, "18:30").toISOString()).toBe("2027-01-15T16:30:00.000Z");
-    expect(plannedInstant(created, -120, 18, null).toISOString()).toBe("2027-02-01T07:00:00.000Z");
-    // The same moment is still the 14th in UTC, and already the 15th further east.
-    expect(plannedInstant(created, 0, 1, "18:30").toISOString()).toBe("2027-01-15T18:30:00.000Z");
-    expect(plannedInstant(created, -180, 1, "00:15").toISOString()).toBe("2027-01-15T21:15:00.000Z");
+  it("plans on Egypt's clock, unless the person approving is on another", () => {
+    const winter = new Date("2027-01-14T11:30:00.000Z");
+    const summer = new Date("2027-07-14T11:30:00.000Z");
+    // Nobody's clock is known (the worker), or the person's shows Egypt's time.
+    expect([postsZone(winter), postsZone(winter, -120), postsZone(summer, -180)]).toEqual(["Africa/Cairo", "Africa/Cairo", "Africa/Cairo"]);
+    expect([postsZone(winter, -240), postsZone(summer, -120), postsZone(winter, 0), postsZone(winter, 300)]).toEqual(["+04:00", "+02:00", "+00:00", "-05:00"]);
   });
 
   it("keeps a channel it does not know as none, and drops a post with no caption", () => {
@@ -131,7 +174,9 @@ describe("post rules", () => {
   });
 
   it("only the Social manager is told how to write posts: the shape, its own schedule, nothing to fill in", () => {
-    expect(ROLES.social.instructions).toContain("### Post: <channel> | day <n> | <HH:MM>");
+    expect(ROLES.social.instructions).toContain("### Post: <channel> | <day> | <HH:MM>");
+    expect(ROLES.social.instructions).toContain("written YYYY-MM-DD and counted from today");
+    expect(ROLES.social.instructions).toContain("it is the word now, with no time after it");
     expect(ROLES.social.instructions).toContain("**Caption:**");
     expect(ROLES.social.instructions).toContain("You set the schedule");
     expect(ROLES.social.instructions).toContain("Never write a weekday name, a choice of times, a bracket or a blank to fill in.");

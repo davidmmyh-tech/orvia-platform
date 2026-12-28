@@ -306,10 +306,10 @@ describe("Running a campaign's tasks (integration)", () => {
       expect((await a.browser.get(a.campaign).expect(200)).body.data.state).toBe("created");
       const picture = (await t.prisma.taskDraft.findFirstOrThrow({ where: { taskId: a.ids[1]! } })).fileId;
       const listed = (await a.browser.get(posts(a)).expect(200)).body.data;
-      // No day in the draft: one a day from tomorrow, at 9:00 (UTC here: no clock came with the approval).
+      // No day in the draft: one a day from tomorrow, at 9:00 (Egypt's time: no clock came with the approval).
       expect(listed.posts.map((post: { channel: string; caption: string; fileId: string; campaignId: string; scheduledAt: string }) => [post.channel, post.caption, post.fileId, post.campaignId, post.scheduledAt])).toEqual([
-        ["instagram", "Gift sets are here.", picture, a.campaignId, "2026-01-06T09:00:00.000Z"],
-        ["facebook", "Free delivery in December.", picture, a.campaignId, "2026-01-07T09:00:00.000Z"],
+        ["instagram", "Gift sets are here.", picture, a.campaignId, "2026-01-06T07:00:00.000Z"],
+        ["facebook", "Free delivery in December.", picture, a.campaignId, "2026-01-07T07:00:00.000Z"],
       ]);
       // Each part on its own, as it will be published.
       expect(listed.posts[0]).toMatchObject({ callToAction: "Shop now.", hashtags: ["gifts", "winter"] });
@@ -449,6 +449,32 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(await statuses(b)).toEqual(["in_review"]);
     });
 
+    it("go on the date the person asked for, today's included, and one asked for at once goes out when it is approved", async () => {
+      const a = await created("### Post: instagram | 2026-01-20 | 18:30\nGift sets are here.\n\n### Post: facebook | 2026-01-05 | 20:00\nTonight only.\n\n### Post: tiktok | now\nLast day to order.", -120);
+      const listed = (await a.browser.get(posts(a)).expect(200)).body.data.posts as Array<{ channel: string; scheduledAt: string }>;
+      const approvedAt = (await t.prisma.campaignPlan.findUniqueOrThrow({ where: { campaignId: a.campaignId }, select: { postsStoredAt: true } })).postsStoredAt!;
+      expect(listed.map((post) => [post.channel, post.scheduledAt])).toEqual([
+        ["tiktok", approvedAt.toISOString()],
+        ["facebook", "2026-01-05T18:00:00.000Z"],
+        ["instagram", "2026-01-20T16:30:00.000Z"],
+      ]);
+      // The draft says when each goes out in the same words.
+      const draft = (await a.browser.get(`/v1/workspaces/${a.workspaceId}/team/tasks/${a.ids[0]!}`).expect(200)).body.data.draft.posts as Array<{ day: number | null; date: string | null; now: boolean; time: string | null }>;
+      expect(draft.map(({ day, date, now, time }) => [day, date, now, time])).toEqual([[null, "2026-01-20", false, "18:30"], [null, "2026-01-05", false, "20:00"], [null, null, true, null]]);
+    });
+
+    it("the Social manager is told what day and what time it is in Egypt; a role that plans no day is not", async () => {
+      const a = await setUp([TASKS[2]!, { role: "designer", what: "A banner", products: [], waitsFor: 1 }]);
+      await runner().runWorkspace(a.workspaceId);
+      await approve(a, a.ids[0]!);
+      await runner().runWorkspace(a.workspaceId);
+      const drafts = await t.prisma.taskDraft.findMany({ select: { text: true, task: { select: { role: true } } } });
+      const told = (role: string) => drafts.find((draft) => draft.task.role === role)!.text;
+      // The simulated model repeats what it is asked. 09:00 UTC on 5 January is 11:00 in Cairo.
+      expect(told("social")).toMatch(/^Test reply: \[Today\] Monday,? 5 January 2026, in Egypt\..* It is 11:0\d there now\./);
+      expect(told("designer")).toMatch(/^Test reply: \[Campaign goal\]/);
+    });
+
     it("a person edits a post and moves it to another day; it shows in the days asked for, and always has a day", async () => {
       const a = await created();
       const [first] = (await a.browser.get(posts(a)).expect(200)).body.data.posts;
@@ -492,7 +518,7 @@ describe("Running a campaign's tasks (integration)", () => {
       await approve(a, a.ids[0]!);
       const one = (await a.browser.get(posts(a)).expect(200)).body.data.posts;
       expect(one).toHaveLength(1);
-      expect(one[0]).toMatchObject({ channel: null, fileId: null, scheduledAt: "2026-01-06T09:00:00.000Z" });
+      expect(one[0]).toMatchObject({ channel: null, fileId: null, scheduledAt: "2026-01-06T07:00:00.000Z" });
       const b = await setUp([{ role: "designer", what: "A banner", products: [], waitsFor: null }], 2_000, "owner-3@example.test");
       await runner().runWorkspace(b.workspaceId);
       await approve(b, b.ids[0]!);
@@ -653,7 +679,8 @@ describe("Running a campaign's tasks (integration)", () => {
       await a.browser.put(`${team(a)}/roles/social/auto-approve`, { on: true }).expect(200);
       await runner().runWorkspace(a.workspaceId);
       expect(await statuses(a)).toEqual(["approved"]);
-      expect(await t.prisma.post.count({ where: { campaignId: a.campaignId } })).toBeGreaterThan(0);
+      // With nobody's clock to plan on: 9:00 tomorrow in Egypt.
+      expect(await t.prisma.post.findMany({ where: { campaignId: a.campaignId }, select: { scheduledAt: true } })).toEqual([{ scheduledAt: new Date("2026-01-06T07:00:00.000Z") }]);
     });
 
     it("is switched by the owner and admins, never for the Product designer or the Team chat, and switched off a person approves again", async () => {

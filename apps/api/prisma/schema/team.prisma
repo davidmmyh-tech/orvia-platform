@@ -133,21 +133,26 @@ model CampaignTask {
   postsStoredAt         DateTime?     @map("posts_stored_at")
   /// Approved by its role's auto-approve, not by a person reviewing it (plan 15).
   approvedAutomatically Boolean       @default(false) @map("approved_automatically")
+  /// The task that took its place, once a person confirmed a change of it: it is then `cancelled`, and its draft is outdated rather than put aside. Null: none did.
+  replacedById          String?       @map("replaced_by_id") @db.Uuid
   createdAt             DateTime      @map("created_at")
   updatedAt             DateTime      @map("updated_at")
 
-  plan      CampaignPlan?  @relation(fields: [planId], references: [id], onDelete: Cascade)
-  campaign  Campaign?      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  askedBy   User?          @relation("TaskAskedBy", fields: [askedById], references: [id], onDelete: SetNull)
-  waitsFor  CampaignTask?  @relation("TaskWaitsFor", fields: [waitsForId], references: [id], onDelete: SetNull)
-  waitedBy  CampaignTask[] @relation("TaskWaitsFor")
-  drafts    TaskDraft[]
-  posts     Post[]
+  plan       CampaignPlan?  @relation(fields: [planId], references: [id], onDelete: Cascade)
+  campaign   Campaign?      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  workspace  Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  askedBy    User?          @relation("TaskAskedBy", fields: [askedById], references: [id], onDelete: SetNull)
+  waitsFor   CampaignTask?  @relation("TaskWaitsFor", fields: [waitsForId], references: [id], onDelete: SetNull)
+  waitedBy   CampaignTask[] @relation("TaskWaitsFor")
+  replacedBy CampaignTask?  @relation("TaskReplacedBy", fields: [replacedById], references: [id], onDelete: SetNull)
+  replaced   CampaignTask[] @relation("TaskReplacedBy")
+  drafts     TaskDraft[]
+  posts      Post[]
 
   @@index([campaignId, position])
   @@index([workspaceId, status])
   @@index([status, updatedAt])
+  @@index([replacedById])
   @@map("campaign_tasks")
 }
 

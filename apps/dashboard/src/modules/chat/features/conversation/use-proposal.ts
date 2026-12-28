@@ -6,7 +6,7 @@ import { type ChatProposal, confirmProposal, dismissProposal, editProposalItem }
  * Confirming, changing or dismissing a proposal (ai-and-chat.md, Proposals). Each waits for the
  * API: confirming starts work and may charge. What the API answers replaces the card in the loaded
  * chat: an item that was refused is part of that answer, not an error. When the request itself
- * fails, the chat is read again, since some items may have started. Once confirmed, what the
+ * fails, the chat is read again, since some items may have started, or the card may not stand any more. Once confirmed, what the
  * workspace shows elsewhere is read again (its tasks, campaigns, products, site): the work that
  * started is told and counted at once, and the page its link leads to is not an old one. No markup.
  */
@@ -24,6 +24,6 @@ export function useProposal(workspaceId: string, conversationId: string, proposa
   return {
     confirm: useMutation({ mutationFn: () => confirmProposal(workspaceId, proposalId), onSuccess: started, onError: reread }),
     dismiss: useMutation({ mutationFn: () => dismissProposal(workspaceId, proposalId), onSuccess: show, onError: reread }),
-    editItem: useMutation({ mutationFn: (change: { index: number; payload: Record<string, unknown> }) => editProposalItem(workspaceId, proposalId, change.index, change.payload), onSuccess: show }),
+    editItem: useMutation({ mutationFn: (change: { index: number; payload: Record<string, unknown> }) => editProposalItem(workspaceId, proposalId, change.index, change.payload), onSuccess: show, onError: reread }),
   };
 }

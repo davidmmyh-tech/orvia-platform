@@ -210,6 +210,30 @@ export class SiteFills {
   }
 
   /**
+   * The same asking from a chat, which names no run (site-proposals.ts): the whole site, on the
+   * store's template. While a proposal waits for its answer, what is asked for takes its place and
+   * starts from it, keeping its pictures unless new ones are asked for; with nothing said, the site
+   * is drafted anew in its place.
+   */
+  async ask(workspaceId: string, userId: string, input: { note: string; pictures?: boolean | null; videos: boolean }): Promise<SiteFillDto> {
+    const store = await this.prisma.store.findUnique({ where: { workspaceId }, select: { id: true, templateKey: true } });
+    if (!store) throw storeNotSetUp();
+    const { key: template, version } = templateOf(store.templateKey);
+    const open = await this.openProposal(store.id);
+    const asked = { template, version, pictures: input.pictures ?? open === null, videos: input.videos };
+    return input.note ? this.start(workspaceId, userId, { ...asked, note: input.note }, open ?? undefined) : this.start(workspaceId, userId, { ...asked, ...(open ? { fresh: true } : {}) });
+  }
+
+  /** The store's draft nobody answered yet: a proposal that waits, or a run that is making one. Null for neither. */
+  async standing(workspaceId: string): Promise<{ fillId: string; state: "waiting" | "making" } | null> {
+    const store = await this.prisma.store.findUnique({ where: { workspaceId }, select: { id: true } });
+    if (!store) return null;
+    await this.endLost(store.id);
+    const row = await this.prisma.storeSiteFill.findFirst({ where: { storeId: store.id, OR: [{ proposal: "open" }, { status: { in: [...FILL_RUNNING] } }] }, orderBy: { createdAt: "desc" }, select: { id: true, proposal: true } });
+    return row && { fillId: row.id, state: row.proposal === "open" ? "waiting" : "making" };
+  }
+
+  /**
    * Asks for a run. Refused before anything is queued when it could not write anything: no
    * address, a proposal still waiting for its answer, another template than the editor shows, a
    * group with nothing to write, a brief that is not complete, or a run already going. What only the model's side can refuse (credits, the plan, the AI

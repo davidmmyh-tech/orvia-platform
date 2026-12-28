@@ -43,7 +43,7 @@ const WORK_SHOWN = 50;
 /** The most work asked for directly in a chat that its Team chat is told. */
 const DIRECT_WORK_TOLD = 10;
 
-const workSelect = { id: true, role: true, campaignId: true, make: true, format: true, scenes: true, sceneFileId: true, brief: true, waitsForId: true, plan: { select: { direction: true } }, faceFileIds: true, sourceFileIds: true, cleanFileIds: true, full: true, what: true, status: true, error: true, changeNote: true, changePicture: true, changeSound: true, silentFileId: true, updatedAt: true, approvedAutomatically: true, campaign: { select: { title: true, conversation: { select: { id: true } } } }, drafts: { orderBy: { version: "desc" }, take: 1, select: { id: true, version: true, text: true, fileId: true, preview: true, pageId: true, sound: true, leftOff: true, credits: true, createdAt: true, pictures: { orderBy: { position: "asc" }, select: { id: true, fileId: true, format: true, forPosts: true } } } } } as const;
+const workSelect = { id: true, role: true, campaignId: true, make: true, format: true, scenes: true, sceneFileId: true, brief: true, waitsForId: true, plan: { select: { direction: true } }, faceFileIds: true, sourceFileIds: true, cleanFileIds: true, full: true, what: true, status: true, error: true, changeNote: true, changePicture: true, changeSound: true, silentFileId: true, updatedAt: true, approvedAutomatically: true, replacedById: true, campaign: { select: { title: true, conversation: { select: { id: true } } } }, drafts: { orderBy: { version: "desc" }, take: 1, select: { id: true, version: true, text: true, fileId: true, preview: true, pageId: true, sound: true, leftOff: true, credits: true, createdAt: true, pictures: { orderBy: { position: "asc" }, select: { id: true, fileId: true, format: true, forPosts: true } } } } } as const;
 type WorkRow = Prisma.CampaignTaskGetPayload<{ select: typeof workSelect }>;
 /** What was decided for a task, as it is answered: a video's storyboard (the one stored, or what a video asked before there were storyboards says), else its role's brief. */
 const briefOf = (task: WorkRow): TaskBrief | null => {
@@ -52,13 +52,15 @@ const briefOf = (task: WorkRow): TaskBrief | null => {
   const video = storyboardOfTask(task, task.drafts.length > 0);
   return video ? { video } : null;
 };
-/** `kept`: the ids, among the tasks' `silentFileId`, of videos still kept without their sound. `chats`: the chat each task asked for directly was asked in, for the ones a chat started. */
+/** `kept`: the ids, among the tasks' `silentFileId`, of videos still kept without their sound. `chats`: the chat whose proposal started each task asked for directly, and each campaign, by its id. */
 const toWork = (task: WorkRow, kept: ReadonlySet<string>, chats: ReadonlyMap<string, string>): TaskWorkDto => ({
   taskId: task.id,
   role: task.role as RoleId,
   campaignId: task.campaignId,
   campaignTitle: task.campaign?.title ?? null,
-  chatId: task.campaign?.conversation?.id ?? chats.get(task.id) ?? null,
+  // The chat that holds its card: a campaign started beside another has an empty one of its own.
+  chatId: chats.get(task.campaignId ?? task.id) ?? task.campaign?.conversation?.id ?? null,
+  replacedById: task.replacedById,
   approvedAutomatically: task.approvedAutomatically,
   make: task.make,
   shape: isVideoShape(task.format) ? task.format : null,
@@ -146,11 +148,11 @@ export class Tasks {
     return (await this.answered(workspaceId, [task]))[0]!;
   }
 
-  /** Tasks as they are answered. One read says which videos in review are still kept without their sound, so their sound can be changed alone; another, which chat each one asked for directly came from. */
+  /** Tasks as they are answered. One read says which videos in review are still kept without their sound, so their sound can be changed alone; another, which chat each one came from. */
   private async answered(workspaceId: string, tasks: WorkRow[]): Promise<TaskWorkDto[]> {
     const silent = tasks.flatMap((task) => (task.make === VIDEO_MAKE && task.status === "in_review" && task.silentFileId ? [task.silentFileId] : []));
     const kept = new Set(silent.length > 0 ? (await this.files.videoFacts(workspaceId, silent)).keys() : []);
-    const chats = await this.proposals.chatsOf(workspaceId, tasks.filter((task) => task.campaignId === null).map((task) => task.id));
+    const chats = await this.proposals.chatsOf(workspaceId, [...new Set(tasks.map((task) => task.campaignId ?? task.id))]);
     return tasks.map((task) => toWork(task, kept, chats));
   }
 
@@ -168,10 +170,11 @@ export class Tasks {
    * Every task of the workspace in one list (docs/features/plan-and-tasks.md, Tasks; plan 15, stage 7):
    * what needs a person first (a draft to review, a failed task, one paused for what they can end:
    * `needsPerson`), then what is being made, then the latest done. Filtered by group,
-   * role, campaign or chat. Cancelled tasks are left out.
+   * role, campaign or chat (its own campaign, and everything a proposal of it started). Cancelled tasks are left out.
    */
   async list(workspaceId: string, query: { group?: "needs_you" | "working" | "done"; role?: RoleId; campaignId?: string; chatId?: string }): Promise<{ items: TaskWorkDto[]; needsYou: number }> {
-    const where: Prisma.CampaignTaskWhereInput = { workspaceId, ...(query.role ? { role: query.role } : {}), ...(query.campaignId ? { campaignId: query.campaignId } : {}), ...(query.chatId ? { OR: [{ campaign: { conversation: { id: query.chatId } } }, { id: { in: await this.proposals.startedBy(workspaceId, query.chatId) }, campaignId: null }] } : {}) };
+    const started = query.chatId ? await this.proposals.startedBy(workspaceId, query.chatId) : [];
+    const where: Prisma.CampaignTaskWhereInput = { workspaceId, ...(query.role ? { role: query.role } : {}), ...(query.campaignId ? { campaignId: query.campaignId } : {}), ...(query.chatId ? { OR: [{ campaign: { conversation: { id: query.chatId } } }, { campaignId: { in: started } }, { id: { in: started }, campaignId: null }] } : {}) };
     const read = (group: "needs_you" | "working" | "done") => this.prisma.campaignTask.findMany({ where: { AND: [where, GROUP_WHERE[group]] }, orderBy: { updatedAt: "desc" }, take: WORK_SHOWN, select: workSelect });
     const wanted = query.group ? [query.group] : (["needs_you", "working", "done"] as const);
     const [rows, needsYou] = await Promise.all([Promise.all(wanted.map(read)), this.prisma.campaignTask.count({ where: { AND: [where, GROUP_WHERE.needs_you] } })]);
@@ -197,12 +200,32 @@ export class Tasks {
       where: { workspaceId, id: { in: ids }, campaignId: null, status: { not: "cancelled" } },
       orderBy: { createdAt: "desc" },
       take: DIRECT_WORK_TOLD,
-      select: { role: true, what: true, status: true, make: true, drafts: { orderBy: { version: "desc" }, take: 1, select: { pictures: { orderBy: { position: "asc" }, select: { fileId: true, file: { select: { originalName: true } } } } } } },
+      select: { id: true, role: true, what: true, status: true, make: true, drafts: { orderBy: { version: "desc" }, take: 1, select: { pictures: { orderBy: { position: "asc" }, select: { fileId: true, file: { select: { originalName: true } } } } } } },
     });
     return tasks.map(({ drafts, make, ...task }) => ({
       ...task,
       shots: make === "shots" && task.status === "approved" ? (drafts[0]?.pictures ?? []).flatMap(({ fileId, file }) => (fileId && file ? [{ fileId, name: file.originalName }] : [])) : [],
     }));
+  }
+
+  /**
+   * Work one chat asked for directly that new work can still take the place of, by its id: it was
+   * neither approved nor put aside. Null for any other: what is asked for then is more work.
+   */
+  async replaceable(workspaceId: string, conversationId: string, taskId: string | null | undefined): Promise<string | null> {
+    if (!taskId || !(await this.proposals.startedBy(workspaceId, conversationId)).includes(taskId)) return null;
+    return (await this.prisma.campaignTask.findFirst({ where: { id: taskId, ...this.undecided(workspaceId) }, select: { id: true } }))?.id ?? null;
+  }
+
+  /** The new work a person confirmed (`by`) takes the place of work asked for directly: that one ends, outdated, and names it. Approved or put aside meanwhile, it stays as it was. */
+  async replace(workspaceId: string, taskId: string, by: string, userId: string): Promise<void> {
+    const { count } = await this.prisma.campaignTask.updateMany({ where: { id: taskId, ...this.undecided(workspaceId) }, data: { status: "cancelled", replacedById: by, error: null, changeNote: null, changePicture: null, updatedAt: this.clock.now() } });
+    if (count > 0) this.logger.info({ event: TaskEvent.replaced, workspaceId, taskId, by, userId }, "Work asked for directly was replaced");
+  }
+
+  /** Work asked for directly that nobody approved or put aside. */
+  private undecided(workspaceId: string) {
+    return { workspaceId, campaignId: null, status: { in: [...OPEN, "in_review" as const] } };
   }
 
   /**
@@ -214,7 +237,7 @@ export class Tasks {
    * (`storage_full`, `plan_required`); the draft then stays in review. A campaign's video is kept
    * the same way when its draft is approved, with the same refusals from storage.
    */
-  async approve(caller: { workspaceId: string; accountId: string; managesFiles: boolean }, taskId: string, userId: string, utcOffsetMinutes = 0): Promise<TaskWorkDto> {
+  async approve(caller: { workspaceId: string; accountId: string; managesFiles: boolean }, taskId: string, userId: string, utcOffsetMinutes?: number): Promise<TaskWorkDto> {
     const { workspaceId } = caller;
     const made = await this.prisma.campaignTask.findFirst({
       where: { id: taskId, workspaceId, status: "in_review", campaignId: null },
@@ -253,14 +276,14 @@ export class Tasks {
    * same approval a person makes, in the name of who switched it on, marked as automatic. A plan's
    * tasks only. One that cannot be approved (the approval refused) stays in review for a person.
    */
-  async autoApprove(task: { id: string; workspaceId: string; accountId: string; campaignId: string | null; role: string }, approverId: string, utcOffsetMinutes: number): Promise<boolean> {
-    return task.campaignId ? this.approveByItself(task, approverId, utcOffsetMinutes) : false;
+  async autoApprove(task: { id: string; workspaceId: string; accountId: string; campaignId: string | null; role: string }, approverId: string): Promise<boolean> {
+    return task.campaignId ? this.approveByItself(task, approverId) : false;
   }
 
   /** The approval of a draft nobody pressed a button for, in the name of who agreed to it before: a role that approves by itself, or a film made for a draft store's template (sites/fill.md, "The film"). False when refused: it stays in review. */
-  async approveByItself(task: { id: string; workspaceId: string; accountId: string; campaignId: string | null; role: string }, approverId: string, utcOffsetMinutes = 0): Promise<boolean> {
+  async approveByItself(task: { id: string; workspaceId: string; accountId: string; campaignId: string | null; role: string }, approverId: string): Promise<boolean> {
     try {
-      await this.approve({ workspaceId: task.workspaceId, accountId: task.accountId, managesFiles: true }, task.id, approverId, utcOffsetMinutes);
+      await this.approve({ workspaceId: task.workspaceId, accountId: task.accountId, managesFiles: true }, task.id, approverId);
       await this.prisma.campaignTask.update({ where: { id: task.id }, data: { approvedAutomatically: true }, select: { id: true } });
       this.logger.info({ event: TaskEvent.approved, workspaceId: task.workspaceId, campaignId: task.campaignId, taskId: task.id, role: task.role, automatic: true }, "Draft approved automatically");
       return true;
@@ -302,7 +325,7 @@ export class Tasks {
   async discard(workspaceId: string, taskId: string, userId: string): Promise<TaskWorkDto> {
     const task = await this.prisma.campaignTask.findFirst({ where: { id: taskId, workspaceId }, select: { campaignId: true, role: true, status: true } });
     if (!task) throw notFound();
-    const { count } = task.campaignId ? { count: 0 } : await this.prisma.campaignTask.updateMany({ where: { id: taskId, workspaceId, campaignId: null, status: { in: [...OPEN, "in_review"] } }, data: { status: "cancelled", error: null, changeNote: null, changePicture: null, updatedAt: this.clock.now() } });
+    const { count } = task.campaignId ? { count: 0 } : await this.prisma.campaignTask.updateMany({ where: { id: taskId, ...this.undecided(workspaceId) }, data: { status: "cancelled", error: null, changeNote: null, changePicture: null, updatedAt: this.clock.now() } });
     if (count === 0) throw notCancellable();
     this.logger.info({ event: TaskEvent.discarded, workspaceId, taskId, role: task.role, from: task.status, userId }, "Work asked for directly was discarded");
     return this.work(workspaceId, taskId);

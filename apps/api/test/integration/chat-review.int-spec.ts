@@ -103,6 +103,19 @@ describe("Reviewing in the chat (integration)", () => {
       expect((told.posts as Array<{ channel: string; at: string }>).map(({ channel, at }) => ({ channel, at }))).toEqual(stored.map((post) => ({ channel: post.channel, at: post.scheduledAt.toISOString() })));
     });
 
+    it("says of a post whose day has passed that it will not go out by itself, and which one goes out at once", async () => {
+      const a = await work.store();
+      await t.setFlag("social_publishing", true);
+      const { card } = await work.confirmed(a, [{ ...CAMPAIGN, tasks: [CAMPAIGN.tasks[0]] }]);
+      await work.runTasks(a);
+      const task = await t.prisma.campaignTask.findFirstOrThrow({ where: { campaignId: card.items[0]!.targetId! }, select: { id: true } });
+      const day = (days: number) => new Date(t.clock.now().getTime() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      await t.prisma.taskDraft.updateMany({ where: { taskId: task.id }, data: { text: `### Post: linkedin | ${day(-2)} | 18:00\n**Caption:** Two days ago\n\n### Post: linkedin | now\n**Caption:** Right away\n\n### Post: linkedin | ${day(3)} | 18:00\n**Caption:** Later` } });
+      const { posts } = (await approval(a, task.id)).body.data as { posts: Array<{ atOnce: boolean; reason: string | null }> };
+      // What is said is the first thing that stands in the way: the two others only wait for the channel to be connected.
+      expect(posts.map(({ atOnce, reason }) => [atOnce, reason])).toEqual([[false, "missed"], [true, "no_account"], [false, "no_account"]]);
+    });
+
     it("keeps direct work for those who manage the files: a member is told they may not, and approving is refused the same", async () => {
       const a = await work.store();
       const photo = await work.photo(a);

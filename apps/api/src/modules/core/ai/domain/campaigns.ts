@@ -14,7 +14,8 @@ import { ChatEvent } from "./ai.events";
 import type { CampaignDto, CampaignListDto } from "./campaign.dto";
 import type { ChatAccessDto } from "./chat.dto";
 import { campaignStateOf } from "./campaign-rules";
-import { CHAT_ROLE, mayDelete, READ_MESSAGES_MAX, readWindow, SUMMARY_MAX_WORDS, titleOf, wordCount } from "./chat-rules";
+import { CHAT_ROLE, mayDelete, READ_MESSAGES_MAX, readWindow, SAID, SUMMARY_MAX_WORDS, titleOf, wordCount } from "./chat-rules";
+import { RunningReplies } from "./running-replies";
 
 const LIST_LIMIT = 100;
 
@@ -78,6 +79,7 @@ export class Campaigns {
     private readonly media: MediaRunner,
     private readonly briefs: Briefs,
     private readonly flags: FeatureFlags,
+    private readonly running: RunningReplies,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -118,7 +120,7 @@ export class Campaigns {
     if (!campaign) throw notFound();
     if (!talk) return { goal: campaign.goal, summary: campaign.conversation!.summary, messages: [] };
     const messages = await this.prisma.chatMessage.findMany({
-      where: { conversationId: campaign.conversation!.id, NOT: { role: "assistant", status: "failed" } },
+      where: { conversationId: campaign.conversation!.id, ...SAID },
       orderBy: { createdAt: "desc" },
       take: READ_MESSAGES_MAX,
       select: { id: true, role: true, content: true },
@@ -175,9 +177,10 @@ export class Campaigns {
 
   /** Deleted with its chat: by who started it, or the owner and admins. */
   async remove(caller: Membership, userId: string, campaignId: string): Promise<void> {
-    const campaign = await this.prisma.campaign.findFirst({ where: { id: campaignId, workspaceId: caller.workspaceId! }, select: { createdById: true } });
+    const campaign = await this.prisma.campaign.findFirst({ where: { id: campaignId, workspaceId: caller.workspaceId! }, select: { createdById: true, conversation: { select: { id: true } } } });
     if (!campaign) throw notFound();
     if (!mayDelete(caller.role, campaign.createdById, userId)) throw new AppException(ErrorCode.forbidden, HttpStatus.FORBIDDEN, "Only who started it, or the owner and admins, delete a campaign");
+    if (campaign.conversation) await this.running.stop(campaign.conversation.id);
     await this.prisma.campaign.delete({ where: { id: campaignId } });
     this.logger.info({ event: ChatEvent.campaignDeleted, accountId: caller.accountId, campaignId }, "Campaign deleted");
   }

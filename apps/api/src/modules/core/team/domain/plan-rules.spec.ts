@@ -1,7 +1,7 @@
 import { todayNote } from "@/modules/core/ai/ai.module";
 import { DIRECTION_MAX } from "./task-brief-rules";
 import { defaultSound } from "./video-sound-rules";
-import { changedPlan, directionOf, makersNow, planTasksNote, storedLines, unavailableIn, parsePlan, picturesAfterPosts, videoAfterPictures, VIDEO_MAKER, type PlanLine, PLAN_MAKERS, PLAN_MAX_TASKS, planRequest, planSystemTurn, startingStatus, TASK_WHAT_MAX, withoutLine, withWhat } from "./plan-rules";
+import { changedPlan, directionOf, directWorkNote, makersNow, planTasksNote, storedLines, unavailableIn, parsePlan, picturesAfterPosts, videoAfterPictures, VIDEO_MAKER, type PlanLine, PLAN_MAKERS, PLAN_MAX_TASKS, planRequest, planSystemTurn, standingPlanNote, startingStatus, TASK_WHAT_MAX, withoutLine, withWhat } from "./plan-rules";
 
 const NOW = new Date("2026-12-26T10:00:00Z");
 const products = [
@@ -257,6 +257,42 @@ describe("changing an approved plan", () => {
   it("a line that names nothing is added; one that names a task not there is refused", () => {
     expect(run([line("n", "social")], {}, [task("s", "social")])).toEqual({ waits: [null], ended: {} });
     expect(run([line("n", "social")], { n: "gone" }, [task("s", "social")])).toBeNull();
+  });
+});
+
+/** docs/features/ai-and-chat.md, Campaigns and When a card is outdated */
+describe("what the Team chat is told of work it can change", () => {
+  const task = (id: string, status = "approved") => ({ id, role: "social", waitsForId: null, what: "Three posts", status });
+  const post = { taskId: "s1", channel: "instagram", at: "Thursday 14 January 2027 at 18:30 (Cairo), tomorrow", picture: true, video: false, state: "scheduled" };
+
+  it("a campaign's tasks by id and its posts, how to change one, and how to start another campaign beside it", () => {
+    expect(standingPlanNote([])).toBe("");
+    const told = standingPlanNote([{ title: "Spring sale", tasks: [task("s1"), { ...task("d1", "in_review"), role: "designer", waitsForId: "s1" }], posts: [post] }]);
+    expect(told).toContain("[What this campaign already has]\n- task s1: social, done: made and approved: Three posts\n- task d1: designer, made, waits for the person to approve it, starts from task s1: Three posts");
+    expect(told).toContain("- instagram, Thursday 14 January 2027 at 18:30 (Cairo), tomorrow, scheduled, with a picture (from task s1)");
+    expect(told).toContain('"changes": the id of the task it changes');
+    expect(told).toContain('with "separate": true, and it starts as a campaign of its own');
+    // Posts written again are planned again, so the ones that keep their day are given it.
+    expect(told).toContain("gives each one that keeps its day the date and the time it has in this list");
+  });
+
+  it("names each campaign when a chat started several, and which one a new task joins", () => {
+    const told = standingPlanNote([{ title: "Spring sale", tasks: [task("s1")], posts: [] }, { title: "Eid offers", tasks: [task("s2")], posts: [] }]);
+    expect(told).toContain('[What the campaign "Spring sale" already has]');
+    expect(told).toContain('[What the campaign "Eid offers" already has]');
+    expect(told).toContain('joins "Spring sale", or the campaign of the task the item changes');
+  });
+
+  it("work asked for directly by its id, so one still to approve is made again in its place and one that is done is not", () => {
+    expect(directWorkNote([])).toBe("");
+    const told = directWorkNote([{ id: "w1", role: "designer", what: "On marble", status: "in_review" }, { id: "w2", role: "video", what: "A reel", status: "approved", shots: [{ fileId: "f1", name: "tote.png" }] }]);
+    expect(told).toContain("- work w1: designer, made, waits for the person to approve it: On marble");
+    expect(told).toContain("- work w2: video, done: made and approved: A reel\n  - its picture (file id f1): tote.png");
+    expect(told).toContain('"changes": the id of that work');
+  });
+
+  it("days and hours the person named are written as dates; none is made up", () => {
+    expect(planTasksNote(PLAN_MAKERS)).toContain('is said in the social task\'s "what" as a date and a time (such as 2027-01-14 at 18:30), counted from today');
   });
 });
 

@@ -30,7 +30,7 @@ export interface RunwareTextOptions {
   /** Tests pass a fake Runware; everything else uses the global fetch. */
   fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
-  /** Wait for the call to be accepted, and between pieces. */
+  /** The longest wait for an answer to begin, and between two pieces of it. How long a whole answer takes has no limit here. */
   connectTimeoutMs?: number;
   idleTimeoutMs?: number;
 }
@@ -67,6 +67,8 @@ interface ModelSchema {
   components?: { schemas?: { RequestBody?: { items?: { properties?: { settings?: { properties?: Record<string, unknown> }; inputs?: { properties?: Record<string, unknown> } } } } } };
 }
 
+/** Whether an answer came as one body and not as a stream of pieces. */
+const isWhole = (res: Response): boolean => (res.headers.get("content-type") ?? "").includes("application/json");
 const count = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
 const FINISH: Record<string, TextFinish> = { stop: "stop", length: "length", content_filter: "content_filter" };
 /** Runware's own refusals of what was asked or written. */
@@ -114,13 +116,17 @@ export class RunwareTextModel implements TextModelProvider {
       { provider: this.name, operation: TextModelOperation.stream, log: this.options.log, sleep: this.options.sleep, policy: { attempts: 3, timeoutMs: this.options.connectTimeoutMs ?? 60_000, delaysMs: [1_000, 4_000] } },
       async (timeout) => {
         const taskUUID = randomUUID();
+        // The signal of a fetch also ends its body, so the timer is not handed over itself: it would cut an answer that takes longer to write than to begin.
+        const waiting = new AbortController();
+        const late = () => waiting.abort(timeout.reason);
+        timeout.addEventListener("abort", late, { once: true });
         let answer: Response;
         try {
           answer = await this.fetch(RUNWARE_TEXT_API_URL, {
             method: "POST",
             headers: { authorization: `Bearer ${this.options.apiKey}`, "content-type": "application/json", accept: "text/event-stream" },
             body: JSON.stringify([{ ...task, taskUUID }]),
-            signal: request.signal ? AbortSignal.any([timeout, request.signal]) : timeout,
+            signal: request.signal ? AbortSignal.any([waiting.signal, request.signal]) : waiting.signal,
           });
         } catch (cause) {
           const name = (cause as Error | undefined)?.name;
@@ -129,6 +135,8 @@ export class RunwareTextModel implements TextModelProvider {
         }
         if (!answer.ok) throw failure(answer.status, ((await answer.json().catch(() => null)) as RunwareChunk | null)?.errors);
         if (!answer.body) throw new ProviderUnavailable(ProviderErrorCode.badResponse, { retryable: false });
+        // The stream began: from here only silence ends it (streamLines). An answer in one body stays under the timer.
+        if (!isWhole(answer)) timeout.removeEventListener("abort", late);
         return { res: answer, taskId: taskUUID };
       },
     );
@@ -155,7 +163,7 @@ export class RunwareTextModel implements TextModelProvider {
       }
     };
 
-    if ((res.headers.get("content-type") ?? "").includes("application/json")) {
+    if (isWhole(res)) {
       // Not a stream after all: one body with the whole answer, or the errors.
       const body = parse(await res.text()) as RunwareChunk & { data?: RunwareChunk[] };
       if (body.errors?.length) throw streamFailure(body.errors, this.name);

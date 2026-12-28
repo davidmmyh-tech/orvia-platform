@@ -5,8 +5,9 @@ import { useState } from "react";
 import { CostNote } from "@/lib/flow/cost-note";
 import { useWorkspaceAccount } from "@/lib/flow/use-workspace-account";
 import { useT } from "@/lib/i18n";
-import { ReviewCard, ReviewMaking, type ReviewPhase, ReviewUnread } from "@/lib/review/review-card";
+import { ReviewCard, ReviewMaking, ReviewOutdated, type ReviewPhase, ReviewUnread } from "@/lib/review/review-card";
 import { isInRow, useReviewFrame } from "@/lib/review/review-frame";
+import { useReviewHold } from "@/lib/review/review-place";
 import { type Asking, TaskDecision } from "../../shared/task-decision";
 import { TaskDraft } from "../../shared/task-draft";
 import { TaskProblem } from "../../shared/task-problem";
@@ -22,7 +23,8 @@ import { useShownTask, useTaskApproval } from "./use-shown-task";
  * One piece of the team's work as a card in the chat (ai-and-chat.md, Reviewing in the chat):
  * pictures, a video, posts, a 3D model or a campaign's page, in whichever state it is in now. The
  * draft and the answers are the ones of the Tasks page (TaskDraft, TaskDecision), with what
- * approving does and what changes cost beside them, and the way to where the work is. Read from
+ * approving does and what changes cost beside them, and the way to where the work is. A task
+ * another one took the place of says it is outdated, with the way there. Read from
  * the API each time; the card keeps nothing. UI only; see useShownTask and useTaskReview.
  */
 export function TaskReviewCard({ workspaceId, taskId }: { workspaceId: string; taskId: string }) {
@@ -42,10 +44,11 @@ function Card({ workspaceId, work }: { workspaceId: string; work: TaskWork }) {
   const named = taskTitleKey(work);
   const title = named ? t(named) : work.what;
   const phase = phaseOf(work);
+  const hold = useReviewHold(work.taskId, work.campaignId);
   // The row it was opened from says what was asked for.
   const inRow = isInRow(useReviewFrame());
   return (
-    <ReviewCard workId={work.taskId} role={work.role} title={title} badge={<TaskStatusBadge task={work} />} phase={phase}>
+    <ReviewCard workId={work.taskId} role={work.role} title={title} badge={<TaskStatusBadge task={work} />} phase={phase} hold={hold}>
       {named && work.what && !inRow && (
         <p dir="auto" className="text-[13px] text-muted-foreground">
           {work.what}
@@ -54,6 +57,8 @@ function Card({ workspaceId, work }: { workspaceId: string; work: TaskWork }) {
       <TaskProblem work={work} />
       {phase === "making" ? (
         <ReviewMaking label={isMakingFull(work) ? t("team.product.makingFull") : t("team.card.making", { role: t(`roles.${work.role}.name`) })} />
+      ) : work.status === "cancelled" && work.replacedById ? (
+        <ReviewOutdated by={work.replacedById} />
       ) : work.status === "cancelled" ? (
         <p className="text-[13px] text-muted-foreground">{t("team.card.discarded")}</p>
       ) : (

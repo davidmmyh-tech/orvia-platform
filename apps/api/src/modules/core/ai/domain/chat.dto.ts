@@ -54,6 +54,8 @@ export const PROPOSAL_STATUSES = ["open", "confirmed", "partial", "dismissed", "
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 export const PROPOSAL_TARGETS = ["campaign", "product_drafts", "product_work", "video_work", "site_fill", "page"] as const;
 export const PROPOSAL_ITEM_STATES = ["waiting", "started", "refused"] as const;
+export const PROPOSAL_STANDINGS = ["current", "held", "earlier", "replaced"] as const;
+export type ProposalStanding = (typeof PROPOSAL_STANDINGS)[number];
 
 /** One piece of the work: a role's part, and where it stands. */
 export class ProposalItemDto {
@@ -80,6 +82,9 @@ export class ProposalItemDto {
 
   @ApiProperty({ type: String, nullable: true, example: "credits_exhausted", description: "Refused: the error code its module answered. Null otherwise." })
   errorCode: string | null;
+
+  @ApiProperty({ type: [String], format: "uuid", description: "Still to start: the ids of the work of this workspace that confirming it takes the place of (a task of a campaign that is changed, a campaign whose plan still waits for an answer, a draft asked for again). Until the proposal is decided, the cards of that work say a change of it waits, and are not approved. Empty: it adds to what there is." })
+  replaces: string[];
 }
 
 /** The work the Team chat proposed in a reply (ai-and-chat.md, Proposals): one card the person confirms, an item per role. */
@@ -100,11 +105,21 @@ export class ChatProposalDto {
   @ApiProperty({ enum: DROPPED_PARTS, enumName: "DroppedPart", isArray: true, description: "What of the work the team wrote could not be prepared, also after it was written again once, so the person can ask for it again. `part`: a role's part of the work. `brief`: what was decided for a task, which stands without it. `scene`, `picture`, `photo`: one of a video, a set, or a photo to work from. `put_on`: something that was to be written on a piece. Empty: nothing was lost. With no items, nothing can be confirmed." })
   dropped: DroppedPart[];
 
-  @ApiProperty({ enum: PROPOSAL_NOTES, enumName: "ProposalNote", isArray: true, description: "What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it). From an item that started, only `no_social_account`, for as long as no channel is connected." })
+  @ApiProperty({ enum: PROPOSAL_NOTES, enumName: "ProposalNote", isArray: true, description: "What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it), `changes_approved` (it changes a campaign that is approved: a post written again comes off the calendar), `joins_campaign` (its tasks are added to the approved campaign its chat already has). From an item that started, only `no_social_account`, for as long as no channel is connected." })
   notes: ProposalNote[];
 
   @ApiProperty({ description: "Whether the caller may confirm it: a work that holds the site's or a page's item is the owner's and admins'." })
   canConfirm: boolean;
+
+  @ApiProperty({
+    enum: PROPOSAL_STANDINGS,
+    enumName: "ProposalStanding",
+    description: "Whether what it says still stands in its chat, worked out each time it is read. `current`: nothing was written after it, or it is decided. `held`: something was written after it and the team is answering that now, so it can neither be confirmed nor changed until then (`proposal_held`). `earlier`: the chat went on after it and nothing took its place; it can still be confirmed, and is shown as from before the last message. `replaced`: a newer proposal took its place (`replacedById`), so what of it did not start is outdated for good (`proposal_outdated`).",
+  })
+  standing: ProposalStanding;
+
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "The newer proposal of the same chat that took its place. Null: none did." })
+  replacedById: string | null;
 }
 
 export class ChatMessageDto {
@@ -129,6 +144,9 @@ export class ChatMessageDto {
   @ApiProperty({ type: String, nullable: true, description: "Who wrote it: a person's name; null for replies, and once they are deleted.", example: "Test Owner" })
   authorName: string | null;
 
+  @ApiProperty({ description: "Whether the caller wrote it. A chat is shared by everyone in the workspace, so a message that is not theirs is shown with its writer's name. False for replies." })
+  mine: boolean;
+
   @ApiProperty({ type: Number, nullable: true, description: "Replies: the AI credits it used (its real cost, ai-and-chat.md).", example: 3 })
   credits: number | null;
 
@@ -148,6 +166,9 @@ export class ChatConversationDetailDto {
 
   @ApiProperty({ type: [ChatMessageDto], description: "Oldest first." })
   messages: ChatMessageDto[];
+
+  @ApiProperty({ description: "Whether a reply is being written in it now, whoever asked for it and wherever: it goes on when their page is closed, and `chat_stopReply` stops it. While it is, no other can be asked for (`chat_reply_running`)." })
+  replying: boolean;
 }
 
 /** What the composer needs to know, wherever a chat is shown: whether the team can reply, which role answers, and whether it reads pictures. */

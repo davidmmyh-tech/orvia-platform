@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { SIMULATED_RATES, type SimulatedTextModel } from "@/infra/providers/ai/adapters/simulated-text-model.adapter";
 import { TEXT_MODEL } from "@/infra/providers/ai/text-model.port";
-import { ChatCompaction, Chats, todayNote } from "@/modules/core/ai/ai.module";
+import { ChatCompaction, Chats, RunningReplies, todayNote } from "@/modules/core/ai/ai.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { prepareWorkspace, startCampaign, startChat } from "./chat-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
@@ -29,7 +29,7 @@ const NOTHING_WAITS = "[Waiting for the person's answer now, in the whole worksp
 /** A turn as the person wrote it: without what the model is told of the language to reply in (chat-rules.ts). */
 const written = (turn: { content: string } | undefined): string | undefined => turn?.content.replace(/(?:\n+\[(?:If this asks for work|Reply to this in) [^\]]*\])+$/, "");
 /** What a work of which nothing could be read is kept as: the person is told, with nothing to confirm (ai-and-chat.md, Proposals). */
-const nothingOf = (...dropped: string[]) => ({ id: expect.any(String) as string, items: [], status: "dismissed", notes: [], dropped, canConfirm: false });
+const nothingOf = (...dropped: string[]) => ({ id: expect.any(String) as string, items: [], status: "dismissed", notes: [], dropped, canConfirm: false, standing: "current", replacedById: null });
 
 /** The server-sent events of a reply. */
 const eventsOf = (text: string): StreamEvent[] =>
@@ -78,8 +78,12 @@ describe("AI and chat (integration)", () => {
     return { ...a, workspaceId, campaigns: `/v1/workspaces/${workspaceId}/campaigns`, chat: `/v1/workspaces/${workspaceId}/chat/conversations` };
   }
 
-  /** The reply stream's events. */
-  const reply = async (browser: Browser, path: string) => eventsOf((await browser.post(`${path}/reply`).buffer(true).expect(200)).text);
+  /** The reply stream's events, once what follows the reply (its chat's summary) is over too. */
+  const reply = async (browser: Browser, path: string) => {
+    const { text } = await browser.post(`${path}/reply`).buffer(true).expect(200);
+    await t.app.get(RunningReplies).idle();
+    return eventsOf(text);
+  };
   /** A reply refused before the stream: the JSON error. */
   const refused = async (browser: Browser, path: string, status: number) => (await browser.post(`${path}/reply`).expect(status)).body as { errorCode: string };
 
@@ -205,9 +209,9 @@ describe("AI and chat (integration)", () => {
     // The simulated model repeats what it is asked, so a message that holds a block comes back with it.
     const work = (...items: Array<Record<string, unknown>>) => "```proposal work " + JSON.stringify({ items }) + " ```";
     const campaignWork = work({ kind: "campaign", ...campaign });
-    const waiting = { state: "waiting", target: null, targetId: null, targetIds: [], errorCode: null };
+    const waiting = { state: "waiting", target: null, targetId: null, targetIds: [], errorCode: null, replaces: [] };
     type Item = { kind: string; role: string | null; payload: Record<string, unknown>; state: string; target: string | null; targetId: string | null; errorCode: string | null };
-    type Card = { id: string; status: string; items: Item[]; notes: string[]; canConfirm: boolean };
+    type Card = { id: string; status: string; items: Item[]; notes: string[]; canConfirm: boolean; standing: string; replacedById: string | null };
 
     beforeEach(async () => {
       for (const flag of ["agents", "sites", "site_pages"]) await t.setFlag(flag, true);
@@ -238,6 +242,8 @@ describe("AI and chat (integration)", () => {
           // The second campaign and the poem: the person is told that a part is missing.
           dropped: ["part"],
           canConfirm: true,
+          standing: "current",
+          replacedById: null,
         },
       ]);
       expect(await t.prisma.chatProposal.findMany({ select: { kind: true, payload: true } })).toEqual([{ kind: "work", payload: { items: [{ ...campaign, direction: "", kind: "campaign" }, { ...page, kind: "page" }], dropped: ["part"] } }]);
@@ -358,11 +364,28 @@ describe("AI and chat (integration)", () => {
       await a.browser.post(`${base(a)}/conversations/${chat.id}/messages`, { content: `No page ${again}` }).expect(201);
       const second = ((await reply(a.browser, `${base(a)}/conversations/${chat.id}`)).at(-1)!.data.proposals as Card[])[0]!;
       expect(second).toMatchObject({ status: "open", items: [{ payload: { goal: "Spring sale, posts only" } }] });
-      const kept = await t.prisma.chatProposal.findMany({ select: { id: true, status: true, decidedById: true } });
+      const kept = await t.prisma.chatProposal.findMany({ select: { id: true, status: true, decidedById: true, replacedById: true } });
       expect(kept).toHaveLength(2);
-      expect(kept).toEqual(expect.arrayContaining([{ id: first, status: "dismissed", decidedById: null }, { id: second.id, status: "open", decidedById: null }]));
-      // What was put aside is decided: it cannot be confirmed in place of the new one.
-      expect((await a.browser.post(`${base(a)}/proposals/${first}/confirm`).expect(409)).body.errorCode).toBe("proposal_decided");
+      expect(kept).toEqual(expect.arrayContaining([{ id: first, status: "dismissed", decidedById: null, replacedById: second.id }, { id: second.id, status: "open", decidedById: null, replacedById: null }]));
+      // The first says it is outdated and names the one that took its place, and neither confirms nor changes any more.
+      const read = (await a.browser.get(`${base(a)}/conversations/${chat.id}`).expect(200)).body.data.messages as Array<{ proposals: Card[] }>;
+      expect(read.flatMap((message) => message.proposals).map(({ id, standing, replacedById }) => ({ id, standing, replacedById }))).toEqual([{ id: first, standing: "replaced", replacedById: second.id }, { id: second.id, standing: "current", replacedById: null }]);
+      expect((await a.browser.post(`${base(a)}/proposals/${first}/confirm`).expect(409)).body.errorCode).toBe("proposal_outdated");
+      expect((await a.browser.put(`${base(a)}/proposals/${first}/items/1`, { payload: page }).expect(409)).body.errorCode).toBe("proposal_outdated");
+      expect((await a.browser.post(`${base(a)}/proposals/${first}/dismiss`).expect(409)).body.errorCode).toBe("proposal_decided");
+    });
+
+    it("of a work that partly started, only the rest is outdated once it is proposed again: what started stays", async () => {
+      await saveSettings();
+      const a = await account();
+      // The workspace has no store yet: the page's own refusal. The campaign beside it starts.
+      const { chat, cards } = await proposed(a, work({ kind: "page", ...page }, { kind: "campaign", ...campaign }));
+      expect(await confirm(a, cards[0]!.id)).toMatchObject({ status: "partial", standing: "current" });
+      await a.browser.post(`${base(a)}/conversations/${chat.id}/messages`, { content: `Another page ${work({ kind: "page", ...page, title: "Gift sets" })}` }).expect(201);
+      const again = ((await reply(a.browser, `${base(a)}/conversations/${chat.id}`)).at(-1)!.data.proposals as Card[])[0]!;
+      const first = (await a.browser.get(`${base(a)}/conversations/${chat.id}`).expect(200)).body.data.messages[1].proposals[0] as Card;
+      expect(first).toMatchObject({ status: "confirmed", standing: "replaced", replacedById: again.id, items: [{ state: "refused" }, { state: "started", target: "campaign" }] });
+      expect((await a.browser.post(`${base(a)}/proposals/${first.id}/confirm`).expect(409)).body.errorCode).toBe("proposal_outdated");
     });
 
     it("confirming starts each item through its own module: a campaign from this chat with the proposed tasks, approved; it cannot be confirmed twice", async () => {
@@ -603,9 +626,9 @@ describe("AI and chat (integration)", () => {
       const a = await account();
       const { id } = await startChat(a.browser, a.workspaceId, { content: "one two three four five" });
       const membership = { memberId: a.ownerMember.id, accountId: a.accountId, role: "owner" as const, workspaceId: a.workspaceId };
-      const started = await t.app.get(Chats).reply(membership, id);
-      const stop = new AbortController();
-      const message = await started.run(stop.signal, () => stop.abort());
+      const chats = t.app.get(Chats);
+      const started = await chats.reply(membership, id);
+      const message = await started.run(() => void t.app.get(RunningReplies).stop(id));
       expect(message).toMatchObject({ status: "stopped", content: "Test" });
       expect(message.credits).toBeGreaterThan(0);
       expect((await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).monthly).toBe(CREDITS - message.credits!);

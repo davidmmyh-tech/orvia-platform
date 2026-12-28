@@ -10,6 +10,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { ReviewFrameProvider } from "@/lib/review/review-frame";
+import { ReviewPlaceProvider, useReviewPlace } from "@/lib/review/review-place";
 import { ROLE_IDS } from "@/lib/roles/role-ids";
 import { WorkCard } from "../../shared/work-card";
 import type { Waiting } from "../../shared/use-waiting";
@@ -28,6 +29,8 @@ const roleOf = (role: string): RoleId => ((ROLE_IDS as readonly string[]).includ
 export function WaitingDialog({ workspaceId, waiting, onClose }: { workspaceId: string; waiting: Waiting; onClose: () => void }) {
   const { t } = useT();
   const { rows, open, toggle } = useWaitingRows(waiting);
+  // Opened over a chat: what holds a draft there holds it here, and no other card can be led to from a list on top of it.
+  const { hold } = useReviewPlace();
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
       <DialogContent closeLabel={t("ui.close")} className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 p-4 sm:max-w-2xl sm:p-6">
@@ -58,9 +61,11 @@ export function WaitingDialog({ workspaceId, waiting, onClose }: { workspaceId: 
                     <RowTitle row={row} />
                   </AccordionTrigger>
                   <AccordionContent className="pb-3">
-                    <ReviewFrameProvider value="in_row">
-                      <WorkCard workspaceId={workspaceId} kind={row.kind} id={row.id} />
-                    </ReviewFrameProvider>
+                    <ReviewPlaceProvider value={{ hold, show: null }}>
+                      <ReviewFrameProvider value="in_row">
+                        <WorkCard workspaceId={workspaceId} kind={row.kind} id={row.id} />
+                      </ReviewFrameProvider>
+                    </ReviewPlaceProvider>
                   </AccordionContent>
                 </AccordionItem>
               ))}

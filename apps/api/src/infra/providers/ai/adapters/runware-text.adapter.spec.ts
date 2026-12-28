@@ -222,6 +222,49 @@ describe("RunwareTextModel: failures", () => {
     expect(calls).toBe(1);
   });
 
+  describe("the time an answer takes", () => {
+    /** An answer whose pieces come `everyMs` apart, ended by its request's signal as a real fetch's body is. */
+    const slow = (everyMs: number, pieces: number) =>
+      (async (_input: string | URL | Request, init?: RequestInit) => {
+        const encoder = new TextEncoder();
+        const event = (body: object) => encoder.encode(`data: ${JSON.stringify(body)}\n\n`);
+        const body = new ReadableStream<Uint8Array>({
+          async start(controller) {
+            init!.signal!.addEventListener("abort", () => controller.error(init!.signal!.reason));
+            for (let piece = 0; piece < pieces && !init!.signal!.aborted; piece += 1) {
+              controller.enqueue(event({ delta: { text: `${String(piece)} ` } }));
+              await new Promise((resolve) => setTimeout(resolve, everyMs));
+            }
+            if (init!.signal!.aborted) return;
+            controller.enqueue(event({ finishReason: "stop", cost: 0.001 }));
+            controller.close();
+          },
+        });
+        return new Response(body, { headers: { "content-type": "text/event-stream" } });
+      }) as typeof globalThis.fetch;
+    const waits = (fetch: typeof globalThis.fetch, times: { connectTimeoutMs: number; idleTimeoutMs: number }) => new RunwareTextModel({ apiKey: KEY, log: recordingLog(), fetch, sleep: async () => undefined, ...times });
+
+    it("is as long as the answer needs, once it has begun: the wait for it to begin does not cut it", async () => {
+      const pieces = await collect(waits(slow(20, 6), { connectTimeoutMs: 40, idleTimeoutMs: 1_000 }).stream(request()));
+      expect(pieces.filter((piece) => piece.type === "text")).toHaveLength(6);
+      expect(pieces.at(-1)).toMatchObject({ type: "done", finish: "stop" });
+    });
+
+    it("ends when it falls silent, and when whoever asked stops it", async () => {
+      await expect(collect(waits(slow(500, 2), { connectTimeoutMs: 1_000, idleTimeoutMs: 30 }).stream(request()))).rejects.toMatchObject({ errorCode: ProviderErrorCode.timeout });
+      const stop = new AbortController();
+      const read: TextPiece[] = [];
+      const reading = (async () => {
+        for await (const piece of waits(slow(20, 50), { connectTimeoutMs: 1_000, idleTimeoutMs: 1_000 }).stream(request({ signal: stop.signal }))) {
+          read.push(piece);
+          if (piece.type === "text") stop.abort(new Error("stopped"));
+        }
+      })();
+      await expect(reading).rejects.toThrow("stopped");
+      expect(read.filter((piece) => piece.type === "text")).toHaveLength(1);
+    });
+  });
+
   it("fails on an errors event in the stream, after the text so far, without sending the task again", async () => {
     const fake = fakeRunware({ events: () => [{ delta: { text: "The" }, finishReason: null }, { errors: [{ code: "timeoutProvider", message: "The provider timed out." }] }] });
     const pieces: TextPiece[] = [];

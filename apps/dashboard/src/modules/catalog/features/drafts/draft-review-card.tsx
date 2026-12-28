@@ -9,11 +9,13 @@ import { RateOutput } from "@/lib/feedback/rate-output";
 import { PausedWay } from "@/lib/flow/paused-way";
 import { useT } from "@/lib/i18n";
 import { ChangesForm } from "@/lib/review/changes-form";
-import { ReviewBadge, ReviewCard, ReviewEffect, ReviewMaking, ReviewUnread } from "@/lib/review/review-card";
+import { ReviewBadge, ReviewCard, ReviewChanging, ReviewEffect, ReviewMaking, ReviewUnread, ReviewWaits } from "@/lib/review/review-card";
+import { useReviewHold } from "@/lib/review/review-place";
 import { isDraftRunning } from "../../shared/catalog-queries";
-import { formatMoney, localText } from "../../shared/catalog-rules";
+import { localText } from "../../shared/catalog-rules";
 import type { Catalog, DraftGroup, ProductDraft, ProductProposal } from "../../shared/catalog.service";
 import { ChangeError, Fact } from "../../shared/parts";
+import { DraftNumbers } from "./draft-numbers";
 import { wordsLine } from "./drafts.schema";
 import { useDraftReview, useShownDraft } from "./use-drafts";
 
@@ -21,7 +23,8 @@ const GROUPS = ["texts", "details", "variants", "pictures"] as const satisfies r
 
 /**
  * A product the Store manager drafted, as a card in the chat (ai-and-chat.md, Reviewing in the
- * chat; commerce/store-manager.md): its name, price, stock and pictures, what approving does and
+ * chat; commerce/store-manager.md): its name, price, stock and pictures (for a product that
+ * exists, what each number becomes), what approving does and
  * what it would still lack, and the same answers as on the products page. Changes go to one part
  * of the draft at a time, as there. Leaving out a proposed category or spec, and every detail, is
  * on the products page, one click away. UI only; see useShownDraft and useDraftReview.
@@ -38,10 +41,12 @@ function Card({ workspaceId, draft, catalog }: { workspaceId: string; draft: Pro
   const [group, setGroup] = useState<DraftGroup>("texts");
   const groupId = useId();
   const review = useDraftReview(workspaceId, draft);
+  const hold = useReviewHold(draft.id);
   const { proposal } = draft;
   const running = isDraftRunning(draft);
   const ready = !running && draft.decision === "open" && proposal !== null;
-  const title = (proposal && localText(proposal.title, locale)) || wordsLine(draft.words) || t("catalog.draft.picturesOnly");
+  // A draft that leaves the name as it is has none of its own: the product's says which one it is.
+  const title = (proposal && localText(proposal.title, locale)) || (draft.product && localText(draft.product.title, locale)) || wordsLine(draft.words) || t("catalog.draft.picturesOnly");
   const list = new Intl.ListFormat(locale, { type: "conjunction" });
   return (
     <ReviewCard
@@ -50,6 +55,7 @@ function Card({ workspaceId, draft, catalog }: { workspaceId: string; draft: Pro
       title={title}
       badge={<ReviewBadge state={running ? "making" : ready ? "waiting" : draft.decision === "applied" ? "approved" : draft.decision === "discarded" ? "discarded" : "failed"} />}
       phase={running ? "making" : ready ? "ready" : "settled"}
+      hold={hold}
     >
       {running ? (
         <ReviewMaking label={t("catalog.draft.row.running")} />
@@ -60,10 +66,11 @@ function Card({ workspaceId, draft, catalog }: { workspaceId: string; draft: Pro
               {t("catalog.draft.review.redoFailed")} {t(`catalog.draft.error.${draft.error}`)}
             </p>
           )}
-          <Preview workspaceId={workspaceId} proposal={proposal} catalog={catalog} />
-          {!asking && (
+          <Preview workspaceId={workspaceId} draft={draft} proposal={proposal} catalog={catalog} />
+          {!asking && hold?.why !== "changing" && (
             <ReviewEffect>
               {draft.approves && <p>{t(`catalog.draft.approves.${draft.approves}`)}</p>}
+              {draft.product?.saleEnds && <p>{t("catalog.draft.approves.saleEnds")}</p>}
               {newNames(proposal).length > 0 && <p>{t("catalog.draft.approves.creates", { names: list.format(newNames(proposal).map((name) => localText(name, locale))) })}</p>}
               {draft.missing.length > 0 && (
                 <p>
@@ -95,11 +102,13 @@ function Card({ workspaceId, draft, catalog }: { workspaceId: string; draft: Pro
                 <p className="text-[13px] text-muted-foreground">{t("catalog.draft.changes.part.hint")}</p>
               </div>
             </ChangesForm>
+          ) : hold?.why === "changing" ? (
+            <ReviewChanging by={hold.by} />
           ) : (
             <div className="space-y-2">
               <ChangeError error={review.approve.error ?? review.discard.error} />
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" loading={review.approve.isPending} disabled={review.busy} aria-label={t("review.approve.named", { title })} onClick={() => review.approve.mutate({ category: false, specs: new Set() })}>
+                <Button size="sm" loading={review.approve.isPending} disabled={review.busy || hold !== null} aria-label={t("review.approve.named", { title })} onClick={() => review.approve.mutate({ category: false, specs: new Set() })}>
                   <Check aria-hidden />
                   {t("review.approve")}
                 </Button>
@@ -108,6 +117,7 @@ function Card({ workspaceId, draft, catalog }: { workspaceId: string; draft: Pro
                   {t("review.changes")}
                 </Button>
                 <Discard title={title} review={review} />
+                <ReviewWaits hold={hold} />
               </div>
             </div>
           )}
@@ -155,7 +165,7 @@ function Discard({ title, review }: { title: string; review: ReturnType<typeof u
 }
 
 /** The product as it was drafted, in short: its pictures, description, price, stock and options. */
-function Preview({ workspaceId, proposal, catalog }: { workspaceId: string; proposal: ProductProposal; catalog: Catalog }) {
+function Preview({ workspaceId, draft, proposal, catalog }: { workspaceId: string; draft: ProductDraft; proposal: ProductProposal; catalog: Catalog }) {
   const { t, locale } = useT();
   const description = localText(proposal.description, locale);
   const units = new Intl.ListFormat(locale, { type: "unit" });
@@ -176,12 +186,7 @@ function Preview({ workspaceId, proposal, catalog }: { workspaceId: string; prop
         </p>
       )}
       <dl className="divide-y divide-border text-sm [&>div]:py-1.5">
-        <Fact label={t("catalog.draft.review.price")}>
-          <span className="tabular-nums">{proposal.price === null ? t("catalog.draft.review.noPrice") : formatMoney(proposal.price, catalog.currency, catalog.minorUnits, locale)}</span>
-        </Fact>
-        <Fact label={t("catalog.draft.review.stock")}>
-          <span className="tabular-nums">{proposal.stock === null ? t("catalog.draft.review.noStock") : new Intl.NumberFormat(locale).format(proposal.stock)}</span>
-        </Fact>
+        <DraftNumbers draft={draft} proposal={proposal} catalog={catalog} />
         {proposal.options.map((option, at) => (
           <Fact key={at} label={localText(option.name, locale)}>
             {units.format(option.values.map((value) => localText(value, locale)))}

@@ -12,8 +12,8 @@ export interface ProposalAsk {
   conversationId: string;
 }
 
-/** What a card says before it is confirmed. `no_social_account`: its posts have no connected channel to go out on. `pictures_without_product`: no photo of the product was sent, so its pictures will not show it. `changes_approved`: it changes a campaign already approved, and posts it writes again come off the calendar. */
-export const PROPOSAL_NOTES = ["no_social_account", "pictures_without_product", "changes_approved"] as const;
+/** What a card says before it is confirmed. `no_social_account`: its posts have no connected channel to go out on. `pictures_without_product`: no photo of the product was sent, so its pictures will not show it. `changes_approved`: it changes a campaign already approved, and posts it writes again come off the calendar. `joins_campaign`: its tasks are added to the campaign its chat already has. */
+export const PROPOSAL_NOTES = ["no_social_account", "pictures_without_product", "changes_approved", "joins_campaign"] as const;
 export type ProposalNote = (typeof PROPOSAL_NOTES)[number];
 /** The notes that still hold once the work started, and are said on the card for as long as they are true: the posts are planned, and still have nowhere to go out. The others are only about what confirming will make. */
 export const NOTES_AFTER_START: readonly ProposalNote[] = ["no_social_account"];
@@ -74,13 +74,20 @@ export interface ProposalKind<T = unknown> extends ProposalKindInfo {
   /**
    * What the person should know before confirming, as keys the apps word (`ProposalNote`): what
    * confirming will not do by itself. Asked each time the proposal is shown: for an item still to
-   * start, every note; for one that started, only those that still hold then (`NOTES_AFTER_START`).
+   * start, every note; for one that `started`, only those that still hold then (`NOTES_AFTER_START`).
    */
-  notes?(workspaceId: string, payload: T): Promise<ProposalNote[]>;
+  notes?(at: { workspaceId: string; conversationId: string; started: boolean }, payload: T): Promise<ProposalNote[]>;
   /** Only the account's owner and admins confirm it (the same rule as the page it is asked from), and so a work that holds one. */
   managersOnly?: boolean;
   /** What the model is told, with every reply in a chat, of the work of this kind that chat already led to and how to change it; "" for none. */
   standing?(workspaceId: string, conversationId: string): Promise<string>;
+  /**
+   * The ids of the work this chat already led to that confirming this item takes the place of: a
+   * task of its campaign that it changes, a draft it asks for again. Their cards say a change
+   * waits, and are not approved until the person answers it. Only work that can still be changed;
+   * left out, or none: the item adds to what there is.
+   */
+  replaces?(workspaceId: string, conversationId: string, payload: T): Promise<string[]>;
   /** The pictures that work made for this chat and the person approved, by file id: the same ones `standing` names. */
   made?(workspaceId: string, conversationId: string): Promise<string[]>;
   /** Whether it can be proposed now (its flags are on). Off, the model is not told of it. */

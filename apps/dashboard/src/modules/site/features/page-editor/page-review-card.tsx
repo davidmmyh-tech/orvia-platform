@@ -8,7 +8,8 @@ import { useId, useState } from "react";
 import { RateOutput } from "@/lib/feedback/rate-output";
 import { useT } from "@/lib/i18n";
 import { ChangesForm } from "@/lib/review/changes-form";
-import { ReviewBadge, ReviewCard, ReviewEffect, ReviewMaking, ReviewUnread } from "@/lib/review/review-card";
+import { ReviewBadge, ReviewCard, ReviewChanging, ReviewEffect, ReviewMaking, ReviewUnread } from "@/lib/review/review-card";
+import { useReviewHold } from "@/lib/review/review-place";
 import { StoreFrame } from "../../shared/store-frame";
 import { pictureErrorKey, runErrorKey } from "./ask-designer.schema";
 import { usePageReview } from "./use-page-review";
@@ -16,7 +17,8 @@ import { usePageReview } from "./use-page-review";
 /**
  * A page the Web designer wrote for the store, as a card in the chat (ai-and-chat.md, Reviewing in
  * the chat): the page itself in the store's preview, its state, and asking for changes. It is
- * published on its own page, where that is confirmed, never from here. UI only; see usePageReview.
+ * published on its own page, where that is confirmed, never from here; while a newer card asks for
+ * it to be written again, this one no longer offers that. UI only; see usePageReview.
  */
 export function PageReviewCard({ workspaceId, pageId }: { workspaceId: string; pageId: string }) {
   const { t, locale } = useT();
@@ -24,6 +26,7 @@ export function PageReviewCard({ workspaceId, pageId }: { workspaceId: string; p
   const [asking, setAsking] = useState(false);
   const [pictures, setPictures] = useState(false);
   const picturesId = useId();
+  const hold = useReviewHold(pageId);
   if (!page.data || run.isPending)
     return (
       <ReviewUnread
@@ -40,7 +43,8 @@ export function PageReviewCard({ workspaceId, pageId }: { workspaceId: string; p
   const last = run.data ?? null;
   const written = !missing.includes("body");
   const failed = last?.status === "failed" && !going;
-  const toPublish = !going && canEdit && written && state !== "public";
+  const changing = !going && hold?.why === "changing" ? hold : null;
+  const toPublish = !going && !changing && canEdit && written && state !== "public";
   return (
     <ReviewCard
       workId={pageId}
@@ -48,6 +52,7 @@ export function PageReviewCard({ workspaceId, pageId }: { workspaceId: string; p
       title={title}
       badge={going ? <ReviewBadge state="making" /> : failed && !written ? <ReviewBadge state="failed" /> : state === "public" ? <Badge variant="ok">{t("pages.review.public")}</Badge> : <ReviewBadge state="waiting" />}
       phase={going ? "making" : written && state !== "public" ? "ready" : "settled"}
+      hold={hold}
     >
       {going ? (
         <ReviewMaking label={t("pages.designer.going")} />
@@ -84,6 +89,8 @@ export function PageReviewCard({ workspaceId, pageId }: { workspaceId: string; p
                 </p>
               </div>
             </ChangesForm>
+          ) : changing ? (
+            <ReviewChanging by={changing.by} />
           ) : (
             <>
               <ReviewEffect>
@@ -101,7 +108,7 @@ export function PageReviewCard({ workspaceId, pageId }: { workspaceId: string; p
             <ArrowUpRight aria-hidden className="rtl:-scale-x-100" />
           </Link>
         </Button>
-        {!going && !asking && canEdit && (
+        {!going && !asking && !changing && canEdit && (
           <Button variant="outline" size="sm" aria-label={t("review.changes.named", { title })} onClick={() => setAsking(true)}>
             <PenLine aria-hidden />
             {t("review.changes")}

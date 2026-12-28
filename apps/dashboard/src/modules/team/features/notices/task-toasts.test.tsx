@@ -3,6 +3,8 @@ import { Toaster } from "@orvistra/ui/ui/sonner";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryClient } from "@/lib/api";
+import { waitingKey } from "@/lib/review/waiting-key";
+import { meQuery } from "@/lib/session";
 import { meAccount } from "@/test/me-fixtures";
 import { mockApi, ok, renderWithRouter } from "@/test/render";
 import { taskListQuery } from "../../shared/task-queries";
@@ -198,5 +200,17 @@ describe("TaskToasts", () => {
     await move([task("a", "in_review")]);
     expect(await screen.findByText("جاهزة لمراجعتك")).toBeInTheDocument();
     expect(within((await screen.findByText("جاهزة لمراجعتك")).closest("li")!).getByRole("button", { name: "راجع" })).toBeInTheDocument();
+  });
+
+  it("work that ended has used credits: those left, and what waits, are read again; work that starts changes neither", async () => {
+    const { move } = await watch([]);
+    queryClient.setQueryData(meQuery.queryKey, null);
+    queryClient.setQueryData(waitingKey("w1"), []);
+    const stale = () => [meQuery.queryKey, waitingKey("w1")].map((key) => queryClient.getQueryState(key)?.isInvalidated);
+    await move([task("e1", "working", { what: "Pictures for the silk ties" })]);
+    expect(await screen.findByText("Designer: Pictures for the silk ties")).toBeInTheDocument();
+    expect(stale()).toEqual([false, false]);
+    await move([task("e1", "in_review", { what: "Pictures for the silk ties" })]);
+    await vi.waitFor(() => expect(stale()).toEqual([true, true]));
   });
 });

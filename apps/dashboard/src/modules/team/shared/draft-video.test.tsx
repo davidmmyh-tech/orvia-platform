@@ -10,7 +10,7 @@ import type { TaskWork } from "./task.service";
 const DRAFT = { id: "d1", version: 2, text: "### Clip 1\nA slow push in.", fileId: "v1", pageId: null, preview: false, pictures: [], posts: [], sound: null, leftOff: [], credits: 0, createdAt: "2026-01-12T09:00:00.000Z" };
 /** A campaign's video: a task of its plan, made of the Designer's pictures, naming no shape. */
 const planned = (extra: object = {}) =>
-  ({ taskId: "t1", role: "video", campaignId: "c1", campaignTitle: "Winter launch", chatId: null, approvedAutomatically: false, what: "A short video of the gift sets", status: "in_review", error: null, changeNote: null, changePicture: null, make: "video", shape: null, sourceFileIds: [], cleanFileIds: [], brief: null, direction: null, faceFileIds: [], full: false, soundChangeable: false, changeSound: false, draft: DRAFT, updatedAt: "2026-01-12T09:00:00.000Z", ...extra }) as TaskWork;
+  ({ taskId: "t1", role: "video", campaignId: "c1", campaignTitle: "Winter launch", chatId: null, replacedById: null, approvedAutomatically: false, what: "A short video of the gift sets", status: "in_review", error: null, changeNote: null, changePicture: null, make: "video", shape: null, sourceFileIds: [], cleanFileIds: [], brief: null, direction: null, faceFileIds: [], full: false, soundChangeable: false, changeSound: false, draft: DRAFT, updatedAt: "2026-01-12T09:00:00.000Z", ...extra }) as TaskWork;
 const show = (ui: React.ReactElement) => renderWithRouter(ui, "/w/w1/team");
 
 /** docs/features/videos.md, Review */

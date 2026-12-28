@@ -3,6 +3,9 @@
  * writes each post in a draft, how an approved draft is split into posts kept in their parts,
  * and when each goes out. Pure, so each rule is tested alone.
  */
+import { COUNTRY } from "@orvistra/content";
+import { storeTimeZone } from "@orvistra/templates";
+import { addDays, dayOf as dayAt, daysBetween, instantAt, offsetMinutes, zoneBehind } from "@/common/time/zone-days";
 import type { PostChannel as StoredPostChannel } from "@/generated/prisma/client";
 import type { BriefChannel } from "@/modules/core/brief/brief.module";
 
@@ -27,6 +30,8 @@ export const POST_HASHTAG_MAX = 100;
 export const POSTS_PER_DRAFT_MAX = 30;
 /** The last day of a campaign the Social manager may plan a post for. */
 export const SCHEDULE_DAY_MAX = 90;
+/** The furthest ahead a post's own date is read as one: a year further out is a slip, not a plan. */
+export const SCHEDULE_DATE_DAYS_MAX = 366;
 /** The furthest a person's clock is from UTC, in minutes, either way (UTC+14, UTC-12). */
 export const UTC_OFFSET_MIN = -840;
 export const UTC_OFFSET_MAX = 720;
@@ -83,20 +88,22 @@ export function videoTaskFor<T extends ChainTask>(tasks: readonly T[], socialId:
  */
 export const POSTS_NOTE = [
   "When the task asks for posts, write each post as a block of its own, in exactly this shape and nothing else inside it:",
-  "### Post: <channel> | day <n> | <HH:MM>",
+  "### Post: <channel> | <day> | <HH:MM>",
   "**Caption:** <the words that are published, as they go out; several lines are fine>",
   "**Call to action:** <one short line, or leave this line out>",
   "**Hashtags:** <#one #two, or leave this line out>",
-  `For example the heading "### Post: instagram | day 3 | 18:30". <channel> is the one channel the post is for, one of ${POST_CHANNELS.join(", ")}; the same words for two channels are two posts.`,
-  `You set the schedule, and it is put on the calendar exactly as you give it, with nobody filling it in after you: <n> is the day of the campaign the post goes out, as a number (day 1 is its first day, day 8 the same weekday a week later, up to day ${String(SCHEDULE_DAY_MAX)}), and <HH:MM> the time of day in 24-hour form. Choose the one time the brief's audience is most likely to see it. Never write a weekday name, a choice of times, a bracket or a blank to fill in. Spread the posts over the days the task and the goal call for.`,
+  `For example the heading "### Post: instagram | day 3 | 18:30", or "### Post: instagram | 2027-01-14 | 18:30". <channel> is the one channel the post is for, one of ${POST_CHANNELS.join(", ")}; the same words for two channels are two posts.`,
+  `You set the schedule, and it is put on the calendar exactly as you give it, with nobody filling it in after you. <day> is one of three things. When the task gives a post a date or a day ("today", "Thursday", "the 5th"), it is that date, written YYYY-MM-DD and counted from today. When the task says a post goes out at once, or as soon as it is approved, it is the word now, with no time after it. Otherwise it is "day <n>", the day of the campaign as a number: day 1 is the day after the person approves the posts, day 8 the same weekday a week later, up to day ${String(SCHEDULE_DAY_MAX)}. <HH:MM> is the time of day in 24-hour form: the one the task gives, else the one time the brief's audience is most likely to see the post, and for a post on today's date a time still to come. Never write a weekday name, a choice of times, a bracket or a blank to fill in. Spread the posts over the days the task and the goal call for.`,
   "Each part is used on its own when the post is published, so put nothing in a part that is not published: no title, no description of the picture, no notes, and no hashtags inside the caption. Notes for the person (the picture each post needs, why this day) go before the first post, never inside one.",
   "A post goes out exactly as you write it, with nobody reading it first: never a placeholder, a bracket or a blank in any part of a post, whatever else you were told about leaving one. Write a link only when the brief says where to send people, exactly as it is given; with none, write a call to action that needs no link (to message, to visit, to ask for it by name) and no place for one. A fact you do not have is left out of the post, and said in a note before the first post.",
   "Write every post the task asks for in full, each once. If they do not all fit, write fewer posts rather than an unfinished one.",
 ].join("\n");
 
-/** A heading that starts a post: "### Post: instagram | day 3 | 18:30", "## Post 2 - Facebook". */
+/** A heading that starts a post: "### Post: instagram | day 3 | 18:30", "### Post: tiktok | 2027-01-14 | 18:30", "### Post: facebook | now", "## Post 2 - Facebook". */
 const HEADING = /^#{1,6}\s*post\b[^:\n-]*[:-]?\s*(.*)$/i;
 const DAY = /^(?:day\s*)?(\d{1,3})$/i;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const NOW = /^(?:right\s+)?now$|^at once$|^immediately$/i;
 const TIME = /^(\d{1,2})(?::([0-5]\d))?\s*(am|pm)?$/i;
 /** A label at the start of a line inside a post: "**Platform:** Facebook", "**Caption:**", "Hashtags: #a". */
 const LABEL = /^(\*\*)?\s*([a-z][a-z -]{0,30}?)\s*(?::\s*\*\*|\*\*\s*:|:)\s*(.*)$/i;
@@ -128,6 +135,12 @@ const channelOf = (said: string): PostChannel | null => {
 function dayOf(said: string): number | null {
   const n = Number(DAY.exec(said.trim())?.[1] ?? 0);
   return n >= 1 && n <= SCHEDULE_DAY_MAX ? n : null;
+}
+
+/** A date as said (`YYYY-MM-DD`); null when it is not one of the calendar's. */
+function dateOf(said: string): string | null {
+  const date = said.trim();
+  return DATE.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00Z`)) && addDays(date, 0) === date ? date : null;
 }
 
 /** A time of day as said ("18:30", "6 PM", "6:30pm") in `HH:mm`; null when it is not one. */
@@ -166,15 +179,17 @@ export interface SplitPost {
   callToAction: string | null;
   /** Without their #. */
   hashtags: string[];
-  /** The day of the campaign, from 1, and the time of day (`HH:mm`). Null where none was given. */
+  /** The day of the campaign it goes out, from 1. Null when it goes out on a date or at once, or none was given. */
   day: number | null;
+  /** The date it goes out (`YYYY-MM-DD`), when the person named one. */
+  date: string | null;
+  /** It goes out as soon as it is approved. */
+  now: boolean;
+  /** The time of day (`HH:mm`). Null where none was given. */
   time: string | null;
 }
 
-interface Block {
-  channel: PostChannel | null;
-  day: number | null;
-  time: string | null;
+interface Block extends Pick<SplitPost, "channel" | "day" | "date" | "now" | "time"> {
   lines: string[];
 }
 
@@ -200,9 +215,10 @@ function partsOf(block: Block): SplitPost {
   for (const line of block.lines) {
     const label = labelOf(line);
     if (label && META.has(label.name)) {
-      if (label.name === "day") block.day ??= dayOf(label.said);
-      else if (label.name === "time") block.time ??= timeOf(label.said);
-      else if (label.name !== "date") block.channel ??= channelOf(label.said);
+      if (label.name === "day" || label.name === "date") {
+        if (block.day === null && block.date === null && !block.now) Object.assign(block, { day: dayOf(label.said), date: dateOf(label.said), now: NOW.test(label.said) });
+      } else if (label.name === "time") block.time ??= timeOf(label.said);
+      else block.channel ??= channelOf(label.said);
     } else if (label && (labelled || label.name in PARTS)) {
       into = PARTS[label.name] ?? null;
       if (into && label.said) parts[into].push(label.said);
@@ -211,30 +227,37 @@ function partsOf(block: Block): SplitPost {
   const caption = tidy(parts.caption).split("\n");
   while (caption.length > 0 && (TAGS_LINE.test(caption.at(-1)!.trim()) || caption.at(-1)!.trim() === "")) parts.hashtags.unshift(caption.pop()!);
   const callToAction = tidy(parts.callToAction).replace(/\s*\n\s*/g, " ").slice(0, POST_CTA_MAX);
-  return { channel: block.channel, caption: caption.join("\n").slice(0, POST_CAPTION_MAX), callToAction: callToAction === "" ? null : callToAction, hashtags: hashtagsOf(parts.hashtags), day: block.day, time: block.time };
+  return { channel: block.channel, caption: caption.join("\n").slice(0, POST_CAPTION_MAX), callToAction: callToAction === "" ? null : callToAction, hashtags: hashtagsOf(parts.hashtags), day: block.day, date: block.date, now: block.now, time: block.now ? null : block.time };
 }
 
 /**
- * The day and time of each post of one draft, so that every post has a day: the Social manager's
- * where it gave one; otherwise the day after the post before it (day 1 for the first).
+ * The clock posts are planned on: the business's own, Egypt's, unless the person approving is on
+ * another, whose offset their app sends (`utcOffsetMinutes`, minutes behind UTC). As a zone, so
+ * an hour stays that hour after Egypt's clocks change.
  */
-export function plannedDays(posts: readonly SplitPost[]): Array<{ day: number; time: string | null }> {
-  let last = 0;
+export function postsZone(approvedAt: Date, utcOffsetMinutes?: number): string {
+  const home = storeTimeZone(COUNTRY);
+  return utcOffsetMinutes === undefined || -utcOffsetMinutes === offsetMinutes(approvedAt, home) ? home : zoneBehind(utcOffsetMinutes);
+}
+
+/**
+ * When each post of one draft goes out, once approved at `approvedAt`, on the clock of `zone`. A
+ * post goes out at once, on its date, or on its day of the campaign, day 1 being the day after the
+ * approval; one the Social manager gave none of these goes on the day after the post before it
+ * (day 1 for the first), so every post has a day. With no time it is SCHEDULE_TIME_DEFAULT, or at
+ * once when that has passed today. A date that has passed stays as it was given: the post is then
+ * late, and nobody's plan is changed without a word.
+ */
+export function plannedInstants(posts: readonly SplitPost[], approvedAt: Date, zone: string): Date[] {
+  const today = dayAt(approvedAt, zone);
+  const lastDay = addDays(today, SCHEDULE_DAY_MAX);
+  let before = today;
   return posts.map((post) => {
-    last = post.day ?? Math.min(last + 1, SCHEDULE_DAY_MAX);
-    return { day: last, time: post.time };
+    const date = post.date !== null && daysBetween(today, post.date) <= SCHEDULE_DATE_DAYS_MAX ? post.date : null;
+    before = post.now ? today : (date ?? (post.day !== null ? addDays(today, post.day) : before < lastDay ? addDays(before, 1) : before));
+    const at = instantAt(before, post.time ?? SCHEDULE_TIME_DEFAULT, zone);
+    return post.now || (post.time === null && before === today && at < approvedAt) ? approvedAt : at;
   });
-}
-
-/**
- * When a post planned for `day` of its campaign goes out. Day 1 is the day after the campaign was
- * created (`createdAt`), on a clock `utcOffsetMinutes` behind UTC (what a browser's
- * `getTimezoneOffset` gives; 0 when nobody's clock is known). With no time: SCHEDULE_TIME_DEFAULT.
- */
-export function plannedInstant(createdAt: Date, utcOffsetMinutes: number, day: number, time: string | null): Date {
-  const local = new Date(createdAt.getTime() - utcOffsetMinutes * 60_000);
-  const [hours, minutes] = (time ?? SCHEDULE_TIME_DEFAULT).split(":").map(Number) as [number, number];
-  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + day, hours, minutes) + utcOffsetMinutes * 60_000);
 }
 
 /**
@@ -255,9 +278,9 @@ export function splitPosts(draft: string): SplitPost[] {
       inPost = true;
       const [channel = "", ...rest] = (heading[1] ?? "").split("|");
       const first = <T>(read: (said: string) => T | null): T | null => rest.map(read).find((value) => value !== null) ?? null;
-      blocks.push({ channel: channelOf(channel), day: first(dayOf), time: first(timeOf), lines: [] });
+      blocks.push({ channel: channelOf(channel), day: first(dayOf), date: first(dateOf), now: rest.some((said) => NOW.test(said.trim())), time: first(timeOf), lines: [] });
     } else if (inPost) blocks.at(-1)!.lines.push(line);
   }
-  const all = blocks.length > 0 ? blocks : [{ channel: null, day: null, time: null, lines }];
+  const all = blocks.length > 0 ? blocks : [{ channel: null, day: null, date: null, now: false, time: null, lines }];
   return all.map(partsOf).filter((post) => post.caption !== "").slice(0, POSTS_PER_DRAFT_MAX);
 }

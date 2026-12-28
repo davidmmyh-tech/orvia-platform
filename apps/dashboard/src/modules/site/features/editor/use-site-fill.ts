@@ -3,6 +3,7 @@ import { ApiError } from "@orvistra/api-client";
 import { useAppForm } from "@orvistra/api-client/form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { useWorkEnded } from "@/lib/flow/work-ended";
 import { isFillRunning, siteFillKey, siteFillQuery, siteKey } from "../../shared/site-queries";
 import {
   approveSiteProposal,
@@ -26,6 +27,7 @@ export function useSiteFill(workspaceId: string, template: { key: string; versio
   const fill = useQuery(siteFillQuery(workspaceId));
   const latest = fill.data ?? null;
   const running = isFillRunning(latest);
+  useWorkEnded(workspaceId, running);
   const [watched, setWatched] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   if (running && latest && watched !== latest.id) setWatched(latest.id);

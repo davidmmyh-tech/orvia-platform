@@ -23,7 +23,7 @@ export class TaskApprovals {
   ) {}
 
   /** `not_found`; `task_not_in_review` when there is nothing to approve. */
-  async of(caller: { workspaceId: string; managesFiles: boolean }, taskId: string, utcOffsetMinutes = 0): Promise<TaskApprovalDto> {
+  async of(caller: { workspaceId: string; managesFiles: boolean }, taskId: string, utcOffsetMinutes?: number): Promise<TaskApprovalDto> {
     const { workspaceId } = caller;
     const task = await this.prisma.campaignTask.findFirst({
       where: { id: taskId, workspaceId },

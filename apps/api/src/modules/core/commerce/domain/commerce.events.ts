@@ -25,6 +25,7 @@ export const CommerceEvent = {
   draftDone: "product_draft.done",
   draftFailed: "product_draft.failed",
   draftLost: "product_draft.lost",
+  draftSuperseded: "product_draft.superseded",
   draftApproved: "product_draft.approved",
   draftDiscarded: "product_draft.discarded",
   shippingSaved: "shipping.saved",

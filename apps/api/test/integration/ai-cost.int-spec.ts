@@ -5,7 +5,7 @@ import { SIMULATED_RATES, type SimulatedTextModel } from "@/infra/providers/ai/a
 import { ProviderErrorCode, ProviderUnavailable } from "@/infra/providers/provider-error";
 import sharp from "sharp";
 import { AppException } from "@/common/errors/app-exception";
-import { AiRunner, AiSpendCheck, Chats } from "@/modules/core/ai/ai.module";
+import { AiRunner, AiSpendCheck, Chats, RunningReplies } from "@/modules/core/ai/ai.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { prepareWorkspace, startChat } from "./chat-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
@@ -263,8 +263,7 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
       const a = await account();
       const { id } = await startChat(a.browser, a.workspaceId, { content: "one two three four five" });
       const started = await t.app.get(Chats).reply({ memberId: a.ownerMember.id, accountId: a.accountId, role: "owner" as const, workspaceId: a.workspaceId }, id);
-      const stop = new AbortController();
-      const message = await started.run(stop.signal, () => stop.abort());
+      const message = await started.run(() => void t.app.get(RunningReplies).stop(id));
       const call = await t.prisma.aiCall.findFirstOrThrow();
       expect(call).toMatchObject({ status: "stopped", finish: null, costSource: "estimate", credits: message.credits, taskId: expect.stringMatching(/\S/) });
       // The input as held, and "Test" (4 characters, 2 tokens) at the output rate.

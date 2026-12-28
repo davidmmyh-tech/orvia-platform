@@ -1,15 +1,17 @@
 import { LOCALE_STORAGE_KEY } from "@orvistra/i18n";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { type ReviewHold, ReviewPlaceProvider } from "@/lib/review/review-place";
 import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
 import { TaskReviewCard } from "./task-review-card";
 
 const TASKS = "/v1/workspaces/w1/team/tasks";
 const draft = { id: "d1", version: 1, text: "Gift sets that say thank you.", fileId: null, pictures: [], posts: [], pageId: null, sound: null, createdAt: "2026-01-12T09:00:00.000Z", feedback: null, preview: false, leftOff: [] };
-const task = (extra: object = {}) => ({ taskId: "t1", role: "social", campaignId: "k1", campaignTitle: "Winter launch", chatId: "c1", approvedAutomatically: false, make: null, sourceFileIds: [], cleanFileIds: [], brief: null, direction: null, videoFrom: null, scenes: null, sceneFileId: null, faceFileIds: [], full: false, soundChangeable: false, what: "Three posts", status: "in_review", error: null, changeNote: null, changePicture: null, draft, updatedAt: "2026-01-12T09:00:00.000Z", ...extra });
+const task = (extra: object = {}) => ({ taskId: "t1", role: "social", campaignId: "k1", campaignTitle: "Winter launch", chatId: "c1", replacedById: null, approvedAutomatically: false, make: null, sourceFileIds: [], cleanFileIds: [], brief: null, direction: null, videoFrom: null, scenes: null, sceneFileId: null, faceFileIds: [], full: false, soundChangeable: false, what: "Three posts", status: "in_review", error: null, changeNote: null, changePicture: null, draft, updatedAt: "2026-01-12T09:00:00.000Z", ...extra });
 const approval = (extra: object = {}) => ({ effect: "campaign_continues", mayApprove: true, starts: [], remaining: 2, posts: [], publishing: true, ...extra });
-/** The card, with the task as the API has it now and what approving it would do. */
-async function card(first: object, more: Parameters<typeof mockApi>[0] = {}, does: object = approval()) {
+/** The card, with the task as the API has it now and what approving it would do. `holds`: what the chat around it says of the work, by its id. */
+async function card(first: object, more: Parameters<typeof mockApi>[0] = {}, does: object = approval(), holds: Record<string, ReviewHold> = {}) {
+  const show = vi.fn();
   let now: object | null = first;
   const requests = mockApi({
     "GET /v1/me": () => apiError(401, "unauthenticated"),
@@ -18,8 +20,13 @@ async function card(first: object, more: Parameters<typeof mockApi>[0] = {}, doe
     [`GET ${TASKS}/t1/approval`]: () => ok(does),
     ...more,
   });
-  await renderWithRouter(<TaskReviewCard workspaceId="w1" taskId="t1" />, "/w/w1");
-  return { requests, move: (next: object | null) => (now = next), sent: (path: string) => requests.filter((each) => each.method === "POST" && new URL(each.url).pathname === `${TASKS}/t1/${path}`) };
+  await renderWithRouter(
+    <ReviewPlaceProvider value={{ hold: (id) => holds[id] ?? null, show }}>
+      <TaskReviewCard workspaceId="w1" taskId="t1" />
+    </ReviewPlaceProvider>,
+    "/w/w1",
+  );
+  return { requests, show, move: (next: object | null) => (now = next), sent: (path: string) => requests.filter((each) => each.method === "POST" && new URL(each.url).pathname === `${TASKS}/t1/${path}`) };
 }
 
 /** ai-and-chat.md, Reviewing in the chat; plan-and-tasks.md, What approving does */
@@ -49,11 +56,61 @@ describe("TaskReviewCard", () => {
   });
 
   it("the campaign's last draft names where and when each post goes out, and what would stop one", async () => {
-    await card(task(), {}, approval({ effect: "campaign_created", remaining: 0, posts: [{ channel: "instagram", at: "2026-01-18T16:00:00.000Z", reason: null }, { channel: "facebook", at: "2026-01-19T10:00:00.000Z", reason: "no_account" }] }));
+    await card(task(), {}, approval({ effect: "campaign_created", remaining: 0, posts: [{ channel: "instagram", at: "2026-01-18T16:00:00.000Z", atOnce: false, reason: null }, { channel: "facebook", at: "2026-01-19T10:00:00.000Z", atOnce: false, reason: "no_account" }] }));
     const list = await screen.findByText(/^This is the campaign's last task\. Approving puts its 2 posts on your calendar, and they go out by themselves:$/);
     const posts = within(list.parentElement!).getAllByRole("listitem");
     expect(posts[0]).toHaveTextContent(/^Instagram, Sunday/);
     expect(posts[1]).toHaveTextContent(/^Facebook, Monday.*As things are now, it won't go out\./);
+  });
+
+  it("a post asked for at once goes out as soon as it is approved; one whose time has passed says so, and what to do", async () => {
+    await card(task(), {}, approval({ effect: "campaign_created", remaining: 0, posts: [{ channel: "instagram", at: "2026-01-18T16:00:00.000Z", atOnce: true, reason: null }, { channel: "facebook", at: "2026-01-11T10:00:00.000Z", atOnce: false, reason: "missed" }] }));
+    const posts = within((await screen.findByText(/^This is the campaign's last task\./)).parentElement!).getAllByRole("listitem");
+    expect(posts[0]).toHaveTextContent("Instagram, as soon as you approve");
+    expect(posts[1]).toHaveTextContent("Its time has already passed, so it won't go out. Ask for changes to give it another time.");
+    expect(posts[1]).not.toHaveTextContent("As things are now");
+  });
+
+  /** ai-and-chat.md, When a card is outdated */
+  describe("once something was said after it", () => {
+    it("a newer card would take its place: it says it is outdated, offers no Approve, and leads to that card", async () => {
+      const { show } = await card(task(), {}, approval(), { t1: { why: "changing", by: "p2" } });
+      const article = await screen.findByRole("article", { name: "Three posts" });
+      expect(within(article).getByText("Outdated")).toBeInTheDocument();
+      expect(within(article).queryByText("Needs review")).not.toBeInTheDocument();
+      // The draft itself can still be read.
+      expect(within(article).getByText("Gift sets that say thank you.")).toBeInTheDocument();
+      for (const name of [/^Approve/, /^Ask for changes/, /^Discard/]) expect(within(article).queryByRole("button", { name })).not.toBeInTheDocument();
+      expect(within(article).getByText(/A newer version of this waits for you to confirm it\./)).toBeInTheDocument();
+      fireEvent.click(within(article).getByRole("button", { name: "See the newer one" }));
+      expect(show).toHaveBeenCalledWith("p2");
+    });
+
+    it("while the last message is answered, Approve waits in its place and says why; the rest can be used", async () => {
+      await card(task(), {}, approval(), { k1: { why: "answering" } });
+      const approve = await screen.findByRole("button", { name: /^Approve/ });
+      expect(approve).toBeDisabled();
+      expect(screen.getByRole("button", { name: /^Ask for changes/ })).toBeEnabled();
+      expect(screen.getByText("Waiting for the reply to the last message, as it may change this.")).toBeInTheDocument();
+      expect(screen.getByText("Needs review")).toBeInTheDocument();
+    });
+
+    it("its place was taken: outdated, never discarded by the person, and leads to the one that took it", async () => {
+      const { show } = await card(task({ status: "cancelled", draft: null, replacedById: "t2" }));
+      expect(await screen.findByText("A newer version took its place.")).toBeInTheDocument();
+      expect(screen.getByText("Outdated")).toBeInTheDocument();
+      expect(screen.queryByText("You discarded this. Nothing was kept.")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "See the newer one" }));
+      expect(show).toHaveBeenCalledWith("t2");
+    });
+
+    it("in Arabic", async () => {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+      await card(task(), {}, approval(), { t1: { why: "changing", by: "p2" } });
+      expect(await screen.findByText("قديمة")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "شوف الأحدث" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^وافق/ })).not.toBeInTheDocument();
+    });
   });
 
   it("a person who may not approve sees why and no button; the API's answer decides", async () => {

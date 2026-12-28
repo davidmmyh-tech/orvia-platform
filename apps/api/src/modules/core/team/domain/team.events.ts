@@ -39,6 +39,8 @@ export const TaskEvent = {
   cancelled: "task.cancelled",
   asked: "task.asked",
   discarded: "task.discarded",
+  /** Work asked for in a chat whose change was confirmed: another took its place. */
+  replaced: "task.replaced",
   fullAsked: "task.full_asked",
   approved: "task.approved",
   setCutShort: "task.set_cut_short",

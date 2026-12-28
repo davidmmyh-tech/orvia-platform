@@ -7,16 +7,20 @@ import { Button } from "@orvistra/ui/ui/button";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Check, Pencil } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { ApiError } from "@/lib/api";
+import { CreditsWays } from "@/lib/credits-help";
 import { CostNote } from "@/lib/flow/cost-note";
 import { DroppedNote } from "@/lib/flow/dropped-note";
 import { PictureTile } from "@/lib/files/picture-tile";
 import { useT } from "@/lib/i18n";
 import { storageUse } from "@/lib/limits";
+import { ShowNewer } from "@/lib/review/review-card";
 import type { Me } from "@/lib/session";
 import { ROLE_IDS } from "@/lib/roles/role-ids";
 import type { ChatProposal, ChatProposalItem } from "../../shared/chat.service";
 import { EditProposalDialog } from "./edit-proposal.dialog";
 import { hasCards, StartedWork } from "./started-work";
+import { isUndecided } from "./thread-rules";
 import { useProposal } from "./use-proposal";
 import { BriefView, briefOf, storyboardOf, StoryboardView } from "@/modules/team";
 
@@ -25,6 +29,8 @@ const KINDS = ["campaign", "product_drafts", "product_work", "video_work", "site
 type Kind = (typeof KINDS)[number];
 const kindOf = (kind: string): Kind | null => ((KINDS as readonly string[]).includes(kind) ? (kind as Kind) : null);
 type RoleId = (typeof ROLE_IDS)[number];
+/** The refusals the card says itself once the chat is read again: it was decided, it is outdated, or it waits for a reply. */
+const TOLD_BY_CARD = ["proposal_decided", "proposal_outdated", "proposal_held"];
 const roleOf = (role: string | null): RoleId | null => ((ROLE_IDS as readonly string[]).includes(role ?? "") ? (role as RoleId) : null);
 
 interface Task {
@@ -45,17 +51,41 @@ interface Task {
  * line says what confirming does and costs, with the credits left. What the API still notes about
  * the work stays on the card after confirming (its posts have no channel to go out on), with the
  * way to settle it. What of the work could not be prepared is said on the card, and a work of
- * which nothing could be is that notice alone, with nothing to confirm. It sits inside a reply, which reads in its own direction: the card is laid out
+ * which nothing could be is that notice alone, with nothing to confirm. It never offers what no longer
+ * stands (When a card is outdated): while something said after it is answered (`held`) it keeps its
+ * buttons, but Confirm and changing wait; when a newer card took its place it says so, folds and has none,
+ * except for what of it already started. It sits inside a reply, which reads in its own direction: the card is laid out
  * in the dashboard's, and only the text the team wrote follows its own. UI only; see useProposal.
  */
-export function ProposalCard({ workspaceId, conversationId, proposal, account }: { workspaceId: string; conversationId: string; proposal: ChatProposal; /** The workspace's account, for the credits left beside Confirm. */ account?: Me["accounts"][number] }) {
+export function ProposalCard({
+  workspaceId,
+  conversationId,
+  proposal,
+  account,
+  held = false,
+  newest,
+}: {
+  workspaceId: string;
+  conversationId: string;
+  proposal: ChatProposal;
+  /** The workspace's account, for the credits left beside Confirm. */
+  account?: Me["accounts"][number];
+  /** This page is answering something said after the card. The API's own answer (`standing`) says the same for everyone else. */
+  held?: boolean;
+  /** The card each piece of work is in now, by the work's id: work another card changed since is shown there. */
+  newest?: ReadonlyMap<string, string>;
+}) {
   const { t, locale } = useT();
   const act = useProposal(workspaceId, conversationId, proposal.id);
   const [editing, setEditing] = useState<number | null>(null);
-  const undecided = proposal.status === "open" || proposal.status === "failed" || proposal.status === "partial";
+  const undecided = isUndecided(proposal);
+  const outdated = proposal.standing === "replaced";
+  const waits = undecided && (held || proposal.standing === "held");
   const busy = act.confirm.isPending || act.dismiss.isPending;
-  const error = act.confirm.error ?? act.dismiss.error;
+  const failed = act.confirm.error ?? act.dismiss.error;
+  const error = failed instanceof ApiError && TOLD_BY_CARD.includes(failed.errorCode) ? null : failed;
   const title = t("chat.proposal.title");
+  const anyStarted = proposal.items.some((item) => item.state === "started");
 
   if (proposal.items.length === 0)
     return (
@@ -64,27 +94,44 @@ export function ProposalCard({ workspaceId, conversationId, proposal, account }:
       </div>
     );
 
+  const items = (
+    <ol aria-label={t("chat.proposal.items")} className="divide-y divide-border">
+      {proposal.items.map((item, index) => (
+        <ProposalItem
+          key={index}
+          workspaceId={workspaceId}
+          conversationId={conversationId}
+          proposalId={proposal.id}
+          item={item}
+          account={account}
+          outdated={outdated && item.state !== "started"}
+          newest={newest}
+          // An item is changed while the work is still to decide, it has not started, and the caller may confirm it.
+          onEdit={undecided && proposal.canConfirm && item.state !== "started" && kindOf(item.kind) ? () => setEditing(index) : null}
+          editWaits={busy || waits}
+        />
+      ))}
+    </ol>
+  );
+
   return (
-    <section dir={dirFor(locale)} aria-label={title} aria-busy={act.confirm.isPending} className="space-y-3 rounded-2xl border border-border bg-card p-4">
+    // Marked as a review card is, so the card it replaced can lead here.
+    <section dir={dirFor(locale)} aria-label={title} aria-busy={act.confirm.isPending} data-review={proposal.id} tabIndex={-1} className="space-y-3 rounded-2xl border border-border bg-card p-4 outline-none focus-visible:ring-4 focus-visible:ring-focus">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[13px] font-semibold text-muted-foreground">{title}</p>
         {proposal.status === "confirmed" && <Badge variant="ok">{t("chat.proposal.confirmed")}</Badge>}
         {proposal.status === "partial" && <Badge variant="warn">{t("chat.proposal.partial")}</Badge>}
-        {proposal.status === "dismissed" && <Badge variant="off">{t("chat.proposal.dismissed")}</Badge>}
+        {proposal.status === "dismissed" && <Badge variant="off">{t(outdated ? "chat.proposal.outdated" : "chat.proposal.dismissed")}</Badge>}
       </div>
 
-      <ol aria-label={t("chat.proposal.items")} className="divide-y divide-border">
-        {proposal.items.map((item, index) => (
-          <ProposalItem
-            key={index}
-            workspaceId={workspaceId}
-            conversationId={conversationId}
-            item={item}
-            // An item is changed while the work is still to decide, it has not started, and the caller may confirm it.
-            onEdit={undecided && proposal.canConfirm && item.state !== "started" && kindOf(item.kind) && !busy ? () => setEditing(index) : null}
-          />
-        ))}
-      </ol>
+      {/* Nothing of it started: what it was stays one click away, and the way on is the newer card. */}
+      {outdated && !anyStarted ? <Asked folded>{items}</Asked> : items}
+      {outdated && proposal.replacedById && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+          <p className="min-w-0 flex-1 basis-60 text-muted-foreground">{t(anyStarted ? "chat.proposal.outdated.rest" : "chat.proposal.outdated.detail")}</p>
+          <ShowNewer cardId={proposal.replacedById} />
+        </div>
+      )}
 
       {proposal.status !== "dismissed" && <DroppedNote dropped={proposal.dropped} />}
       {/* What the API notes about the work, each time the card is read: before confirming, and after it for what still holds. */}
@@ -123,7 +170,7 @@ export function ProposalCard({ workspaceId, conversationId, proposal, account }:
       {undecided && (
         <div className="flex flex-wrap items-center gap-2">
           {proposal.canConfirm ? (
-            <Button size="sm" loading={act.confirm.isPending} disabled={act.dismiss.isPending} onClick={() => act.confirm.mutate()}>
+            <Button size="sm" loading={act.confirm.isPending} disabled={act.dismiss.isPending || waits} onClick={() => act.confirm.mutate()}>
               <Check aria-hidden />
               {t(proposal.status === "partial" ? "chat.proposal.rest" : proposal.status === "failed" || act.confirm.error != null ? "chat.proposal.again" : "chat.proposal.confirm")}
             </Button>
@@ -133,6 +180,8 @@ export function ProposalCard({ workspaceId, conversationId, proposal, account }:
           <Button size="sm" variant="ghost" loading={act.dismiss.isPending} disabled={busy && !act.dismiss.isPending} onClick={() => act.dismiss.mutate()}>
             {t(proposal.status === "partial" ? "chat.proposal.leave" : "chat.proposal.dismiss")}
           </Button>
+          {/* What was said after the card, last and on its own line: no button moves as it comes and goes. */}
+          {proposal.canConfirm && (waits || proposal.standing === "earlier") && <p className="basis-full text-[13px] text-muted-foreground">{t(waits ? "chat.proposal.held" : "chat.proposal.earlier")}</p>}
         </div>
       )}
       {editing !== null && proposal.items[editing] && <EditProposalDialog workspaceId={workspaceId} conversationId={conversationId} proposalId={proposal.id} index={editing} item={proposal.items[editing]} leftBytes={account ? storageUse(account).leftBytes : null} onClose={() => setEditing(null)} />}
@@ -140,8 +189,29 @@ export function ProposalCard({ workspaceId, conversationId, proposal, account }:
   );
 }
 
-/** One item of the work: who does it, what it will do, and where it stands. */
-function ProposalItem({ workspaceId, conversationId, item, onEdit }: { workspaceId: string; conversationId: string; item: ChatProposalItem; onEdit: (() => void) | null }) {
+/** One item of the work: who does it, what it will do, and where it stands. `outdated`: it never started, and a newer card took its place. */
+function ProposalItem({
+  workspaceId,
+  conversationId,
+  proposalId,
+  item,
+  account,
+  outdated,
+  newest,
+  onEdit,
+  editWaits,
+}: {
+  workspaceId: string;
+  conversationId: string;
+  proposalId: string;
+  item: ChatProposalItem;
+  account: Me["accounts"][number] | undefined;
+  outdated: boolean;
+  newest: ReadonlyMap<string, string> | undefined;
+  onEdit: (() => void) | null;
+  /** It can be changed, but not now: its button keeps its place. */
+  editWaits: boolean;
+}) {
   const { t } = useT();
   const kind = kindOf(item.kind);
   const role = roleOf(item.role);
@@ -168,10 +238,11 @@ function ProposalItem({ workspaceId, conversationId, item, onEdit }: { workspace
           <span>{what}</span>
         </p>
         {onEdit && (
-          <Button size="icon-sm" variant="ghost" aria-label={t("chat.proposal.change.item", { who, what })} onClick={onEdit}>
+          <Button size="icon-sm" variant="ghost" disabled={editWaits} aria-label={t("chat.proposal.change.item", { who, what })} onClick={onEdit}>
             <Pencil aria-hidden />
           </Button>
         )}
+        {outdated && <Badge variant="off">{t("chat.proposal.outdated")}</Badge>}
       </div>
 
       <div className="space-y-2 ps-8">
@@ -255,13 +326,16 @@ function ProposalItem({ workspaceId, conversationId, item, onEdit }: { workspace
             {item.target && <ResultLink workspaceId={workspaceId} target={item.target} id={item.targetId} />}
           </div>
         )}
-        {item.state === "refused" && (
-          <p role="alert" className="text-[13px] text-error">
-            {t("chat.proposal.refused")} {t(`error.${item.errorCode ?? "internal_error"}` as never)}
-          </p>
+        {item.state === "refused" && !outdated && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+            <p className="min-w-0 flex-1 basis-60 text-error">
+              {t("chat.proposal.refused")} {t(`error.${item.errorCode ?? "internal_error"}` as never)}
+            </p>
+            {item.errorCode === "credits_exhausted" && account && <CreditsWays account={account} />}
+          </div>
         )}
       </div>
-      {hasCards(item) && <StartedWork workspaceId={workspaceId} conversationId={conversationId} item={item} names={kind === "product_drafts" ? products.map((product) => product.words) : []} />}
+      {hasCards(item) && <StartedWork workspaceId={workspaceId} conversationId={conversationId} proposalId={proposalId} item={item} newest={newest} names={kind === "product_drafts" ? products.map((product) => product.words) : []} />}
     </li>
   );
 }

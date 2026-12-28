@@ -6,18 +6,22 @@ import type { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { manages, type Membership } from "@/modules/core/accounts/accounts.module";
+import { Realtime } from "@/modules/core/realtime/realtime.module";
 import { ChatEvent } from "./ai.events";
 import { type Dropped, droppedParts } from "./dropped-rules";
 import type { ChatProposalDto, ProposalItemDto, ProposalStatus } from "./chat.dto";
 import { NOTES_AFTER_START, type ProposalAsk, type ProposalKind, ProposalKinds, type ProposalNote, type ProposalResult } from "./proposal-kinds";
 import { splitProposals, type UnreadBlock, type WrittenProposal } from "./proposal-rules";
-import { type ItemResult, readWork, type ReadWork, startedIds, startedWork, statusAfter, storedDropped, storedItems, storedResults, withReplaced, WORK_KIND, type WorkItem, workPayload } from "./work-rules";
+import { RunningReplies } from "./running-replies";
+import { type ItemResult, readWork, type ReadWork, standingOf, startedIds, startedWork, statusAfter, storedDropped, storedItems, storedResults, type Talk, UNDECIDED, withReplaced, WORK_KIND, type WorkItem, workPayload } from "./work-rules";
 
 const notFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "No such proposal in this workspace");
 const decided = () => new AppException(ErrorCode.proposal_decided, HttpStatus.CONFLICT, "The proposal was already confirmed or dismissed");
 const refused = () => new AppException(ErrorCode.forbidden, HttpStatus.FORBIDDEN, "Only the owner and admins confirm this work");
+const held = () => new AppException(ErrorCode.proposal_held, HttpStatus.CONFLICT, "Something was written after the proposal and is being answered");
+const outdated = () => new AppException(ErrorCode.proposal_outdated, HttpStatus.CONFLICT, "A newer proposal took its place");
 
-const select = { id: true, workspaceId: true, kind: true, payload: true, status: true, errorCode: true, result: true, message: { select: { conversationId: true } } } as const;
+const select = { id: true, workspaceId: true, kind: true, payload: true, status: true, errorCode: true, result: true, replacedById: true, message: { select: { conversationId: true, createdAt: true } } } as const;
 type Row = Prisma.ChatProposalGetPayload<{ select: typeof select }>;
 /** Where each item stands, as it is stored with its proposal (work-rules.ts `storedResults` reads it back). */
 const resultOf = (results: readonly ItemResult[]) => ({ items: results.map((result) => ({ ...result })) }) as Prisma.InputJsonObject;
@@ -27,8 +31,6 @@ export interface ReadProposal extends ReadWork {
 }
 /** Why a block gave nothing to read, for the model. */
 const UNREAD_FIX: Record<UnreadBlock, string> = { not_json: "what is inside the block is not one valid JSON object", cut: "the block was cut before its end: write it shorter, with no key left empty" };
-/** The states a proposal can still be confirmed, changed or dismissed from. */
-const UNDECIDED = ["open", "failed", "partial"];
 
 /**
  * The work the Team chat proposed (docs/features/ai-and-chat.md, Proposals): kept with its reply
@@ -40,6 +42,8 @@ export class Proposals {
   constructor(
     private readonly prisma: PrismaService,
     private readonly kinds: ProposalKinds,
+    private readonly running: RunningReplies,
+    private readonly realtime: Realtime,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -118,7 +122,13 @@ export class Proposals {
     if (messageIds.length === 0) return new Map();
     const rows = await this.prisma.chatProposal.findMany({ where: { messageId: { in: [...messageIds] } }, orderBy: { createdAt: "asc" }, select: { ...select, messageId: true } });
     const out = new Map<string, ChatProposalDto[]>();
-    for (const { messageId, ...row } of rows) out.set(messageId, [...(out.get(messageId) ?? []), await this.toDto(row, caller)]);
+    const talks = new Map<string, Talk>();
+    for (const { messageId, ...row } of rows) {
+      const { conversationId } = row.message;
+      const talk = talks.get(conversationId) ?? (await this.talk(conversationId));
+      talks.set(conversationId, talk);
+      out.set(messageId, [...(out.get(messageId) ?? []), await this.toDto(row, caller, talk)]);
+    }
     return out;
   }
 
@@ -127,14 +137,18 @@ export class Proposals {
    * work's order. An item's refusal is kept on that item and stops no other; what started is
    * recorded as it starts, so confirming again tries only the rest and starts nothing twice.
    * Answers the proposal as it stands: `confirmed` (every item started), `partial` or `failed`.
+   * Refused with `proposal_outdated` once a newer one took its place, and with `proposal_held`
+   * while something written after it is being answered: the reply may change it.
    */
   async confirm(caller: Membership, userId: string, proposalId: string): Promise<ChatProposalDto> {
     const workspaceId = caller.workspaceId!;
     const row = await this.find(workspaceId, proposalId);
+    if (row.replacedById) throw outdated();
     if (!UNDECIDED.includes(row.status) && row.status !== "confirming") throw decided();
     const items = storedItems(row.kind, row.payload);
     if (items.length === 0) throw notFound();
     if (!this.mayConfirm(items, caller)) throw refused();
+    if (await this.running.isRunning(row.message.conversationId)) throw held();
     // One confirmation at a time: a second click finds it taken.
     const taken = await this.prisma.chatProposal.updateMany({ where: { id: row.id, status: { in: UNDECIDED } }, data: { status: "confirming" } });
     if (taken.count === 0) throw decided();
@@ -149,7 +163,7 @@ export class Proposals {
     const status = statusAfter(results);
     const saved = await this.prisma.chatProposal.update({ where: { id: row.id }, data: { status, errorCode: null, ...(status === "confirmed" ? { decidedById: userId, decidedAt: this.clock.now() } : {}) }, select });
     this.logger.info({ event: ChatEvent.proposalConfirmed, workspaceId, proposalId: row.id, status, items: items.length, started: results.filter((result) => result.state === "started").length, actorId: userId }, "Proposal confirmed");
-    return this.toDto(saved, caller);
+    return this.changed(saved, caller);
   }
 
   /** One item, through its kind's own service. Its refusal is the item's answer, never thrown: the items after it still start. */
@@ -173,10 +187,12 @@ export class Proposals {
   /**
    * Changes what one item of a proposal holds before it starts (plan 15, stage 6): checked by its
    * kind's schema, as the Team chat's own was. Only while the proposal is undecided and the item
-   * has not started; by anyone who may confirm the work. An item that was refused waits again.
+   * has not started; by anyone who may confirm the work, and refused when confirming it would be
+   * (`proposal_outdated`, `proposal_held`). An item that was refused waits again.
    */
   async editItem(caller: Membership, proposalId: string, index: number, payload: unknown): Promise<ChatProposalDto> {
     const row = await this.find(caller.workspaceId!, proposalId);
+    if (row.replacedById) throw outdated();
     if (!UNDECIDED.includes(row.status)) throw decided();
     const items = storedItems(row.kind, row.payload);
     const results = storedResults(row, items.length);
@@ -185,6 +201,7 @@ export class Proposals {
     if (!item || !kind) throw notFound();
     if (results[index]!.state === "started") throw decided();
     if (!this.mayConfirm(items, caller)) throw refused();
+    if (await this.running.isRunning(row.message.conversationId)) throw held();
     const parsed = kind.schema.safeParse(payload);
     if (!parsed.success) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "The item does not read as its kind", parsed.error.issues.slice(0, 10).map((issue) => ({ field: issue.path.join(".") || "payload", rule: issue.code })));
     items[index] = { kind: item.kind, payload: parsed.data as Record<string, unknown> };
@@ -192,7 +209,7 @@ export class Proposals {
     // Stored as a work from now on, whatever it was stored as.
     const data = { kind: WORK_KIND, payload: workPayload(items, storedDropped(row.kind, row.payload)) as Prisma.InputJsonObject, result: resultOf(results), errorCode: null, status: results.some((result) => result.state === "started") ? "partial" : "open" };
     const saved = await this.prisma.chatProposal.update({ where: { id: row.id }, data, select });
-    return this.toDto(saved, caller);
+    return this.changed(saved, caller);
   }
 
   /**
@@ -219,7 +236,7 @@ export class Proposals {
     const status = row.status === "partial" ? "confirmed" : "dismissed";
     const taken = await this.prisma.chatProposal.updateMany({ where: { id: row.id, status: row.status === "partial" ? "partial" : { in: ["open", "failed"] } }, data: { status, decidedById: userId, decidedAt: this.clock.now() } });
     if (taken.count === 0) throw decided();
-    return this.toDto({ ...row, status }, caller);
+    return this.changed({ ...row, status }, caller);
   }
 
   /**
@@ -264,17 +281,32 @@ export class Proposals {
 
   /**
    * A chat holds one work to decide on: proposed again in `messageId` (the person asked for a
-   * change), what was still undecided before it in the conversation is put aside, by nobody
-   * (`decidedById` stays empty). One that partly started keeps what started and leaves the rest.
+   * change), it takes the place of what was still undecided before it in the conversation, which is
+   * then outdated and names it (`replacedById`), decided by nobody (`decidedById` stays empty). One
+   * that partly started keeps what started, and only its rest is outdated. In the transaction that
+   * keeps the reply, so a chat never shows two to decide on.
    */
-  async putAside(conversationId: string, messageId: string): Promise<number> {
+  async replaceBefore(tx: Prisma.TransactionClient, conversationId: string, messageId: string): Promise<void> {
+    const newer = await tx.chatProposal.findFirstOrThrow({ where: { messageId }, select: { id: true } });
     const before = { messageId: { not: messageId }, message: { conversationId } };
-    const now = this.clock.now();
-    const [aside, left] = await this.prisma.$transaction([
-      this.prisma.chatProposal.updateMany({ where: { ...before, status: { in: ["open", "failed"] } }, data: { status: "dismissed", decidedAt: now } }),
-      this.prisma.chatProposal.updateMany({ where: { ...before, status: "partial" }, data: { status: "confirmed", decidedAt: now } }),
+    const data = { decidedAt: this.clock.now(), replacedById: newer.id };
+    await tx.chatProposal.updateMany({ where: { ...before, status: { in: ["open", "failed"] } }, data: { ...data, status: "dismissed" } });
+    await tx.chatProposal.updateMany({ where: { ...before, status: "partial" }, data: { ...data, status: "confirmed" } });
+  }
+
+  /** What was said in a chat, for where its proposals stand. */
+  private async talk(conversationId: string): Promise<Talk> {
+    const [answering, last] = await Promise.all([
+      this.running.isRunning(conversationId),
+      this.prisma.chatMessage.findFirst({ where: { conversationId, role: "user" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
     ]);
-    return aside.count + left.count;
+    return { answering, lastSaid: last?.createdAt ?? null };
+  }
+
+  /** A proposal a person just changed or decided, as they see it; the others with the chat open read it again. */
+  private async changed(row: Row, caller: Membership): Promise<ChatProposalDto> {
+    this.realtime.teamChatChanged(row.workspaceId, row.message.conversationId);
+    return this.toDto(row, caller, await this.talk(row.message.conversationId));
   }
 
   /** Whether the caller may confirm a work of these items: one that only the owner and admins confirm makes the whole work theirs. */
@@ -282,12 +314,13 @@ export class Proposals {
     return manages(caller.role) || !items.some((item) => this.kinds.of(item.kind)?.managersOnly);
   }
 
-  private async toDto(row: Row, caller: Membership): Promise<ChatProposalDto> {
+  private async toDto(row: Row, caller: Membership, talk: Talk): Promise<ChatProposalDto> {
     const items = storedItems(row.kind, row.payload);
     const results = storedResults(row, items.length);
     // A confirmation cut short by a restart shows as it stood: it can be tried again.
     const status = (row.status === "confirming" ? (results.some((result) => result.state === "started") ? "partial" : results.some((result) => result.state === "refused") ? "failed" : "open") : row.status) as ProposalStatus;
     const undecided = UNDECIDED.includes(status);
+    const standing = standingOf({ status, replacedById: row.replacedById, proposedAt: row.message.createdAt }, talk);
     const notes = new Set<ProposalNote>();
     const shown: ProposalItemDto[] = [];
     for (const [index, item] of items.entries()) {
@@ -296,7 +329,7 @@ export class Proposals {
       const parsed = kind?.schema.safeParse(item.payload);
       // Every note while the item is still to start; once it started, only what still holds then (its posts have nowhere to go out). A note that cannot be worked out is left out, never in the way.
       const started = result.state === "started";
-      if ((started || undecided) && parsed?.success && kind?.notes) for (const note of await kind.notes(row.workspaceId, parsed.data).catch(() => [])) if (!started || NOTES_AFTER_START.includes(note)) notes.add(note);
+      if ((started || undecided) && parsed?.success && kind?.notes) for (const note of await kind.notes({ workspaceId: row.workspaceId, conversationId: row.message.conversationId, started }, parsed.data).catch(() => [])) if (!started || NOTES_AFTER_START.includes(note)) notes.add(note);
       shown.push({
         kind: item.kind,
         role: parsed?.success && kind ? kind.role(parsed.data) : null,
@@ -307,8 +340,10 @@ export class Proposals {
         targetId: result.state === "started" ? result.id : null,
         targetIds: result.state === "started" ? startedIds(result) : [],
         errorCode: result.state === "refused" ? result.errorCode : null,
+        // Said while it can still be confirmed: once it started, the work it replaced says so itself.
+        replaces: undecided && !started && parsed?.success ? ((await kind?.replaces?.(row.workspaceId, row.message.conversationId, parsed.data).catch(() => [])) ?? []) : [],
       });
     }
-    return { id: row.id, items: shown, status, dropped: storedDropped(row.kind, row.payload), notes: [...notes], canConfirm: items.length > 0 && items.every((item) => this.kinds.of(item.kind)) && this.mayConfirm(items, caller) };
+    return { id: row.id, items: shown, status, dropped: storedDropped(row.kind, row.payload), notes: [...notes], canConfirm: items.length > 0 && items.every((item) => this.kinds.of(item.kind)) && this.mayConfirm(items, caller), standing, replacedById: row.replacedById };
   }
 }

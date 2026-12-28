@@ -13,7 +13,7 @@ describe("streamReply", () => {
     const onReading = vi.fn();
     const onPreparing = vi.fn();
     const onOpen = vi.fn();
-    const done = await streamReply("w1", "c1", { signal: new AbortController().signal, onText: (text) => said.push(text), onReading, onPreparing, onOpen });
+    const done = await streamReply("w1", "c1", { onText: (text) => said.push(text), onReading, onPreparing, onOpen });
     expect(onOpen).toHaveBeenCalledOnce();
     expect(onPreparing).toHaveBeenCalledOnce();
     expect(onReading).toHaveBeenCalledWith([{ reader: "products", about: "tote" }, { reader: "orders", about: null }]);

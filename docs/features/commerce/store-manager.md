@@ -44,18 +44,35 @@ How it works:
 - **Asked directly**, never through a campaign's plan: a new product from words and pictures, or "Prepare" on one of the store's products. A new product needs words or a picture.
 - **One draft at a time per product.** A second asking is refused (`product_draft_open`) while one runs or waits for its answer.
 - **What it drafts:** the name and description in each language the store serves, a category (one of the store's, or a new one), specs (the store's, or up to 5 new ones that are a text or a number), options with their values, an address for a new product, and the pictures' order and descriptions.
-- **A price or a stock number is the person's or nothing.** It is kept only when that very number is in what the person wrote, in Latin, Arabic or Persian digits; anything else is dropped, so a number worked out, rounded, converted or guessed never reaches the draft. A price takes no more decimals than the store's currency has (EGP: 2). The number goes on every variant that has none.
+- **A price or a stock number is the person's or nothing.** It is kept only when that very number is in what the person wrote, in Latin, Arabic or Persian digits; anything else is dropped, so a number worked out, rounded, converted or guessed never reaches the draft. A price takes no more decimals than the store's currency has (EGP: 2). What it does to a product that exists is under The price and the stock.
 - **It never sets** shipping, a discount, a cost, a SKU or whether the product is on the store, whatever the answer says: the reader has no place for them.
 - **The answer is trusted for nothing.** Every part is rebuilt within the catalog's own bounds; an id it names must be one it was given; a text too long for its place is left out, never cut. A new category or spec the store already has by name is that one.
 - **What is missing** (`price`, `stock`, `picture`, `description`) is worked out by the API, counting what the product already has, and shown before the person decides.
 - **Asking for one part again** (`texts`, `details`, `variants`, `pictures`) is its own run and charge, with a note. Only that part of the draft changes; a number in the note counts as one the person wrote. If the run fails the draft stays as it was.
-- **Approving goes through the catalog's own services**, so every rule of the catalog holds and its audit trail is written. On a product that exists, the draft's texts, pictures, category and specs go over what it has; a price, a stock number and options are set only where it has none, and its address stays. If a step is refused the draft is open again, and what was applied stays on the product the draft now names.
+- **Approving goes through the catalog's own services**, so every rule of the catalog holds and its audit trail is written. On a product that exists, the draft's texts, pictures, category and specs go over what it has; options are set only where it has none, its price and stock as below, and its address stays. If a step is refused the draft is open again, and what was applied stays on the product the draft now names.
 - **Anyone in the workspace** asks, approves and discards, as with every product. Only publishing stays a separate act.
 - **Approved by itself where the role is set to** (plan 15, [team-roles.md](../team-roles.md)): when a run ends with a draft and the workspace has automatic approval on for the Store manager (`AutoApprovals.approver`), the worker approves it at once through the same `ProductDrafts.approve`, in the name of who switched it on, and marks the row `approvedAutomatically`. The product is made as a draft product, never published. An approval that is refused leaves the draft open for a person. The draft then leaves `catalog_listDrafts` like any decided one; the dashboard is not told it was approved by itself (not built yet: no toast and no mark on the product).
 - **The brief must be complete** to ask or to ask a part again (`brief_incomplete`): the role writes in the business's voice.
 - **A run that failed** says why with a key (`credits_exhausted`, `plan_required`, `ai_unavailable`, `workspace_locked`, `nothing_usable`, `failed`). One nobody is working on after 10 minutes reads as failed. A failed one is put away by discarding it.
 - **Never logged:** what the person wrote and what was drafted. Logs carry ids, the credits and whether a price or stock was found.
 - **It fills every part the facts support** (decided 2026-12-23, the owner: a draft that left categories, specs and options empty was too thin). A category is always proposed (an existing one, or a new one: where a product belongs is its call, not a fact), a spec for every fact the person stated or a picture plainly shows (up to `DRAFT_NEW_SPECS` new ones), and options whenever their values were named, never from a count alone. A price and a stock number stay the person's own numbers only. A product's formatted sections and its questions for the shopper are not part of a draft: the person adds those on the product's page.
+
+## The price and the stock
+
+Plan 18, stage 1: "make it 300" for a product in the store was approved and not applied, since a number was only ever set where there was none. One pure function, `numbersPlan`, says what approving does, for the draft shown and for the approval alike:
+
+| The product | Its price | How many are in stock |
+| --- | --- | --- |
+| one variant, or every variant with the same price | the new one takes its place (`set`) | one variant: takes its place (`set`) |
+| variants with none yet | they get it (`fills`) | they get it (`fills`) |
+| variants with numbers of their own | they stay (`kept`): changed on the product's page | they stay (`kept`) |
+
+- **The draft shows the old and the new number**, and says when nothing of it is used. What does not change is not shown as "None".
+- **A sale price that is not under the new price comes off**, and the draft says so.
+- **A number that replaces another always waits for a person**, also where the role approves by itself: shoppers may see it at once.
+- **Stock is the whole number there is.** "10 more came in" is not a stock number and is left out.
+- **An answer that changes nothing is a failed run** (`nothing_usable`), never an empty draft.
+- **Asked for again in the chat** (`changes` on the item, [ai-and-chat.md](../ai-and-chat.md), When a card is outdated): an undecided draft is made again in place, starting from what it says; one approved since is changed as the product it became. A run overtaken by a newer asking has its result dropped and its credits counted (`product_draft.superseded`).
 
 ## Routes
 
@@ -194,7 +211,8 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | File | What it is for |
 | --- | --- |
 | `drafts/ask.dialog.tsx` | Asking the Store manager (commerce/store-manager.md): for new products, up to five entries, each a summary row edited one at a time; for a product that exists, one entry. Each entry is the person's words and pictures. |
-| `drafts/draft-review-card.tsx` | A product the Store manager drafted, as a card in the chat (ai-and-chat.md, Reviewing in the chat; commerce/store-manager.md): its name, price, stock and pictures, what approving does and what it would still lack, and the same answers as on the products page. |
+| `drafts/draft-numbers.tsx` | A draft's price and stock as rows of a summary (commerce/store-manager.md, The price and the stock), the same on the chat's card and in the review dialog. For a new product, the number, or that none was written. |
+| `drafts/draft-review-card.tsx` | A product the Store manager drafted, as a card in the chat (ai-and-chat.md, Reviewing in the chat; commerce/store-manager.md): its name, price, stock and pictures (for a product that exists, what each number becomes), what approving does and what it would still lack, and the same answers as on the products page. |
 | `drafts/drafts.card.tsx` | The Store manager on the products pages (commerce/store-manager.md): the way to ask, and what it is working on or has ready for the person's answer. With a product, only that product's draft. |
 | `drafts/drafts.schema.ts` | The rules of asking the Store manager (commerce/store-manager.md). The bounds mirror the API's `DRAFTS_PER_REQUEST`, `DRAFT_WORDS_MAX`, `DRAFT_NOTE_MAX`, `MAX_PICTURES` and `DRAFT_PICTURES_READ`; the API checks again. |
 | `drafts/review.dialog.tsx` | A draft the Store manager made, for the person's answer (commerce/store-manager.md): the price and stock first, then what would still be missing, then each part, which can be asked for again with a note. |

@@ -3,7 +3,8 @@ import type { ChatRead } from "../../shared/chat.service";
 
 /** One thing the Team chat does before, between or after its words (ai-and-chat.md, Reading and Proposals). */
 export type Activity =
-  | { step: "pictures" | "brief" | "campaign" | "thinking" | "answering" }
+  /** `writing`: a reply is being written that this page does not hear. */
+  | { step: "pictures" | "brief" | "campaign" | "thinking" | "answering" | "writing" }
   | ({ step: "reading" } & ChatRead)
   /** `kind`: the part of the work being written, as a proposal's item names it. */
   | { step: "preparing"; kind: string | null };
@@ -23,6 +24,7 @@ export function activityText(t: ReturnType<typeof useT>["t"], activity: Activity
       return t(`chat.reading.${activity.step}`);
     case "thinking":
     case "answering":
+    case "writing":
       return t(`chat.${activity.step}`);
     case "preparing": {
       const kind = KINDS.find((known) => known === activity.kind);

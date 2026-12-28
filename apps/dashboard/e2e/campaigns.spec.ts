@@ -76,8 +76,10 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
     for (const size of [{ width: 1280, height: 420 }, { width: 390, height: 600 }]) {
       await page.setViewportSize(size);
       const last = page.getByRole("link", { name: "Open the calendar" });
-      await expect(last).not.toBeInViewport();
       await page.mouse.move(size.width - 60, size.height - 40);
+      // From the top: the page keeps the place the size before left it at.
+      await page.mouse.wheel(0, -3_000);
+      await expect(last).not.toBeInViewport();
       await page.mouse.wheel(0, 3_000);
       await expect(last).toBeInViewport({ ratio: 1 });
     }

@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
-import { waitingKey } from "@/lib/review/waiting-key";
+import { useWorkEnded } from "@/lib/flow/work-ended";
 import { isPageRunGoing, pageQuery, pageRunQuery } from "../../shared/pages-queries";
 import { askForPage } from "../../shared/pages.service";
 import { previewLinkQuery } from "../../shared/site-queries";
@@ -18,15 +17,7 @@ export function usePageReview(workspaceId: string, pageId: string) {
   const run = useQuery(pageRunQuery(workspaceId, pageId));
   const link = useQuery(previewLinkQuery(workspaceId));
   const going = isPageRunGoing(run.data);
-  const was = useRef(going);
-  const { refetch } = page;
-  useEffect(() => {
-    if (was.current && !going) {
-      void refetch();
-      void queryClient.invalidateQueries({ queryKey: waitingKey(workspaceId) });
-    }
-    was.current = going;
-  }, [going, refetch, queryClient, workspaceId]);
+  useWorkEnded(workspaceId, going, () => void page.refetch());
   const change = useMutation({
     mutationFn: (input: { note: string; pictures: boolean }) => askForPage(workspaceId, pageId, input),
     onSuccess: (started) => queryClient.setQueryData(pageRunQuery(workspaceId, pageId).queryKey, started),

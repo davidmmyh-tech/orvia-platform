@@ -17,6 +17,7 @@ import {
   blockerFor,
   CHANNEL_RULES,
   CHECK_AFTER_MINUTES,
+  isTooLate,
   LATE_MINUTES,
   LOST_SEND_MINUTES,
   postText,
@@ -72,6 +73,9 @@ export interface StandingPost {
   hashtags: string[];
   fileId: string | null;
   videoFileId: string | null;
+  scheduledAt: Date;
+  /** Set on one a person sent again, or between two tries: the late rule is not for it. */
+  publishRetryAt: Date | null;
   publishState: (typeof PUBLISH_STATES)[number];
   publishReason: string | null;
   publishedAt: Date | null;
@@ -179,13 +183,14 @@ export class PostPublisher {
       fileIds.length > 0 ? this.prisma.workspaceFile.findMany({ where: { id: { in: fileIds }, workspaceId, status: "ready" }, select: { id: true, ...videoFileFacts.select } }) : [],
       open && scheduled.some((post) => takesStoreLink(post.channel)) ? this.links.address(workspaceId) : null,
     ]);
+    const now = this.clock.now();
     const picture = new Map(files.map((file) => [file.id, { width: file.width, height: file.height }]));
     const video = new Map(files.flatMap((file) => (videoFactsOf(file) ? [[file.id, videoFactsOf(file)!] as const] : [])));
     return new Map(
       posts.map((post) => {
         const storeLink = address !== null && post.publishState === "scheduled" && takesStoreLink(post.channel);
         const text = postText(post, storeLink ? { address, code: ANY_CODE } : null);
-        const blocker = open && post.publishState === "scheduled" ? (!live ? "plan_required" : blockerFor({ channel: post.channel, text, picture: (post.fileId && picture.get(post.fileId)) || null, video: (post.videoFileId && video.get(post.videoFileId)) || null }, this.factsOf(accounts.find((account) => account.channel === post.channel)))) : null;
+        const blocker = open && post.publishState === "scheduled" ? (!live ? "plan_required" : post.publishRetryAt === null && isTooLate(post.scheduledAt, now) ? "missed" : blockerFor({ channel: post.channel, text, picture: (post.fileId && picture.get(post.fileId)) || null, video: (post.videoFileId && video.get(post.videoFileId)) || null }, this.factsOf(accounts.find((account) => account.channel === post.channel)))) : null;
         return [post.id, { state: post.publishState, reason: post.publishState === "scheduled" ? blocker : asReason(post.publishReason), publishedAt: post.publishedAt, url: post.publishUrl, storeLink }];
       }),
     );

@@ -41,8 +41,14 @@ export class DraftPostDto {
   @ApiProperty({ type: [String], description: "Without their #." })
   hashtags: string[];
 
-  @ApiProperty({ type: Number, nullable: true, description: "The day of the campaign it goes out, from 1. Null when the draft gives none.", example: 3 })
+  @ApiProperty({ type: Number, nullable: true, description: "The day of the campaign it goes out, from 1 (the day after the campaign is created). Null when it goes out on a `date` or at once (`now`), or the draft gives none.", example: 3 })
   day: number | null;
+
+  @ApiProperty({ type: String, format: "date", nullable: true, description: "The date it goes out, `YYYY-MM-DD`, when the person asked for one. Null otherwise.", example: "2027-01-14" })
+  date: string | null;
+
+  @ApiProperty({ description: "Whether it goes out as soon as it is approved, because the person asked for that." })
+  now: boolean;
 
   @ApiProperty({ type: String, nullable: true, description: "The time of day, `HH:mm`. Null when the draft gives none.", example: "18:30" })
   time: string | null;
@@ -119,8 +125,11 @@ export class TaskWorkDto {
   @ApiProperty({ type: String, nullable: true, description: "The campaign's name in lists. Null for work asked for directly.", example: "Sell the winter gift sets" })
   campaignTitle: string | null;
 
-  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "The chat it came from: its campaign's, or for work asked for directly the chat whose proposal started it. Null when it was asked for on a page, and once that chat no longer holds the proposal." })
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "The chat it came from: the one whose proposal started it, or its campaign; else its campaign's own chat. Null for work asked for directly on a page, and once its chat no longer holds the proposal." })
   chatId: string | null;
+
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "The task that took its place, once a person confirmed a change of it: this one is `cancelled`, and its draft outdated. Null: none did." })
+  replacedById: string | null;
 
   @ApiProperty({ description: "Approved by its role's auto-approve, not by a person (team-roles.md, Auto-approve)." })
   approvedAutomatically: boolean;
@@ -223,7 +232,7 @@ export class ProductOptionsDto {
 }
 
 export class ApproveTaskDto {
-  @ApiPropertyOptional({ description: "How far the person's clock is behind UTC, in minutes: what a browser's `getTimezoneOffset` gives (-120 for UTC+2). When this approval creates the campaign, its posts are scheduled on this clock. Left out: UTC.", example: -120, minimum: UTC_OFFSET_MIN, maximum: UTC_OFFSET_MAX })
+  @ApiPropertyOptional({ description: "How far the person's clock is behind UTC, in minutes: what a browser's `getTimezoneOffset` gives (-120 for UTC+2). When this approval creates the campaign, its posts are scheduled on this clock. Left out: Egypt's.", example: -120, minimum: UTC_OFFSET_MIN, maximum: UTC_OFFSET_MAX })
   @IsOptional()
   @IsInt()
   @Min(UTC_OFFSET_MIN)
@@ -275,7 +284,7 @@ export class TaskListQueryDto {
   @IsUUID()
   campaignId?: string;
 
-  @ApiPropertyOptional({ format: "uuid", description: "The chat: the tasks of its campaign." })
+  @ApiPropertyOptional({ format: "uuid", description: "The chat: the tasks of its campaign, and of everything a proposal of it started." })
   @IsOptional()
   @IsUUID()
   chatId?: string;

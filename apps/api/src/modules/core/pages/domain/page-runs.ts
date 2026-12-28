@@ -17,7 +17,7 @@ import { DrawnPictures, type PictureError, pictureErrorOf, StoreOrderNumbers, te
 import { type LandingPageAsk, type LandingPageMade, type LandingPageMaker, LandingPages, ROLES } from "@/modules/core/team/team.module";
 import { pageNotFound, pageRunGoing } from "./errors";
 import { cleanPage, pageHtml } from "./page-cleaner";
-import { bodiesOf, filesIn, PAGE_LIMITS, type PageBodies, showsAnything, shownIn, withPictures } from "./page-rules";
+import { bodiesOf, filesIn, PAGE_LIMITS, type PageBodies, type PageState, pageStateOf, showsAnything, shownIn, withPictures } from "./page-rules";
 import type { PageNumbersDto, PageRunDto, StartPageRunDto } from "./page-run.dto";
 import { type AskedPicture, isRunLost, PAGE_ACTION, PAGE_CHOICES, PAGE_RUN_GOING, PAGE_RUN_STUCK_MINUTES, PAGE_WRITER, type PageChoices, pageRequest, type PageRunError, pageRunErrorOf, type PageRunStatus, pageSystemTurn, readPages, WRITE_PAGE_QUEUE, type WritePageJob } from "./page-run-rules";
 import { PagesEvent } from "./pages.events";
@@ -115,6 +115,18 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
     await this.endLost(pageId);
     const row = await this.prisma.storePageRun.findFirst({ where: { pageId }, orderBy: { createdAt: "desc" }, select: runSelect });
     return row ? toDto(row) : null;
+  }
+
+  /** Those of these pages that the store still has, the latest first, each with whether it is being written now: for the chat that asked for them (page-proposals.ts). */
+  async standing(workspaceId: string, pageIds: readonly string[]): Promise<Array<{ id: string; title: string; state: PageState; going: boolean }>> {
+    if (pageIds.length === 0) return [];
+    const now = this.clock.now();
+    const rows = await this.prisma.storePage.findMany({
+      where: { id: { in: [...pageIds] }, store: { workspaceId } },
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      select: { id: true, title: true, publishedAt: true, revision: true, liveRevision: true, runs: { where: { status: { in: [...PAGE_RUN_GOING] } }, select: { status: true, createdAt: true } } },
+    });
+    return rows.map((row) => ({ id: row.id, title: textOf(row.title).en || textOf(row.title).ar, state: pageStateOf(row), going: row.runs.some((run) => !isRunLost(run.status, run.createdAt, now)) }));
   }
 
   /** Asks for the page. Refused before anything is queued: no such page, a brief that is not complete, a run already going. */

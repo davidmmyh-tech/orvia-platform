@@ -1,3 +1,5 @@
+import type { SimulatedTextModel } from "@/infra/providers/ai/adapters/simulated-text-model.adapter";
+import { TEXT_MODEL } from "@/infra/providers/ai/text-model.port";
 import type { newBrowser, TestApp } from "./helpers";
 
 type Browser = Awaited<ReturnType<typeof newBrowser>>;
@@ -7,6 +9,28 @@ const BUSINESS = { offer: "Handmade leather bags", category: "handmade", sellsVi
 const AUDIENCE = { who: "Gift buyers", why: "A gift that lasts", language: "both", dialect: "egyptian" };
 const VOICE = { tones: ["warm", "premium"], wordsToUse: [], wordsToAvoid: [], emoji: "few", sample: null };
 const PRODUCT = { name: "Classic tote", description: "A large leather tote", difference: "Stitched by hand", isKey: true };
+
+/** Waits for a condition, never for a time (testing skill, rule 4). Fails after ten seconds. */
+export async function until(met: () => Promise<boolean> | boolean): Promise<void> {
+  for (const end = Date.now() + 10_000; !(await met()); await new Promise((resolve) => setTimeout(resolve, 20))) if (Date.now() > end) throw new Error("The condition was not met in time");
+}
+
+/** The next answer of the model writes `first`, then waits until the test calls `go` or the answer is stopped, and only then writes `rest`: what a chat is like while it is being answered. */
+export function heldAnswer(t: TestApp, first = "First", rest = " and the rest."): { go: () => void; asked: () => boolean } {
+  let go!: () => void;
+  const gate = new Promise<void>((resolve) => (go = resolve));
+  let asked = false;
+  jest.spyOn(t.app.get<SimulatedTextModel>(TEXT_MODEL), "stream").mockImplementationOnce(async function* ({ signal }) {
+    yield { type: "start", taskId: "task-held" };
+    if (first) yield { type: "text", text: first };
+    asked = true;
+    await Promise.race([gate, new Promise((resolve) => (signal?.aborted ? resolve(null) : signal?.addEventListener("abort", resolve, { once: true })))]);
+    signal?.throwIfAborted();
+    yield { type: "text", text: rest };
+    yield { type: "done", finish: "stop", usage: { inputTokens: 100, outputTokens: 100, cachedTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0, costMicroUsd: null } };
+  });
+  return { go, asked: () => asked };
+}
 
 /** Prepares a workspace as its owner would (docs/features/workspace-brief.md), so campaigns can start in it. */
 export async function prepareWorkspace(t: TestApp, owner: Browser, workspaceId: string): Promise<void> {

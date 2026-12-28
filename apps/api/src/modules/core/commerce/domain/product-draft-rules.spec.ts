@@ -1,4 +1,4 @@
-import { type DraftContext, draftMissing, draftRequest, EMPTY_PROPOSAL, numbersIn, readDraft, statedPrice, statedStock, withGroup } from "./product-draft-rules";
+import { changesSomething, type DraftContext, draftMissing, draftRequest, draftsNote, EMPTY_PROPOSAL, numbersIn, numbersPlan, readDraft, replacesNumbers, statedPrice, statedStock, withGroup } from "./product-draft-rules";
 
 const text = (en: string, ar = "") => ({ en, ar });
 const CATEGORY = "11111111-1111-4111-8111-111111111111";
@@ -119,12 +119,82 @@ describe("the Store manager's rules", () => {
     expect(withGroup(before, fresh, "variants")).toMatchObject({ title: text("Tote"), price: 2_000, stock: null });
     expect(withGroup(before, fresh, "details")).toMatchObject({ title: text("Tote"), category: null });
 
-    const nothing = { price: false, stock: false, pictures: false };
+    const nothing = { price: false, stock: false, pictures: false, description: text("") };
     expect(draftMissing(EMPTY_PROPOSAL, nothing, ["en", "ar"])).toEqual(["price", "stock", "picture", "description"]);
     expect(draftMissing(before, nothing, ["en"])).toEqual([]);
     expect(draftMissing({ ...before, pictures: [] }, nothing, ["en", "ar"])).toEqual(["picture", "description"]);
     // What the product already has is not missing.
-    expect(draftMissing({ ...EMPTY_PROPOSAL, description: text("x", "y") }, { price: true, stock: true, pictures: true }, ["en", "ar"])).toEqual([]);
+    expect(draftMissing({ ...EMPTY_PROPOSAL, description: text("x", "y") }, { ...nothing, price: true, stock: true, pictures: true }, ["en", "ar"])).toEqual([]);
+    expect(draftMissing(EMPTY_PROPOSAL, { price: true, stock: true, pictures: true, description: text("Its own words.", "كلامه") }, ["en", "ar"])).toEqual([]);
+    expect(draftMissing(EMPTY_PROPOSAL, { price: true, stock: true, pictures: true, description: text("Its own words.") }, ["en", "ar"])).toEqual(["description"]);
+  });
+
+  it("finds a change of a product that exists in any one part of the answer, its own pictures aside", () => {
+    const own = [{ fileId: "f1", alt: text("") }];
+    expect(changesSomething(EMPTY_PROPOSAL, true)).toBe(false);
+    // A run with no pictures given shows the product's own ones back: nothing new in that.
+    expect(changesSomething({ ...EMPTY_PROPOSAL, pictures: own }, false)).toBe(false);
+    expect(changesSomething({ ...EMPTY_PROPOSAL, pictures: own }, true)).toBe(true);
+    for (const part of [{ title: text("", "شنطة") }, { description: text("A bag.") }, { category: { id: CATEGORY } }, { specs: [{ specId: MATERIAL, text: text("Leather") }] }, { options: [{ name: text("Size"), values: [text("S"), text("L")] }] }, { price: 30_000 }, { stock: 0 }]) {
+      expect(changesSomething({ ...EMPTY_PROPOSAL, ...part }, false)).toBe(true);
+    }
+  });
+
+  describe("the price and the stock number of a product that exists", () => {
+    const variant = (id: string, price: number | null, stock: number | null, salePrice: number | null = null) => ({ id, price, stock, salePrice });
+
+    it("takes the place of the one number the product has, and says what it was", () => {
+      const plan = numbersPlan({ price: 30_000, stock: 35 }, [variant("a", 25_000, 20)]);
+      expect(plan).toEqual({ price: { from: 25_000, effect: "set" }, stock: { from: 20, effect: "set" }, saleEnds: false, variants: [{ id: "a", price: 30_000, stock: 35 }] });
+      expect(replacesNumbers(plan)).toBe(true);
+      // None left to sell is a number too.
+      expect(numbersPlan({ price: null, stock: 0 }, [variant("a", 25_000, 20)])).toMatchObject({ price: { from: 25_000, effect: null }, stock: { from: 20, effect: "set" }, variants: [{ id: "a", stock: 0 }] });
+    });
+
+    it("changes nothing where the draft holds no number, or the one there is", () => {
+      const same = numbersPlan({ price: 25_000, stock: 20 }, [variant("a", 25_000, 20)]);
+      expect(same).toEqual({ price: { from: 25_000, effect: null }, stock: { from: 20, effect: null }, saleEnds: false, variants: [] });
+      expect(replacesNumbers(same)).toBe(false);
+      expect(numbersPlan({ price: null, stock: null }, [variant("a", 25_000, 20), variant("b", 40_000, 5)])).toEqual({ price: { from: null, effect: null }, stock: { from: null, effect: null }, saleEnds: false, variants: [] });
+    });
+
+    it("gives a product with no numbers its first ones, on every variant, with nothing replaced", () => {
+      const plan = numbersPlan({ price: 25_000, stock: 20 }, [variant("a", null, null), variant("b", null, null)]);
+      expect(plan).toMatchObject({ price: { from: null, effect: "set" }, stock: { from: null, effect: "set" }, variants: [{ id: "a", price: 25_000, stock: 20 }, { id: "b", price: 25_000, stock: 20 }] });
+      expect(replacesNumbers(plan)).toBe(false);
+    });
+
+    it("changes a price all the variants share on all of them, and leaves prices and counts of their own alone", () => {
+      const shared = numbersPlan({ price: 30_000, stock: 50 }, [variant("a", 25_000, 20), variant("b", 25_000, 5), variant("c", null, null)]);
+      expect(shared).toMatchObject({ price: { from: 25_000, effect: "set" }, stock: { from: null, effect: "fills" }, variants: [{ id: "a", price: 30_000 }, { id: "b", price: 30_000 }, { id: "c", price: 30_000, stock: 50 }] });
+      expect(shared.variants[0]).not.toHaveProperty("stock");
+      const own = numbersPlan({ price: 30_000, stock: 50 }, [variant("a", 25_000, 20), variant("b", 40_000, 5)]);
+      expect(own).toEqual({ price: { from: null, effect: "kept" }, stock: { from: null, effect: "kept" }, saleEnds: false, variants: [] });
+      expect(replacesNumbers(own)).toBe(false);
+      expect(numbersPlan({ price: 30_000, stock: null }, [variant("a", 25_000, 20), variant("b", 40_000, 5), variant("c", null, 1)])).toMatchObject({ price: { from: null, effect: "fills" }, variants: [{ id: "c", price: 30_000 }] });
+    });
+
+    it("takes off a sale price that is not under the new price, and only that one", () => {
+      expect(numbersPlan({ price: 18_000, stock: null }, [variant("a", 25_000, 20, 20_000), variant("b", 25_000, 20, 15_000), variant("c", 25_000, 20)])).toMatchObject({
+        saleEnds: true,
+        variants: [{ id: "a", price: 18_000, salePrice: null }, { id: "b", price: 18_000 }, { id: "c", price: 18_000 }],
+      });
+      expect(numbersPlan({ price: 20_000, stock: null }, [variant("a", 25_000, 20, 20_000)])).toMatchObject({ saleEnds: true, variants: [{ id: "a", price: 20_000, salePrice: null }] });
+      expect(numbersPlan({ price: 30_000, stock: null }, [variant("a", 25_000, 20, 20_000)])).toMatchObject({ saleEnds: false, variants: [{ id: "a", price: 30_000 }] });
+    });
+  });
+
+  it("tells the Team chat each undecided draft by its id, its name in one short line, and how to ask for it differently", () => {
+    expect(draftsNote([])).toBe("");
+    const note = draftsNote([
+      { id: "d1", name: "Leather\n tote", productId: null, state: "waiting" },
+      { id: "d2", name: "x".repeat(200), productId: "p1", state: "making" },
+      { id: "d3", name: "Belt", productId: null, state: "failed" },
+    ]);
+    expect(note).toContain('- draft d1: "Leather tote", a new product, waits for the person to approve it');
+    expect(note).toContain(`- draft d2: "${"x".repeat(80)}", for the product p1, being prepared now`);
+    expect(note).toContain('- draft d3: "Belt", a new product, could not be prepared');
+    expect(note).toContain('"changes": its id');
   });
 
   it("asks with the person's words first, the store's categories and specs by id, and the part asked again", () => {
@@ -138,7 +208,23 @@ describe("the Store manager's rules", () => {
     expect(again).toContain("you see the first 4");
     expect(again).toContain("Currency: EGP.");
     expect(again).toContain("propose none");
+    // One part again is a part of the whole product: nothing about leaving parts out.
+    expect(again).not.toContain("[A product the store already has]");
     // What is asked again opens the request.
     expect(again.startsWith(`[Asked again]\nOnly this part is used from your answer: "title", "description" and "slug".\nWhat the person wants changed: Shorter`)).toBe(true);
+  });
+
+  it("asks only for what is to change on a product the store has, and starts a draft made again from the one it replaces", () => {
+    const now = { ...EMPTY_PROPOSAL, title: text("Canvas tote") };
+    const ask = (over: Partial<Parameters<typeof draftRequest>[0]> = {}) => draftRequest({ context: context({ words: "Make it 300" }), currency: "EGP", now, exists: true, group: null, note: null, picturesShown: 3, ...over }).content;
+    expect(ask()).toContain("[A product the store already has]\nGive only the parts the person's words ask to change");
+    expect(ask()).not.toContain("[The draft this takes the place of]");
+    // Asked for with nothing said: the whole product is prepared.
+    expect(ask({ context: context({ words: "" }) })).not.toContain("[A product the store already has]");
+    expect(ask({ exists: false })).not.toContain("[A product the store already has]");
+    const replaced = { ...EMPTY_PROPOSAL, title: text("Leather tote"), description: text("A long story."), options: [{ name: text("Size"), values: [text("Small"), text("Large")] }], price: 25_000 };
+    const again = ask({ now: null, exists: false, replaced });
+    expect(again).toContain(`[The draft this takes the place of]\nKeep of it what the person's words do not change.\n${JSON.stringify({ title: replaced.title, description: replaced.description, options: replaced.options })}`);
+    expect(again).not.toContain("[What it says now]");
   });
 });

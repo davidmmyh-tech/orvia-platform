@@ -12,6 +12,7 @@ import {
   DRAFT_MISSING,
   DRAFT_NEW_SPECS,
   DRAFT_NOTE_MAX,
+  DRAFT_NUMBER_EFFECTS,
   DRAFT_STATUSES,
   DRAFT_WORDS_MAX,
   type DraftDecision,
@@ -19,6 +20,7 @@ import {
   type DraftError,
   type DraftGroup,
   type DraftMissing,
+  type DraftNumberEffect,
   DRAFTS_PER_REQUEST,
   type DraftStatus,
 } from "./product-draft-rules";
@@ -92,11 +94,35 @@ export class ProductProposalDto {
   @ApiProperty({ type: Number, nullable: true, description: "The price the person wrote, in minor units of the store's currency; null when they wrote none. Never worked out or guessed." })
   price!: number | null;
 
-  @ApiProperty({ type: Number, nullable: true, description: "The stock number the person wrote; null when they wrote none." })
+  @ApiProperty({ type: Number, nullable: true, description: "The stock number the person wrote; null when they wrote none, or only how many more there are." })
   stock!: number | null;
 
   @ApiProperty({ type: [DraftPictureDto], description: "The pictures given, in the order proposed." })
   pictures!: DraftPictureDto[];
+}
+
+/** One number of a product a draft prepares: what it is now, and what approving does to it. */
+export class DraftNumberChangeDto {
+  @ApiProperty({ type: Number, nullable: true, description: "What it is now, when it is one number for the whole product: the price every variant has, in minor units, or how many are in stock of a product with one variant. Null: it has none, or its variants have numbers of their own.", example: 25000 })
+  from!: number | null;
+
+  @ApiProperty({ enum: DRAFT_NUMBER_EFFECTS, enumName: "ProductDraftNumberEffect", nullable: true, description: "What approving does. `set`: it becomes the draft's. `fills`: only the variants that have none get the draft's. `kept`: the variants have numbers of their own, which stay; they are changed on the product's page. Null: nothing changes, since the draft holds no such number or the product has it already." })
+  effect!: DraftNumberEffect | null;
+}
+
+/** The product a draft prepares, as it is now, and what approving does to its numbers. */
+export class DraftedProductDto {
+  @ApiProperty({ type: LocalTextDto, description: "Its name now." })
+  title!: LocalTextDto;
+
+  @ApiProperty({ type: DraftNumberChangeDto })
+  price!: DraftNumberChangeDto;
+
+  @ApiProperty({ type: DraftNumberChangeDto })
+  stock!: DraftNumberChangeDto;
+
+  @ApiProperty({ description: "The new price is not above its sale price, so approving also takes the sale price off." })
+  saleEnds!: boolean;
 }
 
 export class ProductDraftDto {
@@ -126,6 +152,9 @@ export class ProductDraftDto {
 
   @ApiProperty({ enum: DRAFT_MISSING, enumName: "ProductDraftMissing", isArray: true, description: "What the product would still lack after approving: shown before the person decides." })
   missing!: DraftMissing[];
+
+  @ApiProperty({ type: DraftedProductDto, nullable: true, description: "While there is a draft to approve of a product that exists: that product now, and what approving does to its price and stock. Null otherwise." })
+  product!: DraftedProductDto | null;
 
   @ApiProperty({ enum: DRAFT_EFFECTS, enumName: "ProductDraftEffect", nullable: true, description: "What approving does, while there is a draft to approve: `new_product` adds a draft product; `changes_product` changes a product that is not on the store; `changes_public_product` changes one shoppers see, at once. It never publishes. Null when there is nothing to approve." })
   approves!: DraftEffect | null;

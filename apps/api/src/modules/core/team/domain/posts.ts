@@ -9,7 +9,7 @@ import { Files, VIDEO_KINDS } from "@/modules/core/files/files.module";
 import { PostPublisher, type PublishReason, takesVideo } from "@/modules/core/social/social.module";
 import type { PostDto, PostsDto, SavePostDto } from "./post.dto";
 import { pictureForPost } from "./design-rules";
-import { CALENDAR_DAYS_MAX, getsVideo, type PostChannel, plannedDays, plannedInstant, splitPosts, videoTaskFor } from "./post-rules";
+import { CALENDAR_DAYS_MAX, getsVideo, type PostChannel, plannedInstants, postsZone, splitPosts, videoTaskFor } from "./post-rules";
 import { PostEvent } from "./team.events";
 
 const notFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "No such post");
@@ -38,7 +38,7 @@ const setFor = <P>(tasks: ReadonlyArray<{ id: string; role: string; waitsForId: 
   return (own ?? designers.findLast((task) => task.waitsForId === null && !tasks.some((each) => each.waitsForId === task.id)))?.drafts[0]?.pictures ?? [];
 };
 
-const postSelect = { id: true, campaignId: true, taskId: true, channel: true, caption: true, callToAction: true, hashtags: true, fileId: true, videoFileId: true, videoFile: { select: { status: true, kind: true, width: true, height: true, durationMs: true } }, scheduledAt: true, createdAt: true, publishState: true, publishReason: true, publishedAt: true, publishUrl: true, campaign: { select: { title: true } } } as const;
+const postSelect = { id: true, campaignId: true, taskId: true, channel: true, caption: true, callToAction: true, hashtags: true, fileId: true, videoFileId: true, videoFile: { select: { status: true, kind: true, width: true, height: true, durationMs: true } }, scheduledAt: true, createdAt: true, publishState: true, publishReason: true, publishRetryAt: true, publishedAt: true, publishUrl: true, campaign: { select: { title: true } } } as const;
 type PostRow = Prisma.PostGetPayload<{ select: typeof postSelect }>;
 
 /**
@@ -65,13 +65,12 @@ export class Posts {
    * of the Designer task that waited for it, or that it waited for (pictureForPost). It happens once per task (the task keeps when), so a post a person removed
    * does not come back; a plan changed and approved again stores the posts of its new tasks, and
    * gives the posts it kept a picture made for them since (`attachPictures`). Every post is scheduled at once, with no step for
-   * the person: on the day the Social manager planned, or the day after the post before it
-   * (plannedDays). Day 1 is tomorrow on the clock of whoever approved last (`utcOffsetMinutes`;
-   * UTC when the worker stores them). The campaign's video, when it has one, goes on the posts
+   * the person: when the Social manager planned it (plannedInstants), on the clock of whoever
+   * approved last (`utcOffsetMinutes`; Egypt's when the worker stores them). The campaign's video, when it has one, goes on the posts
    * the rule names (`getsVideo`: every post of a video-first channel, and any other that has no
    * picture). A picture and a video a post uses are kept (`keepUsed`). Answers how many were stored.
    */
-  async storeForCampaign(workspaceId: string, campaignId: string, utcOffsetMinutes = 0): Promise<number> {
+  async storeForCampaign(workspaceId: string, campaignId: string, utcOffsetMinutes?: number): Promise<number> {
     const now = this.clock.now();
     const planned = await this.planned(workspaceId, campaignId, utcOffsetMinutes, now);
     if (!planned) return 0;
@@ -92,14 +91,15 @@ export class Posts {
    * The posts approving `taskId` would put on the calendar, when it is the campaign's last work:
    * the same posts the storing makes, the first to go out first, and what would stand in each one's way, as the calendar says it.
    */
-  async previewOf(workspaceId: string, campaignId: string, taskId: string, utcOffsetMinutes: number): Promise<Array<{ channel: PostChannel | null; at: Date; reason: PublishReason | null }>> {
-    const planned = ((await this.planned(workspaceId, campaignId, utcOffsetMinutes, this.clock.now(), taskId)) ?? []).sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime());
-    const standing = await this.publisher.standing(workspaceId, planned.map((post, index) => ({ ...post, id: String(index), publishState: "scheduled" as const, publishReason: null, publishedAt: null, publishUrl: null })));
-    return planned.map((post, index) => ({ channel: post.channel, at: post.scheduledAt, reason: standing.get(String(index))?.reason ?? null }));
+  async previewOf(workspaceId: string, campaignId: string, taskId: string, utcOffsetMinutes?: number): Promise<Array<{ channel: PostChannel | null; at: Date; atOnce: boolean; reason: PublishReason | null }>> {
+    const now = this.clock.now();
+    const planned = ((await this.planned(workspaceId, campaignId, utcOffsetMinutes, now, taskId)) ?? []).sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime());
+    const standing = await this.publisher.standing(workspaceId, planned.map((post, index) => ({ ...post, id: String(index), publishState: "scheduled" as const, publishReason: null, publishRetryAt: null, publishedAt: null, publishUrl: null })));
+    return planned.map((post, index) => ({ channel: post.channel, at: post.scheduledAt, atOnce: post.scheduledAt.getTime() === now.getTime(), reason: standing.get(String(index))?.reason ?? null }));
   }
 
   /** A campaign's posts from its approved drafts, or null while a task of it is not approved. `approving`: a task read as approved already, to say what its approval would do. */
-  private async planned(workspaceId: string, campaignId: string, utcOffsetMinutes: number, now: Date, approving?: string) {
+  private async planned(workspaceId: string, campaignId: string, utcOffsetMinutes: number | undefined, now: Date, approving?: string) {
     const read = await this.prisma.campaignTask.findMany({
       where: { workspaceId, campaignId, status: { not: "cancelled" } },
       orderBy: { position: "asc" },
@@ -113,12 +113,12 @@ export class Posts {
       .flatMap((task) => {
         const split = splitPosts(task.drafts[0]!.text);
         const set = setFor(tasks, task);
-        const days = plannedDays(split);
+        const times = plannedInstants(split, now, postsZone(now, utcOffsetMinutes));
         const video = videoFor(campaignId, task.id);
         return split.map((post, position) => {
           const fileId = pictureForPost(set, position + 1)?.fileId ?? null;
           const videoFileId = video && getsVideo({ channel: post.channel, hasPicture: fileId !== null }, takesVideo) ? video : null;
-          return { workspaceId, campaignId, taskId: task.id, position, channel: post.channel, caption: post.caption, callToAction: post.callToAction, hashtags: post.hashtags, scheduledAt: plannedInstant(now, utcOffsetMinutes, days[position]!.day, days[position]!.time), fileId, videoFileId };
+          return { workspaceId, campaignId, taskId: task.id, position, channel: post.channel, caption: post.caption, callToAction: post.callToAction, hashtags: post.hashtags, scheduledAt: times[position]!, fileId, videoFileId };
         });
       });
   }

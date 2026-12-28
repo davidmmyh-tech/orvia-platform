@@ -1,5 +1,5 @@
 import { runSql } from "@orvistra/testing/e2e";
-import type { Locator, Page, TestInfo } from "@playwright/test";
+import { addPhoto, proposing, say, shot, video, workspaceOf } from "./chat";
 import { API_DIR, API_PORT, E2E_DATABASE_URL, E2E_REDIS_URL } from "./env";
 import { prepareWorkspace, setUpStore, signUpAndVerify, useArabic } from "./journeys";
 import { uniqueEmail } from "./outbox";
@@ -10,64 +10,12 @@ import { expect, test } from "./test";
  * (docs/features/ai-and-chat.md, Reviewing in the chat; What's waiting for me). The simulated
  * model repeats the message, so a message holding a block comes back with that work proposed.
  */
-const proposing = (...items: object[]) => `\`\`\`proposal work ${JSON.stringify({ items })} \`\`\``;
-
 const WORDS = {
   en: { chat: "Team chat", message: "Message", add: "Add pictures", addOne: "Add 1 picture", card: "Work for your team", confirm: "Confirm", video: "Video", effect: "Approving saves it to your Files. Nothing is posted or published.", approve: "Approve: Video", changes: "Ask for changes: Video", note: "What should change?", send: "Send back", back: "It comes back to this card when it is ready.", approved: "Approved", tasks: "Tasks", waiting: /^What's waiting for me/, waitingTitle: "What's waiting for me", review: "Needs review", ready: "Ready for your review: Video", approveAny: /^Approve/, cost: /Asking for changes uses credits/, making: "Being made", answered: "No longer waiting", close: "Close" },
   ar: { chat: "شات الفريق", message: "رسالة", add: "ضيف صور", addOne: "ضيف صورة واحدة", card: "شغل لفريقك", confirm: "أكّد", video: "فيديو", effect: "", approve: "وافق: فيديو", changes: "اطلب تعديلات: فيديو", note: "إيه اللي يتغير؟", send: "رجّعها", back: "هترجع هنا أول ما تجهز.", approved: "اتوافق عليها", tasks: "المهام", waiting: /^إيه اللي مستنيني/, waitingTitle: "إيه اللي مستنيني", review: "محتاجة مراجعة", ready: "جاهزة لمراجعتك: فيديو", approveAny: /^وافق/, cost: /طلب التعديلات بيستخدم رصيد/, making: "شغالين عليها", answered: "ما بقتش مستنية", close: "قفل" },
 } as const;
 
-const workspaceOf = (page: Page) => /\/w\/([0-9a-f-]{36})/.exec(page.url())![1]!;
 const sql = (statement: string) => runSql({ databaseUrl: E2E_DATABASE_URL, redisUrl: E2E_REDIS_URL, apiDir: API_DIR }, statement);
-
-/** The part of the page being looked at, on a desktop and on a phone. */
-async function shot(page: Page, info: TestInfo, name: string, of?: Locator) {
-  await of?.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: info.outputPath(`${name}.png`) });
-  await page.setViewportSize({ width: 390, height: 800 });
-  await of?.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: info.outputPath(`${name}-phone.png`) });
-  // Nothing is wider than the phone.
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await page.setViewportSize({ width: 1280, height: 900 });
-}
-
-async function picture(page: Page, name: string) {
-  const data = await page.evaluate(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 640;
-    canvas.height = 480;
-    const context = canvas.getContext("2d")!;
-    context.fillStyle = "#f59e0b";
-    context.fillRect(0, 0, 640, 480);
-    context.fillStyle = "#ffffff";
-    context.fillRect(220, 140, 200, 200);
-    return canvas.toDataURL("image/png").split(",")[1]!;
-  });
-  return { name, mimeType: "image/png", buffer: Buffer.from(data, "base64") };
-}
-
-/** Adds a photo to the message being written; answers its id, which a proposal names. */
-async function addPhoto(page: Page, words: (typeof WORDS)["en" | "ar"]): Promise<string> {
-  await page.getByRole("button", { name: words.add, exact: true }).click();
-  const library = page.getByRole("dialog", { name: words.add });
-  const uploaded = page.waitForResponse((response) => response.request().method() === "POST" && /\/files$/.test(new URL(response.url()).pathname));
-  await library.locator('input[type="file"]').setInputFiles(await picture(page, "mug.png"));
-  const photo = ((await (await uploaded).json()) as { data: { id: string } }).data.id;
-  await expect(library.getByRole("checkbox", { name: "mug.png" })).toHaveAttribute("aria-checked", "true");
-  await library.getByRole("button", { name: words.addOne }).click();
-  return photo;
-}
-
-/** Sends a message and waits for its reply to be saved. */
-async function say(page: Page, words: (typeof WORDS)["en" | "ar"], text: string) {
-  const replied = page.waitForResponse((response) => response.url().endsWith("/reply"));
-  await page.getByRole("textbox", { name: words.message }).fill(text);
-  await page.getByRole("textbox", { name: words.message }).press("Enter");
-  await (await replied).finished();
-}
-
-const video = (photo: string, note: string) => ({ kind: "video_work", shape: "tall", note, scenes: [{ kind: "picture", fileId: photo, line: "Steam rises" }] });
 
 /** The store is published and paid for, without the journey website.spec.ts covers: a fill on it is a proposal. */
 function publishStore(workspaceId: string) {

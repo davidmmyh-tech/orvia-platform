@@ -1,7 +1,7 @@
 # The live connection
 
 **Apps:** api, sites, dashboard, admin
-**Status:** built (2026-12-22): tickets, the sockets, the Redis adapter, `inbox.changed` for the dashboard, the store's chat (`chat.changed` to a shopper's bubble and the merchant's page, sites/messages.md), and support (`support.changed` to the user and to staff, support-chat.md).
+**Status:** built (2026-12-22): tickets, the sockets, the Redis adapter, `inbox.changed` for the dashboard, the store's chat (`chat.changed` to a shopper's bubble and the merchant's page, sites/messages.md), the Team chat (`team-chat.changed`, ai-and-chat.md), and support (`support.changed` to the user and to staff, support-chat.md).
 
 ## Purpose
 
@@ -36,7 +36,7 @@ sequenceDiagram
   - staff: the support inbox (`support:staff`), for the `support` and `admin` roles.
   
   Rooms are joined only from the ticket, never from what the browser asks. Once in them the socket hears `ready`. Losing access (removed from a workspace, staff role changed) takes effect on the next ticket; a socket is closed after 15 minutes and opens again with a new ticket.
-- **Events carry what to fetch, not what to show**: nothing a shopper wrote goes over a socket, and every screen reads again what it shows on `ready`, so a missed event is never a missing message. Today: `inbox.changed` `{ workspaceId }` to the workspace's room, when a shopper's message or chat line comes or one is marked, answered or closed; `chat.changed` `{ chatId }` to the chat's room (the shopper's bubble), when the merchant answers or closes it; `support.changed` `{ conversationId }` to the user's room and the staff room when a support conversation has a new line or closes, and to the staff room alone when it is taken, given or noted.
+- **Events carry what to fetch, not what to show**: nothing a shopper wrote goes over a socket, and every screen reads again what it shows on `ready`, so a missed event is never a missing message. Today: `inbox.changed` `{ workspaceId }` to the workspace's room, when a shopper's message or chat line comes or one is marked, answered or closed; `chat.changed` `{ chatId }` to the chat's room (the shopper's bubble), when the merchant answers or closes it; `team-chat.changed` `{ workspaceId, conversationId }` to the workspace's room, when a Team chat has a new message, a reply begins or ends, or a card is changed or answered; `support.changed` `{ conversationId }` to the user's room and the staff room when a support conversation has a new line or closes, and to the staff room alone when it is taken, given or noted.
 - **Who is here:** before emailing that support answered, the API asks the adapter whether any socket, on any copy, is in the user's room (`Realtime.isOnline`).
 - **In a store** the bubble (`apps/sites/lib/use-store-chat.ts`) opens a socket only once its browser has a chat, at `REALTIME_URL` (the API's public origin), asking each ticket of its store's own host; without `REALTIME_URL`, or while no socket connects, it asks for the chat every 3 seconds.
 - **In the dashboard and the admin** one socket per page, the same client from `@orvistra/api-client/realtime` given each app's ticket call (`lib/realtime.ts` in each), asking a new ticket for each connection; when the API closes it (its 15 minutes, a refused ticket) it tries again, waiting up to 30 seconds. Modules listen by event name. Counts are still asked every 5 minutes in case no socket can connect.
@@ -52,7 +52,7 @@ The live connection has no page of its own. A socket is opened by whichever page
 
 | App | Path | Who can open it | Otherwise |
 | --- | --- | --- | --- |
-| dashboard | every signed-in page (`useLiveConnection` in `root-route.tsx`) | a signed-in user, while `support_chat` is on, or `store_messages` and `sites` both are | those flags off: no ticket is asked, no socket |
+| dashboard | every signed-in page (`useLiveConnection` in `root-route.tsx`) | a signed-in user, while `ai_chat` or `support_chat` is on, or `store_messages` and `sites` both are | those flags off: no ticket is asked, no socket |
 | admin | every signed-in page (`useLiveConnection` in `root-route.tsx`) | staff `support` and `admin` | `editor`: no ticket is asked, no socket |
 | sites | every page of a public store, once its browser has a chat (the bubble, [sites/messages.md](sites/messages.md)) | anyone | no chat yet, or `store_messages` off: no socket |
 
@@ -74,7 +74,7 @@ Nothing here is a button: a person never opens, closes or sees the connection. E
 | Open the connection | any signed-in page of the dashboard; a user | `POST /v1/me/realtime-ticket`, then the socket | nothing is shown: the page works as without it | joined to the user's room and their open workspaces', then `ready`; a refused ticket or socket is tried again, waiting up to 30 s, and counts are still asked every 5 minutes; `unauthorized` |
 | Open the connection | any signed-in page of the admin; staff `support`, `admin` | `POST /v1/admin/realtime/ticket`, then the socket | nothing is shown | joined to `support:staff`, then `ready`; `unauthorized`, `forbidden` (another role) |
 | Open the chat's connection | a store's chat bubble, once the browser has a chat; a shopper | `POST /api/chat/ticket` on the store's host (`storefront_chatTicket`), then the socket | the chat is asked every 3 seconds until a socket connects | hears `chat.changed` for that one chat; `store_chat_not_found`, `store_messages_closed`, `rate_limited` (30 a minute) |
-| Hear an event | any page with a socket | none: the API sends `ready`, `inbox.changed`, `chat.changed`, `support.changed` | not a wait | the module that listens reads again what it shows |
+| Hear an event | any page with a socket | none: the API sends `ready`, `inbox.changed`, `chat.changed`, `team-chat.changed`, `support.changed` | not a wait | the module that listens reads again what it shows |
 | Connect again | any page with a socket, when the API closes it (15 minutes, a refused ticket) or the network drops | a new ticket, then the socket | what is shown stays | on `ready` every screen reads again, so nothing said meanwhile is missing |
 
 ## Rules and edge cases

@@ -18649,9 +18649,78 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/stop": {
+      "post": {
+        "description": "Whoever asked for it, and from any page: closing the page that asked does not stop it. What was written so far is saved as `stopped` and charged; the stream still open for it, if any, ends with its `done` event. Nothing happens when no reply is being written. It is heard within about a second.",
+        "operationId": "chat_stopReply",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Stopped, or none was being written."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Stop the reply being written",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/reply": {
       "post": {
-        "description": "Server-sent events: `reading` events (`{ reads }`, what it reads and what it looks for there, while the Team chat reads the workspace before it answers: up to four rounds, each charged), `text` events (`{ text }`, the reply as it is written), `preparing` events (`{ what, kind }`, once the work it proposes is being written, one for each part of it, or written again because part of it could not be read: one more charged call at most), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).",
+        "description": "Server-sent events: `reading` events (`{ reads }`, what it reads and what it looks for there, while the Team chat reads the workspace before it answers: up to four rounds, each charged), `text` events (`{ text }`, the reply as it is written), `preparing` events (`{ what, kind }`, once the work it proposes is being written, one for each part of it, or written again because part of it could not be read: one more charged call at most), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used), and the stream ends. The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. The reply belongs to the chat: closing the connection does not stop it, and it is saved when it is done (`chat_get` says `replying` meanwhile). `chat_stopReply` stops it: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. A message written while it runs is not read by it and stays the last of the chat, so a reply to that one can be asked for next. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).",
         "operationId": "chat_reply",
         "parameters": [
           {
@@ -18980,7 +19049,7 @@
     },
     "/v1/workspaces/{workspaceId}/chat/proposals/{proposalId}/confirm": {
       "post": {
-        "description": "Every item that has not started is done in the work's order, each by the module whose work it is, with all its own rules: a campaign is started from this chat with its tasks, products are drafted, product shots or a 3D model are asked for, a video is asked for, the site is drafted, a page is written. An item's refusal (no credits, a flag off, no store yet…) is never this request's error and stops no other item: the answer is 200 with each item's `state`, `started` (with `target` and `targetId`) or `refused` (with its module's `errorCode`). The proposal is then `confirmed` (every item started), `partial` (some did) or `failed` (none did). Confirming a `partial` or `failed` one again tries only the items that did not start: nothing starts twice. Nothing is estimated beforehand.",
+        "description": "Every item that has not started is done in the work's order, each by the module whose work it is, with all its own rules: a campaign is started from this chat with its tasks, products are drafted, product shots or a 3D model are asked for, a video is asked for, the site is drafted, a page is written. An item's refusal (no credits, a flag off, no store yet…) is never this request's error and stops no other item: the answer is 200 with each item's `state`, `started` (with `target` and `targetId`) or `refused` (with its module's `errorCode`). The proposal is then `confirmed` (every item started), `partial` (some did) or `failed` (none did). Confirming a `partial` or `failed` one again tries only the items that did not start: nothing starts twice. Nothing is estimated beforehand. Only what still stands in its chat is confirmed (`standing`): not one a newer proposal took the place of, nor any while something written after it is being answered.",
         "operationId": "chat_confirmProposal",
         "parameters": [
           {
@@ -19051,7 +19120,7 @@
             }
           },
           "409": {
-            "description": "`proposal_decided`: already confirmed or dismissed, or being confirmed right now.",
+            "description": "`proposal_decided`: already confirmed or dismissed, or being confirmed right now. `proposal_outdated`: a newer proposal took its place. `proposal_held`: something was written after it and the team is answering that now.",
             "content": {
               "application/json": {
                 "schema": {
@@ -19174,7 +19243,7 @@
             }
           },
           "409": {
-            "description": "`proposal_decided`: the proposal is decided, or the item already started.",
+            "description": "`proposal_decided`: the proposal is decided, or the item already started. `proposal_outdated`, `proposal_held`: as when it is confirmed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22389,7 +22458,7 @@
             "name": "chatId",
             "required": false,
             "in": "query",
-            "description": "The chat: the tasks of its campaign.",
+            "description": "The chat: the tasks of its campaign, and of everything a proposal of it started.",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -56861,6 +56930,14 @@
             "nullable": true,
             "example": "credits_exhausted",
             "description": "Refused: the error code its module answered. Null otherwise."
+          },
+          "replaces": {
+            "description": "Still to start: the ids of the work of this workspace that confirming it takes the place of (a task of a campaign that is changed, a campaign whose plan still waits for an answer, a draft asked for again). Until the proposal is decided, the cards of that work say a change of it waits, and are not approved. Empty: it adds to what there is.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "required": [
@@ -56871,7 +56948,8 @@
           "target",
           "targetId",
           "targetIds",
-          "errorCode"
+          "errorCode",
+          "replaces"
         ]
       },
       "ProposalStatus": {
@@ -56902,9 +56980,20 @@
         "enum": [
           "no_social_account",
           "pictures_without_product",
-          "changes_approved"
+          "changes_approved",
+          "joins_campaign"
         ],
-        "description": "What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it). From an item that started, only `no_social_account`, for as long as no channel is connected."
+        "description": "What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it), `changes_approved` (it changes a campaign that is approved: a post written again comes off the calendar), `joins_campaign` (its tasks are added to the approved campaign its chat already has). From an item that started, only `no_social_account`, for as long as no channel is connected."
+      },
+      "ProposalStanding": {
+        "type": "string",
+        "enum": [
+          "current",
+          "held",
+          "earlier",
+          "replaced"
+        ],
+        "description": "Whether what it says still stands in its chat, worked out each time it is read. `current`: nothing was written after it, or it is decided. `held`: something was written after it and the team is answering that now, so it can neither be confirmed nor changed until then (`proposal_held`). `earlier`: the chat went on after it and nothing took its place; it can still be confirmed, and is shown as from before the last message. `replaced`: a newer proposal took its place (`replacedById`), so what of it did not start is outdated for good (`proposal_outdated`)."
       },
       "ChatProposalDto": {
         "type": "object",
@@ -56937,7 +57026,7 @@
           },
           "notes": {
             "type": "array",
-            "description": "What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it). From an item that started, only `no_social_account`, for as long as no channel is connected.",
+            "description": "What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it), `changes_approved` (it changes a campaign that is approved: a post written again comes off the calendar), `joins_campaign` (its tasks are added to the approved campaign its chat already has). From an item that started, only `no_social_account`, for as long as no channel is connected.",
             "items": {
               "$ref": "#/components/schemas/ProposalNote"
             }
@@ -56945,6 +57034,20 @@
           "canConfirm": {
             "type": "boolean",
             "description": "Whether the caller may confirm it: a work that holds the site's or a page's item is the owner's and admins'."
+          },
+          "standing": {
+            "description": "Whether what it says still stands in its chat, worked out each time it is read. `current`: nothing was written after it, or it is decided. `held`: something was written after it and the team is answering that now, so it can neither be confirmed nor changed until then (`proposal_held`). `earlier`: the chat went on after it and nothing took its place; it can still be confirmed, and is shown as from before the last message. `replaced`: a newer proposal took its place (`replacedById`), so what of it did not start is outdated for good (`proposal_outdated`).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalStanding"
+              }
+            ]
+          },
+          "replacedById": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The newer proposal of the same chat that took its place. Null: none did."
           }
         },
         "required": [
@@ -56953,7 +57056,9 @@
           "status",
           "dropped",
           "notes",
-          "canConfirm"
+          "canConfirm",
+          "standing",
+          "replacedById"
         ]
       },
       "ChatMessageDto": {
@@ -57007,6 +57112,10 @@
             "description": "Who wrote it: a person's name; null for replies, and once they are deleted.",
             "example": "Test Owner"
           },
+          "mine": {
+            "type": "boolean",
+            "description": "Whether the caller wrote it. A chat is shared by everyone in the workspace, so a message that is not theirs is shown with its writer's name. False for replies."
+          },
           "credits": {
             "type": "number",
             "nullable": true,
@@ -57043,6 +57152,7 @@
           "pictures",
           "status",
           "authorName",
+          "mine",
           "credits",
           "feedback",
           "proposals",
@@ -57174,11 +57284,16 @@
             "items": {
               "$ref": "#/components/schemas/ChatMessageDto"
             }
+          },
+          "replying": {
+            "type": "boolean",
+            "description": "Whether a reply is being written in it now, whoever asked for it and wherever: it goes on when their page is closed, and `chat_stopReply` stops it. While it is, no other can be asked for (`chat_reply_running`)."
           }
         },
         "required": [
           "conversation",
-          "messages"
+          "messages",
+          "replying"
         ]
       },
       "SendChatMessageDto": {
@@ -59570,8 +59685,19 @@
           "day": {
             "type": "number",
             "nullable": true,
-            "description": "The day of the campaign it goes out, from 1. Null when the draft gives none.",
+            "description": "The day of the campaign it goes out, from 1 (the day after the campaign is created). Null when it goes out on a `date` or at once (`now`), or the draft gives none.",
             "example": 3
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The date it goes out, `YYYY-MM-DD`, when the person asked for one. Null otherwise.",
+            "example": "2027-01-14"
+          },
+          "now": {
+            "type": "boolean",
+            "description": "Whether it goes out as soon as it is approved, because the person asked for that."
           },
           "time": {
             "type": "string",
@@ -59586,6 +59712,8 @@
           "callToAction",
           "hashtags",
           "day",
+          "date",
+          "now",
           "time"
         ]
       },
@@ -59821,7 +59949,13 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The chat it came from: its campaign's, or for work asked for directly the chat whose proposal started it. Null when it was asked for on a page, and once that chat no longer holds the proposal."
+            "description": "The chat it came from: the one whose proposal started it, or its campaign; else its campaign's own chat. Null for work asked for directly on a page, and once its chat no longer holds the proposal."
+          },
+          "replacedById": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The task that took its place, once a person confirmed a change of it: this one is `cancelled`, and its draft outdated. Null: none did."
           },
           "approvedAutomatically": {
             "type": "boolean",
@@ -59954,6 +60088,7 @@
           "campaignId",
           "campaignTitle",
           "chatId",
+          "replacedById",
           "approvedAutomatically",
           "make",
           "shape",
@@ -60646,9 +60781,13 @@
             "format": "date-time",
             "description": "When it would go out."
           },
+          "atOnce": {
+            "type": "boolean",
+            "description": "Whether it would go out as soon as this is approved (`at` is now)."
+          },
           "reason": {
             "nullable": true,
-            "description": "What would stand in its way now (no connected account, no plan…): the calendar's own answer. Null when nothing does, and while publishing is off.",
+            "description": "What would stand in its way now (no connected account, no plan, a time that has passed: `missed`…): the calendar's own answer. Null when nothing does, and while publishing is off.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/PostPublishReason"
@@ -60659,6 +60798,7 @@
         "required": [
           "channel",
           "at",
+          "atOnce",
           "reason"
         ]
       },
@@ -60715,7 +60855,7 @@
         "properties": {
           "utcOffsetMinutes": {
             "type": "number",
-            "description": "How far the person's clock is behind UTC, in minutes: what a browser's `getTimezoneOffset` gives (-120 for UTC+2). When this approval creates the campaign, its posts are scheduled on this clock. Left out: UTC.",
+            "description": "How far the person's clock is behind UTC, in minutes: what a browser's `getTimezoneOffset` gives (-120 for UTC+2). When this approval creates the campaign, its posts are scheduled on this clock. Left out: Egypt's.",
             "example": -120,
             "minimum": -840,
             "maximum": 720
@@ -67177,7 +67317,7 @@
           "stock": {
             "type": "number",
             "nullable": true,
-            "description": "The stock number the person wrote; null when they wrote none."
+            "description": "The stock number the person wrote; null when they wrote none, or only how many more there are."
           },
           "pictures": {
             "description": "The pictures given, in the order proposed.",
@@ -67208,6 +67348,68 @@
           "description"
         ],
         "description": "What the product would still lack after approving: shown before the person decides."
+      },
+      "ProductDraftNumberEffect": {
+        "type": "string",
+        "enum": [
+          "set",
+          "fills",
+          "kept"
+        ],
+        "description": "What approving does. `set`: it becomes the draft's. `fills`: only the variants that have none get the draft's. `kept`: the variants have numbers of their own, which stay; they are changed on the product's page. Null: nothing changes, since the draft holds no such number or the product has it already."
+      },
+      "DraftNumberChangeDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "number",
+            "nullable": true,
+            "description": "What it is now, when it is one number for the whole product: the price every variant has, in minor units, or how many are in stock of a product with one variant. Null: it has none, or its variants have numbers of their own.",
+            "example": 25000
+          },
+          "effect": {
+            "nullable": true,
+            "description": "What approving does. `set`: it becomes the draft's. `fills`: only the variants that have none get the draft's. `kept`: the variants have numbers of their own, which stay; they are changed on the product's page. Null: nothing changes, since the draft holds no such number or the product has it already.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductDraftNumberEffect"
+              }
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "effect"
+        ]
+      },
+      "DraftedProductDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "description": "Its name now.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalTextDto"
+              }
+            ]
+          },
+          "price": {
+            "$ref": "#/components/schemas/DraftNumberChangeDto"
+          },
+          "stock": {
+            "$ref": "#/components/schemas/DraftNumberChangeDto"
+          },
+          "saleEnds": {
+            "type": "boolean",
+            "description": "The new price is not above its sale price, so approving also takes the sale price off."
+          }
+        },
+        "required": [
+          "title",
+          "price",
+          "stock",
+          "saleEnds"
+        ]
       },
       "ProductDraftEffect": {
         "type": "string",
@@ -67287,6 +67489,16 @@
               "$ref": "#/components/schemas/ProductDraftMissing"
             }
           },
+          "product": {
+            "nullable": true,
+            "description": "While there is a draft to approve of a product that exists: that product now, and what approving does to its price and stock. Null otherwise.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DraftedProductDto"
+              }
+            ]
+          },
           "approves": {
             "nullable": true,
             "description": "What approving does, while there is a draft to approve: `new_product` adds a draft product; `changes_product` changes a product that is not on the store; `changes_public_product` changes one shoppers see, at once. It never publishes. Null when there is nothing to approve.",
@@ -67326,6 +67538,7 @@
           "decision",
           "proposal",
           "missing",
+          "product",
           "approves",
           "chatId",
           "credits",

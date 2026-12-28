@@ -13,7 +13,7 @@ import { AiRunner, AutoApprovals, madeBy, Proposals } from "@/modules/core/ai/ai
 import { briefIncomplete, Briefs, firstJsonObject } from "@/modules/core/brief/brief.module";
 import { Files } from "@/modules/core/files/files.module";
 import { ROLES } from "@/modules/core/team/team.module";
-import type { ProductDto } from "./catalog.dto";
+import type { ProductDto, UpdateVariantDto } from "./catalog.dto";
 import { type CatalogLanguage, isWritten, type LocalText, MAX_PICTURES, STORE_CURRENCY, STORE_MINOR_UNITS, tidy } from "./catalog-rules";
 import { Catalogs, type CatalogStore } from "./catalogs";
 import { Categories } from "./categories";
@@ -22,6 +22,7 @@ import { draftNotFound, draftOpen, productArchived, refused } from "./errors";
 import { ProductDetails } from "./product-details";
 import type { ApproveDraftDto, AskDraftsDto, DraftNumbersDto, ProductDraftDto, ProductProposalDto, RedoDraftDto } from "./product-draft.dto";
 import {
+  changesSomething,
   DRAFT_ACTION,
   DRAFT_PICTURES_READ,
   DRAFT_PRODUCT_QUEUE,
@@ -37,13 +38,16 @@ import {
   draftMissing,
   type DraftProductJob,
   draftRequest,
+  draftsNote,
   type DraftStatus,
   draftSystemTurn,
   EMPTY_PROPOSAL,
   isLostDraft,
   isUsable,
+  numbersPlan,
   type ProductProposal,
   readDraft,
+  replacesNumbers,
   withGroup,
 } from "./product-draft-rules";
 import { Products } from "./products";
@@ -53,9 +57,16 @@ import { Specs } from "./specs";
 const draftSelect = { id: true, storeId: true, productId: true, words: true, fileIds: true, groupKey: true, note: true, status: true, error: true, proposal: true, decision: true, credits: true, requestedById: true, createdAt: true, queuedAt: true, finishedAt: true } as const;
 type DraftRow = Prisma.ProductDraftGetPayload<{ select: typeof draftSelect }>;
 
+/** A run of a draft: the asking it answers, by when it was asked. Asked for differently since, the draft is another run's, and this one's result is dropped. */
+type DraftRun = Pick<DraftRow, "id" | "queuedAt">;
+/** A draft nobody decided on yet. */
+const UNDECIDED = { OR: [{ decision: null }, { decision: "open" }] } satisfies Prisma.ProductDraftWhereInput;
+
 /** How long an undecided draft is listed. */
 const LISTED_DAYS = 30;
 const LISTED = 50;
+/** The most drafts of a chat its Team chat is told. */
+const TOLD = 10;
 
 const proposalOf = (stored: unknown): ProductProposal | null => (stored !== null && typeof stored === "object" && !Array.isArray(stored) ? ({ ...EMPTY_PROPOSAL, ...(stored as Partial<ProductProposal>) } as ProductProposal) : null);
 
@@ -78,6 +89,7 @@ const hasOf = (product: ProductDto | null) => ({
   price: product !== null && product.variants.every((variant) => variant.price !== null),
   stock: product !== null && product.variants.every((variant) => variant.stock !== null),
   pictures: product !== null && product.pictures.length > 0,
+  description: product?.description ?? EMPTY_PROPOSAL.description,
 });
 
 /** A product's own texts and pictures as a draft's: what "now" is for a product that has no draft yet. */
@@ -121,7 +133,7 @@ export class ProductDrafts {
     const store = await this.catalogs.storeOf(workspaceId);
     await this.endLost(store.id);
     const since = new Date(this.clock.now().getTime() - LISTED_DAYS * 86_400_000);
-    const rows = await this.prisma.productDraft.findMany({ where: { storeId: store.id, createdAt: { gte: since }, OR: [{ decision: null }, { decision: "open" }] }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: LISTED, select: draftSelect });
+    const rows = await this.prisma.productDraft.findMany({ where: { storeId: store.id, createdAt: { gte: since }, ...UNDECIDED }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: LISTED, select: draftSelect });
     return this.answered(store, rows);
   }
 
@@ -133,15 +145,43 @@ export class ProductDrafts {
     return (await this.answered(store, [row]))[0]!;
   }
 
+  /** The drafts one chat asked for that nobody decided on yet, as its Team chat is told of them (draftsNote): each can be asked for differently there. */
+  async toldOf(workspaceId: string, conversationId: string): Promise<string> {
+    const ids = await this.proposals.startedBy(workspaceId, conversationId);
+    if (ids.length === 0) return "";
+    const rows = await this.prisma.productDraft.findMany({ where: { id: { in: ids }, store: { workspaceId }, ...UNDECIDED }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: TOLD, select: draftSelect });
+    return draftsNote(
+      rows.map((row) => {
+        const { title } = proposalOf(row.proposal) ?? EMPTY_PROPOSAL;
+        return { id: row.id, name: title.en || title.ar || row.words, productId: row.productId, state: (DRAFT_RUNNING as readonly string[]).includes(row.status) ? ("making" as const) : row.decision === "open" ? ("waiting" as const) : ("failed" as const) };
+      }),
+    );
+  }
+
   /**
-   * Asks for one draft per entry. Refused before anything is queued: an entry for a new product
+   * What a draft of one chat stands for when it is asked for differently there: the draft itself
+   * while nobody decided on it, or the product it became once approved, so that one is changed and
+   * not made twice. Null for any other: what is asked for then is one more.
+   */
+  async askedIn(workspaceId: string, conversationId: string, draftId: string): Promise<{ draftId: string } | { productId: string } | null> {
+    if (!(await this.proposals.startedBy(workspaceId, conversationId)).includes(draftId)) return null;
+    const row = await this.prisma.productDraft.findFirst({ where: { id: draftId, store: { workspaceId } }, select: { decision: true, productId: true, product: { select: { archivedAt: true } } } });
+    if (!row || row.decision === "discarded") return null;
+    if (row.decision !== "applied") return { draftId };
+    return row.productId && row.product?.archivedAt === null ? { productId: row.productId } : null;
+  }
+
+  /**
+   * Asks for one draft per entry. `again`, by an entry's place: the undecided draft it takes the
+   * place of, made again whole from what is said now. That draft stays as it was if the run fails;
+   * one still being made is dropped. Refused before anything is queued: an entry for a new product
    * with neither words nor pictures (`words`, `required`), a file that is not a picture of this
    * workspace (`fileIds`, `not_a_picture`), a product that is not this store's (`productId`,
    * `unknown`), is archived, or has a draft running or waiting (`product_draft_open`), a brief that
    * is not complete (`brief_incomplete`). What only
    * the model's side can refuse (credits, the plan, the AI switch) ends that run as failed.
    */
-  async ask(workspaceId: string, userId: string, input: AskDraftsDto): Promise<ProductDraftDto[]> {
+  async ask(workspaceId: string, userId: string, input: AskDraftsDto, again: ReadonlyArray<string | null> = []): Promise<ProductDraftDto[]> {
     const store = await this.catalogs.storeOf(workspaceId);
     const items = input.items.map((item) => ({ productId: item.productId ?? null, words: item.words.trim(), fileIds: item.fileIds ?? [] }));
     const problems: Array<{ field: string; rule: string }> = [];
@@ -164,14 +204,27 @@ export class ProductDrafts {
     const now = this.clock.now();
     let rows: DraftRow[];
     try {
-      rows = await this.prisma.$transaction(items.map((item) => this.prisma.productDraft.create({ data: { storeId: store.id, productId: item.productId, words: item.words, fileIds: item.fileIds, status: "queued", requestedById: userId, createdAt: now, queuedAt: now }, select: draftSelect })));
+      rows = await this.prisma.$transaction(async (tx) => {
+        const asked: DraftRow[] = [];
+        for (const [at, { productId, ...item }] of items.entries()) {
+          const data = { ...item, status: "queued", requestedById: userId, queuedAt: now };
+          const before = again[at];
+          if (before) {
+            const { count } = await tx.productDraft.updateMany({ where: { id: before, storeId: store.id, ...UNDECIDED }, data: { ...data, ...(productId ? { productId } : {}), groupKey: null, note: null, error: null, finishedAt: null } });
+            // Decided by someone else meanwhile: there is nothing to make again.
+            if (count === 0) throw draftNotFound();
+          }
+          asked.push(before ? await tx.productDraft.findUniqueOrThrow({ where: { id: before }, select: draftSelect }) : await tx.productDraft.create({ data: { ...data, storeId: store.id, productId, createdAt: now }, select: draftSelect }));
+        }
+        return asked;
+      });
     } catch (error) {
       // The index that allows one draft at a time per product.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw draftOpen();
       throw error;
     }
-    await Promise.all(rows.map((row) => this.enqueue(row.id)));
-    this.logger.info({ event: CommerceEvent.draftAsked, workspaceId, storeId: store.id, draftIds: rows.map((row) => row.id), actorId: userId, existing: productIds.length }, "Product drafts asked for");
+    await Promise.all(rows.map((row) => this.enqueue(row)));
+    this.logger.info({ event: CommerceEvent.draftAsked, workspaceId, storeId: store.id, draftIds: rows.map((row) => row.id), actorId: userId, existing: productIds.length, again: again.filter(Boolean).length }, "Product drafts asked for");
     return this.answered(store, rows);
   }
 
@@ -186,7 +239,7 @@ export class ProductDrafts {
       data: { status: "queued", groupKey: input.group, note: input.note?.trim() || null, error: null, queuedAt: now, finishedAt: null },
     });
     if (taken.count === 0) throw draftNotFound();
-    await this.enqueue(draftId);
+    await this.enqueue({ id: draftId, queuedAt: now });
     this.logger.info({ event: CommerceEvent.draftAsked, workspaceId, storeId: store.id, draftIds: [draftId], actorId: userId, group: input.group }, "Part of a product draft asked for again");
     return this.get(workspaceId, draftId);
   }
@@ -194,7 +247,8 @@ export class ProductDrafts {
   /**
    * The worker's part: one run. Reads the store's categories and specs, shows the model the first
    * pictures, reads its answer, and keeps the draft for the person to decide. Never throws: a run
-   * records how it ended. A part asked for again that fails leaves the draft as it was.
+   * records how it ended. A draft made again, or a part of it, that fails stays as it was; one asked
+   * for differently while it was made drops this run's result.
    */
   async run(draftId: string): Promise<void> {
     const claimed = await this.prisma.productDraft.updateMany({ where: { id: draftId, status: "queued" }, data: { status: "working" } });
@@ -204,7 +258,7 @@ export class ProductDrafts {
     const base = { workspaceId, storeId: draft.storeId, draftId, group: draft.groupKey };
     let credits = 0;
     const failed = async (code: DraftError, err?: unknown) => {
-      await this.end(draftId, "failed", { error: code, credits });
+      if (!(await this.end(draft, "failed", { error: code, credits }))) return;
       await this.counters.add("product_drafts_failed");
       this.logger.warn({ event: CommerceEvent.draftFailed, ...base, errorCode: code, credits, ...(err === undefined ? {} : { err }) }, "Product draft failed");
     };
@@ -238,7 +292,7 @@ export class ProductDrafts {
         workspaceId,
         action: DRAFT_ACTION,
         role: DRAFT_ROLE,
-        turns: [draftSystemTurn(brief), draftRequest({ context: { ...context, words: draft.words }, currency: STORE_CURRENCY, now: before ?? (product ? asProposal(product) : null), group, note: draft.note, picturesShown: images.length })],
+        turns: [draftSystemTurn(brief), draftRequest({ context: { ...context, words: draft.words }, currency: STORE_CURRENCY, now: group && before ? before : product ? asProposal(product) : null, replaced: group ? null : before, exists: product !== null, group, note: draft.note, picturesShown: images.length })],
         maxOutputTokens: ROLES[DRAFT_ROLE].maxOutputTokens,
         cache: "5m",
         ...(images.length > 0 ? { images } : {}),
@@ -248,12 +302,12 @@ export class ProductDrafts {
       if (outcome.status !== "complete") return await failed("failed");
       const fresh = readDraft(firstJsonObject(outcome.text), context);
       const proposal = before && group ? withGroup(before, fresh, group) : fresh;
-      // A product that exists has its name already; a new one needs one.
-      if (!isUsable(proposal) && !product) return await failed("nothing_usable");
-      await this.end(draftId, "done", { ...madeBy(outcome), credits, proposal: proposal as unknown as Prisma.InputJsonObject, decision: "open" });
+      // A new product needs a name; for one that exists, there must be something to change.
+      if (product ? !changesSomething(proposal, draft.fileIds.length > 0) : !isUsable(proposal)) return await failed("nothing_usable");
+      if (!(await this.end(draft, "done", { ...madeBy(outcome), credits, proposal: proposal as unknown as Prisma.InputJsonObject, decision: "open" }))) return;
       await this.counters.add("product_drafts_made");
-      // The Store manager approves by itself (plan 15): the product is made as a draft, never published.
-      const approver = await this.autoApprovals.approver(workspaceId, DRAFT_ROLE);
+      // The Store manager approves by itself (plan 15): the product is made as a draft, never published. A price or a stock number that takes another's place waits for a person: shoppers may see it at once.
+      const approver = product && replacesNumbers(numbersPlan(proposal, product.variants)) ? null : await this.autoApprovals.approver(workspaceId, DRAFT_ROLE);
       if (approver) {
         try {
           await this.approve(workspaceId, approver, draftId, {});
@@ -271,8 +325,9 @@ export class ProductDrafts {
   /**
    * Approves an open draft: the product is made (or the one it prepares is changed) through the
    * catalog's own services, and it stays a draft product: nothing is published here. A proposed
-   * new category or spec is created unless the person left it out. On a product that exists, a
-   * price, a stock number and options are set only where it has none. The draft is taken first,
+   * new category or spec is created unless the person left it out. On a product that exists, options
+   * are set only where it has none, and a price and a stock number as `numbersPlan` says: what the
+   * draft showed before it was approved. The draft is taken first,
    * so two people approving apply it once; if a step fails it is open again and what was applied
    * so far stays on the product it now names.
    */
@@ -298,7 +353,7 @@ export class ProductDrafts {
   async discard(workspaceId: string, userId: string, draftId: string): Promise<void> {
     const store = await this.catalogs.storeOf(workspaceId);
     const discarded = await this.prisma.productDraft.updateMany({
-      where: { id: draftId, storeId: store.id, status: { notIn: [...DRAFT_RUNNING] }, OR: [{ decision: null }, { decision: "open" }] },
+      where: { id: draftId, storeId: store.id, status: { notIn: [...DRAFT_RUNNING] }, ...UNDECIDED },
       data: { decision: "discarded", decidedAt: this.clock.now(), proposal: Prisma.DbNull },
     });
     if (discarded.count === 0) throw draftNotFound();
@@ -344,13 +399,14 @@ export class ProductDrafts {
       }
     }
 
+    const setNumbers = async () => {
+      for (const { id, ...numbers } of numbersPlan(proposal, product.variants).variants) product = await this.variants.update(workspaceId, productId, id, numbers satisfies UpdateVariantDto, userId);
+    };
+    // On the product as the person saw it, then on what its new options made: those start from its price, and were never counted.
+    await setNumbers();
     if (proposal.options.length > 0 && product.options.length === 0) {
       product = await this.variants.saveOptions(workspaceId, productId, { options: proposal.options.map((option) => ({ name: written(option.name), values: option.values.map((label) => ({ label: written(label) })) })), allCombinations: true }, userId);
-    }
-    for (const variant of product.variants) {
-      const price = variant.price === null && proposal.price !== null ? proposal.price : undefined;
-      const stock = variant.stock === null && proposal.stock !== null ? proposal.stock : undefined;
-      if (price !== undefined || stock !== undefined) product = await this.variants.update(workspaceId, productId, variant.id, { ...(price !== undefined ? { price } : {}), ...(stock !== undefined ? { stock } : {}) }, userId);
+      await setNumbers();
     }
 
     const leftOut = new Set(input.withoutNewSpecs ?? []);
@@ -387,6 +443,7 @@ export class ProductDrafts {
     const decision = draftDecisionOf(row.decision);
     const proposal = decision === "open" ? proposalOf(row.proposal) : null;
     const product = proposal && row.productId ? await this.products.read(store, row.productId).catch(() => null) : null;
+    const numbers = proposal && product ? numbersPlan(proposal, product.variants) : null;
     return {
       id: row.id,
       productId: row.productId,
@@ -397,6 +454,7 @@ export class ProductDrafts {
       decision,
       proposal: proposal ? shown(proposal) : null,
       missing: proposal ? draftMissing(proposal, hasOf(product), store.languages) : [],
+      product: product && numbers ? { title: product.title, price: numbers.price, stock: numbers.stock, saleEnds: numbers.saleEnds } : null,
       approves: proposal ? draftEffect(product) : null,
       chatId,
       credits: row.credits,
@@ -405,18 +463,23 @@ export class ProductDrafts {
     };
   }
 
-  private async enqueue(draftId: string): Promise<void> {
+  private async enqueue(run: DraftRun): Promise<void> {
     try {
-      await this.queue.add("draft", { draftId, requestId: currentRequestId() }, { attempts: 1, removeOnComplete: true, removeOnFail: 50 });
+      await this.queue.add("draft", { draftId: run.id, requestId: currentRequestId() }, { attempts: 1, removeOnComplete: true, removeOnFail: 50 });
     } catch (error) {
-      await this.end(draftId, "failed", { error: "failed", credits: 0 });
+      await this.end(run, "failed", { error: "failed", credits: 0 });
       throw error;
     }
   }
 
-  private async end(draftId: string, status: "done" | "failed", data: { error?: DraftError; credits: number; proposal?: Prisma.InputJsonObject; decision?: "open"; model?: string; provider?: string }): Promise<void> {
+  /** Records how a run ended. False when the draft was asked for differently while it ran: what it took is counted, and what it made is dropped. */
+  private async end({ id, queuedAt }: DraftRun, status: "done" | "failed", data: { error?: DraftError; credits: number; proposal?: Prisma.InputJsonObject; decision?: "open"; model?: string; provider?: string }): Promise<boolean> {
     const { credits, ...rest } = data;
-    await this.prisma.productDraft.update({ where: { id: draftId }, data: { status, finishedAt: this.clock.now(), error: null, ...rest, credits: { increment: credits } } });
+    const { count } = await this.prisma.productDraft.updateMany({ where: { id, queuedAt }, data: { status, finishedAt: this.clock.now(), error: null, ...rest, credits: { increment: credits } } });
+    if (count > 0) return true;
+    await this.prisma.productDraft.updateMany({ where: { id }, data: { credits: { increment: credits } } });
+    this.logger.info({ event: CommerceEvent.draftSuperseded, draftId: id, credits }, "Product draft asked for differently while it was made: this run's result is dropped");
+    return false;
   }
 
   /** Runs nobody is working on any more (their worker died) are ended, so their products are not held by them. */

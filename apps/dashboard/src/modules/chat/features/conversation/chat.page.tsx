@@ -20,6 +20,7 @@ import {
   type ReactNode,
   type SetStateAction,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -30,6 +31,7 @@ import { PictureTile } from "@/lib/files/picture-tile";
 import { ACCEPTED_TYPES } from "@/lib/files/upload-rules";
 import { useUploadPictures } from "@/lib/files/use-file-library";
 import { useT } from "@/lib/i18n";
+import { type ReviewPlace, ReviewPlaceProvider } from "@/lib/review/review-place";
 import { RICH_TEXT_CLASS, RichText } from "@/lib/rich-text";
 import { useStickToBottom } from "@orvistra/ui/lib/use-stick-to-bottom";
 import { CreditsWays } from "@/lib/credits-help";
@@ -65,7 +67,9 @@ export interface ChatAccess {
 
 /**
  * A campaign's chat (ai-and-chat.md), filling the space its page gives it: the messages on the
- * page's ground, the composer at the foot. UI only; see useChat.
+ * page's ground, the composer at the foot. Everyone in the workspace sees the same chat: another
+ * person's message carries their name, and a reply written for them shows here too. The review
+ * cards inside are told what was said after them (review-place.ts). UI only; see useChat.
  */
 
 export function ChatPage({
@@ -113,6 +117,9 @@ export function ChatPage({
   // The card the next step leads to, in this same chat.
   const [shown, setShown] = useState<string | null>(null);
   useShownWork(shown, scroller, () => setShown(null));
+  // What the cards in this chat are told of it: which work a reply or a newer card may change, and the way to a card.
+  const { holds } = chat;
+  const place = useMemo<ReviewPlace>(() => ({ hold: (id) => holds.get(id) ?? null, show: setShown }), [holds]);
   const start = (words: string) => {
     setText(words);
     composer.current?.focus();
@@ -139,17 +146,22 @@ export function ChatPage({
       setPictures(sent);
     });
   };
-  const messages = chat.conversation.data?.messages ?? [];
+  const { messages, unanswered } = chat;
   const last = messages.at(-1);
   const failedLast = last?.role === "assistant" && last.status === "failed";
-  // The person's message is the last one and nothing is answering it: its reply never started
-  // (refused, or lost with the connection), also when the chat is opened again later.
-  const unanswered = last?.role === "user" && !chat.draft && chat.reply === null;
-  // The person's message shows at once; the saved one takes its place once it is read back.
-  // Saved when it is the last message, or the one before its reply.
-  const draftSaved = messages
-    .slice(-2)
-    .some((m) => m.role === "user" && m.content === chat.draft?.content);
+  const show = (message: ChatMessage) => (
+    <Message
+      key={message.id}
+      voice={access.role}
+      workspaceId={workspaceId}
+      account={account}
+      message={message}
+      conversationId={conversationId}
+      held={chat.held}
+      newest={chat.newest}
+      actions={conversationId !== null ? replyActions?.(message, conversationId) : undefined}
+    />
+  );
 
   // A campaign's chat shows the campaign's work even when no proposal in it does: one started on
   // its own page, or whose proposal was in messages since folded away.
@@ -163,9 +175,13 @@ export function ChatPage({
   const composerBox = (
     <div className="space-y-2">
           {aboveComposer}
-          {chat.error && (
+          {/* Used up altogether is said below, with the same ways on. */}
+          {chat.error && !(chat.error === "credits_exhausted" && outOfCredits) && (
             <Alert variant="destructive">
-              <AlertDescription>{t(`error.${chat.error}` as never)}</AlertDescription>
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                {t(`error.${chat.error}` as never)}
+                {chat.error === "credits_exhausted" && <CreditsWays account={account} />}
+              </AlertDescription>
             </Alert>
           )}
           {replies === "closed" && (
@@ -222,7 +238,8 @@ export function ChatPage({
             workspaceId={workspaceId}
             disabled={!canWrite}
             busy={chat.busy}
-            streaming={chat.streaming}
+            replying={chat.replying}
+            stopping={chat.stopping}
             onSend={send}
             onStop={chat.stop}
           />
@@ -233,6 +250,7 @@ export function ChatPage({
   );
 
   return (
+    <ReviewPlaceProvider value={place}>
     <section className={cn("relative flex min-h-96 min-w-0 flex-1 flex-col bg-card lg:min-h-0", blank && "overflow-y-auto")}>
         {/* relative: the labels kept for screen readers (sr-only) are placed inside this box. Without it they sit outside its scrolling, and the whole page grows as long as the conversation. */}
         <div ref={scroller} className={cn("relative px-4 lg:px-8", blank ? "mt-auto pt-6 pb-6" : "min-h-0 flex-1 overflow-y-auto py-6")} aria-live="polite">
@@ -268,23 +286,14 @@ export function ChatPage({
                 <p className="mx-auto max-w-lg text-muted-foreground">{t("chat.empty.body")}</p>
               </div>
             )}
-            {messages.map((m) => (
-              <Message
-                key={m.id}
-                voice={access.role}
-                workspaceId={workspaceId}
-                account={account}
-                message={m}
-                conversationId={conversationId}
-                actions={conversationId !== null ? replyActions?.(m, conversationId) : undefined}
-              />
-            ))}
-            {chat.draft && !draftSaved && (
-              <Bubble mine workspaceId={workspaceId} pictures={chat.draft.pictures}>
+            {chat.above.map(show)}
+            {/* The person's message shows at once; the saved one takes its place. */}
+            {chat.draft && (
+              <Bubble workspaceId={workspaceId} pictures={chat.draft.pictures}>
                 {chat.draft.content}
               </Bubble>
             )}
-            {chat.reply !== null && !messages.some((m) => m.id === chat.savedId) && (
+            {chat.reply !== null && (
               <Reply
                 voice={access.role}
                 // What it is doing, under the words too: while it reads more, and while the work is written (the reply reads as whole, and its card is still to come).
@@ -293,13 +302,14 @@ export function ChatPage({
                 {chat.reply ? <RichText picture={showPicture(workspaceId)}>{chat.reply}</RichText> : null}
               </Reply>
             )}
+            {chat.below.map(show)}
             {canWrite && !chat.busy && !chat.draft && chat.reply === null && messages.at(-1)?.role === "assistant" && (
               <ReplyChoices choices={messages.at(-1)!.choices} label={t("chat.choices")} onPick={(choice) => chat.send(choice)} />
             )}
             {campaignId && !campaignShown && <WorkCard workspaceId={workspaceId} kind="campaign" id={campaignId} />}
             {/* What to do next about the work this chat started: once nothing is being written, so it never comes between a message and its reply. */}
             {canWrite && !blank && !chat.busy && !chat.draft && chat.reply === null && last?.role === "assistant" && (
-              <FollowUp workspaceId={workspaceId} conversationId={conversationId} campaignId={campaignId} messages={messages} onShow={setShown} onNext={(words) => chat.send(words)} />
+              <FollowUp workspaceId={workspaceId} conversationId={conversationId} campaignId={campaignId} messages={messages} holds={holds} onShow={setShown} onNext={(words) => chat.send(words)} />
             )}
             {/* Asking again sits right under what it is about: the person's own message (at its end), or the reply that failed. */}
             {(failedLast || unanswered) && !chat.busy && canWrite && (
@@ -337,6 +347,7 @@ export function ChatPage({
           </div>
         )}
     </section>
+    </ReviewPlaceProvider>
   );
 }
 
@@ -349,6 +360,8 @@ function Message({
   account,
   conversationId,
   message,
+  held,
+  newest,
   actions,
 }: {
   voice: TeamChatRole | undefined;
@@ -356,12 +369,15 @@ function Message({
   account: Account;
   conversationId: string | null;
   message: ChatMessage;
+  /** The cards that wait for the reply to what was said after them, and the card each piece of work is in now, by id (thread-rules.ts). */
+  held: ReadonlySet<string>;
+  newest: ReadonlyMap<string, string>;
   actions?: ReactNode;
 }) {
   const { t, locale } = useT();
   if (message.role === "user")
     return (
-      <Bubble mine workspaceId={workspaceId} pictures={message.pictures}>
+      <Bubble workspaceId={workspaceId} pictures={message.pictures} from={message.mine ? null : (message.authorName ?? t("chat.former"))}>
         {message.content}
       </Bubble>
     );
@@ -371,7 +387,7 @@ function Message({
       // The work it proposes, each a card to confirm (ai-and-chat.md, Proposals).
       cards={
         conversationId !== null && message.proposals.length > 0
-          ? message.proposals.map((proposal) => <ProposalCard key={proposal.id} workspaceId={workspaceId} conversationId={conversationId} proposal={proposal} account={account} />)
+          ? message.proposals.map((proposal) => <ProposalCard key={proposal.id} workspaceId={workspaceId} conversationId={conversationId} proposal={proposal} account={account} held={held.has(proposal.id)} newest={newest} />)
           : null
       }
       footer={
@@ -393,25 +409,32 @@ function Message({
   );
 }
 
+/** A person's message: the reader's own, or another person's of the workspace under their name (`from`). */
 function Bubble({
-  mine,
+  from = null,
   workspaceId,
   pictures = [],
   children,
 }: {
-  mine?: boolean;
+  from?: string | null;
   workspaceId: string;
   pictures?: ChatPicture[];
   children: string;
 }) {
   const { t } = useT();
   return (
-    <div className={cn("flex flex-col gap-1", mine && "items-end")}>
-      <span className="sr-only">{t("chat.you")}</span>
+    <div className="flex flex-col items-end gap-1">
+      {from === null ? (
+        <span className="sr-only">{t("chat.you")}</span>
+      ) : (
+        <span className="max-w-[85%] truncate text-xs text-muted-foreground">
+          <bdi>{from}</bdi>
+        </span>
+      )}
       {pictures.length > 0 && (
         <ul
           aria-label={t("chat.pictures")}
-          className={cn("flex max-w-[85%] flex-wrap gap-2", mine && "justify-end")}
+          className="flex max-w-[85%] flex-wrap justify-end gap-2"
         >
           {pictures.map((picture, index) => (
             <li key={picture.fileId ?? `removed-${index}`}>
@@ -473,7 +496,8 @@ function Composer({
   workspaceId,
   disabled,
   busy,
-  streaming,
+  replying,
+  stopping,
   onSend,
   onStop,
 }: {
@@ -489,7 +513,9 @@ function Composer({
   workspaceId: string;
   disabled: boolean;
   busy: boolean;
-  streaming: boolean;
+  /** A reply is being written: Stop takes the place of Send, and turns while it is heard. */
+  replying: boolean;
+  stopping: boolean;
   onSend: (content: string) => void;
   onStop: () => void;
 }) {
@@ -620,9 +646,9 @@ function Composer({
           <span />
         )}
         <div className="flex items-center gap-1">
-        {speak && !streaming && <VoiceButton voice={voice} disabled={disabled || busy} />}
-        {streaming ? (
-          <Button type="button" size="icon-sm" variant="dark" className="rounded-full" onClick={onStop} aria-label={t("chat.stop")}>
+        {speak && !replying && <VoiceButton voice={voice} disabled={disabled || busy} />}
+        {replying ? (
+          <Button type="button" size="icon-sm" variant="dark" className="rounded-full" loading={stopping} onClick={onStop} aria-label={t("chat.stop")}>
             <Square aria-hidden className="size-3 fill-current" />
           </Button>
         ) : (

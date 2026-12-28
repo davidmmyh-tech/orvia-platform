@@ -1,7 +1,8 @@
 import { LOCALE_STORAGE_KEY } from "@orvistra/i18n";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { emitRealtime } from "@/lib/realtime";
 import { meAccount } from "@/test/me-fixtures";
 import { apiError, mockApi, ok, renderWithRouter, sse } from "@/test/render";
 import { ChatsPage } from "./chats.page";
@@ -10,7 +11,7 @@ const base = "/v1/workspaces/w1/chat/conversations";
 const access = { replies: "open", role: "chat", briefReady: true, pictures: false, maxPictures: 4, voice: false };
 const chat = (id: string, title: string, extra: object = {}) => ({ id, title, campaignId: null, summary: "", compactedAt: null, canEdit: true, createdAt: "2026-01-10T09:00:00.000Z", updatedAt: "2026-01-10T09:00:00.000Z", ...extra });
 const list = (items: object[], nextCursor: string | null = null) => ok({ ...access, items, nextCursor });
-const userMessage = (id: string, content: string) => ({ id, role: "user", content, status: "complete", authorName: "Test Owner", pictures: [], choices: [], credits: null, feedback: null, proposals: [], createdAt: "2026-01-10T09:00:00.000Z" });
+const userMessage = (id: string, content: string) => ({ id, role: "user", content, status: "complete", mine: true, authorName: "Test Owner", pictures: [], choices: [], credits: null, feedback: null, proposals: [], createdAt: "2026-01-10T09:00:00.000Z" });
 
 /** The page as the route gives it: the open chat is the one last asked for. */
 function page(first: string | null = null, starter?: string) {
@@ -69,7 +70,7 @@ describe("ChatsPage", () => {
   it("starts a chat with the first message, shows it as the open one, and streams its answer", async () => {
     const started = { conversation: chat("c9", "Ideas for spring"), messages: [userMessage("m1", "Ideas for spring")] };
     let sent: unknown;
-    const answered = { ...userMessage("m2", "Three ideas"), role: "assistant", authorName: null };
+    const answered = { ...userMessage("m2", "Three ideas"), role: "assistant", mine: false, authorName: null };
     let replied = false;
     mockApi({
       [`GET ${base}`]: () => list([]),
@@ -129,6 +130,51 @@ describe("ChatsPage", () => {
     expect(await screen.findByText("Spring ideas")).toBeInTheDocument();
   });
 
+  it("looking for a chat closes nothing: the open one stays as it is, with what was being typed, also when the search fails", async () => {
+    let fails = false;
+    mockApi({
+      [`GET ${base}`]: (request) => {
+        const q = new URL(request.url).searchParams.get("q");
+        return q && fails ? apiError(403, "forbidden") : list(q ? [] : [chat("c1", "Spring ideas")]);
+      },
+      [`GET ${base}/c1`]: () => ok({ conversation: chat("c1", "Spring ideas"), messages: [userMessage("m1", "Ideas for spring?"), { ...userMessage("m2", "Three ideas"), role: "assistant", mine: false, authorName: null }], replying: false }),
+    });
+    page("c1");
+    const box = await screen.findByRole("textbox", { name: "Message" });
+    fireEvent.change(box, { target: { value: "half a thought" } });
+    const searchFor = (value: string) => fireEvent.change(screen.getByRole("searchbox", { name: "Search chats" }), { target: { value } });
+    searchFor("summer");
+    // While it is looked for, and once nothing was found.
+    expect(screen.getByText("Three ideas")).toBeInTheDocument();
+    expect(await screen.findByText("No chat has that name.")).toBeInTheDocument();
+    expect(screen.getByText("Three ideas")).toBeInTheDocument();
+    fails = true;
+    searchFor("autumn");
+    expect(await screen.findByText(/Your chats did not load\./)).toBeInTheDocument();
+    expect(screen.getByText("Three ideas")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Message" })).toBe(box);
+    expect(box).toHaveValue("half a thought");
+  });
+
+  it("what someone else writes shows without reloading, in the open chat and in the list", async () => {
+    let more = false;
+    const said = [userMessage("m1", "Ideas for spring?")];
+    mockApi({
+      [`GET ${base}`]: () => list([chat("c1", "Spring ideas"), ...(more ? [chat("c2", "Winter launch")] : [])]),
+      [`GET ${base}/c1`]: () => ok({ conversation: chat("c1", "Spring ideas"), messages: more ? [...said, { ...userMessage("m2", "And for Eid?"), mine: false, authorName: "Test Teammate" }] : said, replying: more }),
+    });
+    page("c1");
+    expect(await screen.findByText("Ideas for spring?")).toBeInTheDocument();
+    more = true;
+    // Another workspace's is not this one's.
+    act(() => emitRealtime("team-chat.changed", { workspaceId: "w2", conversationId: "c1" }));
+    expect(screen.queryByText("Test Teammate")).not.toBeInTheDocument();
+    act(() => emitRealtime("team-chat.changed", { workspaceId: "w1", conversationId: "c1" }));
+    expect(await screen.findByText("Test Teammate")).toBeInTheDocument();
+    expect(screen.getByText("Writing the reply…")).toBeInTheDocument();
+    expect(await screen.findByText("Winter launch")).toBeInTheDocument();
+  });
+
   it("renames and deletes a chat from its row; deleting the open one shows a new chat", async () => {
     let title = "Spring ideas";
     let gone = false;
@@ -186,10 +232,14 @@ describe("ChatsPage", () => {
     let fails = true;
     mockApi({ [`GET ${base}`]: () => (fails ? apiError(403, "forbidden") : list([chat("c1", "Spring ideas")])) });
     page();
-    expect(await screen.findByText(/Your chats did not load\./)).toBeInTheDocument();
+    // In the list, which is all there is on a phone's list screen, and where the chat would be: never a blank page.
+    expect(await screen.findAllByText(/Your chats did not load\./)).toHaveLength(2);
+    expect(within(screen.getByRole("complementary", { name: "Chats" })).getByRole("alert").closest(".lg\\:hidden")).not.toBeNull();
     fails = false;
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Try again" }).at(-1)!);
     expect(await screen.findByText("Spring ideas")).toBeInTheDocument();
+    expect(await screen.findByRole("textbox", { name: "Message" })).toBeInTheDocument();
+    expect(screen.queryByText(/Your chats did not load\./)).not.toBeInTheDocument();
   });
 
   it("speaks Arabic", async () => {

@@ -26,12 +26,13 @@ export class ProposalsController {
     description:
       "Every item that has not started is done in the work's order, each by the module whose work it is, with all its own rules: a campaign is started from this chat with its tasks, products are drafted, product shots or a 3D model are asked for, a video is asked for, the site is drafted, a page is written. " +
       "An item's refusal (no credits, a flag off, no store yet…) is never this request's error and stops no other item: the answer is 200 with each item's `state`, `started` (with `target` and `targetId`) or `refused` (with its module's `errorCode`). " +
-      "The proposal is then `confirmed` (every item started), `partial` (some did) or `failed` (none did). Confirming a `partial` or `failed` one again tries only the items that did not start: nothing starts twice. Nothing is estimated beforehand.",
+      "The proposal is then `confirmed` (every item started), `partial` (some did) or `failed` (none did). Confirming a `partial` or `failed` one again tries only the items that did not start: nothing starts twice. Nothing is estimated beforehand. " +
+      "Only what still stands in its chat is confirmed (`standing`): not one a newer proposal took the place of, nor any while something written after it is being answered.",
   })
   @ApiDataResponse(ChatProposalDto)
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden` (a work that holds the site's or a page's item is the owner's and admins'), or the workspace refusals." })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
-  @ApiConflictResponse({ type: ErrorResponse, description: "`proposal_decided`: already confirmed or dismissed, or being confirmed right now." })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`proposal_decided`: already confirmed or dismissed, or being confirmed right now. `proposal_outdated`: a newer proposal took its place. `proposal_held`: something was written after it and the team is answering that now." })
   confirm(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("proposalId", ParseUUIDPipe) proposalId: string): Promise<ChatProposalDto> {
     return this.proposals.confirm(caller, user.id, proposalId);
   }
@@ -48,7 +49,7 @@ export class ProposalsController {
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: details name the field." })
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden`: a work that holds the site's or a page's item is the owner's and admins'." })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no such proposal, or no item at that place." })
-  @ApiConflictResponse({ type: ErrorResponse, description: "`proposal_decided`: the proposal is decided, or the item already started." })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`proposal_decided`: the proposal is decided, or the item already started. `proposal_outdated`, `proposal_held`: as when it is confirmed." })
   editItem(@CurrentMember() caller: Membership, @Param("proposalId", ParseUUIDPipe) proposalId: string, @Param("index", ParseIntPipe) index: number, @Body() body: EditProposalDto): Promise<ChatProposalDto> {
     return this.proposals.editItem(caller, proposalId, index, body.payload);
   }
