@@ -89,11 +89,7 @@ export function PricingCards({ locale, cards, free, labels, closed }: Props) {
         name={free.name}
         description={free.description}
         price={{ amount: formatMoney(0, CURRENCY, locale), suffix: free.priceSuffix }}
-        action={
-          <Button asChild variant="dark" className="h-11 w-full bg-on-yellow font-semibold text-white">
-            <Link href={free.href}>{free.cta}</Link>
-          </Button>
-        }
+        action={{ label: free.cta, href: free.href }}
       >
         <ul className="flex flex-col gap-2.5">
           {free.features.map((feature, i) => (
@@ -151,18 +147,12 @@ export function PricingCards({ locale, cards, free, labels, closed }: Props) {
                   : null
               }
               action={
-                closed ? (
-                  <Button disabled variant="outline" className="h-11 w-full font-semibold">
-                    {closed.cta}
-                  </Button>
-                ) : (
-                  // A package published before it had a card has no button text yet.
-                  card.cta && (
-                    <Button asChild variant={card.highlighted ? "highlight" : "default"} className="h-11 w-full font-semibold">
-                      <Link href={price ? `${card.href}?${chosenPlanParams({ packageKey: card.key, period: price.period, workspaces: 0, websites: 0, creditBlocks: 0 })}` : card.href}>{card.cta}</Link>
-                    </Button>
-                  )
-                )
+                closed
+                  ? { label: closed.cta, href: null }
+                  : // A package published before it had a card has no button text yet.
+                    card.cta
+                    ? { label: card.cta, href: price ? `${card.href}?${chosenPlanParams({ packageKey: card.key, period: price.period, workspaces: 0, websites: 0, creditBlocks: 0 })}` : card.href }
+                    : null
               }
             >
               <Features items={card.features} more={labels.view.more} less={labels.view.less} locale={locale} />

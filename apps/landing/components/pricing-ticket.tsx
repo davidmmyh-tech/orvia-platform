@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
 import { Check } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@orvistra/ui/ui/button";
 import { darkPanel } from "./home/shared";
 import styles from "./pricing-ticket.module.css";
 
 /** How a ticket looks: the free start, a package, or the package staff highlight (dark in both themes, like the page's panels). */
 export type TicketTone = "free" | "plain" | "star";
 
-const tones: Record<TicketTone, { edge: string; body: string; stub: string; muted: string; check: string }> = {
-  free: { edge: "[--edge:var(--border)]", body: "bg-card", stub: "bg-brand-yellow text-on-yellow", muted: "text-muted-foreground", check: "[--check:var(--color-brand-text)]" },
-  plain: { edge: "[--edge:var(--border)]", body: "bg-card", stub: "bg-subtle", muted: "text-muted-foreground", check: "[--check:var(--color-brand-text)]" },
-  star: { edge: "[--edge:#262A40]", body: "bg-[#0F1222] text-[#F4F3FA]", stub: "bg-[#2F5BFF] text-white", muted: darkPanel.muted, check: "[--check:var(--color-brand-yellow)]" },
+const tones: Record<TicketTone, { edge: string; body: string; stub: string; muted: string; check: string; button: string }> = {
+  free: { edge: "[--edge:var(--border)]", body: "bg-card", stub: "bg-brand-yellow text-on-yellow", muted: "text-muted-foreground", check: "[--check:var(--color-brand-text)]", button: "bg-on-yellow text-white" },
+  plain: { edge: "[--edge:var(--border)]", body: "bg-card", stub: "bg-subtle", muted: "text-muted-foreground", check: "[--check:var(--color-brand-text)]", button: "" },
+  star: { edge: "[--edge:#262A40]", body: "bg-[#0F1222] text-[#F4F3FA]", stub: "bg-[#2F5BFF] text-white", muted: darkPanel.muted, check: "[--check:var(--color-brand-yellow)]", button: "bg-brand-yellow text-on-yellow" },
 };
 
 type Props = {
@@ -22,12 +24,41 @@ type Props = {
   /** What it includes. */
   children: ReactNode;
   price: { amount: string; suffix: string; saving?: string | null } | null;
-  action: ReactNode;
+  /** The stub's button. The whole stub is its link; with no `href` (no plan can be bought now) the button is off and nothing on the stub can be pressed. */
+  action: { label: string; href: string | null } | null;
 };
 
 /** One way in, as a ticket: what it is and includes on the body, the price and the button on the stub. */
 export function PricingTicket({ tone, wide, name, description, sticker, children, price, action }: Props) {
   const look = tones[tone];
+  const slip = (
+    // The ring of a focused stub is drawn inside the slip: the slip's mask would cut one drawn around it.
+    <div className={`${styles.slip} ${look.stub} flex flex-col justify-center gap-5 p-6 md:p-8 group-focus-visible:outline-2 group-focus-visible:-outline-offset-8 group-focus-visible:outline-current`}>
+      {price && (
+        <div className="flex flex-col items-start gap-2">
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className={styles.price}>
+              <span key={price.amount} className="block font-display text-[42px] leading-[1.15] font-bold whitespace-nowrap">
+                {price.amount}
+              </span>
+            </span>
+            <span className="text-[15px] font-medium">{price.suffix}</span>
+          </p>
+          {price.saving && <span className="rounded-full bg-brand-yellow px-3 py-1 text-[13px] font-semibold text-on-yellow">{price.saving}</span>}
+        </div>
+      )}
+      {action?.href && (
+        <Button asChild className={`w-full group-hover:brightness-[0.88] ${look.button}`}>
+          <span>{action.label}</span>
+        </Button>
+      )}
+      {action && !action.href && (
+        <Button disabled variant="outline" className="w-full">
+          {action.label}
+        </Button>
+      )}
+    </div>
+  );
   return (
     <article className={`${styles.ticket} ${wide ? styles.wide : ""} ${look.edge}`}>
       <div className={`${styles.body} ${look.body} flex flex-col gap-7 p-6 md:p-8 ${wide ? "lg:flex-row lg:items-center lg:gap-12 lg:p-10" : ""}`}>
@@ -42,22 +73,13 @@ export function PricingTicket({ tone, wide, name, description, sticker, children
           <div className={`min-w-0 flex-1 ${look.check}`}>{children}</div>
         </div>
       </div>
-      <div className={`${styles.stub} ${look.stub} flex flex-col justify-center gap-5 p-6 md:p-8`}>
-        {price && (
-          <div className="flex flex-col items-start gap-2">
-            <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className={styles.price}>
-                <span key={price.amount} className="block font-display text-[42px] leading-[1.15] font-bold whitespace-nowrap">
-                  {price.amount}
-                </span>
-              </span>
-              <span className="text-[15px] font-medium">{price.suffix}</span>
-            </p>
-            {price.saving && <span className="rounded-full bg-brand-yellow px-3 py-1 text-[13px] font-semibold text-on-yellow">{price.saving}</span>}
-          </div>
-        )}
-        {action}
-      </div>
+      {action?.href ? (
+        <Link href={action.href} className={`${styles.stub} group outline-none`}>
+          {slip}
+        </Link>
+      ) : (
+        <div className={styles.stub}>{slip}</div>
+      )}
     </article>
   );
 }
