@@ -199,6 +199,13 @@ describe("The AI gate and staff alerts (integration)", () => {
       expect(alertEmails()).toHaveLength(1);
     });
 
+    it("a gap with the provider's bill is for the banner alone: not emailed when raised, nor by the next try", async () => {
+      expect(await t.app.get(StaffAlerts).raise({ kind: "ai_spend_mismatch", key: "ai_spend_mismatch:2026-01-05:simulated-chat" })).toBe(true);
+      expect(await t.app.get(StaffAlerts).sendPending()).toBe(0);
+      expect(alertEmails()).toEqual([]);
+      expect(await openAlerts()).toMatchObject([{ kind: "ai_spend_mismatch", emailed: false }]);
+    });
+
     it("an email that did not go out is sent by the next try, once", async () => {
       const email = t.app.get<SimulatedEmailProvider>(EMAIL_PROVIDER);
       const send = jest.spyOn(email, "send").mockRejectedValueOnce(new ProviderRejected(ProviderErrorCode.authFailed));

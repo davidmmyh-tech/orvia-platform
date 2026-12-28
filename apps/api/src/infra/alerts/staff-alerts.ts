@@ -9,7 +9,7 @@ import { ProviderError } from "@/infra/providers/provider-error";
 import { alertEmail } from "./alert-email";
 import { AlertEvent } from "./alerts.events";
 
-/** Every kind of alert. Adding one needs its email text (alert-email.ts) and its admin text. */
+/** Every kind of alert. Adding one needs its admin text, and its email text (alert-email.ts) unless it is in `BANNER_ONLY`. */
 export const STAFF_ALERT_KINDS = [
   "ai_daily_cap_reached",
   "ai_balance_low",
@@ -24,6 +24,11 @@ export const STAFF_ALERT_KINDS = [
 ] as const;
 export type StaffAlertKindName = (typeof STAFF_ALERT_KINDS)[number];
 
+/** Shown in the admin's banner alone, never emailed: the owner found this email not reliable enough to act on. */
+const BANNER_ONLY = ["ai_spend_mismatch"] as const satisfies readonly StaffAlertKindName[];
+export type EmailedAlertKind = Exclude<StaffAlertKindName, (typeof BANNER_ONLY)[number]>;
+const isEmailed = (kind: string): kind is EmailedAlertKind => !(BANNER_ONLY as readonly string[]).includes(kind);
+
 export interface NewStaffAlert {
   kind: StaffAlertKindName;
   /** Names the one event, for example `ai_daily_cap_reached:2026-12-13`: the same key is raised once. */
@@ -37,7 +42,7 @@ const EMAIL_RETRY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Alerts for staff (docs/features/staff-alerts.md): a banner in the admin until dismissed, and one
- * email to ALERT_EMAIL. Any module raises one; the admin alerts module lists and dismisses them.
+ * email to ALERT_EMAIL, except the kinds in `BANNER_ONLY`. Any module raises one; the admin alerts module lists and dismisses them.
  */
 @Injectable()
 export class StaffAlerts {
@@ -73,7 +78,7 @@ export class StaffAlerts {
   async sendPending(): Promise<number> {
     if (!this.config.get("ALERT_EMAIL")) return 0;
     const since = new Date(this.clock.now().getTime() - EMAIL_RETRY_MS);
-    const rows = await this.prisma.staffAlert.findMany({ where: { emailedAt: null, dismissedAt: null, raisedAt: { gte: since } }, orderBy: { raisedAt: "asc" }, take: 20 });
+    const rows = await this.prisma.staffAlert.findMany({ where: { kind: { notIn: [...BANNER_ONLY] }, emailedAt: null, dismissedAt: null, raisedAt: { gte: since } }, orderBy: { raisedAt: "asc" }, take: 20 });
     let sent = 0;
     for (const row of rows) if (await this.send(row)) sent++;
     return sent;
@@ -81,10 +86,9 @@ export class StaffAlerts {
 
   private async send(row: StaffAlert): Promise<boolean> {
     const to = this.config.get("ALERT_EMAIL");
-    if (!to) return false;
+    if (!to || !isEmailed(row.kind)) return false;
     try {
-      const kind = row.kind as StaffAlertKindName;
-      await this.email.send({ to, ...alertEmail(kind, (row.detail ?? {}) as Record<string, unknown>), idempotencyKey: `staff-alert:${row.key}`, template: "staff_alert" });
+      await this.email.send({ to, ...alertEmail(row.kind, (row.detail ?? {}) as Record<string, unknown>), idempotencyKey: `staff-alert:${row.key}`, template: "staff_alert" });
       await this.prisma.staffAlert.update({ where: { id: row.id }, data: { emailedAt: this.clock.now() } });
       this.logger.info({ event: AlertEvent.emailed, kind: row.kind, key: row.key }, "Staff alert emailed");
       return true;

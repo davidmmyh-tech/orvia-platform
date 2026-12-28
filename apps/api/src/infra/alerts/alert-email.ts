@@ -2,7 +2,7 @@
  * The email staff admins get for an alert: its subject and text by kind, with amounts in US dollars.
  * English only, like the admin.
  */
-import type { StaffAlertKindName } from "./staff-alerts";
+import type { EmailedAlertKind } from "./staff-alerts";
 
 const usd = (microUsd: unknown): string => (typeof microUsd === "number" ? `$${(microUsd / 1_000_000).toFixed(2)}` : "an unknown amount");
 /** Small amounts: one call's cost, to a millionth. */
@@ -12,7 +12,7 @@ const word = (value: unknown, otherwise: string): string => (typeof value === "s
 type Copy = { subject: string; lines: string[] };
 
 /** The alert emails, in English: staff only (the admin is English only). Numbers come from the alert's detail. */
-const COPY: Record<StaffAlertKindName, (detail: Record<string, unknown>) => Copy> = {
+const COPY: Record<EmailedAlertKind, (detail: Record<string, unknown>) => Copy> = {
   ai_daily_cap_reached: (d) => ({
     subject: "Orvistra: the daily AI cap was reached",
     lines: [`AI cost ${usd(d.spentMicroUsd)} today, and the daily cap is ${usd(d.capMicroUsd)}.`, "New AI actions are refused until the next day (UTC). Actions already running finish.", "To allow more today, raise the cap in the admin, under AI."],
@@ -57,15 +57,11 @@ const COPY: Record<StaffAlertKindName, (detail: Record<string, unknown>) => Copy
     subject: "Orvistra: the AI provider refused a call",
     lines: [`The AI provider refused a call to ${word(d.model, "a model")} (${word(d.errorCode, "unknown error")}${typeof d.vendorCode === "string" ? `, ${d.vendorCode}` : ""}).`, "This is a fault in the request or the setup, not in what the person wrote. The action failed and was not charged."],
   }),
-  ai_spend_mismatch: (d) => ({
-    subject: "Orvistra: AI cost does not match the provider's bill",
-    lines: [`On ${word(d.day, "a day")}, ${word(d.model, "a model")}: Orvistra counted ${usd(d.oursMicroUsd)} and the provider billed ${usd(d.theirsMicroUsd)}.`, "Check the day's calls in the provider's dashboard against the admin's numbers."],
-  }),
 };
 
 const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-export function alertEmail(kind: StaffAlertKindName, detail: Record<string, unknown>): { subject: string; html: string; text: string } {
+export function alertEmail(kind: EmailedAlertKind, detail: Record<string, unknown>): { subject: string; html: string; text: string } {
   const { subject, lines } = COPY[kind](detail);
   return { subject, text: lines.join("\n\n"), html: lines.map((line) => `<p>${escape(line)}</p>`).join("") };
 }
