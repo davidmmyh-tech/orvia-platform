@@ -6,6 +6,7 @@ import type { LandingCopy } from "./types";
  */
 export const ar: LandingCopy = {
   siteName: "أورفيسترا",
+  country: "مصر",
   description:
     "شات واحد بيدير تسويقك ومتجرك. قول محتاج إيه، وفريقك بيعمل المنشورات والصور والفيديوهات والصفحات، وإنت اللي بتوافق على كل حاجة.",
   nav: [

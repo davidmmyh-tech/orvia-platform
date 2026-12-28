@@ -33,6 +33,8 @@ type Counted = Record<"one" | "two" | "few" | "other", string>;
 
 export type LandingCopy = {
   siteName: string;
+  /** Written under the name in the header and footer: Orvistra is for Egypt only. */
+  country: string;
   /** The page's description for search engines and link previews. */
   description: string;
   nav: CopyLink[];

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { type MouseEvent, useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { Menu, Moon, Sun, X } from "lucide-react";
-import { LogoTile } from "@orvistra/brand";
 import { Button } from "@orvistra/ui/ui/button";
 import {
   localizeHref,
@@ -16,6 +15,7 @@ import {
 } from "@orvistra/content";
 import type { DashboardLinks } from "@/lib/dashboard";
 import type { LandingCopy } from "@/copy";
+import { SiteBrand } from "@/components/site-brand";
 
 type SiteHeaderProps = {
   copy: LandingCopy;
@@ -96,13 +96,7 @@ export function SiteHeader({ copy, locale, dashboard }: SiteHeaderProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
       <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-3 sm:px-6 xl:gap-6 xl:py-4">
-        <Link
-          href={localizeHref("/", locale)}
-          className="flex shrink-0 items-center gap-2.5 font-display text-xl font-bold tracking-tight text-foreground no-underline"
-        >
-          <LogoTile size={34} decorative />
-          {copy.siteName}
-        </Link>
+        <SiteBrand copy={copy} locale={locale} />
 
         <nav className="hidden gap-7 text-[15px] font-medium whitespace-nowrap text-muted-foreground xl:flex">
           {copy.nav.map((item) => (

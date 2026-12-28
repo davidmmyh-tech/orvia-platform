@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
-import { LogoTile } from "@orvistra/brand";
 import { localizeHref, type Locale } from "@orvistra/content";
 import type { CopyLink, LandingCopy } from "@/copy";
+import { SiteBrand } from "@/components/site-brand";
 import { CONTACT } from "@/lib/contact";
 
 type SiteFooterProps = {
@@ -23,13 +23,7 @@ export function SiteFooter({ copy, locale }: SiteFooterProps) {
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 py-12 lg:grid-cols-[1.6fr_1fr_1fr_1.4fr] lg:py-14">
           <div className="col-span-2 flex flex-col gap-4 lg:col-span-1">
-            <Link
-              href={localizeHref("/", locale)}
-              className="flex items-center gap-2.5 self-start font-display text-xl font-bold tracking-tight text-foreground no-underline"
-            >
-              <LogoTile size={34} decorative />
-              {copy.siteName}
-            </Link>
+            <SiteBrand copy={copy} locale={locale} />
             <p className="max-w-[340px] text-[15px] leading-relaxed text-muted-foreground">{copy.hero.headline}</p>
           </div>
 

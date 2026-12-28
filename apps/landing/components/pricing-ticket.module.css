@@ -1,0 +1,110 @@
+/*
+ * A ticket: its body and a stub, two pieces that meet at a perforation with a bite at each end.
+ * The stub is under the body, or beside it when `.wide` has room. A bite is cut with a mask, and
+ * the edge is drawn by a filter on the ticket, so it follows the bites.
+ */
+.ticket {
+  --bite: 13px;
+  --round: 28px;
+  display: flex;
+  flex-direction: column;
+  filter: drop-shadow(1px 0 0 var(--edge)) drop-shadow(-1px 0 0 var(--edge)) drop-shadow(0 1px 0 var(--edge)) drop-shadow(0 -1px 0 var(--edge));
+}
+.body,
+.stub {
+  /* The two corners on the perforation: one and two. */
+  mask-image:
+    radial-gradient(circle var(--bite) at var(--one), transparent 97%, #000),
+    radial-gradient(circle var(--bite) at var(--two), transparent 97%, #000);
+  mask-composite: intersect;
+}
+.body {
+  --one: 0 100%;
+  --two: 100% 100%;
+  flex: 1;
+  border-radius: var(--round) var(--round) 0 0;
+}
+.stub {
+  --one: 0 0;
+  --two: 100% 0;
+  position: relative;
+  border-radius: 0 0 var(--round) var(--round);
+  transform-origin: 0 0;
+  transition: transform 220ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+/* The perforation. */
+.stub::before {
+  content: "";
+  position: absolute;
+  inset-inline: 22px;
+  top: -1px;
+  border-top: 2px dashed currentColor;
+  opacity: 0.35;
+}
+
+@media (min-width: 64rem) {
+  .wide {
+    flex-direction: row;
+  }
+  .wide .body {
+    --one: 100% 0;
+    --two: 100% 100%;
+    border-radius: var(--round) 0 0 var(--round);
+  }
+  .wide .stub {
+    --one: 0 0;
+    --two: 0 100%;
+    width: 320px;
+    flex-shrink: 0;
+    border-radius: 0 var(--round) var(--round) 0;
+    transform-origin: 0 100%;
+  }
+  [dir="rtl"] .wide .body {
+    --one: 0 0;
+    --two: 0 100%;
+    border-radius: 0 var(--round) var(--round) 0;
+  }
+  [dir="rtl"] .wide .stub {
+    --one: 100% 0;
+    --two: 100% 100%;
+    border-radius: var(--round) 0 0 var(--round);
+    transform-origin: 100% 100%;
+  }
+  .wide .stub::before {
+    inset-inline: -1px auto;
+    inset-block: 22px;
+    border-top: 0;
+    border-inline-start: 2px dashed currentColor;
+  }
+}
+
+/* A price that changed rolls up into its place. */
+.price {
+  overflow: clip;
+  overflow-clip-margin: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .price > * {
+    animation: roll 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  /* The stub starts to tear when it is reached for. */
+  .stub:hover,
+  .stub:focus-within {
+    transform: translateY(5px) rotate(1.4deg);
+  }
+  @media (min-width: 64rem) {
+    .wide .stub:hover,
+    .wide .stub:focus-within {
+      transform: translateX(5px) rotate(1.4deg);
+    }
+    [dir="rtl"] .wide .stub:hover,
+    [dir="rtl"] .wide .stub:focus-within {
+      transform: translateX(-5px) rotate(-1.4deg);
+    }
+  }
+}
+@keyframes roll {
+  from {
+    transform: translateY(100%);
+  }
+}

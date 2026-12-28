@@ -7,6 +7,7 @@ import type { LandingCopy } from "./types";
  */
 export const en: LandingCopy = {
   siteName: "Orvistra",
+  country: "Egypt",
   description:
     "One chat that runs your marketing and your store. Say what you need, your team makes the posts, pictures, videos and pages, and you approve everything.",
   nav: [

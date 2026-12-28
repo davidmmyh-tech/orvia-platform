@@ -6,6 +6,9 @@ export type SectionProps = { copy: LandingCopy; locale: Locale };
 /** Everyone the Team chat hands work to (team-roles.md), in the order the page shows them. */
 export const players: PlayingRole[] = ["social", "designer", "video", "web", "store", "product"];
 
+/** Seven places round the mark's ring, in radians: the conductor's dot has the one at the top right (-45°), each player one of the rest, clockwise. */
+export const ringAngle = (index: number) => ((-45 + ((index + 1) * 360) / 7) * Math.PI) / 180;
+
 /**
  * The product panel is dark in both themes, like the product itself: these are the identity's
  * dark values (tokens.css, dark theme), written here once for every dark panel on the page.
