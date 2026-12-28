@@ -258,7 +258,7 @@ export const en: LandingCopy = {
       messages: { title: "Messages from social", body: "Read and answer what people send you on Facebook, Instagram and WhatsApp, from one inbox." },
       payment: { title: "Online payment", body: "Shoppers pay by card on your own payment gateway, and the money goes straight to you." },
       couriers: { title: "Couriers and shipping", body: "Book the pick-up from the order, print its label, and follow the parcel to the door." },
-      marketplaces: { title: "Marketplaces", body: "Sell on marketplaces such as Amazon, noon and Jumia, from the one catalog you keep here." },
+      marketplaces: { title: "Marketplaces", body: "Sell on marketplaces such as Amazon, noon and Jumia, and on your own online store if you already have one, such as Shopify, from the one catalog you keep here." },
     },
   },
 

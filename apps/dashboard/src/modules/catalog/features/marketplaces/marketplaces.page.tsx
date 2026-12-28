@@ -1,5 +1,5 @@
 import { Badge } from "@orvistra/ui/ui/badge";
-import { Layers, RefreshCw, Store } from "lucide-react";
+import { Globe, Layers, RefreshCw, Store } from "lucide-react";
 import type { ReactNode } from "react";
 import { ComingPage } from "@/lib/coming-page";
 import { useT } from "@/lib/i18n";
@@ -21,10 +21,11 @@ const POINTS = [
   { title: "catalog.marketplaces.one.title", body: "catalog.marketplaces.one.body", icon: Layers },
   { title: "catalog.marketplaces.list.title", body: "catalog.marketplaces.list.body", icon: Store },
   { title: "catalog.marketplaces.follow.title", body: "catalog.marketplaces.follow.body", icon: RefreshCw },
+  { title: "catalog.marketplaces.own.title", body: "catalog.marketplaces.own.body", icon: Globe },
 ] as const;
 
 /**
- * Selling the store's products on marketplaces too (plans/16-marketplaces.md): not built yet. The
+ * Selling the store's products on marketplaces too, and on an online store the merchant already has (plans/16-marketplaces.md): not built yet. The
  * page says what is coming and that nothing can be connected today.
  */
 export function MarketplacesPage({ productsLink }: { productsLink: (label: string) => ReactNode }) {
@@ -41,6 +42,14 @@ export function MarketplacesPage({ productsLink }: { productsLink: (label: strin
             <Badge variant="off">{t("nav.soon")}</Badge>
           </li>
         ))}
+        {/* The merchant's own store; Shopify is named as an example (the owner, 2026-12-27). */}
+        <li className="col-span-full flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-4">
+          <span className="flex min-h-11 items-center gap-2.5 font-medium">
+            <Globe aria-hidden className="size-5 shrink-0 text-brand-text" />
+            {t("catalog.marketplaces.ownStore")}
+          </span>
+          <Badge variant="off">{t("nav.soon")}</Badge>
+        </li>
       </ul>
     </ComingPage>
   );

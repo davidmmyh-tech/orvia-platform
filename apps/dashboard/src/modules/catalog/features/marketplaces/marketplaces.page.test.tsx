@@ -14,7 +14,9 @@ describe("MarketplacesPage", () => {
     open();
     expect(screen.getByRole("heading", { name: "Marketplaces" })).toBeInTheDocument();
     const coming = within(screen.getByRole("list", { name: "Marketplaces coming" })).getAllByRole("listitem");
-    expect(coming.map((item) => within(item).getByRole("img").getAttribute("alt"))).toEqual(["Amazon", "noon", "Jumia"]);
+    expect(coming.slice(0, 3).map((item) => within(item).getByRole("img").getAttribute("alt"))).toEqual(["Amazon", "noon", "Jumia"]);
+    expect(coming).toHaveLength(4);
+    expect(within(coming[3]!).getByText("Your own online store, such as Shopify")).toBeInTheDocument();
     expect(coming.every((item) => within(item).getByText("Soon"))).toBe(true);
     expect(screen.getByText(/such as Amazon, noon and Jumia/)).toBeInTheDocument();
     expect(screen.getByText("One catalog, kept here")).toBeInTheDocument();
@@ -27,7 +29,8 @@ describe("MarketplacesPage", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     open();
     expect(screen.getByRole("heading", { name: "الماركت بليس" })).toBeInTheDocument();
-    expect(screen.getAllByText("قريب")).toHaveLength(4);
+    expect(screen.getAllByText("قريب")).toHaveLength(5);
+    expect(screen.getByText("متجرك الأونلاين، زي Shopify")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Jumia" })).toBeInTheDocument();
   });
 });

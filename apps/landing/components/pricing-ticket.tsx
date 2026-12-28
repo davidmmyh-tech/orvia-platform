@@ -19,7 +19,6 @@ type Props = {
   name: string;
   description: string;
   sticker?: string | null;
-  art?: ReactNode;
   /** What it includes. */
   children: ReactNode;
   price: { amount: string; suffix: string; saving?: string | null } | null;
@@ -27,14 +26,13 @@ type Props = {
 };
 
 /** One way in, as a ticket: what it is and includes on the body, the price and the button on the stub. */
-export function PricingTicket({ tone, wide, name, description, sticker, art, children, price, action }: Props) {
+export function PricingTicket({ tone, wide, name, description, sticker, children, price, action }: Props) {
   const look = tones[tone];
   return (
     <article className={`${styles.ticket} ${wide ? styles.wide : ""} ${look.edge}`}>
       <div className={`${styles.body} ${look.body} flex flex-col gap-7 p-6 md:p-8 ${wide ? "lg:flex-row lg:items-center lg:gap-12 lg:p-10" : ""}`}>
-        {art}
-        <div className={`flex min-w-0 flex-1 flex-col gap-6 ${wide && !art ? "lg:flex-row lg:items-center lg:gap-12" : ""}`}>
-          <div className={`flex flex-col gap-2 ${wide && !art ? "lg:w-[260px] lg:shrink-0" : ""}`}>
+        <div className={`flex min-w-0 flex-1 flex-col gap-6 ${wide ? "lg:flex-row lg:items-center lg:gap-12" : ""}`}>
+          <div className={`flex flex-col gap-2 ${wide ? "lg:w-[260px] lg:shrink-0" : ""}`}>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <h3 className="font-display text-[28px] leading-tight font-bold">{name}</h3>
               {sticker && <span className="-rotate-4 rounded-full bg-brand-yellow px-3 py-1 text-[13px] font-semibold text-on-yellow">{sticker}</span>}

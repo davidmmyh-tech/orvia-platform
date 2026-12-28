@@ -17,7 +17,6 @@ import type { LandingCopy } from "@/copy/types";
 import { chosenPlanParams } from "@/lib/chosen-plan";
 import { PricingTicket, TicketLine } from "./pricing-ticket";
 import { Switcher } from "./switcher";
-import { TeamRing } from "./team-ring";
 
 /** What a package is, as the API answers it. */
 type Kind = "marketing" | "website" | "bundle" | "none";
@@ -138,7 +137,6 @@ export function PricingCards({ locale, cards, free, labels, closed }: Props) {
               name={card.name}
               description={card.description}
               sticker={card.highlighted ? labels.badge : null}
-              art={<TeamRing className={`mx-auto w-[210px] shrink-0 ${wide ? "lg:mx-3 lg:w-[250px]" : ""}`} />}
               price={
                 price
                   ? {

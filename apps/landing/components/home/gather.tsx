@@ -5,7 +5,7 @@ import { logoShape } from "@orvistra/brand";
 import { AgentAvatar } from "@orvistra/ui/app/agent-avatar";
 import type { PlayingRole } from "@/copy";
 import styles from "./gather.module.css";
-import { ringAngle, type SectionProps } from "./shared";
+import type { SectionProps } from "./shared";
 
 /**
  * Where each shape lies before it gathers (`x`, `y` in hundredths of the scene from its middle),
@@ -20,6 +20,9 @@ const pieces: { role: PlayingRole; x: number; y: number; turn: number; depth: nu
   { role: "store", x: -33, y: -18, turn: 20, depth: 30 },
   { role: "product", x: -3, y: -8, turn: -26, depth: 40 },
 ];
+
+/** Seven places round the ring: the dot has the one at the top right (-45°), each shape one of the rest. */
+const angle = (index: number) => ((-45 + ((index + 1) * 360) / 7) * Math.PI) / 180;
 
 const between = (value: number, from: number, to: number) => Math.min(1, Math.max(0, (value - from) / (to - from)));
 const smooth = (value: number) => value * value * (3 - 2 * value);
@@ -85,8 +88,8 @@ export function Gather({ copy }: Pick<SectionProps, "copy">) {
                   "--y": piece.y,
                   "--turn": piece.turn,
                   "--depth": piece.depth,
-                  "--cos": Math.cos(ringAngle(index)).toFixed(4),
-                  "--sin": Math.sin(ringAngle(index)).toFixed(4),
+                  "--cos": Math.cos(angle(index)).toFixed(4),
+                  "--sin": Math.sin(angle(index)).toFixed(4),
                 } as CSSProperties
               }
             >
