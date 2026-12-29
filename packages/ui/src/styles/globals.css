@@ -207,3 +207,13 @@
     letter-spacing: 0;
   }
 }
+
+/*
+ * `font-display` is also a utility, and utilities win over the base layer: without this an Arabic
+ * text with that class asks for Space Grotesk, which has no Arabic, and a system font is drawn.
+ */
+@layer utilities {
+  .font-display:lang(ar) {
+    font-family: var(--font-arabic-face);
+  }
+}

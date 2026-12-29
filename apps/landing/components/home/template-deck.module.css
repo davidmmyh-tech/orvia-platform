@@ -1,0 +1,57 @@
+/*
+ * The templates as a loose deck of cards. `--place` is a card's place from the top (0), `--lean`
+ * how it lies, and `--dx` how far the hand has pulled it. The cards are the same in either
+ * language: a deck has no reading direction.
+ */
+.card {
+  position: absolute;
+  inset: 0;
+  z-index: calc(10 - var(--place));
+  transform: translate3d(calc(var(--lean) * 0.9% + var(--dx, 0) * 1px), calc(var(--place) * 2.6%), 0) rotate(calc(var(--lean) * 1deg + var(--dx, 0) * 0.03deg))
+    scale(calc(1 - var(--place) * 0.025));
+  transition: transform 420ms cubic-bezier(0.2, 1.2, 0.3, 1);
+}
+/* The rest of the deck opens a little when the pointer is over it. */
+@media (hover: hover) {
+  .deck:hover .card:not(.top) {
+    transform: translate3d(calc(var(--lean) * 1.7%), calc(var(--place) * 3.4%), 0) rotate(calc(var(--lean) * 1.7deg)) scale(calc(1 - var(--place) * 0.025));
+  }
+}
+.top {
+  /* Up and down still scrolls the page; sideways pulls the card. */
+  touch-action: pan-y;
+  cursor: grab;
+}
+.top[data-pulled] {
+  cursor: grabbing;
+  transition: none;
+}
+.leaving {
+  transform: translate3d(calc(var(--side) * 62%), -3%, 0) rotate(calc(var(--side) * 14deg));
+  transition: transform 240ms cubic-bezier(0.4, 0, 0.8, 0.6);
+}
+/* The yellow button rides under the pointer, as the conductor's dot leads the eye. */
+.open {
+  position: absolute;
+  inset-inline-end: 20px;
+  bottom: 20px;
+}
+@media (hover: hover) {
+  .open {
+    inset-inline-end: auto;
+    bottom: auto;
+    left: calc(var(--px, 0.5) * 100%);
+    top: calc(var(--py, 0.62) * 100%);
+    transform: translate(-50%, -50%);
+    transition:
+      left 160ms ease-out,
+      top 160ms ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .leaving,
+  .open {
+    transition: none;
+  }
+}

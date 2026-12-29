@@ -64,9 +64,6 @@ export type LandingCopy = {
     };
   };
 
-  /** The scroll scene: a worry beside each scattered shape, then the shapes as one mark. */
-  gather: { before: string; after: string; worries: Record<PlayingRole, string> };
-
   /** The same job two ways: chores to tick off, and one thing to approve. `count` has {done} and {total}. */
   easier: {
     title: string;
@@ -91,7 +88,27 @@ export type LandingCopy = {
     subtitle: string;
     points: Record<StorePoint, Item>;
     /** The templates, each shown by its own sample store: their names and summaries are the templates' own. */
-    templates: { title: string; free: string; bestFor: string; live: string; newTab: string; note: string; thumbnail: string };
+    templates: {
+      title: string;
+      free: string;
+      /** Above the kinds of products, each of which deals the template made for it. */
+      ask: string;
+      hint: string;
+      previous: string;
+      next: string;
+      live: string;
+      /** `{name}` is the template's, here and in `thumbnail`. */
+      open: string;
+      newTab: string;
+      note: string;
+      thumbnail: string;
+      /** The dialog a sample store opens in. */
+      screens: { label: string; computer: string; phone: string };
+      loading: string;
+      slow: string;
+      retry: string;
+      close: string;
+    };
   };
 
   sell: {

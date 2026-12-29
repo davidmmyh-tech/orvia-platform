@@ -188,7 +188,6 @@ files:
   !apps/sites/lib/demo*
   !apps/sites/lib/demo/**
   !apps/sites/app/demo/**
-  !apps/sites/components/demo-banner.tsx
   !apps/sites/scripts/template-thumbnails.mjs
   !apps/sites/components/cart-view.tsx
   !apps/sites/components/checkout-view.tsx

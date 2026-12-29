@@ -38,10 +38,8 @@ try {
       await page.evaluate(() => window.scrollTo(0, 0));
       // Its fade in, and a turn to a good angle.
       await page.waitForTimeout(1500);
-      // The demo's own banner says it is a sample: the thumbnail shows the store alone.
-      // Neither is the dev server's badge, when it is a dev server that answers.
+      // Without the dev server's badge, when it is a dev server that answers.
       await page.evaluate(() => {
-        document.querySelector('[data-testid="demo-banner"]')?.remove();
         for (const badge of document.querySelectorAll("nextjs-portal")) badge.remove();
       });
       await page.screenshot({ path: `${out}${template}.${language}.jpg`, type: "jpeg", quality: 80 });

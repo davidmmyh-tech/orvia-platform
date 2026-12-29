@@ -80,19 +80,6 @@ export const en: LandingCopy = {
     },
   },
 
-  gather: {
-    before: "Marketing on your own is a lot of loose pieces.",
-    after: "Orvistra brings them together.",
-    worries: {
-      social: "What do we post today?",
-      designer: "Which logo file is the right one?",
-      video: "That clip is still on your phone",
-      web: "The page has said “coming soon” since March",
-      store: "Twelve photos, no products yet",
-      product: "It looks better in real life",
-    },
-  },
-
   easier: {
     title: "Easier than using AI yourself.",
     subtitle: "With AI tools, the running around is still yours. Here you say what you need once, and the work comes back finished. Try both.",
@@ -203,11 +190,20 @@ export const en: LandingCopy = {
     templates: {
       title: "Choose your store's template",
       free: "Free",
-      bestFor: "Made for",
-      live: "See it live",
-      newTab: "opens a sample store in a new tab",
+      ask: "What do you sell?",
+      hint: "Flick the card away to see the next one.",
+      previous: "Previous template",
+      next: "Next template",
+      live: "Look inside",
+      open: "Look inside {name}",
+      newTab: "Open in a new tab",
       note: "A sample store: open every page, nothing is sold.",
       thumbnail: "The {name} template, with a sample store",
+      screens: { label: "Screen", computer: "Computer", phone: "Phone" },
+      loading: "Opening the store…",
+      slow: "The store is taking longer than usual to open.",
+      retry: "Try again",
+      close: "Close",
     },
   },
 

@@ -20,7 +20,7 @@ export function Store({ copy, locale }: SectionProps) {
   return (
     <Section id="store">
       <SectionHeading eyebrow={store.eyebrow} title={store.title} subtitle={store.subtitle} />
-      <TemplateShowcase cards={cards} text={store.templates} />
+      <TemplateShowcase cards={cards} text={store.templates} locale={locale} />
       <div className="grid gap-10 border-t border-border pt-14 sm:grid-cols-2 lg:grid-cols-3">
         {points.map((item) => (
           <Point key={item.key} icon={item.icon} title={store.points[item.key].title} body={store.points[item.key].body} />

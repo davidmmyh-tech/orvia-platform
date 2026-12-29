@@ -27,7 +27,7 @@ export function Easier({ copy }: Pick<SectionProps, "copy">) {
     });
 
   return (
-    <section id="easier" className="scroll-mt-24">
+    <section id="easier" className="scroll-mt-24 border-t border-border">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-12 px-6 py-24 md:py-[104px]">
         <SectionHeading title={easier.title} subtitle={easier.subtitle} />
         <div className="grid items-stretch gap-6 lg:grid-cols-2">
