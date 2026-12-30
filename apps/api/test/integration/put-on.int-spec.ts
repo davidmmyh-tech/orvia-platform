@@ -139,7 +139,7 @@ describe("What is put on a picture and a video (integration)", () => {
     const a = await setUp();
     const { set, winter } = await catalog(a);
     const before = await options(a);
-    expect(before).toMatchObject({ items: ["logo", "productName", "offer", "price", "text", "storeAddress", "whatsapp", "phone", "address"], places: ["band", "corner"], logo: false, whatsapp: null, phone: null, address: null, textMax: 60, endSeconds: 3 });
+    expect(before).toMatchObject({ items: ["logo", "productName", "offer", "price", "text", "storeAddress", "whatsapp", "phone", "address"], places: ["headline", "band", "corner"], logo: false, whatsapp: null, phone: null, address: null, textMax: 60, endSeconds: 3 });
     // The store is public: its own address, without the scheme.
     expect(before.storeAddress).toMatch(/^test-store-1\./);
     expect(before.storeAddress).not.toContain("://");
@@ -205,7 +205,7 @@ describe("What is put on a picture and a video (integration)", () => {
     const a = await setUp();
     const { set, winter } = await catalog(a);
     await logo(a);
-    const on = { items: ["price", "offer", "productName", "whatsapp"], productId: set.id, discountId: winter.id };
+    const on = { items: ["price", "offer", "productName", "whatsapp"], productId: set.id, discountId: winter.id, place: "band" };
     const { planned, taskId } = await designer(a, [{ shows: "The set on a wooden table", on }]);
     // The plan's line shows what was decided before anything is made, as the one reader built it.
     expect(planned.tasks[0].brief.pictures[0].on).toEqual({ items: ["productName", "offer", "price", "whatsapp"], text: "", productId: set.id, discountId: winter.id, language: null, place: "band" });
@@ -241,7 +241,7 @@ describe("What is put on a picture and a video (integration)", () => {
 
   it("a brief kept before this is read and made as before: a picture with nothing put on it", async () => {
     const a = await setUp();
-    const { taskId } = await designer(a, [{ shows: "The set on a wooden table", product: null, photos: [], format: "square" }]);
+    const { taskId } = await designer(a, [{ shows: "The set on a wooden table", products: [], format: "square" }]);
     expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
     const made = await task(a, taskId);
     expect(made).toMatchObject({ status: "in_review", brief: { pictures: [{ shows: "The set on a wooden table", on: null }] } });

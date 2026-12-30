@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { MadeBy } from "@/modules/core/ai/ai.module";
+import type { PageKind } from "./page-kinds";
 
 /** What a campaign's task asks of the store's pages. */
 export interface LandingPageAsk {
@@ -11,6 +12,9 @@ export interface LandingPageAsk {
   /** What the task says to make, and the approved draft it starts from. */
   what: string;
   startFrom: string | null;
+  /** The kind decided for the page, and whether its own sections were: those stand in place of a kind's. */
+  kind: PageKind | null;
+  sectioned: boolean;
   /** The page this task made before, and the changes asked for on it. */
   pageId: string | null;
   note: string | null;

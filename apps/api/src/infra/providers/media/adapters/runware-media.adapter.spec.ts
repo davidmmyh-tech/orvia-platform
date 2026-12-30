@@ -4,7 +4,7 @@ import { recordingLog } from "../../contract/recording-log";
 import { ProviderErrorCode, ProviderRejected, ProviderUnavailable } from "../../provider-error";
 import { describeMediaContract } from "../contract/media.contract";
 import { type ImageRequest, looksLike, MediaErrorCode, type MediaInput } from "../media.port";
-import { joinFilter, MIX, mixFilter, RUNWARE_DEFAULT_MEDIA_MODELS, RUNWARE_JOIN_MODEL, RUNWARE_MEDIA_API_URL, RUNWARE_MEDIA_CATALOG_URL, RUNWARE_SOUND_MODELS, RunwareMediaModel } from "./runware-media.adapter";
+import { joinFilter, MIX, mixFilter, RUNWARE_DEFAULT_MEDIA_MODELS, RUNWARE_JOIN_MODEL, RUNWARE_MEDIA_API_URL, RUNWARE_MEDIA_CATALOG_URL, RunwareMediaModel } from "./runware-media.adapter";
 
 const KEY = "test-runware-key-0123456789";
 const IMAGE_SCHEMA = "https://runware.ai/docs/models/ideogram-4-6/schema.json";
@@ -30,9 +30,9 @@ const catalog = () => [
   { air: RUNWARE_DEFAULT_MEDIA_MODELS.model3d, name: "TRELLIS.2", creator: "Microsoft", status: "live", capabilities: ["image-to-3d"], schema: MODEL3D_SCHEMA },
   { air: RUNWARE_DEFAULT_MEDIA_MODELS.video, name: "Hailuo 3 Max Turbo", creator: "MiniMax", status: "live", capabilities: ["text-to-video", "image-to-video", "checkpoint"], schema: VIDEO_SCHEMA },
   { air: "words:video@1", name: "A Words-Only Video Model", status: "live", capabilities: ["text-to-video"], schema: VIDEO_SCHEMA },
-  { air: RUNWARE_SOUND_MODELS.music, name: "ACE-Step v1.5 Turbo", creator: "ACE Studio", status: "live", capabilities: ["text-to-audio", "audio-to-audio"], schema: MUSIC_SCHEMA },
-  { air: RUNWARE_SOUND_MODELS.speech, name: "xAI TTS", creator: "xAI", status: "live", capabilities: ["text-to-audio"], schema: SPEECH_SCHEMA },
-  { air: RUNWARE_SOUND_MODELS.transcript, name: "MAI-Transcribe-2.5", creator: "Microsoft", status: "live", capabilities: ["audio-to-text", "caption", "checkpoint"], schema: TRANSCRIPT_SCHEMA },
+  { air: RUNWARE_DEFAULT_MEDIA_MODELS.music, name: "ACE-Step v1.5 Turbo", creator: "ACE Studio", status: "live", capabilities: ["text-to-audio", "audio-to-audio"], schema: MUSIC_SCHEMA },
+  { air: RUNWARE_DEFAULT_MEDIA_MODELS.speech, name: "xAI TTS", creator: "xAI", status: "live", capabilities: ["text-to-audio"], schema: SPEECH_SCHEMA },
+  { air: RUNWARE_DEFAULT_MEDIA_MODELS.transcript, name: "MAI-Transcribe-2.5", creator: "Microsoft", status: "live", capabilities: ["audio-to-text", "caption", "checkpoint"], schema: TRANSCRIPT_SCHEMA },
   { air: "google:gemini@3.5-flash", name: "Gemini 3.5 Flash", creator: "Google", status: "live", capabilities: ["text-to-text", "image-to-text", "audio-to-text"], schema: "https://runware.ai/docs/models/google-gemini-3-5-flash/schema.json" },
   { air: "other:upscale@1", name: "An Upscaler", status: "live", capabilities: ["image-to-image", "upscale"], schema: "https://runware.ai/docs/models/an-upscaler/schema.json" },
 ];
@@ -269,7 +269,7 @@ describe("RunwareMediaModel: a recording written down", () => {
   it("hands the recording over, asks for clean words, and takes it away again, also when it fails", async () => {
     const runware = fakeRunware();
     const media = runware.build();
-    const model = RUNWARE_SOUND_MODELS.transcript;
+    const model = RUNWARE_DEFAULT_MEDIA_MODELS.transcript;
     const { profile } = await media.facts(model);
     const audio = { bytes: Buffer.from([1, 2, 3]), mimeType: "audio/webm" };
     expect(await media.transcribe({ model, profile, audio })).toMatchObject({ text: "words said in the test", costMicroUsd: 474 });
@@ -285,7 +285,7 @@ describe("RunwareMediaModel: a recording written down", () => {
 
   it("offers only models made to write recordings down, never a chat model that also hears", async () => {
     const media = fakeRunware().build();
-    expect((await media.models("transcript")).map((option) => option.model)).toEqual([RUNWARE_SOUND_MODELS.transcript]);
+    expect((await media.models("transcript")).map((option) => option.model)).toEqual([RUNWARE_DEFAULT_MEDIA_MODELS.transcript]);
     await expect(media.facts("google:gemini@3.5-flash")).rejects.toMatchObject({ errorCode: MediaErrorCode.modelMissing });
   });
 });
@@ -844,7 +844,7 @@ describe("mixFilter", () => {
 });
 
 describe("RunwareMediaModel: a video's sound", () => {
-  const { music: MUSIC, speech: SPEECH } = RUNWARE_SOUND_MODELS;
+  const { music: MUSIC, speech: SPEECH } = RUNWARE_DEFAULT_MEDIA_MODELS;
   const delivery = { outputFormat: "MP3", outputType: "URL", numberResults: 1, includeCost: true, deliveryMethod: "async", ttl: 7200 };
 
   it("asks for music with no voice, at the nearest length the model makes, and keeps its address open for the mix", async () => {

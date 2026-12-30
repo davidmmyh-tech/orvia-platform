@@ -15,7 +15,7 @@ export const PRODUCT_MAKES = ["shots", "model3d"] as const;
 export type ProductMake = (typeof PRODUCT_MAKES)[number];
 // The database's enum holds these and a video (TASK_MAKES in task-rules.ts, which is checked against it).
 
-/** The actions' names in the ledger and the AI call records: one product shot, the picture a described product is modelled from, and a 3D model's preview and full file. */
+/** The actions' names in the ledger and the AI call records: one product shot, the product drawn alone for the work to start from, and a 3D model's preview and full file. */
 export const PRODUCT_SHOT_ACTION = "team.product_shot";
 export const PRODUCT_CONCEPT_ACTION = "team.product_concept";
 export const PRODUCT_PREVIEW_ACTION = "team.product_preview";
@@ -72,18 +72,10 @@ export const cleanPrompt = (note = ""): string =>
   ].join("\n");
 
 /**
- * What the image model draws when a 3D model is asked for in words: the described product alone,
- * the way a 3D model reads a photo best. The 3D model is then made from this picture, so the
- * preview and the full model show the same product.
- */
-export const conceptPrompt = (described: string, note = ""): string =>
-  `${described.trim()}${note.trim() ? `\n${note.trim()}` : ""}\nOne product alone, whole and in frame, seen from a three-quarter angle, centred on a plain white background, in even soft light with no hard shadows. No people, no hands, no other objects, no frame.`;
-
-/**
  * Where product shots start from (decided 2026-12-23, the owner, after a set of shots showed three
  * different products). A photo that shows the product as it is sold is the reference: every shot
- * is drawn straight from it, and nothing else is made. Only where there is no such reference (no
- * photo at all, or a photo of one item where a pack is sold) is the product drawn first, alone on
+ * is drawn straight from it, and nothing else is made. Only where no photo shows it that
+ * way (a photo of one item where a pack is sold) is the product drawn first from the photos, alone on
  * a plain ground, and every shot drawn from that one picture; it is then the set's first picture.
  * Either way the set shows one product, because every shot starts from the same picture.
  */
@@ -105,16 +97,12 @@ export function soldAs(writing: string): string {
 /** The first words of the picture every shot is made from: how a set's first picture is known to be that one. */
 export const PRODUCT_PICTURE_OPENING = "The product as it is sold, alone:";
 
-/** What the image model draws first where there is no reference to start from: the product as it is sold, alone; from the person's photo of one item, or from words alone. */
-export const productPicturePrompt = (sold: string, fromPhoto: boolean): string =>
+/** What the image model draws first where no photo shows the product as it is sold: that, alone, and always from the person's photos. */
+export const productPicturePrompt = (sold: string): string =>
   [
     `${PRODUCT_PICTURE_OPENING} ${sold || "one of it."}`,
-    ...(fromPhoto
-      ? [
-          "It is the product in the photo, exactly as it is: the same shape, proportions, colours, materials, labels and details. Where several of one item are shown together, each is that same item, identical. Where the photos show different items of a set, each item appears exactly as its own photo shows it, and nothing appears that no photo shows.",
-          "Remove everything that is not the product: the background, the surface, hands, people, props, shadows and reflections of the room.",
-        ]
-      : ["Seen from a three-quarter angle. No people, no hands, no other objects."]),
+    "It is the product in the photo, exactly as it is: the same shape, proportions, colours, materials, labels and details. Where several of one item are shown together, each is that same item, identical. Where the photos show different items of a set, each item appears exactly as its own photo shows it, and nothing appears that no photo shows.",
+    "Remove everything that is not the product: the background, the surface, hands, people, props, shadows and reflections of the room.",
     "Whole and in frame, centred on a plain white background, in even soft studio light, with clean, true colours and crisp detail. No hard shadows, no glare, no frame.",
     "Add nothing and invent no detail that the photo does not show.",
   ].join("\n");

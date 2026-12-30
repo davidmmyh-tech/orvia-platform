@@ -61,7 +61,7 @@ const chatRoute = createRoute({
         work={work ?? null}
         onWorkShown={() => void navigate({ search: (now) => ({ ...now, work: undefined }), replace: true })}
         // "New campaign" leads here with its goal: the composer opens with it, and the person sends it.
-        starter={goal ? t("chat.starter.campaign", { goal }) : undefined}
+        starter={goal ? t("chat.starter.goal", { goal }) : undefined}
       />
     );
   },

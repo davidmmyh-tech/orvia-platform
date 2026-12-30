@@ -45,14 +45,19 @@ export const RUNWARE_MEDIA_API_URL = "https://api.runware.ai/v1";
 export const RUNWARE_MEDIA_CATALOG_URL = "https://runware.ai/docs/models/index.json";
 /** A model's schema is only ever read from here, whatever the catalog says. */
 const SCHEMA_PREFIX = "https://runware.ai/docs/models/";
-/** The defaults (plan 08, section 17), until staff choose others in the admin. */
-export const RUNWARE_DEFAULT_MEDIA_MODELS: Record<FileKind, string> = { image: "ideogram:4.6@0", model3d: "microsoft:trellis-2@4b", video: "minimax:h3@max-turbo" };
 /**
- * A music model and a speech model this adapter was written against (docs/providers/runware/README.md,
- * Sound): the first takes a length and an instrumental setting, the second lists Egyptian Arabic.
- * Not defaults: nothing uses one until staff choose it.
+ * The default of every kind (plan 08, section 17; docs/providers/runware/README.md, Sound), until
+ * staff choose others in the admin. The music model takes a length and an instrumental setting, the
+ * speech model lists Egyptian Arabic, and the transcript model reads Arabic and English.
  */
-export const RUNWARE_SOUND_MODELS: Record<SoundKind, string> = { music: "runware:ace-step@v1.5-turbo", speech: "xai:tts@0", transcript: "microsoft:mai-transcribe@2.5" };
+export const RUNWARE_DEFAULT_MEDIA_MODELS: Record<MediaKind, string> = {
+  image: "ideogram:4.6@0",
+  model3d: "microsoft:trellis-2@4b",
+  video: "minimax:h3@max-turbo",
+  music: "runware:ace-step@v1.5-turbo",
+  speech: "xai:tts@0",
+  transcript: "microsoft:mai-transcribe@2.5",
+};
 /** Runware's own tool that runs one FFmpeg command over files at public addresses: how clips are joined, and how sound is put on a video. */
 export const RUNWARE_JOIN_MODEL = "runware:ffmpeg@0";
 
@@ -315,7 +320,6 @@ export function mixFilter(input: { music: boolean; voice: boolean; seconds: numb
 export class RunwareMediaModel implements MediaProvider {
   readonly name = "runware";
   readonly defaultModels = RUNWARE_DEFAULT_MEDIA_MODELS;
-  readonly soundModels = RUNWARE_SOUND_MODELS;
   private readonly fetch: typeof fetch;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly now: () => number;

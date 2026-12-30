@@ -24,9 +24,9 @@ describe("a block whose brackets were left open", () => {
 });
 
 describe("proposals in an answer", () => {
-  it("tells the model to say what is needed, then hand the work over as one block with an item per kind", () => {
+  it("tells the model to draft first, then hand the work over as one block with an item per kind", () => {
     const note = proposalNote([{ kind: "campaign", about: "a campaign with its tasks" }, { kind: "page", about: "a new page" }]);
-    expect(note).toContain("first say in a few lines what you think is needed and one or two ideas for it");
+    expect(note).toContain("Only once they are happy with that draft, or tell you outright to propose or start now");
     expect(note).toContain('```proposal work\n{"items": [{"kind": "<kind>", "key": "value"}]}\n```');
     expect(note).toContain("One block in an answer, never two");
     expect(note).toContain("- campaign: a campaign with its tasks\n- page: a new page");

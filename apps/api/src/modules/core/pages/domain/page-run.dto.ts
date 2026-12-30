@@ -1,6 +1,7 @@
 /** A run of the Web designer on a custom page (docs/features/sites/custom-pages.md). */
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsBoolean, IsOptional, IsString, MaxLength } from "class-validator";
+import { IsBoolean, IsIn, IsOptional, IsString, MaxLength } from "class-validator";
+import { PAGE_KIND_IDS, type PageKind } from "@/modules/core/team/team.module";
 import { PICTURE_ERRORS, type PictureError } from "@/modules/core/sites/sites.module";
 import { PAGE_NOTE_MAX, PAGE_PICTURES_MAX, PAGE_RUN_ERRORS, PAGE_RUN_STATUSES, type PageRunError, type PageRunStatus } from "./page-run-rules";
 
@@ -47,6 +48,11 @@ export class StartPageRunDto {
   @IsString()
   @MaxLength(PAGE_NOTE_MAX)
   note?: string;
+
+  @ApiPropertyOptional({ enum: PAGE_KIND_IDS, enumName: "PageKind", description: "What kind of page it is: its sections and their order follow from it, each only with the facts it needs. Left out: the Web designer settles on one for an empty page, and a page written again keeps its shape.", example: "collection" })
+  @IsOptional()
+  @IsIn(PAGE_KIND_IDS)
+  kind?: PageKind;
 
   @ApiPropertyOptional({ description: `Also have the Designer make pictures for the page, up to ${String(PAGE_PICTURES_MAX)}: the Web designer says what each should show and places it. Pictures already on the page stay. Each uses credits of its own.`, default: false })
   @IsOptional()

@@ -1,11 +1,11 @@
 import sharp from "sharp";
 import type { SimulatedTextModel } from "@/infra/providers/ai/adapters/simulated-text-model.adapter";
 import { TEXT_MODEL, type TextRequest } from "@/infra/providers/ai/text-model.port";
-import { SIMULATED_MEDIA_COST, SIMULATED_SOUND_MODELS, type SimulatedMediaModel } from "@/infra/providers/media/adapters/simulated-media.adapter";
+import { SIMULATED_MEDIA_COST, SIMULATED_MEDIA_MODELS, type SimulatedMediaModel } from "@/infra/providers/media/adapters/simulated-media.adapter";
 import { MEDIA_MODEL } from "@/infra/providers/media/media.port";
 import { MUSIC_RULES, TaskRunner } from "@/modules/core/team/team.module";
 import { accountsFixtures } from "./accounts-fixtures";
-import { prepareWorkspace } from "./chat-fixtures";
+import { noSoundModels, prepareWorkspace } from "./chat-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 type Browser = Awaited<ReturnType<typeof newBrowser>>;
@@ -49,9 +49,6 @@ describe("A video's sound (integration)", () => {
   const runner = () => t.app.get(TaskRunner, { strict: false });
   const media = () => t.app.get<SimulatedMediaModel>(MEDIA_MODEL);
   const text = () => t.app.get<SimulatedTextModel>(TEXT_MODEL);
-  /** Staff choose the models a video's sound is made with: none is chosen until they do. */
-  const choose = (models: { musicModel?: string | null; speechModel?: string | null }) => admin.put("/v1/admin/ai-settings", { revision: 1, ...SETTINGS, ...models }).expect(200);
-  const both = () => choose({ musicModel: SIMULATED_SOUND_MODELS.music, speechModel: SIMULATED_SOUND_MODELS.speech });
   /** The next writing of whoever is asked. Answers what it was sent. */
   const writes = (writing: string) => {
     const sent: Array<Omit<TextRequest, "signal">> = [];
@@ -93,28 +90,28 @@ describe("A video's sound (integration)", () => {
     return { asked, sent, made: await task(a, asked.taskId) };
   }
 
-  it("says what a video's sound can be asked with: nothing until staff choose the models, then music and the voices of each language", async () => {
+  it("says what a video's sound can be asked with: nothing while no model can be used, else music and the voices of each language, with the default models", async () => {
     const a = await setUp(0);
+    const unusable = noSoundModels(t);
     const none = (await a.browser.get(`${a.work}/options`).expect(200)).body.data.sound;
     expect(none).toEqual({ music: { available: false, moodMax: 120 }, voice: { available: false, languages: [], languageDefault: expect.stringMatching(/^(ar|en)$/), voices: [], charsPerSecond: 13, scriptMax: 585 } });
-    await both();
+    unusable.mockRestore();
     const offered = (await a.browser.get(`${a.work}/options`).expect(200)).body.data.sound;
     expect(offered.music).toEqual({ available: true, moodMax: 120 });
     expect(offered.voice).toMatchObject({ available: true, languages: ["ar", "en"], charsPerSecond: 13, scriptMax: 585 });
     expect(offered.voice.voices).toEqual(expect.arrayContaining([{ key: "nour", name: expect.any(String), languages: ["ar"] }, { key: "adam", name: expect.any(String), languages: ["en"] }]));
-    // Staff see the two models beside the others, with no default: none is made until one is chosen.
+    // Staff see the two models beside the others: the defaults, as nobody chose one.
     const state = (await admin.get("/v1/admin/ai-settings").expect(200)).body.data;
-    expect(state.setting).toMatchObject({ musicModel: SIMULATED_SOUND_MODELS.music, speechModel: SIMULATED_SOUND_MODELS.speech });
+    expect(state.setting).toMatchObject({ musicModel: null, speechModel: null });
     expect(state.media.map((kind: { kind: string }) => kind.kind)).toEqual(["image", "model3d", "video", "music", "speech", "transcript"]);
-    expect(state.media.find((kind: { kind: string }) => kind.kind === "speech")).toMatchObject({ model: SIMULATED_SOUND_MODELS.speech, defaultModel: null, facts: { voicesAr: expect.any(Number), voicesEn: expect.any(Number) } });
+    expect(state.media.find((kind: { kind: string }) => kind.kind === "speech")).toMatchObject({ model: SIMULATED_MEDIA_MODELS.speech, defaultModel: SIMULATED_MEDIA_MODELS.speech, facts: { voicesAr: expect.any(Number), voicesEn: expect.any(Number) } });
     const models = (await admin.get("/v1/admin/ai-settings/models").expect(200)).body.data;
-    expect(models.music.map((model: { model: string }) => model.model)).toContain(SIMULATED_SOUND_MODELS.music);
-    expect(models.speech.map((model: { model: string }) => model.model)).toContain(SIMULATED_SOUND_MODELS.speech);
+    expect(models.music.map((model: { model: string }) => model.model)).toContain(SIMULATED_MEDIA_MODELS.music);
+    expect(models.speech.map((model: { model: string }) => model.model)).toContain(SIMULATED_MEDIA_MODELS.speech);
   });
 
   it("a video has light music unless it says otherwise: made after the clips are joined, mixed on, and the video without it kept for a change of sound", async () => {
     const a = await setUp(2);
-    await both();
     const before = await balance(a.accountId);
     const { asked, sent, made } = await make(a, {}, `${LINES}\n\n### Music\nsoft piano, unhurried`);
     // Asked with no word of sound: music on, no voiceover.
@@ -130,7 +127,7 @@ describe("A video's sound (integration)", () => {
     // Two clips, then one piece of music as long as the video, asked with the mood and the rules of every piece of music.
     expect(kinds()).toEqual(["video", "video", "music"]);
     const music = media().requests[2]!;
-    expect(music).toMatchObject({ model: SIMULATED_SOUND_MODELS.music, seconds: 10 });
+    expect(music).toMatchObject({ model: SIMULATED_MEDIA_MODELS.music, seconds: 10 });
     expect(music.prompt).toBe(`Background music for a short product video. Mood: soft piano, unhurried.\n${MUSIC_RULES}`);
     // Mixed onto the joined video where the provider still has it: nothing is sent up again.
     expect(media().mixes).toEqual([{ video: "ref", music: true, voice: false, seconds: 10 }]);
@@ -155,7 +152,6 @@ describe("A video's sound (integration)", () => {
 
   it("a voiceover is off unless asked for; with no script the Videographer writes it to the video's length, in Egyptian Arabic, and it is shown with the draft", async () => {
     const a = await setUp(2);
-    await both();
     const script = "هدية الشتا جاهزة. اطلبها النهارده.";
     const { asked, sent, made } = await make(a, { sound: { music: { on: true, mood: "Calm and warm" }, voice: { on: true } } }, `${LINES}\n\n### Voiceover\n${script}`);
     expect(asked.brief.video.sound).toEqual({ music: { on: true, mood: "Calm and warm" }, voice: { on: true, script: null, language: expect.stringMatching(/^(ar|en)$/), voice: null } });
@@ -169,7 +165,7 @@ describe("A video's sound (integration)", () => {
     expect(made.draft.sound).toEqual({ music: "on", mood: "Calm and warm", voice: "on", script, language, voiceKey: expect.any(String) });
     expect(kinds().sort()).toEqual(["music", "speech", "video", "video"]);
     const speech = media().requests.find((request) => request.kind === "speech")!;
-    expect(speech).toMatchObject({ model: SIMULATED_SOUND_MODELS.speech, text: script, language, voice: made.draft.sound.voiceKey });
+    expect(speech).toMatchObject({ model: SIMULATED_MEDIA_MODELS.speech, text: script, language, voice: made.draft.sound.voiceKey });
     expect(media().requests.find((request) => request.kind === "music")!.prompt).toContain("Mood: Calm and warm.");
     expect(media().mixes).toEqual([{ video: "ref", music: true, voice: true, seconds: 10 }]);
     expect((await steps()).filter((step) => step !== null).sort()).toEqual(["clip", "clip", "join", "music", "voice"]);
@@ -179,7 +175,6 @@ describe("A video's sound (integration)", () => {
 
   it("the person's own script is spoken exactly as written, in the language and the voice they chose; one longer than the video holds, or a voice nobody has, is refused", async () => {
     const a = await setUp(2);
-    await both();
     const script = "Our winter gift set is ready.  Order yours today!";
     const { asked, sent, made } = await make(a, { sound: { music: { on: false }, voice: { on: true, script, language: "en", voice: "adam" } } });
     expect(asked.brief.video.sound).toEqual({ music: { on: false, mood: "" }, voice: { on: true, script, language: "en", voice: "adam" } });
@@ -201,7 +196,6 @@ describe("A video's sound (integration)", () => {
 
   it("with music off and no voiceover the video is made as before: no sound is asked of anyone", async () => {
     const a = await setUp(2);
-    await both();
     const { asked, sent, made } = await make(a, { sound: { music: { on: false }, voice: { on: false } } });
     expect(asked.brief.video.sound).toEqual({ music: { on: false, mood: "" }, voice: NO_VOICE });
     expect(sent[0]!.turns[1]!.content).not.toContain("[The video's sound]");
@@ -215,14 +209,14 @@ describe("A video's sound (integration)", () => {
 
   it("a video that loops starts with no music, since it plays muted where it is shown; music can still be asked for", async () => {
     const a = await setUp(1);
-    await both();
     expect((await a.browser.post(a.work, ask(a, { loop: true })).expect(201)).body.data.brief.video.sound.music.on).toBe(false);
     expect((await a.browser.post(a.work, ask(a, { loop: true, sound: { music: { on: true }, voice: { on: false } } })).expect(201)).body.data.brief.video.sound.music.on).toBe(true);
   });
 
-  it("with no music model the video is made without music and says so, never a failure; with no speech model a voiceover is not taken", async () => {
+  it("with no music model that can be used the video is made without music and says so, never a failure; with no speech model a voiceover is not taken", async () => {
     const a = await setUp(2);
-    // Nobody chose a model: music is asked for by default and cannot be made.
+    noSoundModels(t);
+    // Music is asked for by default and cannot be made.
     const { made } = await make(a);
     expect(made).toMatchObject({ status: "in_review", error: null });
     expect(made.draft.sound).toMatchObject({ music: "unavailable", voice: "off" });
@@ -236,7 +230,6 @@ describe("A video's sound (integration)", () => {
 
   it("music that fails never fails the video: it is kept without it, says so, and the sound can be made again", async () => {
     const a = await setUp(2);
-    await both();
     const { made } = await make(a, { sound: { music: { on: true, mood: "calm +failed" }, voice: { on: false } } });
     expect(made).toMatchObject({ status: "in_review", error: null, soundChangeable: true });
     expect(made.draft.sound).toMatchObject({ music: "failed", voice: "off" });
@@ -246,7 +239,6 @@ describe("A video's sound (integration)", () => {
 
   it("changes the sound of a video in review without making its clips again: only the sound is made and charged", async () => {
     const a = await setUp(2);
-    await both();
     const { asked, made: first } = await make(a, {}, `${LINES}\n\n### Music\nsoft piano`);
     const firstCalls = (await t.prisma.aiCall.count({ where: { action: "team.task" } }));
     media().requests.length = 0;
@@ -298,7 +290,6 @@ describe("A video's sound (integration)", () => {
 
   it("a voiceover added to a video in review with no script is written by the Videographer, from the clips it made", async () => {
     const a = await setUp(2);
-    await both();
     const { asked } = await make(a, { sound: { music: { on: false }, voice: { on: false } } });
     media().requests.length = 0;
     await a.browser.post(`${a.work}/${asked.taskId}/sound`, { sound: { music: { on: false }, voice: { on: true, language: "en" } } }).expect(200);
@@ -315,7 +306,6 @@ describe("A video's sound (integration)", () => {
 
   it("the sound is changed only on a video in review whose video without sound is still kept, by those who can open the workspace", async () => {
     const a = await setUp(2);
-    await both();
     const sound = { music: { on: true }, voice: { on: false } };
     const waiting = (await a.browser.post(a.work, ask(a)).expect(201)).body.data;
     expect((await a.browser.post(`${a.work}/${waiting.taskId}/sound`, { sound }).expect(409)).body.errorCode).toBe("task_not_in_review");
@@ -351,7 +341,6 @@ describe("A video's sound (integration)", () => {
     const waiting = (await a.browser.post(a.work, ask(a)).expect(201)).body.data;
     await strip(waiting.taskId);
     expect((await task(a, waiting.taskId)).brief.video.sound).toEqual(MUSIC_ON);
-    await both();
     writes(LINES);
     await runner().runWorkspace(a.workspaceId);
     expect((await task(a, waiting.taskId)).draft.sound).toMatchObject({ music: "on" });

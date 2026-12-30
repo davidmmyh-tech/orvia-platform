@@ -2,9 +2,13 @@ import { getQueueToken } from "@nestjs/bullmq";
 import type { Queue } from "bullmq";
 import type { Redis } from "ioredis";
 import sharp from "sharp";
+import type { SimulatedTextModel } from "@/infra/providers/ai/adapters/simulated-text-model.adapter";
+import { TEXT_MODEL } from "@/infra/providers/ai/text-model.port";
+import type { SimulatedMediaModel } from "@/infra/providers/media/adapters/simulated-media.adapter";
+import { MEDIA_MODEL } from "@/infra/providers/media/media.port";
 import { REDIS } from "@/infra/redis/redis.module";
 import { Files, LOGO_MARK } from "@/modules/core/files/files.module";
-import { Plans, Posts, RUN_TASKS_QUEUE, TASK_STUCK_MINUTES, TaskRunner } from "@/modules/core/team/team.module";
+import { CAMPAIGN_STYLES, NO_PRODUCT_RULE, Plans, Posts, RUN_TASKS_QUEUE, TASK_STUCK_MINUTES, TaskRunner } from "@/modules/core/team/team.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { prepareWorkspace, startCampaign } from "./chat-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
@@ -102,6 +106,62 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(await t.prisma.taskDraft.count()).toBe(2);
     });
 
+    it("posts fewer than were decided are asked for once more, and never approved by themselves", async () => {
+      // The simulated model repeats its request: one post, whatever number was decided.
+      const a = await setUp([{ role: "social", what: "Posts for the whole month", products: [], waitsFor: null, brief: { posts: 3, mix: "sale" } }]);
+      await t.prisma.roleAutoApproval.create({ data: { workspaceId: a.workspaceId, role: "social", enabledById: a.owner.id, enabledAt: t.clock.now() } });
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
+      expect(await statuses(a)).toEqual(["in_review"]);
+      expect(await t.prisma.aiCall.count({ where: { action: "team.task", status: "complete" } })).toBe(2);
+      expect((await t.prisma.taskDraft.findFirstOrThrow({ where: { taskId: a.ids[0]! } })).text).toMatch(/Write exactly 3 posts[\s\S]*Post 1: offer\s+Post 2: show\s+Post 3: last/);
+    });
+
+    it("every picture of a campaign is drawn in its look, in the same words, and the draft keeps the Designer's words alone", async () => {
+      const a = await setUp([{ role: "designer", what: "Two pictures", products: [], waitsFor: null }, { role: "designer", what: "One more", products: [], waitsFor: null }]);
+      await t.prisma.campaignPlan.updateMany({ where: { campaignId: a.campaignId }, data: { style: "retro" } });
+      const media = t.app.get<SimulatedMediaModel>(MEDIA_MODEL);
+      media.requests.length = 0;
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(2);
+      const prompts = media.requests.filter((request) => request.kind === "image").map((request) => request.prompt!);
+      expect(prompts.length).toBeGreaterThanOrEqual(2);
+      for (const prompt of prompts) expect(prompt).toContain(CAMPAIGN_STYLES.retro.look);
+      // No photo of a product was given and the tasks name none: the Designer and the image model are both told to show no product.
+      for (const prompt of prompts) expect(prompt).toContain(NO_PRODUCT_RULE);
+      expect((await t.prisma.taskDraft.findMany({ select: { text: true } })).every((draft) => draft.text.includes("no picture shows the product"))).toBe(true);
+      expect((await t.prisma.taskDraftPicture.findMany({ select: { prompt: true } })).every((picture) => !picture.prompt.includes("The look, the same in every picture of this set"))).toBe(true);
+    });
+
+    it("each picture is drawn from the photos of its own products: two together, one alone, and one with no photo never from another's", async () => {
+      await t.setFlag("brand_assets", true);
+      const a = await setUp([{ role: "designer", what: "Pictures of the range", products: [], waitsFor: null }]);
+      const png = async (color: string) => (await a.browser.upload(`/v1/workspaces/${a.workspaceId}/files`, { kind: "photo" }, { bytes: await sharp({ create: { width: 64, height: 64, channels: 3, background: color } }).png().toBuffer(), name: "photo.png", type: "image/png" }).expect(201)).body.data.id as string;
+      const [tote, wallet] = [await png("#a00"), await png("#00a")];
+      const picture = (shows: string, ...products: Array<[string, string[]]>) => ({ shows, products: products.map(([name, photos]) => ({ name, photos })), format: null, on: null });
+      const brief = { pictures: [picture("Both", ["Classic tote", [tote]], ["Slim wallet", [wallet]]), picture("The wallet", ["Slim wallet", [wallet]]), picture("The holder", ["Card holder", []])] };
+      await t.prisma.campaignTask.updateMany({ where: { id: a.ids[0]! }, data: { sourceFileIds: [tote, wallet], brief } });
+      const asked: string[] = [];
+      jest.spyOn(t.app.get<SimulatedTextModel>(TEXT_MODEL), "stream").mockImplementationOnce(async function* (request) {
+        asked.push(request.turns.at(-1)!.content);
+        yield { type: "start", taskId: "task-1" };
+        yield { type: "text", text: "### Picture: | square\nOne.\n\n### Picture: | square\nTwo.\n\n### Picture: | square\nThree.\n\n### Picture: | square\nFour." };
+        yield { type: "done", finish: "stop", usage: { inputTokens: 10, outputTokens: 10, cachedTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0, costMicroUsd: null } };
+      });
+      const media = t.app.get<SimulatedMediaModel>(MEDIA_MODEL);
+      media.requests.length = 0;
+      try {
+        expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
+      } finally {
+        jest.restoreAllMocks();
+      }
+      expect(asked[0]).toContain("1. Both | these products together: product 1, Classic tote (photo 1); product 2, Slim wallet (photo 2)");
+      expect(asked[0]).toContain("3. The holder | not shown, there is no photo to draw it from: Card holder | no product");
+      const drawn = media.requests.filter((request) => request.kind === "image");
+      // The fourth was not decided: with several products it could be about any of them, so it shows none.
+      expect(drawn.map((request) => request.inputs ?? 0)).toEqual([2, 1, 0, 0]);
+      expect(drawn[0]!.prompt).toContain("product 1 is in photo 1; product 2 is in photo 2");
+      expect(drawn.map((request) => request.prompt!.includes(NO_PRODUCT_RULE))).toEqual([false, false, true, true]);
+    });
+
     it("a waiting task starts once what it waits for is approved, from that draft; the Designer's draft is a picture", async () => {
       const a = await setUp();
       await runner().runWorkspace(a.workspaceId);
@@ -128,20 +188,20 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(draft.text).not.toContain("[The logo]");
     });
 
-    it("the Designer of a campaign puts the business's logo on each picture, at its one place, and is told to leave that corner free", async () => {
+    it("the Designer of a campaign puts the business's logo on each picture, on the side its words keep (the right in Arabic), and is told to leave that place free", async () => {
       const a = await setUp([{ role: "designer", what: "A banner", products: [], waitsFor: null }]);
       const logo = await sharp({ create: { width: 300, height: 100, channels: 3, background: { r: 200, g: 0, b: 0 } } }).png().toBuffer();
       await t.setFlag("brand_assets", true);
       await a.browser.upload(`/v1/workspaces/${a.workspaceId}/files`, { kind: "logo", slot: "main" }, { bytes: logo, name: "logo.png" }).expect(201);
       expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
       const draft = await t.prisma.taskDraft.findFirstOrThrow({ where: { taskId: a.ids[0]! } });
-      expect(draft.text).toContain("[The logo] The business's own logo is put on every picture after it is drawn: in the top left corner");
+      expect(draft.text).toContain("[The logo] The business's own logo is put on every picture after it is drawn: in the top right corner");
       const made = await t.app.get(Files).pictureBytes(a.workspaceId, draft.fileId!);
       const margin = Math.round(1024 * LOGO_MARK.margin);
       const at = async (left: number, top: number) => [...(await sharp(made!.bytes).extract({ left, top, width: 1, height: 1 }).removeAlpha().raw().toBuffer())];
       expect(await sharp(made!.bytes).metadata()).toMatchObject({ format: "png", width: 1024, height: 1024 });
-      expect(await at(margin + 2, margin + 2)).toEqual([200, 0, 0]);
-      expect(await at(margin - 3, margin - 3)).not.toEqual([200, 0, 0]);
+      expect(await at(1024 - margin - 3, margin + 2)).toEqual([200, 0, 0]);
+      expect(await at(1024 - margin + 3, margin - 3)).not.toEqual([200, 0, 0]);
       expect(await at(1000, 1000)).not.toEqual([200, 0, 0]);
     });
 

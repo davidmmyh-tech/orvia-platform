@@ -1,5 +1,5 @@
 import { PLAN_MAKERS } from "./plan-rules";
-import { conceptPrompt, photoLimits, PRODUCT_PHOTOS_MAX, PRODUCT_PICTURE_OPENING, PRODUCT_SHOTS_MAX, productAskProblem, productPicturePrompt, SHOTS_NOTE, shotsOf, soldAs } from "./product-rules";
+import { photoLimits, PRODUCT_PHOTOS_MAX, PRODUCT_PICTURE_OPENING, PRODUCT_SHOTS_MAX, productAskProblem, productPicturePrompt, SHOTS_NOTE, shotsOf, soldAs } from "./product-rules";
 import { instructionsOf, makerOf, ROLE_IDS, ROLES } from "./roles";
 
 /** docs/features/team-roles.md, Product shots and 3D models */
@@ -42,12 +42,6 @@ describe("what is made from a product's photos", () => {
     expect(photoLimits(0)).toEqual({ maxPhotos: 0, recommendedPhotos: 0 });
   });
 
-  it("draws a described product alone on a plain ground, for a 3D model to read", () => {
-    const prompt = conceptPrompt("  A round glass candle jar with a cork lid ");
-    expect(prompt.startsWith("A round glass candle jar with a cork lid\n")).toBe(true);
-    expect(prompt).toContain("plain white background");
-  });
-
   it("asks for shots in the shape a set of pictures is read from", () => {
     expect(instructionsOf("designer", "shots")).toContain(SHOTS_NOTE);
     expect(shotsOf("A note.\n### Picture: | square | On a counter\nThe product from the photo, unchanged, on a counter.\n### Picture: | square\nThe same, from above.")).toEqual([
@@ -72,12 +66,9 @@ describe("where product shots start from", () => {
     expect(soldAs("### Picture: | square\nThe product from the photo, on a table.")).toBe("");
   });
 
-  it("asks for the product alone, from a photo or from words", () => {
-    const fromPhoto = productPicturePrompt("Nine of it as one pack.", true);
+  it("asks for the product alone, always from the photo", () => {
+    const fromPhoto = productPicturePrompt("Nine of it as one pack.");
     expect(fromPhoto.startsWith(`${PRODUCT_PICTURE_OPENING} Nine of it as one pack.`)).toBe(true);
     expect(fromPhoto).toContain("the product in the photo, exactly as it is");
-    const fromWords = productPicturePrompt("A glass jar of honey.", false);
-    expect(fromWords.startsWith(PRODUCT_PICTURE_OPENING)).toBe(true);
-    expect(fromWords).not.toContain("in the photo");
   });
 });

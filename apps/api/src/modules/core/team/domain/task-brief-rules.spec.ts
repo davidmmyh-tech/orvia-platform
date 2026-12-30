@@ -1,7 +1,7 @@
 import { VIDEO_CLIPS_MAX } from "@/modules/core/ai/ai.module";
 import { PLAN_MAKERS, planSystemTurn, planTasksNote } from "./plan-rules";
 import { ON_ITEMS, ON_SHAPE } from "./put-on-rules";
-import { BRIEF_LINE_MAX, BRIEF_LINES, briefShape, briefShared, briefNote, briefPartOf, DIRECTION_MAX, directionNote, filesOfBrief, PAGE_SECTIONS_MAX, PICTURE_SCENES_MAX, PRODUCT_SCENES_MAX, readBrief, readStoryboard, REFERENCES_SHARED, STORYBOARD_IDEAS, STORYBOARD_IDEAS_MAX, STORYBOARD_SCENES_MAX, storyboardShape, storyboardOfTask, storyboardProblem, usesDesignerPictures, VIDEO_WORK_SHAPE } from "./task-brief-rules";
+import { BRIEF_LINE_MAX, BRIEF_LINES, briefShape, briefShared, briefNote, briefPartOf, briefWritten, DIRECTION_MAX, directionNote, filesOfBrief, PAGE_SECTIONS_MAX, PICTURE_SCENES_MAX, PRODUCT_SCENES_MAX, readBrief, readStoryboard, REFERENCES_SHARED, STORYBOARD_IDEAS, STORYBOARD_IDEAS_MAX, STORYBOARD_SCENES_MAX, storyboardShape, storyboardOfTask, storyboardProblem, usesDesignerPictures, VIDEO_WORK_SHAPE } from "./task-brief-rules";
 import { taskRequest } from "./task-rules";
 import { defaultSound, SOUND_BOTH, soundShape } from "./video-sound-rules";
 
@@ -17,8 +17,8 @@ const STORYBOARD_SHAPE = storyboardShape();
 const SOUND_SHAPE = soundShape(SOUND_BOTH);
 
 describe("a brief", () => {
-  it("has a part per role that makes a picture, a video or a page, and none for the others", () => {
-    expect([briefPartOf("designer"), briefPartOf("video"), briefPartOf("web"), briefPartOf("social"), briefPartOf("chat"), briefPartOf("nobody")]).toEqual(["pictures", "video", "page", null, null, null]);
+  it("has a part per role that makes posts, a picture, a video or a page, and none for the others", () => {
+    expect([briefPartOf("designer"), briefPartOf("video"), briefPartOf("web"), briefPartOf("social"), briefPartOf("chat"), briefPartOf("nobody")]).toEqual(["pictures", "video", "page", "posts", null, null]);
     expect([DIRECTION_MAX, BRIEF_LINE_MAX, PAGE_SECTIONS_MAX, PICTURE_SCENES_MAX, PRODUCT_SCENES_MAX]).toEqual([600, 200, 8, 6, 3]);
     // Every scene is a clip: a full storyboard is within what one video is joined from.
     expect(STORYBOARD_SCENES_MAX).toBeLessThanOrEqual(VIDEO_CLIPS_MAX);
@@ -35,11 +35,22 @@ describe("a brief", () => {
     expect(readBrief("video", { video: { scenes: [] } }, any)).toBeNull();
   });
 
+  it("the Social manager's: how many posts, a whole number within what a draft holds, told to it; with none said, that is told to who wrote it", () => {
+    expect(readBrief("social", { posts: 8 }, any)).toEqual({ posts: 8 });
+    expect(readBrief("social", briefWritten("social", { role: "social", what: "Posts", posts: 8 }), any)).toEqual({ posts: 8 });
+    for (const none of [undefined, {}, { posts: 0 }, { posts: 31 }, { posts: 2.5 }, { posts: "8" }]) {
+      const dropped: string[] = [];
+      expect(readBrief("social", none, { ...any, drop: ({ part, code }) => dropped.push(`${part} ${code}`) })).toBeNull();
+      expect(dropped).toEqual(["brief not_read"]);
+    }
+    expect(briefNote("social", { posts: 8 })).toContain("Write exactly 8 posts");
+  });
+
   it("the Designer's pictures: what each shows, its product by the brief's name, only the photos allowed, a format or none", () => {
     const read = readBrief("designer", { pictures: [{ shows: `  The   cup ${"x".repeat(300)}`, product: "house blend", photos: [A, B, A, "not-an-id"], format: "tall", on: null }, { shows: "The beans", product: "Unknown", format: "round" }, ...Array.from({ length: 10 }, () => ({ shows: "More" }))] }, { files: new Set([A]), products: ["House blend"] })!;
     expect(read.pictures).toHaveLength(8);
-    expect(read.pictures![0]).toEqual({ shows: `The cup ${"x".repeat(192)}`, product: "House blend", photos: [A], format: "tall", on: null });
-    expect(read.pictures![1]).toEqual({ shows: "The beans", product: null, photos: [], format: null, on: null });
+    expect(read.pictures![0]).toEqual({ shows: `The cup ${"x".repeat(192)}`, products: [{ name: "House blend", photos: [A] }], format: "tall", on: null });
+    expect(read.pictures![1]).toEqual({ shows: "The beans", products: [{ name: "Unknown", photos: [] }], format: null, on: null });
     // Reading what was read gives it back: what is stored is what the reader built.
     expect(readBrief("designer", read, any)).toEqual(read);
   });
@@ -181,16 +192,16 @@ describe("a storyboard", () => {
 
 describe("what a role is told of what was decided", () => {
   it("the Designer: the decided pictures first, in order, each with its product's photos by their place; the craft stays its own", () => {
-    const note = briefNote("designer", { pictures: [{ shows: "The cup at dawn", product: "House blend", photos: [B], format: "tall", on: null }, { shows: "The beans", product: null, photos: [], format: null, on: null }] }, [A, B])!;
+    const note = briefNote("designer", { pictures: [{ shows: "The cup at dawn", products: [{ name: "House blend", photos: [B] }], format: "tall", on: null }, { shows: "The beans", products: [], format: null, on: null }] }, [A, B])!;
     expect(note).toContain("[What was decided for the pictures]");
     expect(note).toContain("1. The cup at dawn | product: House blend (photo 2) | format: tall");
     expect(note).toContain("2. The beans");
     // A product not named in the brief is still its photo's.
-    expect(briefNote("designer", { pictures: [{ shows: "The cup", product: null, photos: [A], format: null, on: null }] }, [A])).toContain("1. The cup | the product in photo 1");
+    expect(briefNote("designer", { pictures: [{ shows: "The cup", products: [{ name: null, photos: [A] }], format: null, on: null }] }, [A])).toContain("1. The cup | the product in photo 1");
     expect(note).toContain("the composition, the light and the style are yours");
     expect(note).toContain("every post still gets a picture");
     expect(briefNote("designer", null)).toBeNull();
-    expect(briefNote("social", { pictures: [{ shows: "x", product: null, photos: [], format: null, on: null }] })).toBeNull();
+    expect(briefNote("social", { pictures: [{ shows: "x", products: [], format: null, on: null }] })).toBeNull();
   });
 
   it("the Web designer: what the page is for and its sections; the layout and the words stay its own", () => {
@@ -212,7 +223,7 @@ describe("what a role is told of what was decided", () => {
     expect(BRIEF_SHAPE).toContain(`- designer: {"pictures": [{"shows":`);
     expect(BRIEF_SHAPE).toContain(`- video: {"video": the video's storyboard}`);
     expect(BRIEF_SHAPE).toContain(`A video is written as its storyboard: {"shape": "tall, square, wide", "loop": true or false, "scenes":`);
-    expect(BRIEF_SHAPE).toContain(`- web: {"page": {"purpose":`);
+    expect(BRIEF_SHAPE).toContain(`- web: {"page": {"kind":`);
     expect(BRIEF_SHAPE).toContain("At most 6 picture scenes and 3 product scenes");
     expect(BRIEF_SHAPE).toContain("with no photo id given to you, write none");
   });

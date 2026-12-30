@@ -1,4 +1,4 @@
-import { briefApart, READ_MESSAGES_MAX, readWindow, replyLanguageNote, writtenIn, campaignContext, earlierPictures, EARLIER_PICTURES_MAX, EARLIER_WORDS_MAX, CHAT_ACTIONS, chatContext, CHAT_ROLE, CHAT_WINDOW_MESSAGES, chatSystemTurn, chatWindow, cutToWords, mayDelete, messageTime, nowNote, pictureTurns, replyTime, summaryTurns, titleOf, todayNote, unsummarised, withPictureWords, wordCount } from "./chat-rules";
+import { briefApart, READ_MESSAGES_MAX, readWindow, replyLanguageNote, writtenIn, campaignContext, earlierPictures, EARLIER_PICTURES_MAX, EARLIER_WORDS_MAX, CHAT_ACTIONS, chatContext, CHAT_ROLE, CHAT_WINDOW_MESSAGES, chatSystemTurn, chatWindow, cutToWords, mayDelete, messageTime, nowNote, pictureTurns, PROPOSE_NOTE, replyTime, summaryTurns, titleOf, todayNote, unsummarised, withPictureWords, wordCount } from "./chat-rules";
 
 const NOW = new Date("2026-12-26T10:00:00Z");
 const TODAY = `${todayNote(NOW)}\n\n`;
@@ -80,11 +80,15 @@ describe("chat rules", () => {
     expect(summaryTurns(null, "", [])[0]!.content).toContain("Goal, Target (");
   });
 
-  it("decides and proposes, asks for one thing at most, and says nothing that did not happen (stage 12)", () => {
+  it("drafts first and proposes only once the person is happy with it, asks for one thing at most, and says nothing that did not happen", () => {
     const said = chatSystemTurn("BRIEF").content;
-    expect(said).toContain("propose it in that same reply");
-    expect(said).toContain('"اللي تشوفه" or a question left unanswered mean: propose now, and ask nothing');
-    expect(said).toContain("one question in a reply at most, never one you asked before");
+    expect(said).toContain("first draft it in words, never as a proposal");
+    expect(said).toContain("Propose only once the person is happy with the idea and the format you drafted");
+    expect(said).toContain("ask in a line whether they want the proposal now");
+    expect(said).toContain("never ask twice whether they want it");
+    // Said again with the latest message, in the same sense.
+    expect(PROPOSE_NOTE).toContain("draft the idea and its format in words and ask what they think: no block");
+    expect(said).toContain("one question in a reply at most, always with answers to pick, never one you asked before");
     expect(said).toContain("never that it started, is starting now, is being made or is on its way");
     expect(said).toContain("A search that found nothing means you did not find it, never that it does not exist");
   });

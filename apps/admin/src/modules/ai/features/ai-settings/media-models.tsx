@@ -2,7 +2,7 @@ import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from "@orvistra/ui/ui/table";
 import type { AiMediaState } from "../../shared/ai.service";
-import { hasNoDefault, isSoundKind, MEDIA_KIND_NAME, priceText, usdText } from "./ai-settings.schema";
+import { isSoundKind, MEDIA_KIND_NAME, priceText, usdText } from "./ai-settings.schema";
 
 const dateTime = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 const n = (value: number) => value.toLocaleString("en");
@@ -41,14 +41,12 @@ export function MediaModels({ media }: { media: AiMediaState[] }) {
         <p className="text-sm text-muted-foreground">
           A video&apos;s sound is up to three more calls under the same hold: its music, its
           voiceover, and one that mixes them onto the joined video. They are counted with the
-          video, so the music and voiceover rows below show only the model and its prices. With no
-          music model a video is made without music; with no voiceover model a voiceover is not
-          offered. Sound that fails never fails the video.
+          video, so the music and voiceover rows below show only the model and its prices. Sound
+          that fails never fails the video.
         </p>
         <p className="text-sm text-muted-foreground">
           A spoken message is one call, charged by its length, that turns a recording into text for
-          the chat. With no model chosen the chat shows no microphone. Open while the flag ai_chat
-          is on.
+          the chat. Open while the flag ai_chat is on.
         </p>
         <Table>
           <TableHeader>
@@ -123,7 +121,7 @@ export function MediaModels({ media }: { media: AiMediaState[] }) {
                 </p>
               </>
             ) : (
-              <p className="text-sm text-muted-foreground">{kind.model === null && hasNoDefault(kind.kind) ? "No model is chosen." : 'Not read yet. They are read at the first use, every day, and with "Read prices now".'}</p>
+              <p className="text-sm text-muted-foreground">Not read yet. They are read at the first use, every day, and with &quot;Read prices now&quot;.</p>
             )}
           </div>
         ))}

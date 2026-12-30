@@ -10,22 +10,27 @@ import type { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { REDIS } from "@/infra/redis/redis.module";
-import { AiRunner, aiUnavailable, AutoApprovals, Campaigns, MediaRunner, type MadeBy, madeBy, nowNote } from "@/modules/core/ai/ai.module";
+import { AI_IMAGE_MAX_COUNT, AiRunner, aiUnavailable, AutoApprovals, Campaigns, MediaRunner, type MadeBy, madeBy, nowNote } from "@/modules/core/ai/ai.module";
+import type { TextTurn } from "@/infra/providers/ai/text-model.port";
 import type { MediaInput } from "@/infra/providers/media/media.port";
+import { BrandKits } from "@/modules/core/brand/brand.module";
 import { Briefs } from "@/modules/core/brief/brief.module";
-import { fitToShape, Files, UnreadableImage, withLogo } from "@/modules/core/files/files.module";
+import { fitToShape, Files, type LogoSide, logoSideOf, type PostLayout, UnreadableImage, withLogo } from "@/modules/core/files/files.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { DESIGN_FORMAT_DEFAULT, DESIGN_FORMATS, type DesignFormat, joinPictures, postsForDesign, redonePicture, type SplitPicture, splitPictures } from "./design-rules";
 import { LandingPages } from "./landing-pages";
 import { MadeVideos } from "./made-videos";
-import { splitPosts } from "./post-rules";
+import { missingPosts, morePostsNote, postsTokens, splitPosts } from "./post-rules";
 import { Posts } from "./posts";
-import { asShot, cleanPrompt, conceptPrompt, isProductPhotoType, PRODUCT_CONCEPT_ACTION, PRODUCT_MODEL_ACTION, PRODUCT_PREVIEW_ACTION, PRODUCT_PICTURE_OPENING, PRODUCT_SHOT_ACTION, productPicturePrompt, shotsOf, soldAs } from "./product-rules";
+import { asShot, cleanPrompt, isProductPhotoType, PRODUCT_CONCEPT_ACTION, PRODUCT_MODEL_ACTION, PRODUCT_PREVIEW_ACTION, PRODUCT_PICTURE_OPENING, PRODUCT_SHOT_ACTION, productPicturePrompt, shotsOf, soldAs } from "./product-rules";
 import { AUTO_APPROVE_ROLES, isRoleId, makerOf, type RoleId, ROLES } from "./roles";
-import { afterLostRun, DESIGN_ACTION, isPauseCode, TASK_ACTION, TASK_PAUSE_MINUTES, type TaskError, taskRequest, taskSystemTurn } from "./task-rules";
+import { afterLostRun, DESIGN_ACTION, isPauseCode, TASK_ACTION, TASK_PAUSE_MINUTES, type TaskError, taskRequest, taskSystemTurn, withoutProduct } from "./task-rules";
+import { shotMovement, shotsNote, shotStill, type VideoShot } from "./video-shots";
+import { type CampaignStyle, layoutOf, roomFor, type StyleColors, styledMovement, styledPrompt, styleNote, styleOf } from "./campaign-styles";
 import { StoreLooks } from "./store-looks";
 import { Tasks } from "./tasks";
 import { TaskEvent } from "./team.events";
+import { pictureSource, severalProducts, togetherRule } from "./picture-products";
 import { briefNote, directionNote, readBrief, storyboardOfTask, usesDesignerPictures } from "./task-brief-rules";
 import { PutOn } from "./put-on";
 import { END_CARD_SECONDS, type LeftOff, type PictureOn, readLeftOff, sameLeftOff } from "./put-on-rules";
@@ -61,7 +66,7 @@ const DESIGN_ACTION_FOR = (shotPhotos: MediaInput[] | null): string => (shotPhot
 /** A waiting task whose time has come: what it waited for is approved, or is gone. */
 const READY: Prisma.CampaignTaskWhereInput = { status: "waiting", OR: [{ waitsForId: null }, { waitsFor: { status: "approved" } }] };
 
-const taskSelect = { id: true, workspaceId: true, campaignId: true, role: true, what: true, productIds: true, waitsForId: true, changeNote: true, changePicture: true, changeSound: true, silentFileId: true, make: true, format: true, scenes: true, sceneFileId: true, brief: true, sourceFileIds: true, cleanFileIds: true, seed: true, full: true, askedById: true, plan: { select: { approvedById: true, direction: true } }, workspace: { select: { accountId: true } } } as const;
+const taskSelect = { id: true, workspaceId: true, campaignId: true, role: true, what: true, productIds: true, waitsForId: true, changeNote: true, changePicture: true, changeSound: true, silentFileId: true, make: true, format: true, scenes: true, sceneFileId: true, brief: true, sourceFileIds: true, cleanFileIds: true, seed: true, full: true, askedById: true, plan: { select: { approvedById: true, direction: true, style: true } }, workspace: { select: { accountId: true } } } as const;
 type Task = Prisma.CampaignTaskGetPayload<{ select: typeof taskSelect }>;
 
 /** What a task made: its text and, for the Designer (a campaign's pictures, product shots), the set of pictures drawn from it; or a 3D model; or a video. */
@@ -78,6 +83,8 @@ interface Made {
   leftOff?: LeftOff[];
   /** The Web designer's landing page, a draft of the store. */
   pageId?: string;
+  /** How many of the posts decided it does not hold, also after it was written again: a person then looks at it, whatever approves by itself. Left out: none. */
+  missing?: number;
 }
 
 /** The task cannot be made, and trying again as it is would not help. */
@@ -111,6 +118,7 @@ export class TaskRunner {
     private readonly campaigns: Campaigns,
     private readonly briefs: Briefs,
     private readonly looks: StoreLooks,
+    private readonly brand: BrandKits,
     private readonly putOn: PutOn,
     private readonly runner: AiRunner,
     private readonly media: MediaRunner,
@@ -253,9 +261,9 @@ export class TaskRunner {
       this.logger.warn({ event: TaskEvent.lost, ...base, credits: spent.credits }, "Task was taken back while it ran: its draft is dropped");
       return false;
     }
-    this.logger.info({ event: TaskEvent.draftMade, ...base, version, credits: spent.credits, pictures: draft.pictures.length, leftOff: draft.leftOff?.length ?? 0 }, "Draft made");
+    this.logger.info({ event: TaskEvent.draftMade, ...base, version, credits: spent.credits, pictures: draft.pictures.length, leftOff: draft.leftOff?.length ?? 0, ...(draft.missing ? { missingPosts: draft.missing } : {}) }, "Draft made");
     // A role that approves by itself (plan 15): its draft is approved now, as a person would.
-    const approver = AUTO_APPROVE_ROLES.includes(task.role as RoleId) ? await this.autoApprovals.approver(task.workspaceId, task.role) : null;
+    const approver = !draft.missing && AUTO_APPROVE_ROLES.includes(task.role as RoleId) ? await this.autoApprovals.approver(task.workspaceId, task.role) : null;
     if (approver) await this.tasks.autoApprove({ id: task.id, workspaceId: task.workspaceId, accountId: task.workspace.accountId, campaignId: task.campaignId, role: task.role }, approver);
     // A film made for a store's template goes in its place, where that store takes it by itself.
     if (draft.video && !task.campaignId) await this.madeVideos.tell({ taskId: task.id, workspaceId: task.workspaceId, accountId: task.workspace.accountId, fileId: draft.video.fileId });
@@ -279,12 +287,13 @@ export class TaskRunner {
     // A video is the Videographer's, asked in its studio or given by a plan (whose task is created with the same `make`).
     if (task.make === VIDEO_MAKE || role === makerOf(VIDEO_MAKE)) return this.video(task, role, who, charge);
     if (ROLES[role].output === "site") return this.landingPage(task, who, charge);
-    // Product shots, the Designer's (roles.ts, makerOf): every shot is made from the product's photos, the person's reference, as many as the image model takes. An ask always has one (productAskProblem).
-    const photos = !task.make ? null : task.sourceFileIds.length === 0 ? [] : (await this.photosOf(workspaceId, task.sourceFileIds)).slice(0, Math.max(1, (await this.media.limits("image"))?.maxInputs ?? 1));
-    // The Designer of a campaign, given the product's photos (plan-and-tasks.md, The Designer's pictures): every picture is drawn from them. None, or none the image model can take: the product is not shown at all.
-    const reference = role === "designer" && !task.make && task.sourceFileIds.length > 0 ? await this.referenceOf(workspaceId, task.sourceFileIds) : null;
+    // Product shots, the Designer's (roles.ts, makerOf): every shot is made from the product's photos, the person's reference, as many as the image model takes. An ask always has one (productAskProblem); a task with none left stops as `photo_missing`, and is never drawn from words.
+    const photos = !task.make ? null : (await this.photosOf(workspaceId, task.sourceFileIds)).slice(0, Math.max(1, (await this.media.limits("image"))?.maxInputs ?? 1));
+    // The Designer of a campaign, given the product's photos (plan-and-tasks.md, The Designer's pictures): each picture is drawn from those of the products it shows (`sourceOf` below). None, or none the image model can take: the pictures are generic, in the brand's identity, and show no product.
+    const most = role === "designer" && !task.make && task.sourceFileIds.length > 0 ? ((await this.media.limits("image"))?.maxInputs ?? 0) : 0;
+    const given = most > 0 ? await this.photosThere(workspaceId, task.sourceFileIds) : new Map<string, MediaInput>();
     // The Designer of a campaign puts the business's logo on what it makes, when there is one (plan-and-tasks.md, The Designer's pictures).
-    const logo = role === "designer" && !task.make ? await this.putOn.logo(workspaceId) : null;
+    const logo = role === "designer" && !task.make ? await this.logoOf(task) : null;
     // Throws `brief_incomplete`: the task waits for the brief.
     const [brief, { products }] = await Promise.all([this.briefs.compiled(workspaceId), this.briefs.get(workspaceId)]);
     const context = campaignId ? await this.campaigns.forPlanning(workspaceId, campaignId, false) : null;
@@ -296,30 +305,61 @@ export class TaskRunner {
     const one = last && task.changePicture ? (last.pictures[task.changePicture - 1] ?? null) : null;
     const redo = last && task.changeNote ? (one ? { draft: one.prompt, note: task.changeNote, picture: task.changePicture } : { draft: last.text, note: task.changeNote }) : null;
     const replaced = redo ? null : await this.replacedDraft(task.id, role);
+    // The campaign's look goes with every picture drawn for it, in the same words, whatever the Designer wrote.
+    const { style, colors } = await this.styleOfTask(task);
+    // And with the part its headline needs left empty, so words are never laid over the subject.
+    const layout = layoutOf(style);
+    const post = { layout, logo: logo !== null };
+    // What was decided for this task before it was made: the Designer's pictures, the Social manager's posts.
+    const decided = task.make ? null : readBrief(role, task.brief, { files: null, plan: true });
+    // A picture added to those decided shows the product only while the whole campaign is surely about that one: a post may be about another.
+    const onlyProduct = given.size > 0 && (!decided?.pictures || task.productIds.length === 1) && !(await this.aboutSeveral(task, products));
+    /** What the picture at this place of the set shows, and from which photos. */
+    const sourceOf = (index: number) => pictureSource(decided?.pictures?.[index]?.products ?? (!onlyProduct ? [] : [{ name: null, photos: [...given.keys()] }]), new Set(given.keys()), most);
+    const photosAt = (index: number): MediaInput[] | null => {
+      const from = sourceOf(index).photos.map((id) => given.get(id)!);
+      return from.length > 0 ? from : null;
+    };
+    const styled = (picture: SplitPicture, index: number): SplitPicture => {
+      const on = decided?.pictures?.[index]?.on ?? null;
+      const source = photos ? null : sourceOf(index);
+      const shows = source === null ? picture.prompt : source.photos.length === 0 ? withoutProduct(picture.prompt) : [picture.prompt, togetherRule(source)].filter(Boolean).join("\n\n");
+      return { ...picture, prompt: [styledPrompt(shows, style, colors), ...(on?.place === "headline" ? [roomFor(layout)] : [])].join("\n\n") };
+    };
     // Whoever makes a picture is told what the store looks like, so the picture belongs on its pages.
     const look = ROLES[role].output === "media" ? await this.looks.of(workspaceId) : null;
     // The writer is shown the photo when the model in use reads pictures; the image model is given it either way.
-    const shown = (photos ?? reference) && (await this.runner.readsImages()) === true ? (photos ?? reference)!.map((photo) => photo.bytes) : [];
-    const product = role === "designer" && !task.make ? (reference ? "photo" : task.productIds.length > 0 ? "none" : null) : null;
-    // What was decided for this task before it was made (the Designer's pictures), and the campaign's direction.
-    const decided = task.make ? null : readBrief(role, task.brief, { files: null, plan: true });
+    const seen = photos ?? [...given.values()];
+    const shown = seen.length > 0 && (await this.runner.readsImages()) === true ? seen.slice(0, AI_IMAGE_MAX_COUNT).map((photo) => photo.bytes) : [];
+    const sameInAll = onlyProduct && (decided?.pictures ?? []).every((_, index) => photosAt(index) !== null && sourceOf(index).left.length === 0);
+    const product = role === "designer" && !task.make ? (given.size === 0 ? "none" : sameInAll ? "photo" : "each") : null;
 
-    const started = await this.runner.start({
-      accountId,
-      workspaceId,
-      action: TASK_ACTION,
-      role,
-      // The Social manager plans the days its posts go out on, so it is told what day it is.
-      turns: [taskSystemTurn(role, brief, task.make), taskRequest({ today: role === "social" ? nowNote(this.clock.now()) : null, goal: context?.goal ?? null, summary: context?.summary ?? "", photo: photos === null ? false : photos.length === 0 ? "none" : true, what: task.what, products: products.filter((product) => task.productIds.includes(product.id)).map((product) => product.name), startFrom: startFrom?.text ?? null, posts, product, logo: logo !== null, look, direction: task.plan?.direction ?? null, brief: briefNote(role, decided, reference ? task.sourceFileIds : []), replaces: replaced?.text, redo })],
-      maxOutputTokens: ROLES[role].maxOutputTokens,
-      cache: "1h",
-      ...(shown.length > 0 ? { images: shown } : {}),
-    });
-    const written = await started.run(new AbortController().signal, () => undefined);
-    await charge(written.credits);
+    // The Social manager plans the days its posts go out on, so it is told what day it is.
+    const turns: TextTurn[] = [taskSystemTurn(role, brief, task.make), taskRequest({ today: role === "social" ? nowNote(this.clock.now()) : null, goal: context?.goal ?? null, summary: context?.summary ?? "", photo: photos !== null, what: task.what, products: products.filter((product) => task.productIds.includes(product.id)).map((product) => product.name), startFrom: startFrom?.text ?? null, posts, product, logo: logo !== null, logoSide: logo?.side, look, style: ROLES[role].output === "media" ? style : null, direction: task.plan?.direction ?? null, brief: briefNote(role, decided, [...given.keys()], most), replaces: replaced?.text, redo })];
+    // The changes a person asked for on a draft may be fewer posts: their word stands over the number decided before.
+    const postsAsked = redo ? null : (decided?.posts ?? null);
+    const ask = async (asked: TextTurn[]) => {
+      const started = await this.runner.start({ accountId, workspaceId, action: TASK_ACTION, role, turns: asked, maxOutputTokens: postsTokens(ROLES[role].maxOutputTokens, decided?.posts ?? null), cache: "1h", ...(shown.length > 0 ? { images: shown } : {}) });
+      const outcome = await started.run(new AbortController().signal, () => undefined);
+      await charge(outcome.credits);
+      return outcome;
+    };
+    const written = await ask(turns);
     const text = written.text.trim();
     if (written.status !== "complete" || text === "") return null;
-    if (ROLES[role].output !== "media") return { text, pictures: [], by: madeBy(written) };
+    if (ROLES[role].output !== "media") {
+      const missing = missingPosts(text, postsAsked);
+      if (missing === 0) return { text, pictures: [], by: madeBy(written) };
+      // Fewer posts than were decided: told so once, and the fuller draft is the one kept. Refused or failed (no credits), the first stands.
+      const again = await ask([...turns, { role: "assistant", content: text }, { role: "user", content: morePostsNote(postsAsked!, missing) }]).catch((error: unknown) => {
+        if (error instanceof AppException) return null;
+        throw error;
+      });
+      const second = again?.status === "complete" ? again.text.trim() : "";
+      const left = second === "" ? missing : missingPosts(second, postsAsked);
+      this.logger.warn({ event: TaskEvent.postsMissing, workspaceId, campaignId, taskId: task.id, asked: postsAsked, missing, left }, "A draft held fewer posts than were decided");
+      return left < missing ? { text: second, pictures: [], by: madeBy(again!), missing: left } : { text, pictures: [], by: madeBy(written), missing };
+    }
 
     if (last && one) {
       const redone = redonePicture(one, text);
@@ -330,7 +370,7 @@ export class TaskRunner {
       const from = photos && task.changePicture !== 1 && first?.fileId && first.prompt.startsWith(PRODUCT_PICTURE_OPENING) ? await this.photosOf(workspaceId, [first.fileId]) : photos;
       // What was decided to go on that picture goes on it again, read anew; what the others were left without stays said.
       const leftOff = readLeftOff(last.leftOff).filter((left) => left.picture !== task.changePicture);
-      const drawn = await this.draw(who, again, from ?? reference, DESIGN_ACTION_FOR(from), logo, false, this.marksOf(workspaceId, decided?.pictures?.[task.changePicture! - 1]?.on ?? null, task.changePicture!, leftOff));
+      const drawn = await this.draw(who, styled(again, task.changePicture! - 1), from ?? photosAt(task.changePicture! - 1), DESIGN_ACTION_FOR(from), logo, false, this.marksOf(workspaceId, decided?.pictures?.[task.changePicture! - 1]?.on ?? null, task.changePicture!, leftOff, post));
       await charge(drawn.credits);
       if (!drawn.file) return null;
       // The rest of the set is kept: the same pictures, in the new draft. One whose file is gone is left out.
@@ -342,30 +382,26 @@ export class TaskRunner {
     const asked = photos ? shotsOf(text) : splitPictures(text);
     // The Designer wrote no shot: the photo does not show what was asked for (SHOTS_NOTE). Nothing is drawn from its note.
     if (photos && asked.length === 0) throw new TaskStop("photo_mismatch");
-    // A photo of the product as it is sold is the reference: the shots are drawn straight from it. Only with no such reference (no
-    // photo, or the Designer said the product is sold another way than the photo shows) is the product drawn first, alone:
+    // A photo of the product as it is sold is the reference: the shots are drawn straight from it. Only when
+    // the Designer said the product is sold another way than the photo shows is it drawn first from the photos, alone:
     // the set's first picture, and what every shot is then drawn from.
     let from = photos;
     const sold = photos ? soldAs(text) : "";
-    if (photos && (photos.length === 0 || sold !== "")) {
-      const product: SplitPicture = { forPosts: [], format: DESIGN_FORMAT_DEFAULT, prompt: productPicturePrompt(sold || task.what, photos.length > 0) };
-      const base = await (await this.media.start({ kind: "image", ...who, action: PRODUCT_CONCEPT_ACTION, use: "product_reference", prompt: product.prompt, width: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][0], height: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][1], format: "png", ...(photos.length > 0 ? { inputs: photos } : {}) })).run();
+    if (photos && sold !== "") {
+      const product: SplitPicture = { forPosts: [], format: DESIGN_FORMAT_DEFAULT, prompt: productPicturePrompt(sold) };
+      const base = await (await this.media.start({ kind: "image", ...who, action: PRODUCT_CONCEPT_ACTION, use: "product_reference", prompt: product.prompt, width: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][0], height: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][1], format: "png", inputs: photos })).run();
       await charge(base.credits);
       if (!base.file) return null;
       pictures.push({ ...product, fileId: base.file.id, by: madeBy(base) });
       from = await this.photosOf(workspaceId, [base.file.id]);
     }
-    // A decided picture names its own photos of the product: the first pictures of the set are the decided ones, in order (briefNote), and each is drawn from its own. One that names none is drawn from every photo, as before.
-    const ownPhotos = async (index: number): Promise<MediaInput[] | null> => {
-      const own = reference ? (decided?.pictures?.[index]?.photos ?? []) : [];
-      return own.length > 0 ? this.referenceOf(workspaceId, own) : null;
-    };
+    // The first pictures of the set are the decided ones, in order (briefNote), and each is drawn from the photos of its own products.
     const leftOff: LeftOff[] = [];
     for (const [index, picture] of asked.entries()) {
       try {
         // A decided picture carries what was decided to go on it; what could not go on is said with the picture's place in the set as it is kept.
         const said: LeftOff[] = [];
-        const drawn = await this.draw(who, picture, from ?? (await ownPhotos(index)) ?? reference, DESIGN_ACTION_FOR(from), logo, false, this.marksOf(workspaceId, decided?.pictures?.[index]?.on ?? null, pictures.length + 1, said));
+        const drawn = await this.draw(who, styled(picture, index), from ?? photosAt(index), DESIGN_ACTION_FOR(from), logo, false, this.marksOf(workspaceId, decided?.pictures?.[index]?.on ?? null, pictures.length + 1, said, post));
         await charge(drawn.credits);
         if (drawn.file) {
           pictures.push({ ...picture, fileId: drawn.file.id, by: madeBy(drawn) });
@@ -407,17 +443,19 @@ export class TaskRunner {
       task.waitsForId ? this.prisma.taskDraft.findFirst({ where: { taskId: task.waitsForId }, orderBy: { version: "desc" }, select: { text: true } }) : null,
     ]);
     // What was decided for the page, and the campaign's direction, go with what the task says: the page's own module words the rest.
-    const decided = briefNote("web", readBrief("web", task.brief, { files: null }));
-    const what = [task.what, ...(task.plan?.direction ? [directionNote(task.plan.direction)] : []), ...(decided ? [decided] : [])].join("\n\n");
-    const made = await this.landingPages.make({ ...who, campaignId: task.campaignId, title: campaign.title, what, startFrom: startFrom?.text ?? null, pageId, note: task.changeNote }, charge);
+    const pageStyle = styleOf(task.plan?.style);
+    const page = readBrief("web", task.brief, { files: null });
+    const decided = briefNote("web", page);
+    const what = [task.what, ...(task.plan?.direction ? [directionNote(task.plan.direction)] : []), ...(pageStyle ? [styleNote(pageStyle)] : []), ...(decided ? [decided] : [])].join("\n\n");
+    const made = await this.landingPages.make({ ...who, campaignId: task.campaignId, title: campaign.title, what, startFrom: startFrom?.text ?? null, kind: page?.page?.kind ?? null, sectioned: (page?.page?.sections ?? []).length > 0, pageId, note: task.changeNote }, charge);
     return made ? { text: made.text, pictures: [], pageId: made.pageId, by: made.by } : null;
   }
 
   /**
    * A 3D model of the product: its cheap preview, or the full model once a person approved the
    * preview (`full`). Both are asked from the same photos with the same seed, so a model that
-   * takes one makes the same shape twice. Asked for in words, the product is drawn first and
-   * modelled from that picture, which is kept on the task for the full model.
+   * takes one makes the same shape twice. With no photo there is no model: a product
+   * is never drawn from words.
    */
   private async model(task: Task, who: { accountId: string; workspaceId: string; userId: string | null }, charge: (credits: number) => Promise<void>): Promise<Made | null> {
     const most = Math.max(1, (await this.media.limits("model3d"))?.maxInputs ?? 1);
@@ -486,7 +524,7 @@ export class TaskRunner {
 
     // What each scene starts from. A picture deleted since, or that no longer reads, is left out: the video is made of the others.
     const designed = usesDesignerPictures(board) ? await this.designedPictures(task.waitsForId) : [];
-    type Ready = { kind: "picture"; fileId: string; frame: Buffer; line: string } | { kind: "product"; photos: MediaInput[]; example: MediaInput | null; drawnWithExample: boolean; line: string };
+    type Ready = ({ kind: "picture"; fileId: string; frame: Buffer; line: string } | { kind: "product"; photos: MediaInput[]; example: MediaInput | null; drawnWithExample: boolean; line: string }) & { shot: VideoShot | null };
     const ready: Ready[] = [];
     for (const scene of planned) {
       if (scene.kind === "picture") {
@@ -494,7 +532,7 @@ export class TaskRunner {
         const picture = fileId ? await this.files.pictureBytes(workspaceId, fileId) : null;
         if (!fileId || !picture) continue;
         try {
-          ready.push({ kind: "picture", fileId, frame: await fitToShape(picture.bytes, width, height), line: scene.line });
+          ready.push({ kind: "picture", fileId, frame: await fitToShape(picture.bytes, width, height), line: scene.line, shot: scene.shot ?? null });
         } catch (error) {
           if (!(error instanceof UnreadableImage)) throw error;
         }
@@ -508,7 +546,7 @@ export class TaskRunner {
       const drawnWithExample = example !== null && most >= 2;
       // The product's photos, the reference of the still. Throws `photo_missing` when none is left: a product is never drawn from words.
       const photos = (await this.photosOf(workspaceId, scene.photos)).slice(0, drawnWithExample || later ? most - 1 : most);
-      ready.push({ kind: "product", photos, example, drawnWithExample, line: scene.line });
+      ready.push({ kind: "product", photos, example, drawnWithExample, line: scene.line, shot: scene.shot ?? null });
     }
     if (ready.length === 0) throw new TaskStop("photo_missing");
 
@@ -519,6 +557,7 @@ export class TaskRunner {
     const startFrom = task.waitsForId ? await this.prisma.taskDraft.findFirst({ where: { taskId: task.waitsForId }, orderBy: { version: "desc" }, select: { text: true } }) : null;
     const last = task.changeNote ? await this.prisma.taskDraft.findFirst({ where: { taskId: task.id }, orderBy: { version: "desc" }, select: { text: true } }) : null;
     const seen = (await this.runner.readsImages()) === true;
+    const forShots = shotsNote(ready.map((scene) => scene.shot), withProduct ? "Scene" : "Clip");
     const told: SceneTold[] = ready.map((scene) => (scene.kind === "picture" ? { kind: "picture", line: scene.line } : { kind: "product", photos: scene.photos.length, example: scene.example !== null, line: scene.line }));
     // What of the sound can be made now: the Videographer writes only for a part that will be.
     const offered = await this.media.soundOptions();
@@ -526,6 +565,8 @@ export class TaskRunner {
     const ending = await this.putOn.videoEnding(workspaceId, board.on, { width, height });
     const length = seconds * (film ? filmOf(ready.length, chained).clips : ready.length) + (ending.picture ? END_CARD_SECONDS : 0);
     const forSound = soundNote({ sound: board.sound, seconds: length, music: offered.music, voice: offered.voices.some((voice) => voice.languages.includes(board.sound.voice.language)) });
+    // A campaign's video wears the look of its pictures: in each still, and in how each clip moves.
+    const { style, colors } = await this.styleOfTask(task);
     const started = await this.runner.start({
       accountId: who.accountId,
       workspaceId,
@@ -543,7 +584,8 @@ export class TaskRunner {
           products: products.filter((product) => task.productIds.includes(product.id)).map((product) => product.name),
           startFrom: startFrom?.text ?? null,
           look: await this.looks.of(workspaceId),
-          video: [storyboardNote({ scenes: told, shape, seconds, seen, loop: board.loop, scroll: film }), ...(forSound ? [forSound] : [])].join("\n"),
+          style,
+          video: [storyboardNote({ scenes: told, shape, seconds, seen, loop: board.loop, scroll: film }), ...(forShots ? [forShots] : []), ...(forSound ? [forSound] : [])].join("\n"),
           redo: last && task.changeNote ? { draft: last.text, note: task.changeNote } : null,
         }),
       ],
@@ -574,7 +616,7 @@ export class TaskRunner {
       // A working file: a step on the way to the video, not one of the workspace's files. Drawn in the picture format of the video's shape, then brought to the video's own size.
       const moment: MediaInput | null = film && index > 0 ? { bytes: frames[0]!, mimeType: "image/jpeg" } : null;
       const inputs = moment ? [...scene.photos, moment] : scene.drawnWithExample ? [...scene.photos, scene.example!] : scene.photos;
-      const drawn = await this.draw(who, { forPosts: [], format: shape, prompt: stillPrompt(scenes[index]!.still!, scene.drawnWithExample, moment !== null) }, inputs, VIDEO_STILL_ACTION, null, true, null, film ? FILM_STILLS[shape] : null);
+      const drawn = await this.draw(who, { forPosts: [], format: shape, prompt: stillPrompt(styledPrompt(shotStill(scenes[index]!.still!, scene.shot), style, colors), scene.drawnWithExample, moment !== null) }, inputs, VIDEO_STILL_ACTION, null, true, null, film ? FILM_STILLS[shape] : null);
       await charge(drawn.credits);
       const still = drawn.file ? await this.files.pictureBytes(workspaceId, drawn.file.id) : null;
       // A still that was not made ends the video: what was made before it is still paid for.
@@ -586,14 +628,14 @@ export class TaskRunner {
     // The sound as decided, with what the Videographer wrote for the parts left to it. Music is asked with the rules of all music after its mood (musicPrompt).
     const sound = soundToMake(board.sound, heard);
     // What goes on it is put by the work that joins its clips, never by the video model (videos.md, What goes on a video).
-    const logo = await this.putOn.videoLogo(workspaceId, board.on, { width, height, frame: frames[0]! });
+    const logo = await this.putOn.videoLogo(workspaceId, board.on, { width, height, frame: frames[0]!, side: await this.logoSideFor(task) });
     const leftOff = [...logo.leftOff, ...ending.leftOff].filter((left, index, all) => all.findIndex((other) => sameLeftOff(left, other)) === index);
     // Of a film, a clip from each moment to the next; of any other video, one from each scene.
     const jpeg = (bytes: Buffer): MediaInput => ({ bytes, mimeType: "image/jpeg" });
     const starts = film ? frames.slice(0, filmOf(frames.length, chained).clips) : frames;
     const clips = starts.map((bytes, index) => {
       const last = film ? frames[index + 1] : undefined;
-      return { prompt: clipPrompt(scenes[index]!.movement, last !== undefined), input: jpeg(bytes), ...(last ? { last: jpeg(last) } : {}) };
+      return { prompt: clipPrompt(styledMovement(shotMovement(scenes[index]!.movement, ready[index]!.shot), style, ready[index]!.shot !== null), last !== undefined), input: jpeg(bytes), ...(last ? { last: jpeg(last) } : {}) };
     });
     const made = await (await this.media.start({ kind: "video", ...who, action: VIDEO_ACTION, clips, ...(film ? { scrub: true } : {}), seconds, width, height, poster: frames[0]!, sound: { music: sound.music, voice: sound.voice }, marks: { overlay: logo.overlay, ending: ending.picture ? { picture: ending.picture, seconds: END_CARD_SECONDS } : null } })).run();
     // A clip that failed ends the video: what was made before it is still paid for.
@@ -673,20 +715,16 @@ export class TaskRunner {
 
   /**
    * The product alone on a plain ground, as files: cut out of each photo the person gave (as many
-   * as the 3D model takes), or drawn from their words. With an image model that takes no picture
+   * as the 3D model takes), never drawn from words (`photo_missing` when none is left). With an image model that takes no picture
    * the photos are used as they are. Null when a picture was not made.
    */
   private async productAlone(task: Task, who: { accountId: string; workspaceId: string; userId: string | null }, most: number, charge: (credits: number) => Promise<void>): Promise<string[] | null> {
     const note = task.changeNote ?? "";
-    const draw = async (prompt: string, inputs?: MediaInput[]): Promise<string | null> => {
-      const drawn = await (await this.media.start({ kind: "image", ...who, working: true, action: PRODUCT_CONCEPT_ACTION, use: "product_reference", prompt, width: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][0], height: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][1], format: "png", ...(inputs ? { inputs } : {}) })).run();
+    const draw = async (prompt: string, inputs: MediaInput[]): Promise<string | null> => {
+      const drawn = await (await this.media.start({ kind: "image", ...who, working: true, action: PRODUCT_CONCEPT_ACTION, use: "product_reference", prompt, width: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][0], height: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][1], format: "png", inputs })).run();
       await charge(drawn.credits);
       return drawn.file?.id ?? null;
     };
-    if (task.sourceFileIds.length === 0) {
-      const drawn = await draw(conceptPrompt(task.what, note));
-      return drawn ? [drawn] : null;
-    }
     const photos = (await this.photosOf(task.workspaceId, task.sourceFileIds)).slice(0, most);
     if (((await this.media.limits("image"))?.maxInputs ?? 0) < 1) return task.sourceFileIds.slice(0, most);
     const alone: string[] = [];
@@ -706,24 +744,42 @@ export class TaskRunner {
     return photos;
   }
 
-  /** The product's photos as the image model takes them, for a campaign's pictures; null when none is left or the model takes no picture. */
-  private async referenceOf(workspaceId: string, fileIds: readonly string[]): Promise<MediaInput[] | null> {
-    const most = (await this.media.limits("image"))?.maxInputs ?? 0;
-    if (most < 1) return null;
-    try {
-      return (await this.photosOf(workspaceId, fileIds)).slice(0, most);
-    } catch (error) {
-      // The photos are gone: the pictures are made without the product, not refused.
-      if (error instanceof TaskStop) return null;
-      throw error;
-    }
+  /** Whether the campaign of a task is about more than one product, by what its tasks and their decided pictures name. */
+  private async aboutSeveral(task: Task, products: ReadonlyArray<{ id: string; name: string }>): Promise<boolean> {
+    if (!task.campaignId) return false;
+    const names = new Map(products.map((product) => [product.id, product.name]));
+    const tasks = await this.prisma.campaignTask.findMany({ where: { campaignId: task.campaignId, workspaceId: task.workspaceId, status: { not: "cancelled" } }, select: { role: true, productIds: true, brief: true } });
+    return severalProducts(tasks.map((each) => ({ products: each.productIds.flatMap((id) => names.get(id) ?? []), brief: readBrief(each.role, each.brief, { files: null, plan: true }) })));
+  }
+
+  /** The photos of a campaign's products that can still be read, by file. One deleted since is left out: its product is then not shown, and the pictures are made all the same. */
+  private async photosThere(workspaceId: string, fileIds: readonly string[]): Promise<Map<string, MediaInput>> {
+    const read = await Promise.all(fileIds.map(async (fileId) => [fileId, await this.files.pictureBytes(workspaceId, fileId)] as const));
+    return new Map(read.flatMap(([fileId, photo]): Array<[string, MediaInput]> => (photo && isProductPhotoType(photo.mimeType) ? [[fileId, { bytes: photo.bytes, mimeType: photo.mimeType }]] : [])));
+  }
+
+  /** The side a campaign's logo keeps: the edge its words keep, in the language the business writes in. */
+  private async logoSideFor(task: Task): Promise<LogoSide> {
+    return logoSideOf(layoutOf(styleOf(task.plan?.style)), await this.putOn.languageOf(task.workspaceId));
+  }
+
+  /** The business's logo with the side it keeps on this task's pictures. Null: it has none. */
+  private async logoOf(task: Task): Promise<(Logo & { side: LogoSide }) | null> {
+    const logo = await this.putOn.logo(task.workspaceId);
+    return logo && { ...logo, side: await this.logoSideFor(task) };
+  }
+
+  /** The look of the task's campaign, with the brand's colours it is told with. None for work asked directly, and for a plan from before looks. */
+  private async styleOfTask(task: Task): Promise<{ style: CampaignStyle | null; colors: StyleColors }> {
+    const style = styleOf(task.plan?.style);
+    return { style, colors: style ? (await this.brand.facts(task.workspaceId)).colors : [] };
   }
 
   /** What is put on one picture after it is drawn (`PutOn.onPicture`), or nothing when nothing was decided for it. What could not go on is added to `said`. `picture`: its place in the set, from 1. */
-  private marksOf(workspaceId: string, on: PictureOn | null, picture: number, said: LeftOff[]): ((bytes: Buffer) => Promise<Buffer>) | null {
+  private marksOf(workspaceId: string, on: PictureOn | null, picture: number, said: LeftOff[], post: { layout: PostLayout; logo: boolean }): ((bytes: Buffer) => Promise<Buffer>) | null {
     if (!on) return null;
     return async (bytes) => {
-      const put = await this.putOn.onPicture(workspaceId, bytes, on, picture);
+      const put = await this.putOn.onPicture(workspaceId, bytes, on, picture, post);
       said.push(...put.leftOff);
       return put.bytes;
     };

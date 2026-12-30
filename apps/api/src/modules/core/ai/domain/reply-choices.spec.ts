@@ -1,4 +1,4 @@
-import { CHOICE_MAX_LENGTH, choiceStart, CHOICES_NOTE, splitChoices } from "./reply-choices";
+import { asksWithoutChoices, CHOICE_MAX_LENGTH, choiceStart, CHOICES_NOTE, splitChoices, withChoices } from "./reply-choices";
 
 describe("reply choices", () => {
   it("takes the closing options off a reply", () => {
@@ -41,9 +41,22 @@ describe("reply choices", () => {
     expect(choiceStart("One.\n\\")).toBe(5);
   });
 
+  it("knows a reply that ends by asking and gives nothing to pick", () => {
+    for (const asks of ["What should lead?", "أنهي منتج الأول؟", "Two ways.\n\nWhich one do you want? Tell me.", "**Which one?**", "Which one?\n- Quality\n- Price", "Only one?\n>> Yes"]) expect(asksWithoutChoices(asks)).toBe(true);
+    for (const not of ["Here is a draft.", "What sells it? Its handles.\n\nHere is the caption.", "See https://example.com/?a=1", "Which?\n>> A\n>> B", ""]) expect(asksWithoutChoices(not)).toBe(false);
+  });
+
+  it("puts the answers written for a question at its end, and leaves it alone when they make no set", () => {
+    expect(splitChoices(withChoices("What should lead?", ">> Quality\n>> Price")!)).toEqual({ text: "What should lead?", choices: ["Quality", "Price"] });
+    // Options the reply had that made no buttons are shown as its list, apart from the new ones.
+    expect(splitChoices(withChoices("Lead?\n>> Quality", ">> Quality\n>> Price")!)).toEqual({ text: "Lead?\n- Quality", choices: ["Quality", "Price"] });
+    expect(withChoices("What should lead?", "Quality or price.")).toBeNull();
+    expect(withChoices("What should lead?", ">> Quality")).toBeNull();
+  });
+
   it("tells the model how to ask, and not to ask what the brief says", () => {
     expect(CHOICES_NOTE).toContain('starting with ">> "');
-    expect(CHOICES_NOTE).toContain("ask one question, and end your reply with the options");
+    expect(CHOICES_NOTE).toContain("Never ask without them");
     expect(CHOICES_NOTE).toContain("the brief already says");
   });
 });

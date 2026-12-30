@@ -102,10 +102,10 @@ export class ChatProposalDto {
   })
   status: ProposalStatus;
 
-  @ApiProperty({ enum: DROPPED_PARTS, enumName: "DroppedPart", isArray: true, description: "What of the work the team wrote could not be prepared, also after it was written again once, so the person can ask for it again. `part`: a role's part of the work. `brief`: what was decided for a task, which stands without it. `scene`, `picture`, `photo`: one of a video, a set, or a photo to work from. `put_on`: something that was to be written on a piece. Empty: nothing was lost. With no items, nothing can be confirmed." })
+  @ApiProperty({ enum: DROPPED_PARTS, enumName: "DroppedPart", isArray: true, description: "What of the work the team wrote could not be prepared, also after it was written again once, so the person can ask for it again. `part`: a role's part of the work. `brief`: what was decided for a task, which stands without it. `scene`, `picture`, `photo`: one of a video, a set, or a photo to work from. `put_on`: something that was to be written on a piece. `apart`: a 3D model written beside a campaign, which is made on its own. Empty: nothing was lost. With no items, nothing can be confirmed." })
   dropped: DroppedPart[];
 
-  @ApiProperty({ enum: PROPOSAL_NOTES, enumName: "ProposalNote", isArray: true, description: "What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it), `changes_approved` (it changes a campaign that is approved: a post written again comes off the calendar), `joins_campaign` (its tasks are added to the approved campaign its chat already has). From an item that started, only `no_social_account`, for as long as no channel is connected." })
+  @ApiProperty({ enum: PROPOSAL_NOTES, enumName: "ProposalNote", isArray: true, description: "What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it), `some_products_without_photo` (of its several products, some have no photo and are in no picture), `changes_approved` (it changes a campaign that is approved: a post written again comes off the calendar), `joins_campaign` (its tasks are added to the approved campaign its chat already has). From an item that started, only `no_social_account`, for as long as no channel is connected." })
   notes: ProposalNote[];
 
   @ApiProperty({ description: "Whether the caller may confirm it: a work that holds the site's or a page's item is the owner's and admins'." })
@@ -192,7 +192,7 @@ export class ChatAccessDto {
   @ApiProperty({ description: "The most pictures one message carries.", example: AI_IMAGE_MAX_COUNT })
   maxPictures: number;
 
-  @ApiProperty({ description: "A message can be spoken now (`chat_voice`): staff chose a model that writes recordings down. False also while replies are not `open`." })
+  @ApiProperty({ description: "A message can be spoken now (`chat_voice`): the model that writes recordings down can be used. False also while replies are not `open`." })
   voice: boolean;
 }
 

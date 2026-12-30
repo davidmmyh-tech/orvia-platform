@@ -21366,7 +21366,7 @@
     },
     "/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/direction": {
       "put": {
-        "description": "The direction is given to every role that makes something for the campaign. One the person wrote is kept when the plan is asked for again; an empty one clears it, and the next plan writes one anew.",
+        "description": "`style` is the look every picture and video of the campaign is made in. The direction is given to every role that makes something for the campaign. One the person wrote is kept when the plan is asked for again; an empty one clears it, and the next plan writes one anew.",
         "operationId": "plan_editDirection",
         "parameters": [
           {
@@ -21417,7 +21417,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: over 600 characters (`direction`, `maxLength`).",
+            "description": "`validation_failed`: over 600 characters (`direction`, `maxLength`), or an unknown look (`style`, `isIn`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -21472,7 +21472,7 @@
             "orvistra_customer_session": []
           }
         ],
-        "summary": "Change the direction of a draft plan's campaign",
+        "summary": "Change the direction and the look of a draft plan's campaign",
         "tags": [
           "plan"
         ]
@@ -49287,19 +49287,19 @@
           "musicModel": {
             "type": "string",
             "nullable": true,
-            "description": "The model that makes a video's music. Null: none is chosen, and videos are made without music. There is no default.",
+            "description": "The model that makes a video's music. Null: the provider's default.",
             "example": "simulated-music"
           },
           "speechModel": {
             "type": "string",
             "nullable": true,
-            "description": "The model that speaks a video's voiceover. Null: none is chosen, and no voiceover is offered. There is no default.",
+            "description": "The model that speaks a video's voiceover. Null: the provider's default.",
             "example": "simulated-speech"
           },
           "transcriptModel": {
             "type": "string",
             "nullable": true,
-            "description": "The model that writes a spoken message down. Null: none is chosen, and the chat offers no microphone. There is no default.",
+            "description": "The model that writes a spoken message down. Null: the provider's default.",
             "example": "simulated-transcript"
           },
           "creditMicroUsd": {
@@ -49676,13 +49676,13 @@
           "model": {
             "type": "string",
             "nullable": true,
-            "description": "The model that makes this kind now: the one staff chose, else the default. Null for `music` and `speech` until staff choose one: a video is then made without music, and no voiceover is offered.",
+            "description": "The model that makes this kind now: the one staff chose, else the default. Null when no provider is configured.",
             "example": "ideogram:4.6@0"
           },
           "defaultModel": {
             "type": "string",
             "nullable": true,
-            "description": "The provider's default model, used while none is chosen. Null for `music` and `speech`, which have none."
+            "description": "The provider's default model, used while none is chosen. Null when no provider is configured."
           },
           "facts": {
             "nullable": true,
@@ -49924,21 +49924,21 @@
             "type": "string",
             "nullable": true,
             "maxLength": 120,
-            "description": "The model that makes a video's music: one asked in words that answers an MP3 and can be told to leave voices out. Null: none, and videos are made without music. Left out: unchanged.",
+            "description": "The model that makes a video's music: one asked in words that answers an MP3 and can be told to leave voices out. Null: the provider's default. Left out: unchanged.",
             "example": "simulated-music"
           },
           "speechModel": {
             "type": "string",
             "nullable": true,
             "maxLength": 120,
-            "description": "The model that speaks a video's voiceover: one that lists its voices, speaks Arabic or English and answers an MP3. Null: none, and no voiceover is offered. Left out: unchanged.",
+            "description": "The model that speaks a video's voiceover: one that lists its voices, speaks Arabic or English and answers an MP3. Null: the provider's default. Left out: unchanged.",
             "example": "simulated-speech"
           },
           "transcriptModel": {
             "type": "string",
             "nullable": true,
             "maxLength": 120,
-            "description": "The model that writes a spoken message down: one made for it, priced by the second. Null: none, and the chat offers no microphone. Left out: unchanged.",
+            "description": "The model that writes a spoken message down: one made for it, priced by the second. Null: the provider's default. Left out: unchanged.",
             "example": "simulated-transcript"
           },
           "creditMicroUsd": {
@@ -56669,7 +56669,7 @@
           },
           "voice": {
             "type": "boolean",
-            "description": "A message can be spoken now (`chat_voice`): staff chose a model that writes recordings down. False also while replies are not `open`."
+            "description": "A message can be spoken now (`chat_voice`): the model that writes recordings down can be used. False also while replies are not `open`."
           },
           "campaigns": {
             "description": "The workspace's campaigns, newest first, up to 100.",
@@ -56971,19 +56971,21 @@
           "scene",
           "picture",
           "photo",
-          "put_on"
+          "put_on",
+          "apart"
         ],
-        "description": "What of the work the team wrote could not be prepared, also after it was written again once, so the person can ask for it again. `part`: a role's part of the work. `brief`: what was decided for a task, which stands without it. `scene`, `picture`, `photo`: one of a video, a set, or a photo to work from. `put_on`: something that was to be written on a piece. Empty: nothing was lost. With no items, nothing can be confirmed."
+        "description": "What of the work the team wrote could not be prepared, also after it was written again once, so the person can ask for it again. `part`: a role's part of the work. `brief`: what was decided for a task, which stands without it. `scene`, `picture`, `photo`: one of a video, a set, or a photo to work from. `put_on`: something that was to be written on a piece. `apart`: a 3D model written beside a campaign, which is made on its own. Empty: nothing was lost. With no items, nothing can be confirmed."
       },
       "ProposalNote": {
         "type": "string",
         "enum": [
           "no_social_account",
           "pictures_without_product",
+          "some_products_without_photo",
           "changes_approved",
           "joins_campaign"
         ],
-        "description": "What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it), `changes_approved` (it changes a campaign that is approved: a post written again comes off the calendar), `joins_campaign` (its tasks are added to the approved campaign its chat already has). From an item that started, only `no_social_account`, for as long as no channel is connected."
+        "description": "What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it), `some_products_without_photo` (of its several products, some have no photo and are in no picture), `changes_approved` (it changes a campaign that is approved: a post written again comes off the calendar), `joins_campaign` (its tasks are added to the approved campaign its chat already has). From an item that started, only `no_social_account`, for as long as no channel is connected."
       },
       "ProposalStanding": {
         "type": "string",
@@ -57019,14 +57021,14 @@
           },
           "dropped": {
             "type": "array",
-            "description": "What of the work the team wrote could not be prepared, also after it was written again once, so the person can ask for it again. `part`: a role's part of the work. `brief`: what was decided for a task, which stands without it. `scene`, `picture`, `photo`: one of a video, a set, or a photo to work from. `put_on`: something that was to be written on a piece. Empty: nothing was lost. With no items, nothing can be confirmed.",
+            "description": "What of the work the team wrote could not be prepared, also after it was written again once, so the person can ask for it again. `part`: a role's part of the work. `brief`: what was decided for a task, which stands without it. `scene`, `picture`, `photo`: one of a video, a set, or a photo to work from. `put_on`: something that was to be written on a piece. `apart`: a 3D model written beside a campaign, which is made on its own. Empty: nothing was lost. With no items, nothing can be confirmed.",
             "items": {
               "$ref": "#/components/schemas/DroppedPart"
             }
           },
           "notes": {
             "type": "array",
-            "description": "What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it), `changes_approved` (it changes a campaign that is approved: a post written again comes off the calendar), `joins_campaign` (its tasks are added to the approved campaign its chat already has). From an item that started, only `no_social_account`, for as long as no channel is connected.",
+            "description": "What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it), `some_products_without_photo` (of its several products, some have no photo and are in no picture), `changes_approved` (it changes a campaign that is approved: a post written again comes off the calendar), `joins_campaign` (its tasks are added to the approved campaign its chat already has). From an item that started, only `no_social_account`, for as long as no channel is connected.",
             "items": {
               "$ref": "#/components/schemas/ProposalNote"
             }
@@ -57246,7 +57248,7 @@
           },
           "voice": {
             "type": "boolean",
-            "description": "A message can be spoken now (`chat_voice`): staff chose a model that writes recordings down. False also while replies are not `open`."
+            "description": "A message can be spoken now (`chat_voice`): the model that writes recordings down can be used. False also while replies are not `open`."
           },
           "items": {
             "description": "Newest first: by its last message.",
@@ -58894,6 +58896,24 @@
         ],
         "description": "`none`: no plan was asked for yet. `draft`: the person can edit it, ask again or approve it. `approved`: its lines are tasks."
       },
+      "CampaignStyle": {
+        "type": "string",
+        "enum": [
+          "natural",
+          "minimal",
+          "bold",
+          "dark",
+          "golden",
+          "editorial",
+          "retro",
+          "night",
+          "fresh",
+          "paper",
+          "craft",
+          "festive"
+        ],
+        "description": "The campaign's look: every picture and video made for it is made in it, by the same words each time. Chosen by the Team chat with the plan, changed with `plan_editDirection` while the plan is a draft. Null without a plan, and for one from before looks."
+      },
       "PlanProductDto": {
         "type": "object",
         "properties": {
@@ -58909,6 +58929,42 @@
         "required": [
           "id",
           "name"
+        ]
+      },
+      "PostMix": {
+        "type": "string",
+        "enum": [
+          "steady",
+          "launch",
+          "sale",
+          "season",
+          "hello"
+        ],
+        "description": "What the posts are, with `posts`: it decides the kind of each (an offer, a tip, a worry answered), so they do not all say the same. Left out: the Social manager varies them."
+      },
+      "PictureProductDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "The product's name: as the brief lists it, or as the person writes it. Null: not named.",
+            "example": "Classic tote"
+          },
+          "photos": {
+            "maxItems": 6,
+            "description": "The person's photos of this very product, pictures of the workspace's files: what it is drawn from. Empty: it is not shown, since a product is never drawn without a photo of it.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "photos"
         ]
       },
       "DesignFormat": {
@@ -58946,10 +59002,11 @@
       "OnPlace": {
         "type": "string",
         "enum": [
+          "headline",
           "band",
           "corner"
         ],
-        "description": "`band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic)."
+        "description": "`headline`: the words written large straight on the picture, laid as the campaign's look says, in the part that is empty; a band when no part is. `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic)."
       },
       "PictureOnDto": {
         "type": "object",
@@ -58989,8 +59046,8 @@
             ]
           },
           "place": {
-            "default": "band",
-            "description": "`band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic).",
+            "default": "headline",
+            "description": "`headline`: the words written large straight on the picture, laid as the campaign's look says, in the part that is empty; a band when no part is. `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/OnPlace"
@@ -59012,20 +59069,12 @@
             "description": "What the picture shows, in a line. How it is composed and lit is the Designer's.",
             "example": "The gift set on a table laid for a winter dinner"
           },
-          "product": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 200,
-            "description": "The product it shows, by its name in the brief. Null: none named.",
-            "example": "Classic tote"
-          },
-          "photos": {
-            "maxItems": 6,
-            "description": "The person's photos of that product, which this picture draws it from: pictures of the workspace's files. Empty: every photo the task was given.",
+          "products": {
+            "maxItems": 5,
+            "description": "The products it shows, one or several together, each drawn from its own photos and never from another's. Empty: a generic picture in the brand's identity, with no product.",
             "type": "array",
             "items": {
-              "type": "string",
-              "format": "uuid"
+              "$ref": "#/components/schemas/PictureProductDto"
             }
           },
           "format": {
@@ -59050,8 +59099,7 @@
         },
         "required": [
           "shows",
-          "product",
-          "photos",
+          "products",
           "format"
         ]
       },
@@ -59071,6 +59119,24 @@
           "product"
         ],
         "description": "`picture`: a picture brought to life (`fileId`, or in a plan `picture`). `product`: the product from its reference photos (`photos`) placed in the setting `line` describes."
+      },
+      "VideoShot": {
+        "type": "string",
+        "enum": [
+          "push",
+          "pull",
+          "arc",
+          "rise",
+          "slide",
+          "overhead",
+          "light",
+          "steam",
+          "cold",
+          "breeze",
+          "settle",
+          "held"
+        ],
+        "description": "How the scene is filmed: one unbroken shot with one movement. Left out: the Videographer decides. Not read for a film a page's scroll plays."
       },
       "SceneBriefDto": {
         "type": "object",
@@ -59117,6 +59183,15 @@
             "format": "uuid",
             "nullable": true,
             "description": "A product scene: one picture of the workspace's files as an example of a scene to follow (its setting, light, mood and framing; never its product, text, logo or people). It is not shown in the video."
+          },
+          "shot": {
+            "description": "How the scene is filmed: one unbroken shot with one movement. Left out: the Videographer decides. Not read for a film a page's scroll plays.",
+            "example": "push",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VideoShot"
+              }
+            ]
           }
         },
         "required": [
@@ -59128,7 +59203,7 @@
         "properties": {
           "on": {
             "type": "boolean",
-            "description": "The video has light instrumental music under it. On unless said otherwise; off by default for a video that loops (`loop`), which plays muted where it is shown. With no music model chosen by staff the video is made without music, and that is not a failure (`videoWork_options`, `sound.music.available`).",
+            "description": "The video has light instrumental music under it. On unless said otherwise; off by default for a video that loops (`loop`), which plays muted where it is shown. While no music model can be used the video is made without music, and that is not a failure (`videoWork_options`, `sound.music.available`).",
             "example": true
           },
           "mood": {
@@ -59268,7 +59343,7 @@
         "properties": {
           "logo": {
             "type": "boolean",
-            "description": "The business's logo sits in the top left corner for the whole video, as on every campaign picture. Left out: on, and off for a video that loops. With no logo in the brand kit it is left off and the draft says so.",
+            "description": "The business's logo sits at the top for the whole video, on the side it has on every picture of its campaign. Left out: on, and off for a video that loops. With no logo in the brand kit it is left off and the draft says so.",
             "example": true
           },
           "end": {
@@ -59338,9 +59413,30 @@
           "scenes"
         ]
       },
+      "PageKind": {
+        "type": "string",
+        "enum": [
+          "offer",
+          "launch",
+          "collection",
+          "occasion",
+          "story",
+          "questions"
+        ],
+        "description": "What kind of page it is: its sections and their order follow from it, unless `sections` lists others. Left out: the Web designer settles on one."
+      },
       "PageBriefDto": {
         "type": "object",
         "properties": {
+          "kind": {
+            "description": "What kind of page it is: its sections and their order follow from it, unless `sections` lists others. Left out: the Web designer settles on one.",
+            "example": "offer",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageKind"
+              }
+            ]
+          },
           "purpose": {
             "type": "string",
             "maxLength": 200,
@@ -59368,6 +59464,22 @@
       "TaskBriefDto": {
         "type": "object",
         "properties": {
+          "posts": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "description": "How many posts the Social manager writes; the same post on two channels is two. Its draft is counted against it.",
+            "example": 8
+          },
+          "mix": {
+            "description": "What the posts are, with `posts`: it decides the kind of each (an offer, a tip, a worry answered), so they do not all say the same. Left out: the Social manager varies them.",
+            "example": "launch",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostMix"
+              }
+            ]
+          },
           "pictures": {
             "maxItems": 8,
             "description": "The Designer's pictures, as decided: each with what it shows.",
@@ -59506,6 +59618,16 @@
             "description": "The campaign's direction: the idea, the mood, the setting and the occasion, in a few lines, written by the Team chat with the plan and given to every role that makes something for the campaign. Empty when there is none. Changed with `plan_editDirection` while the plan is a draft.",
             "example": "A warm winter evening at home: gifts being wrapped at a table, soft lamp light, the first cold week of the year."
           },
+          "style": {
+            "nullable": true,
+            "description": "The campaign's look: every picture and video made for it is made in it, by the same words each time. Chosen by the Team chat with the plan, changed with `plan_editDirection` while the plan is a draft. Null without a plan, and for one from before looks.",
+            "example": "natural",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CampaignStyle"
+              }
+            ]
+          },
           "tasks": {
             "description": "In the plan's order.",
             "type": "array",
@@ -59539,6 +59661,7 @@
           "id",
           "status",
           "direction",
+          "style",
           "tasks",
           "credits",
           "askedByName",
@@ -59567,7 +59690,7 @@
             "example": "A landing page for the gift sets, with the winter offer first"
           },
           "brief": {
-            "description": "What is decided for the task, in place of what was: the part of the task's own role (`pictures`, `video` or `page`). Left out: the brief stays as it is.",
+            "description": "What is decided for the task, in place of what was: the part of the task's own role (`posts`, `pictures`, `video` or `page`). Left out: the brief stays as it is.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/TaskBriefDto"
@@ -59587,6 +59710,15 @@
             "maxLength": 600,
             "description": "The campaign's direction as the person wants it. Kept when the plan is asked for again. Empty: cleared, and the next plan writes one anew.",
             "example": "A warm winter evening at home: gifts being wrapped at a table, soft lamp light."
+          },
+          "style": {
+            "description": "The campaign's look. Left out: it stays as it is.",
+            "example": "retro",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CampaignStyle"
+              }
+            ]
           }
         },
         "required": [
@@ -59725,13 +59857,13 @@
           "unavailable",
           "failed"
         ],
-        "description": "The video's music. `on`: it has music. `off`: none was asked for. `unavailable`: asked for, and no music model is chosen, so the video was made without it. `failed`: it could not be made this time, and the video was kept without it; the sound can be made again alone (`videoWork_changeSound`)."
+        "description": "The video's music. `on`: it has music. `off`: none was asked for. `unavailable`: asked for, and no music model could be used, so the video was made without it. `failed`: it could not be made this time, and the video was kept without it; the sound can be made again alone (`videoWork_changeSound`)."
       },
       "DraftSoundDto": {
         "type": "object",
         "properties": {
           "music": {
-            "description": "The video's music. `on`: it has music. `off`: none was asked for. `unavailable`: asked for, and no music model is chosen, so the video was made without it. `failed`: it could not be made this time, and the video was kept without it; the sound can be made again alone (`videoWork_changeSound`).",
+            "description": "The video's music. `on`: it has music. `off`: none was asked for. `unavailable`: asked for, and no music model could be used, so the video was made without it. `failed`: it could not be made this time, and the video was kept without it; the sound can be made again alone (`videoWork_changeSound`).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/SoundState"
@@ -60276,7 +60408,7 @@
         "properties": {
           "available": {
             "type": "boolean",
-            "description": "Music can be made now: staff chose a music model. False: a video asked with music is made without it, and says so on its draft (`sound.music` `unavailable`); never a failure."
+            "description": "Music can be made now: the music model can be used. False: a video asked with music is made without it, and says so on its draft (`sound.music` `unavailable`); never a failure."
           },
           "moodMax": {
             "type": "number",
@@ -60321,7 +60453,7 @@
         "properties": {
           "available": {
             "type": "boolean",
-            "description": "A voiceover can be made now: staff chose a speech model with a voice for Arabic or English. False: none is offered, and an ask with one is refused (`sound.voice.on`, `unavailable`)."
+            "description": "A voiceover can be made now: the speech model in use has a voice for Arabic or English. False: none is offered, and an ask with one is refused (`sound.voice.on`, `unavailable`)."
           },
           "languages": {
             "type": "array",
@@ -65562,6 +65694,15 @@
             "type": "string",
             "maxLength": 1000,
             "description": "What the person asks for in their own words. Never logged."
+          },
+          "kind": {
+            "description": "What kind of page it is: its sections and their order follow from it, each only with the facts it needs. Left out: the Web designer settles on one for an empty page, and a page written again keeps its shape.",
+            "example": "collection",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageKind"
+              }
+            ]
           },
           "pictures": {
             "type": "boolean",

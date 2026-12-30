@@ -215,7 +215,11 @@ describe("ChatPage", () => {
     });
     await page();
     const answers = await screen.findByRole("list", { name: "Quick answers" });
-    expect(within(answers).getAllByRole("button").map((b) => b.textContent)).toEqual(["Quality first", "The new brand"]);
+    expect(within(answers).getAllByRole("button").map((b) => b.textContent)).toEqual(["Quality first", "The new brand", "Write my own answer"]);
+    // An answer of their own: sends nothing, and leads to the message box.
+    fireEvent.click(within(answers).getByRole("button", { name: "Write my own answer" }));
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveFocus();
+    expect(sent).toBeUndefined();
     fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: "half a thought" } });
     fireEvent.click(within(answers).getByRole("button", { name: "The new brand" }));
     await waitFor(() => expect(sent).toEqual({ content: "The new brand" }));
@@ -233,15 +237,21 @@ describe("ChatPage", () => {
     expect(screen.queryByRole("list", { name: "Quick answers" })).not.toBeInTheDocument();
   });
 
-  it("an empty chat offers ways to start, which fill the composer", async () => {
+  it("an empty chat offers no way to start work that is turned off", async () => {
+    mockApi({ [`GET ${base}/c1`]: empty, "GET /v1/flags": () => ok({ agents: true, ai_media: false, ai_video: false, sites: true, site_pages: false }) });
+    await page();
+    const ways = await screen.findByRole("list", { name: "Ways to start" });
+    await waitFor(() => expect(within(ways).getAllByRole("button").map((b) => b.textContent)).toEqual(["Give me ideas", "Plan a campaign", "Write posts", "Add a product", "Design my store"]));
+  });
+
+  it("an empty chat offers a way to start each thing the chat can do, which fills the composer", async () => {
     mockApi({ [`GET ${base}/c1`]: empty });
     await page();
     expect(await screen.findByText("What can your team do for you?")).toBeInTheDocument();
     expect(screen.getByText("Everything starts here")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "A caption for a new product" }));
-    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue(
-      "A caption for a new product",
-    );
+    expect(within(screen.getByRole("list", { name: "Ways to start" })).getAllByRole("button").map((b) => b.textContent)).toEqual(["Give me ideas", "Plan a campaign", "Write posts", "Product pictures", "A short video", "A 3D model", "Add a product", "Design my store", "Make a page"]);
+    fireEvent.click(screen.getByRole("button", { name: "Product pictures" }));
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Make pictures of my product. I'll send you a photo of it.");
   });
 
   it("a message whose reply never started can be answered again", async () => {

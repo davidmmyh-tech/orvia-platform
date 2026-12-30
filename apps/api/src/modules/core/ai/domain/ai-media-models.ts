@@ -4,7 +4,7 @@ import type { AiMediaModel, Prisma } from "@/generated/prisma/client";
 import { StaffAlerts } from "@/infra/alerts/alerts.module";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { isSoundKind, MEDIA_MODEL, type MediaKind, type MediaModelFacts, type MediaPrice, type MediaSlot, type MediaVoice } from "@/infra/providers/media/media.port";
+import { MEDIA_MODEL, type MediaKind, type MediaModelFacts, type MediaPrice, type MediaSlot, type MediaVoice } from "@/infra/providers/media/media.port";
 import { ProviderError } from "@/infra/providers/provider-error";
 import { AI_SETTING_ID, utcDay } from "./ai-gate";
 import { AiEvent } from "./ai.events";
@@ -63,17 +63,14 @@ export class AiMediaModels {
     this.logger.setContext(AiMediaModels.name);
   }
 
-  /**
-   * The model that makes this kind: the one staff chose, else the provider's default. A sound kind
-   * (music, a voice) has no default: null until staff choose one. Null with no provider.
-   */
+  /** The model that makes this kind: the one staff chose, else the provider's default. Null with no provider. */
   async model(kind: MediaKind): Promise<string | null> {
     if (!this.provider) return null;
     const setting = await this.prisma.aiSetting.findUnique({ where: { id: AI_SETTING_ID }, select: { imageModel: true, model3dModel: true, videoModel: true, musicModel: true, speechModel: true, transcriptModel: true } });
-    return setting?.[SETTING_FIELD[kind]] ?? (isSoundKind(kind) ? null : this.provider.defaultModels[kind]);
+    return setting?.[SETTING_FIELD[kind]] ?? this.provider.defaultModels[kind];
   }
 
-  /** The facts of the model that makes this kind, when one is chosen and can be read. Null otherwise. */
+  /** The facts of the model that makes this kind, when there is one and it can be read. Null otherwise. */
   async factsFor(kind: MediaKind): Promise<MediaModelFacts | null> {
     const model = await this.model(kind);
     const row = model ? await this.ensure(model) : null;

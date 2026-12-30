@@ -25,10 +25,10 @@ export const ON_ITEMS = ["logo", "productName", "offer", "price", "text", "store
 export type OnItem = (typeof ON_ITEMS)[number];
 /** What a picture's band may hold: everything but the logo, which is on every campaign picture already, at its own place (`LOGO_MARK`). */
 export const PICTURE_ON_ITEMS = ON_ITEMS.filter((item) => item !== "logo");
-/** Where it sits on a picture: a band across the bottom, or a card in the bottom corner at the end of the line. */
-export const ON_PLACES = ["band", "corner"] as const;
+/** Where it sits on a picture: a headline written large straight on it, laid as the campaign's look says (campaign-styles.ts), a band across the bottom, or a card in the bottom corner at the end of the line. */
+export const ON_PLACES = ["headline", "band", "corner"] as const;
 export type OnPlace = (typeof ON_PLACES)[number];
-export const ON_PLACE_DEFAULT: OnPlace = "band";
+export const ON_PLACE_DEFAULT: OnPlace = "headline";
 /** The languages it is drawn in. `ar` is Egyptian Arabic for the platform's own words; a value is drawn as its source has it. */
 export const ON_LANGUAGES = ["ar", "en"] as const;
 export type OnLanguage = (typeof ON_LANGUAGES)[number];
@@ -155,7 +155,7 @@ export function withCatalogIds(written: unknown, catalog: { products: readonly O
     if (Array.isArray(value)) return value.map((each) => walk(each, shown));
     if (!isObject(value)) return value;
     const one = Array.isArray(value.products) && value.products.length === 1 ? value.products[0] : null;
-    const own = typeof value.product === "string" && value.product.trim() !== "" ? value.product : typeof one === "string" ? one : shown;
+    const own = typeof value.product === "string" && value.product.trim() !== "" ? value.product : typeof one === "string" ? one : isObject(one) && typeof one.name === "string" ? one.name : shown;
     return Object.fromEntries(
       Object.entries(value).map(([key, each]) => {
         if (key === "on" && isObject(each)) return [key, { ...choice(each, own), ...(isObject(each.end) ? { end: choice(each.end, own) } : {}) }];
@@ -239,12 +239,14 @@ export const shownNumber = (value: string | null | undefined): string | null => 
 /** What the Team chat is told of it, with the brief's shape (`BRIEF_SHAPE`): what it may put on, and that it never writes a value. */
 export const ON_SHAPE = [
   `"on" is what is put on a piece after it is made, by plain image work from the business's own data, never drawn by a model: use it only when it serves the piece, and never write a price, an offer, a name, an address or a number yourself. Its items: ${PICTURE_ON_ITEMS.map((item) => `"${item}"`).join(", ")}; a video's end card may also hold "logo". "productName" and "price" read the store's product named by "productId", "offer" the store's discount named by "discountId": each an id you read from the store's products or discounts, copied whole; with none read, leave the item out. "storeAddress", "whatsapp", "phone" and "address" (where the business is, in a line, only if it shows its address) are the business's own. "text" is the one line you may write yourself ("text", at most ${String(ON_TEXT_MAX)} characters, in the language of the goal): a call to act or the occasion, never a fact that has a source. No picture or video has words drawn in it by a model, so words the person wants on one go in "text", as they wrote them, and never in what a piece shows; when theirs are longer, say plainly that a longer text is not possible and offer a line that fits. What the business does not have is left off and said to the person.`,
-  `- on a picture: "on": {"items": [...], "place": "${ON_PLACES.join('" or "')}", "productId": id, "discountId": id, "text": "..."}; the logo is put on every picture already, so it is not an item there.`,
+  `- on a picture: "on": {"items": [...], "place": "${ON_PLACES.join('" or "')}", "productId": id, "discountId": id, "text": "..."}; the logo is put on every picture already, so it is not an item there. "headline" is the cleanest and right for most: "text" is written large straight on the picture, in the place the campaign's look keeps empty for it, and anything else small beside it. Write that line as a headline, 2 to 6 words a person reads at a glance, and choose at most two more items: a post that says one thing is read, one that says five is not. "band" is for a piece that must list several facts, "corner" for a picture that has to stay whole. Use one place for the whole campaign.`,
   `- on a video: "on": {"logo": true or false, "end": {"on": true, "items": [...], "productId": id, "discountId": id, "text": "..."}}: the logo sits in the corner for the whole video (on unless you say false), and "end" is a card shown for ${String(END_CARD_SECONDS)} seconds after the last scene, in the brand's colours and fonts. A video that loops has no end card.`,
 ].join("\n");
 
 /** Said to the Designer for a decided picture that has something put on it (`briefNote`): the place is left calm, and none of it is drawn. */
 export const onPlacedNote = (place: OnPlace): string =>
-  place === "band"
+  place === "headline"
+    ? "a headline is written large on it afterwards: the calm part it needs is added to your description, so write none of its words and place nothing of your own there"
+    : place === "band"
     ? "facts are put on it afterwards in a band across the bottom fifth: keep that part calm and plain, with nothing of the product and no face there"
     : "facts are put on it afterwards on a card in a bottom corner: keep the bottom third calm and plain, with nothing of the product and no face there";

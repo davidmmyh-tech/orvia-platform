@@ -8,6 +8,7 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { REDIS } from "@/infra/redis/redis.module";
 import type { Membership } from "@/modules/core/accounts/accounts.module";
+import { CAMPAIGN_STYLE_DEFAULT, type CampaignStyle, styleOf } from "./campaign-styles";
 import { ChatCampaigns } from "./chat-campaigns";
 import { AiRunner, Campaigns, type Dropped, droppedForLog, type MadeBy, madeBy, MediaRunner } from "@/modules/core/ai/ai.module";
 import { Briefs, firstJsonObject } from "@/modules/core/brief/brief.module";
@@ -17,6 +18,7 @@ import { Files } from "@/modules/core/files/files.module";
 import { PlanMakers } from "./plan-makers";
 import { PutOn } from "./put-on";
 import { changedPlan, directionOf, parsePlan, standingPlanNote, PLAN_ACTION, type PlanLine, planRequest, planRetryNote, planSystemTurn, type ReadPlan, startingStatus, storedLines, unavailableIn, VIDEO_MAKER, videoAfterPictures, withoutLine, withWhat } from "./plan-rules";
+import { severalProducts } from "./picture-products";
 import { CHANGEABLE } from "./posts";
 import { TEAM_CHAT, type RoleId, ROLES } from "./roles";
 import { briefPartOf, filesOfBrief, readBrief, storyboardProblem, type TaskBrief } from "./task-brief-rules";
@@ -59,6 +61,7 @@ const planSelect = {
   status: true,
   lines: true,
   direction: true,
+  style: true,
   credits: true,
   approvedAt: true,
   createdBy: { select: { name: true } },
@@ -122,10 +125,10 @@ export class Plans {
     const base = { accountId: caller.accountId, workspaceId, campaignId };
     try {
       // Asked again with a note: the draft as it is goes with it, so the change is made to it.
-      const draft = await this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: { lines: true, direction: true, directionEdited: true } });
+      const draft = await this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: { lines: true, direction: true, style: true, directionEdited: true } });
       // The person's own direction stands: the plan is written to it.
       const kept = draft?.directionEdited && draft.direction !== "" ? draft.direction : null;
-      const before = draft && note ? JSON.stringify({ direction: draft.direction, tasks: storedLines(draft.lines).map(({ role, what, brief }) => ({ role, what, ...(brief ? { brief } : {}) })) }) : null;
+      const before = draft && note ? JSON.stringify({ direction: draft.direction, ...(draft.style ? { style: draft.style } : {}), tasks: storedLines(draft.lines).map(({ role, what, brief }) => ({ role, what, ...(brief ? { brief } : {}) })) }) : null;
       const turns = [planSystemTurn(brief, makers, soundMade(await this.media.soundOptions())), planRequest({ now: this.clock.now(), ...context, makers, products: products.map((product) => product.name), note, before, direction: kept })];
       let credits = 0;
       let plan: ReadPlan | null = null;
@@ -174,7 +177,7 @@ export class Plans {
       }
       const now = this.clock.now();
       const { lines } = plan;
-      const data = { lines: lines as object[], direction: kept ?? plan.direction, directionEdited: kept !== null, credits, ...by, createdAt: now, createdById: userId };
+      const data = { lines: lines as object[], direction: kept ?? plan.direction, style: (kept === null ? null : styleOf(draft?.style)) ?? plan.style ?? CAMPAIGN_STYLE_DEFAULT, directionEdited: kept !== null, credits, ...by, createdAt: now, createdById: userId };
       // Approved meanwhile by someone else: their tasks stand.
       const { count } = await this.prisma.campaignPlan.updateMany({ where: { campaignId, status: "draft" }, data });
       if (count === 0) {
@@ -205,7 +208,10 @@ export class Plans {
     if (board) throw invalid(`brief.video.${board.field}`, board.rule);
     return this.change(caller, campaignId, taskId, async (lines) => {
       const line = lines.find((each) => each.id === taskId)!;
-      if (!briefPartOf(line.role)) throw invalid("brief", "role");
+      const part = briefPartOf(line.role);
+      // Another role's part is refused, never read as this one's being cleared.
+      const parts = Object.entries(brief).filter(([, value]) => value !== undefined);
+      if (!part || (parts.length > 0 && !parts.some(([key]) => key === part))) throw invalid("brief", "role");
       const read = readBrief(line.role, brief, { files: null, plan: true });
       const named = read ? filesOfBrief(read) : [];
       if ((await this.files.picturesAmong(workspaceId, named)).size !== named.length) throw invalid("brief", "exists");
@@ -216,18 +222,19 @@ export class Plans {
 
   /**
    * The person writes the campaign's direction themselves, on a draft plan. It is then theirs:
-   * asking for the plan again keeps it. Cleared (an empty text), the next plan writes one anew.
+   * asking for the plan again keeps it, and the look with it. Cleared (an empty text), the next
+   * plan writes one anew. `style`: the campaign's look; left out, it stays as it is.
    */
-  async editDirection(caller: Membership, campaignId: string, direction: string): Promise<PlanDto> {
+  async editDirection(caller: Membership, campaignId: string, direction: string, style?: CampaignStyle): Promise<PlanDto> {
     const workspaceId = caller.workspaceId!;
     await this.campaigns.assertIn(workspaceId, campaignId);
     const plan = await this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: { status: true } });
     if (plan?.status === "approved") throw alreadyApproved();
     if (!plan) throw noDraft();
     const kept = directionOf(direction);
-    const { count } = await this.prisma.campaignPlan.updateMany({ where: { campaignId, status: "draft" }, data: { direction: kept, directionEdited: kept !== "" } });
+    const { count } = await this.prisma.campaignPlan.updateMany({ where: { campaignId, status: "draft" }, data: { direction: kept, directionEdited: kept !== "", ...(style ? { style } : {}) } });
     if (count === 0) throw alreadyApproved();
-    this.logger.info({ event: PlanEvent.edited, accountId: caller.accountId, workspaceId, campaignId, direction: kept !== "" }, "Plan direction edited");
+    this.logger.info({ event: PlanEvent.edited, accountId: caller.accountId, workspaceId, campaignId, direction: kept !== "", ...(style ? { style } : {}) }, "Plan direction edited");
     return this.read(workspaceId, campaignId);
   }
 
@@ -243,18 +250,19 @@ export class Plans {
    * with `plan_changed` when a task it changes is no longer there;
    * `plan_page_unavailable` or `plan_video_unavailable` when a task is for a role that cannot
    * work here now (`assertAdoptable`), and `validation_failed` when the tasks are no plan at all.
-   * `direction`: the campaign's, as proposed and as the person left it on the card.
+   * `direction`: the campaign's, as proposed and as the person left it on the card. `style`: its
+   * look, the same way; none is the default for a new plan, and leaves an approved one's as it is.
    */
-  async adopt(caller: Membership, userId: string, campaignId: string, tasks: unknown, photos: readonly string[] = [], direction = ""): Promise<PlanDto> {
+  async adopt(caller: Membership, userId: string, campaignId: string, tasks: unknown, photos: readonly string[] = [], direction = "", style: CampaignStyle | null = null): Promise<PlanDto> {
     const workspaceId = caller.workspaceId!;
     await this.campaigns.assertIn(workspaceId, campaignId);
     const approved = (await this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: { status: true } }))?.status === "approved";
     const proposed = await this.linesOf(workspaceId, await this.assertAdoptable(workspaceId, tasks), tasks, photos, direction);
     if (!proposed) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "The proposed tasks are not a plan this workspace can run", [{ field: "tasks", rule: "plan" }]);
     const { lines } = proposed;
-    if (approved) return this.reapprove(caller, userId, campaignId, lines, proposed.changes, proposed.direction);
+    if (approved) return this.reapprove(caller, userId, campaignId, lines, proposed.changes, proposed.direction, style);
     const now = this.clock.now();
-    const data = { lines: lines as object[], direction: proposed.direction, directionEdited: false, credits: 0, createdAt: now, createdById: userId };
+    const data = { lines: lines as object[], direction: proposed.direction, style: style ?? CAMPAIGN_STYLE_DEFAULT, directionEdited: false, credits: 0, createdAt: now, createdById: userId };
     const { count } = await this.prisma.campaignPlan.updateMany({ where: { campaignId, status: "draft" }, data });
     if (count === 0) await this.prisma.campaignPlan.create({ data: { campaignId, workspaceId, ...data } });
     this.logger.info({ event: PlanEvent.drafted, accountId: caller.accountId, workspaceId, campaignId, tasks: lines.length, credits: 0, from: "chat" }, "Plan given from a chat");
@@ -284,11 +292,15 @@ export class Plans {
     const planned = parsePlan(JSON.stringify({ direction, tasks }), makers, products, () => left.shift() ?? randomUUID(), files);
     if (!planned) return null;
     const designers = new Set(planned.lines.filter((line) => line.role === "designer").map((line) => line.id));
-    // The product's photos go to whoever draws it: the Designer's pictures start from them. A video with a storyboard starts from what its scenes name; one with none and no Designer's pictures to wait for is made of the photos themselves.
+    // Of several products, a photo no picture ties to one could be shown as another: the Designer is given only those that are tied.
+    const several = severalProducts(planned.lines.map((line, index) => ({ products: (tasks as Array<{ products?: string[] | null }>)[index]?.products, brief: line.brief })));
+    // The product's photos go to whoever draws it: the Designer's pictures start from them, by what was decided for each when something was. A video with a storyboard starts from what its scenes name; one with none and no Designer's pictures to wait for is made of the photos themselves.
     const given = (line: PlanLine): PlanLine =>
       line.role === VIDEO_MAKER && line.brief?.video
         ? { ...line, sourceFileIds: filesOfBrief(line.brief) }
-        : photos.length === 0
+        : line.role === "designer" && line.brief?.pictures
+          ? { ...line, sourceFileIds: filesOfBrief(line.brief) }
+          : photos.length === 0 || (line.role === "designer" && several)
           ? line
           : line.role === "designer"
             ? { ...line, sourceFileIds: [...photos] }
@@ -305,7 +317,7 @@ export class Plans {
    * out, and what waited for one waits for the new one (changedPlan). The posts of the new tasks
    * are stored once all of the campaign is approved again (Posts.storeForCampaign).
    */
-  private async reapprove(caller: Membership, userId: string, campaignId: string, lines: PlanLine[], changes: ReadonlyMap<string, string>, direction: string): Promise<PlanDto> {
+  private async reapprove(caller: Membership, userId: string, campaignId: string, lines: PlanLine[], changes: ReadonlyMap<string, string>, direction: string, style: CampaignStyle | null): Promise<PlanDto> {
     const workspaceId = caller.workspaceId!;
     const counts = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT 1 FROM "campaign_plans" WHERE "campaign_id" = ${campaignId}::uuid FOR UPDATE`;
@@ -321,7 +333,7 @@ export class Plans {
         await tx.campaignTask.update({ where: { id: before }, data: { status: "cancelled", replacedById: line, error: null, changeNote: null, changePicture: null, updatedAt: now }, select: { id: true } });
         await tx.campaignTask.updateMany({ where: { campaignId, waitsForId: before, id: { not: line }, status: { not: "cancelled" } }, data: { waitsForId: line } });
       }
-      await tx.campaignPlan.update({ where: { id: plan.id }, data: { approvedAt: now, approvedById: userId, postsStoredAt: null, ...(direction ? { direction } : {}) }, select: { id: true } });
+      await tx.campaignPlan.update({ where: { id: plan.id }, data: { approvedAt: now, approvedById: userId, postsStoredAt: null, ...(direction ? { direction } : {}), ...(style ? { style } : {}) }, select: { id: true } });
       return { ended: ended.length, posts: off.count };
     });
     this.logger.info({ event: PlanEvent.changed, accountId: caller.accountId, workspaceId, campaignId, userId, tasks: lines.length, ...counts }, "Approved plan changed and approved again");
@@ -332,7 +344,8 @@ export class Plans {
   /** The tasks of a plan's lines, from `first` on in its order. First without what they wait for, so the order of the rows does not matter. */
   private async createTasks(tx: Prisma.TransactionClient, of: { planId: string; campaignId: string; workspaceId: string }, lines: readonly PlanLine[], first: number, now: Date): Promise<void> {
     await tx.campaignTask.createMany({
-      data: lines.map((line, index) => ({ id: line.id, ...of, role: line.role, make: line.role === VIDEO_MAKER ? VIDEO_MAKE : null, format: line.brief?.video?.shape ?? null, ...(line.brief ? { brief: line.brief as unknown as Prisma.InputJsonObject } : {}), what: line.what, productIds: line.productIds, sourceFileIds: line.sourceFileIds ?? [], position: first + index, status: startingStatus(line), createdAt: now, updatedAt: now })),
+      data: lines.map((line, index) => ({ id: line.id, ...of, role: line.role, make: line.role === VIDEO_MAKER ? VIDEO_MAKE : null, format: line.brief?.video?.shape ?? null, ...(line.brief ? { brief: line.brief as unknown as Prisma.InputJsonObject } : {}), what: line.what, productIds: line.productIds, // A photo the person put on a picture on the plan page starts it too.
+        sourceFileIds: line.sourceFileIds ?? (line.role === "designer" ? filesOfBrief(line.brief) : []), position: first + index, status: startingStatus(line), createdAt: now, updatedAt: now })),
     });
     for (const line of lines.filter((each) => each.waitsForId)) await tx.campaignTask.update({ where: { id: line.id }, data: { waitsForId: line.waitsForId }, select: { id: true } });
   }
@@ -371,13 +384,14 @@ export class Plans {
       where: { workspaceId, status: "approved", campaignId: { in: told.map((campaign) => campaign.id) } },
       select: {
         campaignId: true,
+        style: true,
         tasks: { where: { status: { not: "cancelled" } }, orderBy: { position: "asc" }, select: { id: true, role: true, waitsForId: true, what: true, status: true } },
         campaign: { select: { posts: { orderBy: { scheduledAt: "asc" }, take: STANDING_POSTS, select: { taskId: true, channel: true, scheduledAt: true, fileId: true, videoFileId: true, publishState: true } } } },
       },
     });
     return standingPlanNote(told.flatMap(({ id, title }) => {
       const plan = plans.find((each) => each.campaignId === id);
-      return plan ? [{ title, tasks: plan.tasks, posts: plan.campaign.posts.map((post) => ({ taskId: post.taskId, channel: post.channel, at: `${cairoTime(post.scheduledAt)}, ${daysAway(post.scheduledAt, this.clock.now())}`, picture: post.fileId !== null, video: post.videoFileId !== null, state: post.publishState })) }] : [];
+      return plan ? [{ title, style: styleOf(plan.style), tasks: plan.tasks, posts: plan.campaign.posts.map((post) => ({ taskId: post.taskId, channel: post.channel, at: `${cairoTime(post.scheduledAt)}, ${daysAway(post.scheduledAt, this.clock.now())}`, picture: post.fileId !== null, video: post.videoFileId !== null, state: post.publishState })) }] : [];
     }));
   }
 
@@ -414,13 +428,13 @@ export class Plans {
 
   private async read(workspaceId: string, campaignId: string): Promise<PlanDto> {
     const [plan, { products }] = await Promise.all([this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: planSelect }), this.briefs.get(workspaceId)]);
-    if (!plan) return { id: null, status: "none", direction: "", tasks: [], credits: 0, askedByName: null, approvedAt: null, approvedByName: null };
+    if (!plan) return { id: null, status: "none", direction: "", style: null, tasks: [], credits: 0, askedByName: null, approvedAt: null, approvedByName: null };
     const names = new Map(products.map((product) => [product.id, product.name]));
     const productsOf = (ids: readonly string[]) => ids.filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id)! }));
     const tasks: PlanTaskDto[] =
       plan.status === "approved"
         ? plan.tasks.map((task) => ({ id: task.id, role: task.role as RoleId, what: task.what, products: productsOf(task.productIds), waitsForId: task.waitsForId, status: task.status, error: task.error as TaskError | null, credits: task.credits, brief: briefOf(task.role, task.brief), dropped: [] }))
         : storedLines(plan.lines).map((line) => ({ id: line.id, role: line.role, what: line.what, products: productsOf(line.productIds), waitsForId: line.waitsForId, status: null, error: null, credits: 0, brief: line.brief ?? null, dropped: line.dropped ?? [] }));
-    return { id: plan.id, status: plan.status, direction: plan.direction, tasks, credits: plan.credits, askedByName: plan.createdBy?.name ?? null, approvedAt: plan.approvedAt, approvedByName: plan.approvedBy?.name ?? null };
+    return { id: plan.id, status: plan.status, direction: plan.direction, style: styleOf(plan.style), tasks, credits: plan.credits, askedByName: plan.createdBy?.name ?? null, approvedAt: plan.approvedAt, approvedByName: plan.approvedBy?.name ?? null };
   }
 }

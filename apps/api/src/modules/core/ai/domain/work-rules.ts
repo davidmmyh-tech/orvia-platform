@@ -66,12 +66,17 @@ function kindFix(kind: string, payload: unknown, offered: ReadonlyMap<string, Pr
   return holder ? `${said}: this is one role's work inside a "${holder.kind}" item, so write it as a task there: move the item into its "tasks" with "role": "${kind}" in place of "kind", add "what" (what to make, in a line) when it has none, and copy ${keys} as they are, in that task beside "what", never put into a sentence. The other roles' tasks go in the same item. The kinds are ${names}` : `${said}. The kinds are ${names}`;
 }
 
+/** The places of the items that may not stand beside another item of the same work (`ProposalKind.apartFrom`). */
+export const apartItems = (items: readonly WorkItem[], kindOf: (kind: string) => ProposalKind | null | undefined): number[] =>
+  items.flatMap((item, index) => (kindOf(item.kind)?.apartFrom?.(item.payload).some((other) => items.some((each) => each.kind === other)) ? [index] : []));
+
 /**
  * The items worth keeping from what an answer wrote, in its order: of a kind offered now, that its
  * schema reads, naming no picture but those sent in the chat, or made in it and approved where the
  * kind takes those (`sent`, `made`, ProposalKind.keepPictures),
  * one of a kind a work holds once (`once`), and WORK_ITEMS_MAX at most. An item that does not pass
- * is dropped alone, the work stands while one item is left, and every loss is told (`dropped`).
+ * is dropped alone, as is one that is never handed over beside another in it (`apartFrom`), the
+ * work stands while one item is left, and every loss is told (`dropped`).
  *
  * A role's name written for its kind is taken as that kind only where it is certain
  * (`ProposalKind.aliases`), and only when every other item names a real kind: beside items that
@@ -79,6 +84,7 @@ function kindFix(kind: string, payload: unknown, offered: ReadonlyMap<string, Pr
  */
 export function readWork(written: readonly WrittenProposal[], offered: ReadonlyMap<string, ProposalKind>, sent: ReadonlySet<string>, made: ReadonlySet<string> = new Set()): ReadWork {
   const items: WorkItem[] = [];
+  const paths: string[] = [];
   const dropped: Dropped[] = [];
   const all = written.flatMap(writtenItems);
   const alias = (kind: string) => [...offered.values()].find((each) => each.aliases?.includes(kind));
@@ -106,6 +112,7 @@ export function readWork(written: readonly WrittenProposal[], offered: ReadonlyM
     const held = !parsed.success ? null : of.keepPictures ? of.keepPictures(parsed.data, sent, made) : parsed.data;
     if (held !== null) {
       items.push({ kind: of.kind, payload: held as Record<string, unknown> });
+      paths.push(path);
       dropped.push(...losses);
       continue;
     }
@@ -114,7 +121,9 @@ export function readWork(written: readonly WrittenProposal[], offered: ReadonlyM
     const why = [...issues.map((issue) => `${issue.at ? `${issue.at}: ` : ""}${issue.fix}`), ...losses.map((loss) => `${loss.path.slice(path.length + 1)}: ${loss.fix}`)];
     lost([...new Set([...issues.map((issue) => (issue.at ? `${issue.at}=${issue.code}` : issue.code)), ...losses.map((loss) => loss.code)])].slice(0, 5).join(",") || "not_read", why.join("; ") || "it could not be read");
   }
-  return { items, dropped };
+  const apart = apartItems(items, (kind) => offered.get(kind));
+  for (const index of apart) dropped.push({ part: "apart", path: paths[index]!, code: "made_apart", fix: `leave this item out: "${items[index]!.kind}" work of this sort is made on its own, never in one block with ${offered.get(items[index]!.kind)!.apartFrom!(items[index]!.payload).map((kind) => `"${kind}"`).join(", ")}` });
+  return { items: items.filter((_, index) => !apart.includes(index)), dropped };
 }
 
 /** A work as it is stored: each item's kind beside its own keys, as the Team chat writes it, and what of the work was lost (`dropped`), when something was. */

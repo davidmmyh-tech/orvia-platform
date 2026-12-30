@@ -175,11 +175,11 @@ function ChoiceEditor<T extends OnChoice>({ workspaceId, value, onChange, allowe
   );
 }
 
-const NO_PICTURE_ON: PictureOn = { items: [], text: "", productId: null, discountId: null, language: null, place: "band" };
+const NO_PICTURE_ON: PictureOn = { items: [], text: "", productId: null, discountId: null, language: null, place: "headline" };
 
 /**
- * What goes on one picture of a Designer's task, and where: a band across the bottom or a card in
- * the bottom corner. The logo is not a choice here: every campaign picture carries it already.
+ * What goes on one picture of a Designer's task, and where: a headline written on it, a band
+ * across the bottom or a card in the bottom corner. The logo is not a choice here: every campaign picture carries it already.
  * Controlled.
  */
 export function PictureOnEditor({ workspaceId, value, onChange, disabled = false }: { workspaceId: string; value: PictureOn | null | undefined; onChange: (next: PictureOn) => void; disabled?: boolean }) {
@@ -196,7 +196,7 @@ export function PictureOnEditor({ workspaceId, value, onChange, disabled = false
           <p id={`${id}-place`} className="text-[13px] font-medium">
             {t("team.on.place")}
           </p>
-          <RadioGroup dir={locale === "ar" ? "rtl" : "ltr"} aria-labelledby={`${id}-place`} value={on.place ?? "band"} disabled={disabled} onValueChange={(place) => onChange({ ...on, place: place as OnPlace })} className="flex flex-wrap gap-2">
+          <RadioGroup dir={locale === "ar" ? "rtl" : "ltr"} aria-labelledby={`${id}-place`} value={on.place ?? "headline"} disabled={disabled} onValueChange={(place) => onChange({ ...on, place: place as OnPlace })} className="flex flex-wrap gap-2">
             {ON_PLACES.map((place) => (
               <label key={place} htmlFor={`${id}-place-${place}`} className={radio}>
                 <RadioGroupItem id={`${id}-place-${place}`} value={place} />

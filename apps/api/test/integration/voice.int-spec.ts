@@ -1,5 +1,6 @@
-import { SAYS, SIMULATED_MEDIA_COST, SIMULATED_SOUND_MODELS, type SimulatedMediaModel } from "@/infra/providers/media/adapters/simulated-media.adapter";
+import { SAYS, SIMULATED_MEDIA_COST, type SimulatedMediaModel } from "@/infra/providers/media/adapters/simulated-media.adapter";
 import { MEDIA_MODEL } from "@/infra/providers/media/media.port";
+import { AiMediaModels } from "@/modules/core/ai/domain/ai-media-models";
 import { VOICE_ACTION } from "@/modules/core/ai/domain/voice-messages";
 import { VOICE_BYTES_MAX } from "@/modules/core/ai/domain/voice-rules";
 import { accountsFixtures } from "./accounts-fixtures";
@@ -24,9 +25,10 @@ describe("A spoken message (integration)", () => {
     await t.createStaff({ username: "test-admin-1", role: "admin" });
     admin = await newBrowser(t);
     await admin.signIn("test-admin-1");
-    await admin.put("/v1/admin/ai-settings", { revision: 0, ...SETTINGS, transcriptModel: SIMULATED_SOUND_MODELS.transcript }).expect(200);
+    await admin.put("/v1/admin/ai-settings", { revision: 0, ...SETTINGS }).expect(200);
     t.app.get<SimulatedMediaModel>(MEDIA_MODEL).requests.length = 0;
   });
+  afterEach(() => jest.restoreAllMocks());
   afterAll(() => t.app.close());
 
   const speak = (browser: Browser, workspaceId: string, bytes: Buffer) => browser.upload(`/v1/workspaces/${workspaceId}/chat/voice`, {}, { bytes, name: "voice" });
@@ -53,14 +55,14 @@ describe("A spoken message (integration)", () => {
     expect(await t.prisma.aiCall.findFirst({ where: { status: "failed" }, select: { credits: true, costMicroUsd: true } })).toEqual({ credits: 0, costMicroUsd: 0 });
   });
 
-  it("is offered only while a model is chosen and chat is on, and never for another account's workspace", async () => {
+  it("is offered with the default model, only while a model can be used and chat is on, and never for another account's workspace", async () => {
     const owner = await fx.account("owner-1@example.test");
     const other = await fx.account("owner-2@example.test");
     const workspaceId = owner.workspaces[0]!.id;
     const offered = async () => (await owner.browser.get(`/v1/workspaces/${workspaceId}/chat/conversations`).expect(200)).body.data.voice as boolean;
     expect(await offered()).toBe(true);
     await speak(other.browser, workspaceId, recording("hello")).expect(404);
-    await admin.put("/v1/admin/ai-settings", { revision: 1, ...SETTINGS, transcriptModel: null }).expect(200);
+    jest.spyOn(t.app.get(AiMediaModels, { strict: false }), "model").mockResolvedValue(null);
     expect(await offered()).toBe(false);
     expect((await speak(owner.browser, workspaceId, recording("hello")).expect(503)).body.errorCode).toBe("ai_unavailable");
     await t.setFlag("ai_chat", false);

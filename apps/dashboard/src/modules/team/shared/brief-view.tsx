@@ -2,39 +2,49 @@ import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { PictureTile } from "@/lib/files/picture-tile";
 import { useT } from "@/lib/i18n";
-import { isLongBrief, soundOf, type Storyboard, type TaskBrief, videoOnOf, type VideoSound } from "./brief";
+import { isLongBrief, productsShown, soundOf, type Storyboard, type TaskBrief, videoOnOf, type VideoSound } from "./brief";
 import { PictureOnView, VideoOnView } from "./on-view";
 
 /**
- * What was decided for a task, read only (plan-and-tasks.md, Briefs): the pictures of a Designer's
- * task (what each shows, its product, its photos, its format), a video's storyboard (its shape,
+ * What was decided for a task, read only (plan-and-tasks.md, Briefs): how many posts a Social manager's task writes, the pictures of a Designer's
+ * task (what each shows, its products with their photos, its format), a video's storyboard (its shape,
  * whether it loops, its sound, and each scene with what it starts from and what happens in it), a page's
- * purpose and sections; and what is put on a picture or a video after it is made. The same on a plan's line, a chat's card and a draft in review. UI only.
+ * kind, purpose and sections; and what is put on a picture or a video after it is made. The same on a plan's line, a chat's card and a draft in review. UI only.
  */
 export function BriefView({ workspaceId, brief }: { workspaceId: string; brief: TaskBrief }) {
-  const { t } = useT();
+  const { t, locale } = useT();
+  const comma = locale === "ar" ? "، " : ", ";
   return (
     <div className="space-y-2 text-[13px]">
+      {brief.posts && <p>{[t("team.brief.posts", { count: String(brief.posts) }), brief.mix && t("team.mix.is", { mix: t(`team.mix.${brief.mix}`) })].filter(Boolean).join(" · ")}</p>}
       {brief.pictures && brief.pictures.length > 0 && (
         <ol aria-label={t("team.brief.pictures")} className="space-y-1.5">
-          {brief.pictures.map((picture, index) => (
-            <li key={index} className="flex gap-2">
-              <span className="shrink-0 tabular-nums text-muted-foreground">{index + 1}.</span>
-              <div className="min-w-0 space-y-1">
-                <p dir="auto">{picture.shows}</p>
-                {(picture.product || picture.format) && (
-                  <p className="text-muted-foreground">{[picture.product && t("team.brief.picture.product", { name: picture.product }), picture.format && t(`team.work.format.${picture.format}`)].filter(Boolean).join(" · ")}</p>
-                )}
-                {picture.photos.length > 0 && <Tiles workspaceId={workspaceId} label={t("team.brief.photos")} fileIds={picture.photos} name="team.product.photo" />}
-                <PictureOnView workspaceId={workspaceId} on={picture.on} />
-              </div>
-            </li>
-          ))}
+          {brief.pictures.map((picture, index) => {
+            const { shown, without } = productsShown(picture.products);
+            const drawn = picture.products.filter((product) => product.photos.length > 0);
+            return (
+              <li key={index} className="flex gap-2">
+                <span className="shrink-0 tabular-nums text-muted-foreground">{index + 1}.</span>
+                <div className="min-w-0 space-y-1">
+                  <p dir="auto">{picture.shows}</p>
+                  {(shown.length > 0 || picture.format) && (
+                    <p className="text-muted-foreground">{[shown.length > 0 && t(shown.length > 1 ? "team.brief.picture.products" : "team.brief.picture.product", { name: shown.join(comma) }), picture.format && t(`team.work.format.${picture.format}`)].filter(Boolean).join(" · ")}</p>
+                  )}
+                  {drawn.map((product, at) => (
+                    <Tiles key={at} workspaceId={workspaceId} label={drawn.length > 1 && product.name ? t("team.brief.photos.of", { name: product.name }) : t("team.brief.photos")} fileIds={product.photos} name="team.product.photo" />
+                  ))}
+                  {without.length > 0 && <p className="text-muted-foreground">{t("team.brief.picture.without", { name: without.join(comma) })}</p>}
+                  <PictureOnView workspaceId={workspaceId} on={picture.on} />
+                </div>
+              </li>
+            );
+          })}
         </ol>
       )}
       {brief.video && <StoryboardView workspaceId={workspaceId} board={brief.video} />}
       {brief.page && (
         <div className="space-y-1">
+          {brief.page.kind && <p>{t("team.pageKind.is", { kind: t(`team.pageKind.${brief.page.kind}`) })}</p>}
           {brief.page.purpose && (
             <p>
               <span className="text-muted-foreground">{t("team.brief.page.purpose")}</span> <span dir="auto">{brief.page.purpose}</span>
@@ -122,6 +132,7 @@ export function StoryboardView({ workspaceId, board }: { workspaceId: string; bo
                   </>
                 ) : null}
               </p>
+              {scene.shot && !board.scroll && <p className="text-muted-foreground">{t("team.shot.is", { shot: t(`team.shot.${scene.shot}`) })}</p>}
               <div className="flex flex-wrap items-center gap-1.5">
                 {scene.kind === "picture" && scene.fileId && <PictureTile workspaceId={workspaceId} fileId={scene.fileId} name={t("team.video.picture.n", { n: String(index + 1) })} className="size-10" />}
                 {scene.kind === "product" && (scene.photos ?? []).map((fileId, at) => <PictureTile key={fileId} workspaceId={workspaceId} fileId={fileId} name={t("team.product.photo", { n: String(at + 1) })} className="size-10" />)}

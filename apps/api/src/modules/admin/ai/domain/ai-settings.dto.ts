@@ -21,13 +21,13 @@ export class AiSettingDto {
   @ApiProperty({ type: String, nullable: true, description: "The model that makes a video's clips. Null: the provider's default.", example: "minimax:h3@max-turbo" })
   videoModel: string | null;
 
-  @ApiProperty({ type: String, nullable: true, description: "The model that makes a video's music. Null: none is chosen, and videos are made without music. There is no default.", example: "simulated-music" })
+  @ApiProperty({ type: String, nullable: true, description: "The model that makes a video's music. Null: the provider's default.", example: "simulated-music" })
   musicModel: string | null;
 
-  @ApiProperty({ type: String, nullable: true, description: "The model that speaks a video's voiceover. Null: none is chosen, and no voiceover is offered. There is no default.", example: "simulated-speech" })
+  @ApiProperty({ type: String, nullable: true, description: "The model that speaks a video's voiceover. Null: the provider's default.", example: "simulated-speech" })
   speechModel: string | null;
 
-  @ApiProperty({ type: String, nullable: true, description: "The model that writes a spoken message down. Null: none is chosen, and the chat offers no microphone. There is no default.", example: "simulated-transcript" })
+  @ApiProperty({ type: String, nullable: true, description: "The model that writes a spoken message down. Null: the provider's default.", example: "simulated-transcript" })
   transcriptModel: string | null;
 
   @ApiProperty({ type: Number, nullable: true, description: "The cost one credit covers, in millionths of a US dollar.", example: 1_000 })
@@ -143,10 +143,10 @@ export class AiMediaStateDto {
   @ApiProperty({ type: String, nullable: true, description: "The media provider in use (`AI_MEDIA_PROVIDER`); null when disabled.", example: "simulated" })
   provider: string | null;
 
-  @ApiProperty({ type: String, nullable: true, description: "The model that makes this kind now: the one staff chose, else the default. Null for `music` and `speech` until staff choose one: a video is then made without music, and no voiceover is offered.", example: "ideogram:4.6@0" })
+  @ApiProperty({ type: String, nullable: true, description: "The model that makes this kind now: the one staff chose, else the default. Null when no provider is configured.", example: "ideogram:4.6@0" })
   model: string | null;
 
-  @ApiProperty({ type: String, nullable: true, description: "The provider's default model, used while none is chosen. Null for `music` and `speech`, which have none." })
+  @ApiProperty({ type: String, nullable: true, description: "The provider's default model, used while none is chosen. Null when no provider is configured." })
   defaultModel: string | null;
 
   @ApiProperty({ type: AiMediaFactsDto, nullable: true, description: "The model's prices and what it accepts, as last read. Null until read: it is read at the first use, on a refresh, and every day." })
@@ -301,21 +301,21 @@ export class SetAiSettingsDto {
   @Matches(/^[A-Za-z0-9][A-Za-z0-9:@._-]*$/)
   videoModel?: string | null;
 
-  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 120, description: "The model that makes a video's music: one asked in words that answers an MP3 and can be told to leave voices out. Null: none, and videos are made without music. Left out: unchanged.", example: "simulated-music" })
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 120, description: "The model that makes a video's music: one asked in words that answers an MP3 and can be told to leave voices out. Null: the provider's default. Left out: unchanged.", example: "simulated-music" })
   @ValidateIf((dto: SetAiSettingsDto) => dto.musicModel != null)
   @IsString()
   @MaxLength(120)
   @Matches(/^[A-Za-z0-9][A-Za-z0-9:@._-]*$/)
   musicModel?: string | null;
 
-  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 120, description: "The model that speaks a video's voiceover: one that lists its voices, speaks Arabic or English and answers an MP3. Null: none, and no voiceover is offered. Left out: unchanged.", example: "simulated-speech" })
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 120, description: "The model that speaks a video's voiceover: one that lists its voices, speaks Arabic or English and answers an MP3. Null: the provider's default. Left out: unchanged.", example: "simulated-speech" })
   @ValidateIf((dto: SetAiSettingsDto) => dto.speechModel != null)
   @IsString()
   @MaxLength(120)
   @Matches(/^[A-Za-z0-9][A-Za-z0-9:@._-]*$/)
   speechModel?: string | null;
 
-  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 120, description: "The model that writes a spoken message down: one made for it, priced by the second. Null: none, and the chat offers no microphone. Left out: unchanged.", example: "simulated-transcript" })
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 120, description: "The model that writes a spoken message down: one made for it, priced by the second. Null: the provider's default. Left out: unchanged.", example: "simulated-transcript" })
   @ValidateIf((dto: SetAiSettingsDto) => dto.transcriptModel != null)
   @IsString()
   @MaxLength(120)

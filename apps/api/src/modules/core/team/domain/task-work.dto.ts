@@ -55,7 +55,7 @@ export class DraftPostDto {
 }
 
 export class DraftSoundDto {
-  @ApiProperty({ enum: SOUND_STATES, enumName: "SoundState", description: "The video's music. `on`: it has music. `off`: none was asked for. `unavailable`: asked for, and no music model is chosen, so the video was made without it. `failed`: it could not be made this time, and the video was kept without it; the sound can be made again alone (`videoWork_changeSound`)." })
+  @ApiProperty({ enum: SOUND_STATES, enumName: "SoundState", description: "The video's music. `on`: it has music. `off`: none was asked for. `unavailable`: asked for, and no music model could be used, so the video was made without it. `failed`: it could not be made this time, and the video was kept without it; the sound can be made again alone (`videoWork_changeSound`)." })
   music: SoundState;
 
   @ApiProperty({ type: String, nullable: true, description: "The mood the music was made in. Null: no music was made.", example: "calm, warm and light" })

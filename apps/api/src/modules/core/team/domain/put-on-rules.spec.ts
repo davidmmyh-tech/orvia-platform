@@ -10,7 +10,7 @@ const F = "9d2d8e2a-5c77-4e9a-9b5a-3f4b5c6d7e8f";
 describe("what goes on a picture", () => {
   it("keeps only listed items, once each, in the list's order, with the place", () => {
     expect(readPictureOn({ items: ["price", "bogus", "offer", "price", "productName"], productId: P, discountId: D, place: "corner" })).toEqual({ items: ["productName", "offer", "price"], text: "", productId: P, discountId: D, language: null, place: "corner" });
-    expect(readPictureOn({ items: ["storeAddress"], place: "middle" })!.place).toBe("band");
+    expect(readPictureOn({ items: ["storeAddress"], place: "middle" })!.place).toBe("headline");
   });
 
   it("never holds the logo: every campaign picture carries it already", () => {
@@ -86,7 +86,7 @@ describe("what goes on a video", () => {
 describe("briefs carry what goes on", () => {
   it("a Designer's picture keeps its `on`, and one with none has null", () => {
     const brief = readBrief("designer", { pictures: [{ shows: "The set on a table", on: { items: ["price", "offer", "productName"], productId: P, discountId: D } }, { shows: "The beans" }] }, { files: null, plan: true })!;
-    expect(brief.pictures![0]!.on).toEqual({ items: ["productName", "offer", "price"], text: "", productId: P, discountId: D, language: null, place: "band" });
+    expect(brief.pictures![0]!.on).toEqual({ items: ["productName", "offer", "price"], text: "", productId: P, discountId: D, language: null, place: "headline" });
     expect(brief.pictures![1]!.on).toBeNull();
     // What it built reads as itself: what is stored is what the reader made.
     expect(readBrief("designer", brief, { files: null, plan: true })).toEqual(brief);
@@ -164,6 +164,7 @@ describe("what the team is told", () => {
 
   it("the Designer: the place is left calm, and no fact is ever a drawn word", () => {
     expect(onPlacedNote("band")).toContain("a band across the bottom");
+    expect(onPlacedNote("headline")).toContain("write none of its words");
     expect(onPlacedNote("corner")).toContain("a card in a bottom corner");
     for (const place of ["band", "corner"] as const) expect(onPlacedNote(place)).toContain("put on it afterwards");
     expect(PICTURE_NOTE).toContain(WRITES_NO_WORDS);

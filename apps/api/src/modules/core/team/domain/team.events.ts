@@ -44,6 +44,8 @@ export const TaskEvent = {
   fullAsked: "task.full_asked",
   approved: "task.approved",
   setCutShort: "task.set_cut_short",
+  /** A draft held fewer posts than were decided, and was asked for again once. */
+  postsMissing: "task.posts_missing",
   changesAsked: "task.changes_asked",
   draftMade: "draft.made",
   runFailed: "task.run_failed",

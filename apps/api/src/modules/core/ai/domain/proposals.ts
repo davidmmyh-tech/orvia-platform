@@ -8,12 +8,12 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { manages, type Membership } from "@/modules/core/accounts/accounts.module";
 import { Realtime } from "@/modules/core/realtime/realtime.module";
 import { ChatEvent } from "./ai.events";
-import { type Dropped, droppedParts } from "./dropped-rules";
+import { type Dropped, droppedNote, droppedParts } from "./dropped-rules";
 import type { ChatProposalDto, ProposalItemDto, ProposalStatus } from "./chat.dto";
 import { NOTES_AFTER_START, type ProposalAsk, type ProposalKind, ProposalKinds, type ProposalNote, type ProposalResult } from "./proposal-kinds";
 import { splitProposals, type UnreadBlock, type WrittenProposal } from "./proposal-rules";
 import { RunningReplies } from "./running-replies";
-import { cardNote, type ItemResult, readWork, type ReadWork, standingOf, startedIds, startedWork, statusAfter, storedDropped, storedItems, storedResults, type Talk, UNDECIDED, withReplaced, WORK_KIND, type WorkItem, workPayload } from "./work-rules";
+import { apartItems, cardNote, type ItemResult, readWork, type ReadWork, standingOf, startedIds, startedWork, statusAfter, storedDropped, storedItems, storedResults, type Talk, UNDECIDED, withReplaced, WORK_KIND, type WorkItem, workPayload } from "./work-rules";
 
 const notFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "No such proposal in this workspace");
 const decided = () => new AppException(ErrorCode.proposal_decided, HttpStatus.CONFLICT, "The proposal was already confirmed or dismissed");
@@ -205,6 +205,7 @@ export class Proposals {
     const parsed = kind.schema.safeParse(payload);
     if (!parsed.success) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "The item does not read as its kind", parsed.error.issues.slice(0, 10).map((issue) => ({ field: issue.path.join(".") || "payload", rule: issue.code })));
     items[index] = { kind: item.kind, payload: parsed.data as Record<string, unknown> };
+    if (apartItems(items, (each) => this.kinds.of(each)).includes(index)) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "This work is made on its own, never beside the other items", [{ field: "payload", rule: "apart" }]);
     results[index] = { state: "waiting" };
     // Stored as a work from now on, whatever it was stored as.
     const data = { kind: WORK_KIND, payload: workPayload(items, storedDropped(row.kind, row.payload)) as Prisma.InputJsonObject, result: resultOf(results), errorCode: null, status: results.some((result) => result.state === "started") ? "partial" : "open" };
@@ -221,16 +222,17 @@ export class Proposals {
    */
   async told(conversationId: string): Promise<string> {
     const row = await this.prisma.chatProposal.findFirst({ where: { message: { conversationId } }, orderBy: { createdAt: "desc" }, select });
-    const say = (what: string) => `[The work you proposed in this chat]\n${what}`;
+    const say = (what: string, lost = "") => `[The work you proposed in this chat]\n${what}${lost ? `\n${lost}` : ""}`;
     if (!row) return say("None yet: no work has been proposed here, so none has started.");
     const items = storedItems(row.kind, row.payload);
     if (items.length === 0) return say("The last work you wrote could not be prepared: the person was told, there is no card, and nothing started. When they still want it, propose it again.");
     const kinds = items.map((item) => item.kind).join(", ");
-    if (["open", "failed", "confirming"].includes(row.status)) return say(`Your last card (${kinds}) ${row.status === "failed" ? "was confirmed and could not start: the card says why, and can be confirmed again" : "waits for the person to confirm it"}. Nothing of it has started.\n${cardNote(items)}`);
+    const lost = droppedNote(storedDropped(row.kind, row.payload));
+    if (["open", "failed", "confirming"].includes(row.status)) return say(`Your last card (${kinds}) ${row.status === "failed" ? "was confirmed and could not start: the card says why, and can be confirmed again" : "waits for the person to confirm it"}. Nothing of it has started.\n${cardNote(items)}`, lost);
     if (row.status === "dismissed") return say(`Your last card (${kinds}) was put aside: nothing of it started.`);
     const results = storedResults(row, items.length);
     const rest = row.status === "partial" ? items.filter((_, index) => results[index]!.state !== "started") : [];
-    return say(`The person confirmed your last card (${kinds})${row.status === "partial" ? ", and only a part of it started: the card says which" : ""}. It is with the team; read "tasks" before you say where any of it stands.${rest.length > 0 ? `\n${cardNote(rest)}` : ""}`);
+    return say(`The person confirmed your last card (${kinds})${row.status === "partial" ? ", and only a part of it started: the card says which" : ""}. It is with the team; read "tasks" before you say where any of it stands.${rest.length > 0 ? `\n${cardNote(rest)}` : ""}`, lost);
   }
 
   /** Not now. Of a work that partly started, it leaves the rest: what started stays, and the proposal is `confirmed`. */

@@ -1,4 +1,4 @@
-import { type ChainTask, getsVideo, hashtagsOf, plannedInstants, POST_CAPTION_MAX, POST_HASHTAGS_MAX, POSTS_PER_DRAFT_MAX, postsZone, SCHEDULE_DATE_DAYS_MAX, splitPosts, type SplitPost, VIDEO_FIRST_CHANNELS, videoTaskFor } from "./post-rules";
+import { type ChainTask, getsVideo, hashtagsOf, plannedInstants, POST_CAPTION_MAX, POST_HASHTAGS_MAX, POSTS_PER_DRAFT_MAX, postsZone, SCHEDULE_DATE_DAYS_MAX, splitPosts, type SplitPost, VIDEO_FIRST_CHANNELS, videoTaskFor, missingPosts, morePostsNote, postsTokens } from "./post-rules";
 import { ROLES } from "./roles";
 
 const post = (over: Partial<SplitPost>): SplitPost => ({ channel: null, caption: "x", callToAction: null, hashtags: [], day: null, date: null, now: false, time: null, ...over });
@@ -231,5 +231,17 @@ describe("a campaign's video on its posts", () => {
   it("is the campaign's first video for a post whose task is gone, and none in a campaign with no video", () => {
     expect(videoTaskFor([task("social-1", "social"), task("video-1", "video", "social-1"), task("video-2", "video")], null)?.id).toBe("video-1");
     expect(videoTaskFor([task("social-1", "social"), task("designer-1", "designer", "social-1")], "social-1")).toBeNull();
+  });
+});
+
+describe("how many posts a draft holds, against how many were decided", () => {
+  const draft = (count: number) => Array.from({ length: count }, (_, index) => `### Post: instagram | day ${String(index + 1)} | 18:30\n**Caption:** Post ${String(index + 1)}`).join("\n\n");
+  it("counts what is missing, and a set with no post headings is one post", () => {
+    expect([missingPosts(draft(8), 8), missingPosts(draft(9), 8), missingPosts(draft(1), 8), missingPosts(draft(1), null)]).toEqual([0, 0, 7, 0]);
+    expect(missingPosts("**Monday**\nA post\n\n**Tuesday**\nAnother", 2)).toBe(1);
+    expect(morePostsNote(8, 7)).toContain("holds 1 of the 8 posts");
+  });
+  it("gives a long set room to be written whole", () => {
+    expect([postsTokens(4_000, null), postsTokens(4_000, 8), postsTokens(4_000, 20)]).toEqual([4_000, 4_000, 10_000]);
   });
 });

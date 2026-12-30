@@ -8,7 +8,7 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { TEXT_MODEL, type TextModelSlot } from "@/infra/providers/ai/text-model.port";
 import { AI_ACCOUNT, type AiAccountSlot } from "@/infra/providers/ai-account/ai-account.port";
-import { isSoundKind, MEDIA_MODEL, type MediaPrice, type MediaSlot, type MediaVoice } from "@/infra/providers/media/media.port";
+import { MEDIA_MODEL, type MediaPrice, type MediaSlot, type MediaVoice } from "@/infra/providers/media/media.port";
 import { ProviderError, ProviderRejected } from "@/infra/providers/provider-error";
 import { AI_SETTING_ID, AiBalance, AiGate, AiMediaModels, AiRates, MEDIA_KINDS, utcDay } from "@/modules/core/ai/ai.module";
 import type { AiMediaFactsDto, AiMediaStateDto } from "./ai-settings.dto";
@@ -136,7 +136,7 @@ export class AiSettings {
           kind,
           provider: this.mediaProvider?.name ?? null,
           model,
-          defaultModel: isSoundKind(kind) ? null : (this.mediaProvider?.defaultModels[kind] ?? null),
+          defaultModel: this.mediaProvider?.defaultModels[kind] ?? null,
           facts: row ? toMediaFacts(row) : null,
           made: count((call) => call.status === "complete"),
           failed: count((call) => call.status === "failed" && call.costSource === "none"),

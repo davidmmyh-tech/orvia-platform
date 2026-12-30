@@ -50,8 +50,8 @@ export function usePageRun(workspaceId: string, pageId: string) {
   }, [wrote, queryClient, workspaceId, pageId]);
 
   const ask = useMutation({
-    mutationFn: ({ note, pictures }: AskDesignerValues) =>
-      askForPage(workspaceId, pageId, { pictures, ...(note ? { note } : {}) }),
+    mutationFn: ({ note, kind, pictures }: AskDesignerValues) =>
+      askForPage(workspaceId, pageId, { pictures, ...(note ? { note } : {}), ...(kind ? { kind } : {}) }),
     onSuccess: (run) => queryClient.setQueryData(pageRunQuery(workspaceId, pageId).queryKey, run),
     // Another person's run is going: this editor watches that one.
     onError: (error) => {
@@ -76,7 +76,7 @@ export function usePageRun(workspaceId: string, pageId: string) {
 }
 export type PageRunState = ReturnType<typeof usePageRun>;
 
-/** The dialog's form: an optional note, and whether the Designer makes pictures: yes for a page that has none yet. What was drawn is saved first, so the run starts from the page as the person sees it. */
+/** The dialog's form: an optional note, what kind of page, and whether the Designer makes pictures: yes for a page that has none yet. What was drawn is saved first, so the run starts from the page as the person sees it. */
 export function useAskDesigner(
   run: Pick<PageRunState, "start">,
   hasPictures: boolean,
@@ -85,7 +85,7 @@ export function useAskDesigner(
 ) {
   const form = useAppForm<AskDesignerValues>({
     resolver: zodResolver(askDesignerSchema),
-    defaultValues: { note: "", pictures: !hasPictures },
+    defaultValues: { note: "", kind: null, pictures: !hasPictures },
   });
   const submit = form.handleSubmit(async (values) => {
     try {

@@ -1,5 +1,6 @@
 import type { SimulatedTextModel } from "@/infra/providers/ai/adapters/simulated-text-model.adapter";
 import { TEXT_MODEL } from "@/infra/providers/ai/text-model.port";
+import { AiMediaModels } from "@/modules/core/ai/domain/ai-media-models";
 import type { newBrowser, TestApp } from "./helpers";
 
 type Browser = Awaited<ReturnType<typeof newBrowser>>;
@@ -13,6 +14,13 @@ const PRODUCT = { name: "Classic tote", description: "A large leather tote", dif
 /** Waits for a condition, never for a time (testing skill, rule 4). Fails after ten seconds. */
 export async function until(met: () => Promise<boolean> | boolean): Promise<void> {
   for (const end = Date.now() + 10_000; !(await met()); await new Promise((resolve) => setTimeout(resolve, 20))) if (Date.now() > end) throw new Error("The condition was not met in time");
+}
+
+/** No model for a video's sound can be used now, as when its prices cannot be read. The other kinds stay as they are. Until the mock is restored. */
+export function noSoundModels(t: TestApp) {
+  const models = t.app.get(AiMediaModels, { strict: false });
+  const factsFor = models.factsFor.bind(models);
+  return jest.spyOn(models, "factsFor").mockImplementation((kind) => (kind === "music" || kind === "speech" ? Promise.resolve(null) : factsFor(kind)));
 }
 
 /** The next answer of the model writes `first`, then waits until the test calls `go` or the answer is stopped, and only then writes `rest`: what a chat is like while it is being answered. */

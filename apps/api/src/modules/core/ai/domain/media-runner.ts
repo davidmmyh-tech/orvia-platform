@@ -522,7 +522,7 @@ export class MediaRunner {
     };
   }
 
-  /** What a video's sound can be made with now (docs/features/videos.md, Sound): whether a music model is chosen, and the speech model's voices. Empty when videos are off. */
+  /** What a video's sound can be made with now (docs/features/videos.md, Sound): whether the music model can be used, and the speech model's voices. Empty when videos are off. */
   async soundOptions(): Promise<{ music: boolean; voices: MediaVoice[]; textMax: number | null }> {
     if (!(await this.flags.isEnabled(FLAG.video)) || !this.provider) return { music: false, voices: [], textMax: null };
     const [music, speech] = [await this.models.factsFor("music"), await this.models.factsFor("speech")];
@@ -530,8 +530,8 @@ export class MediaRunner {
   }
 
   /**
-   * What of a video's sound is made, with which models, and what is held for it. Music and a voice
-   * are made only by a model staff chose: with none, that part is `unavailable`, never a failure.
+   * What of a video's sound is made, with which models, and what is held for it. With no
+   * model for a part, or one whose prices cannot be read, that part is `unavailable`, never a failure.
    * A voice speaks in the one asked for when the model has it for the language, else in the
    * model's first for the language; with none, or a text longer than the model takes, it is
    * `unavailable`.

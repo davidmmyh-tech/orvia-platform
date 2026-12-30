@@ -47,7 +47,7 @@ A `taskUUID` is created by us once per call. It is sent again only when Runware 
 ## Spoken messages
 
 - **Writing a recording down** (`transcribe`): the recording is handed over with `mediaStorage`, then a `caption` task names it in `inputs.audio` with `settings.transcriptStyle: "clean"`, and it is deleted from the storage afterwards, also when the task fails. The language is left for the model to tell.
-- **Models:** those the catalog lists as `audio-to-text` that are not chat models too. The one the reference shows to fit is in `RUNWARE_SOUND_MODELS.transcript` (Arabic and English, $0.00002975 a second on 2026-12-26). It is not a default: staff choose one in `/ai`.
+- **Models:** those the catalog lists as `audio-to-text` that are not chat models too. The default is `RUNWARE_DEFAULT_MEDIA_MODELS.transcript`, the one the reference shows to fit (Arabic and English, $0.00002975 a second on 2026-12-26). Staff may choose another in `/ai`.
 
 ## A video's sound
 
@@ -55,7 +55,7 @@ A `taskUUID` is created by us once per call. It is sent again only when Runware 
 - **Speech** (`generateSpeech`): `audioInference` with `speech.text`, `speech.voice` and the language in the model's own code (Egyptian Arabic as `ar-EG` where the model lists it, else `ar`), under `speech.language` or `settings.languageBoost`, whichever the model's schema has. A model's voices are read from its schema (an enum, or a list with descriptions) with the languages each is for; a voice named by language (`Arabic_…`, `English_…`) is offered for that one only.
 - **The mix** (`mixVideo`, `mixFilter`): one FFmpeg task. Inputs: the video, the music (asked to repeat, `-stream_loop -1`, so a shorter piece covers the video) and the voice. The filter graph cuts the music to the video's length, brings it to a quarter of its level, presses it down while the voice speaks (`sidechaincompress`, the voice as its key), fades it out over the last 1.5 seconds, pads the voice to the video's length and adds the two (`amix`, neither turned down again). The picture is copied (`-c:v copy`), the sound is AAC at 192k, and the file starts fast (`+faststart`). The numbers are one constant, `MIX`.
 - **Prices:** music by the piece or as measured per run, speech by the character (by the byte or the token for some models), the tool by GB-second. Read from each model's `x-pricing` like every media price.
-- The adapter names the two models the reference shows to fit (`RUNWARE_SOUND_MODELS`: a music model that takes a length and can leave voices out, a speech model that lists Egyptian Arabic) as the ones to try first. They are not defaults: nothing uses one until staff choose it in `/ai`.
+- The defaults are the two models the reference shows to fit (`RUNWARE_DEFAULT_MEDIA_MODELS`: a music model that takes a length and can leave voices out, a speech model that lists Egyptian Arabic), since 2026-12-30. Staff may choose others in `/ai`.
 
 What the reference does not say (`plans/providers/runware/openapi/ffmpeg.json`, the audio models' files, `reference/models-api.md`): which filters the FFmpeg build has, the size an uploaded file may be and what storing it costs, whether music made may be used commercially, and how any voice sounds in Egyptian Arabic.
 
@@ -117,7 +117,7 @@ Codes are from `reference/models-api.md`.
 ## Controls
 
 - Flag `ai_media`, off by default. Off: no new designs or 3D models; running ones finish.
-- Flag `ai_video`, off by default. Off: no new videos and no sound. The music model and the speech model are chosen by staff, none by default: "None" stops that part of a video's sound.
+- Flag `ai_video`, off by default. Off: no new videos and no sound. The music model and the speech model have defaults, and staff may choose others in `/ai`.
 - The gate, built 2026-12-13 (`docs/features/ai-and-chat.md`, The gate): the global daily AI cap with an alert
   to staff, and the Runware balance read every hour (`accountManagement`, `getDetails`) with an alert when it is
   low, empty or unreadable. It needs `AI_PROVIDER_API_KEY` on the server and the cap set in the admin before any

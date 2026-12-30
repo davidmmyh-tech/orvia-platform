@@ -13,8 +13,10 @@ import type { TextTurn } from "@/infra/providers/ai/text-model.port";
  * work. `brief`: what was decided for a task (it stands, and its role works from the task's words).
  * `scene`: a scene of a video. `picture`: a picture of a set. `photo`: a photo that was to be
  * worked from. `put_on`: something that was to be written on a piece (a price, a name, an offer).
+ * `apart`: work that is made on its own and was written beside work it is never part of (a 3D model
+ * beside a campaign): nothing to write again, only to ask for alone.
  */
-export const DROPPED_PARTS = ["part", "brief", "scene", "picture", "photo", "put_on"] as const;
+export const DROPPED_PARTS = ["part", "brief", "scene", "picture", "photo", "put_on", "apart"] as const;
 export type DroppedPart = (typeof DROPPED_PARTS)[number];
 
 export interface Dropped {
@@ -35,6 +37,22 @@ export const dropAt = (drop: Drop | undefined, at: string | number): Drop | unde
 
 /** Each thing the person is told of, once, the largest first. */
 export const droppedParts = (dropped: readonly Pick<Dropped, "part">[]): DroppedPart[] => DROPPED_PARTS.filter((part) => dropped.some((each) => each.part === part));
+
+const PART_WORDS: Record<DroppedPart, string> = { part: "a whole part of the work", brief: "what was decided for a task", scene: "a scene of the video", picture: "a picture of the set", photo: "a photo to work from", put_on: "something to be written on a piece", apart: "work that is only made on its own" };
+
+/**
+ * What of a work was left out of its card, for the model: the card says it to the person, who asks
+ * why, and with no word of it here the model answered that all was well. "" when nothing was.
+ */
+export const droppedNote = (dropped: readonly DroppedPart[]): string => {
+  const unread = dropped.filter((part) => part !== "apart");
+  const lost =
+    unread.length === 0
+      ? ""
+      : `Left out of it, because it could not be read as you wrote it: ${unread.map((part) => PART_WORDS[part]).join(", ")}. The card tells the person so. It is not in the work, and neither waiting nor confirming brings it back. Asked about it, say plainly that it was left out, never that it is ready or waits for them, and propose the missing thing again.`;
+  const apart = dropped.includes("apart") ? "Left out of it, because it is never part of a campaign: a 3D model. The card tells the person so. Never put it beside a campaign again: propose it alone, and only once the campaign's card is confirmed or put aside, since a new card takes the place of one that waits." : "";
+  return [lost, apart].filter(Boolean).join("\n");
+};
 
 /** What was kept with a stored work, read back: only keys known now. */
 export const readDroppedParts = (stored: unknown): DroppedPart[] => (Array.isArray(stored) ? DROPPED_PARTS.filter((part) => stored.includes(part)) : []);

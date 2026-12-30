@@ -108,6 +108,19 @@ describe("what of a work could not be read", () => {
     expect(gone.dropped[0]!.fix).toContain("scenes.1: a photo");
   });
 
+  it("leaves out work that is made on its own from a work it is never part of, wherever it stands, and keeps it alone", () => {
+    const model = kind("model", { apartFrom: (payload) => ((payload as { note: string }).note === "3d" ? ["campaign"] : []) });
+    const kinds = new Map([...offered, [model.kind, model] as const]);
+    const read = (...items: unknown[]) => readWork([work(items)], kinds, sent);
+    for (const items of [[{ kind: "model", note: "3d" }, { kind: "campaign", note: "a" }], [{ kind: "campaign", note: "a" }, { kind: "model", note: "3d" }]]) {
+      const { items: kept, dropped } = read(...items);
+      expect(kept.map((item) => item.kind)).toEqual(["campaign"]);
+      expect(dropped).toEqual([{ part: "apart", path: `items.${String(items.findIndex((item) => item.kind === "model"))}`, code: "made_apart", fix: expect.stringContaining('never in one block with "campaign"') as string }]);
+    }
+    expect(read({ kind: "model", note: "3d" }, { kind: "page", note: "a" })).toMatchObject({ items: [{ kind: "model" }, { kind: "page" }], dropped: [] });
+    expect(read({ kind: "model", note: "shots" }, { kind: "campaign", note: "a" }).items).toHaveLength(2);
+  });
+
   it("takes a role's name as its kind only when it can be nothing else", () => {
     const reel = kind("reel", { aliases: ["video"] });
     const holder = kind("campaign", { holds: ["social", "designer", "video"] });

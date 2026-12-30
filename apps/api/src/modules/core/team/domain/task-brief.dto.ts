@@ -7,16 +7,21 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsDefined, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
 import { DESIGN_FORMAT_IDS, DESIGN_PICTURES_MAX, type DesignFormat } from "./design-rules";
+import { PAGE_KIND_IDS, type PageKind } from "./page-kinds";
+import { POST_MIX_IDS, type PostMix } from "./post-kinds";
+import { POSTS_PER_DRAFT_MAX } from "./post-rules";
+import { PICTURE_PRODUCTS_MAX } from "./picture-products";
 import { PRODUCT_PHOTOS_MAX } from "./product-rules";
 import { END_CARD_SECONDS, ON_ITEMS, ON_LANGUAGES, ON_PLACE_DEFAULT, ON_PLACES, ON_TEXT_MAX, type OnItem, type OnLanguage, type OnPlace, PICTURE_ON_ITEMS } from "./put-on-rules";
 import { BRIEF_LINE_MAX, PAGE_SECTIONS_MAX, SCENE_KINDS, type SceneKind, STORYBOARD_SCENES_MAX } from "./task-brief-rules";
 import { VIDEO_NOTE_MAX, VIDEO_SHAPE_DEFAULT, VIDEO_SHAPE_IDS, type VideoShape } from "./video-rules";
+import { VIDEO_SHOT_IDS, type VideoShot } from "./video-shots";
 import { MUSIC_MOOD_MAX, VOICE_KEY_MAX, VOICE_LANGUAGES, VOICE_SCRIPT_MAX, type VoiceLanguage } from "./video-sound-rules";
 
 const oneLine = ({ value }: { value: unknown }) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim() : value);
 
 export class VideoMusicDto {
-  @ApiProperty({ description: "The video has light instrumental music under it. On unless said otherwise; off by default for a video that loops (`loop`), which plays muted where it is shown. With no music model chosen by staff the video is made without music, and that is not a failure (`videoWork_options`, `sound.music.available`).", example: true })
+  @ApiProperty({ description: "The video has light instrumental music under it. On unless said otherwise; off by default for a video that loops (`loop`), which plays muted where it is shown. While no music model can be used the video is made without music, and that is not a failure (`videoWork_options`, `sound.music.available`).", example: true })
   @IsBoolean()
   on: boolean;
 
@@ -102,7 +107,7 @@ export class PictureOnDto extends OnChoiceDto {
   @ApiProperty({ enum: PICTURE_ON_ITEMS, enumName: "PictureOnItem", isArray: true, description: "As `OnChoiceDto.items`, without `logo`." })
   declare items: OnItem[];
 
-  @ApiPropertyOptional({ enum: ON_PLACES, enumName: "OnPlace", default: ON_PLACE_DEFAULT, description: "`band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic)." })
+  @ApiPropertyOptional({ enum: ON_PLACES, enumName: "OnPlace", default: ON_PLACE_DEFAULT, description: "`headline`: the words written large straight on the picture, laid as the campaign's look says, in the part that is empty; a band when no part is. `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic)." })
   @IsOptional()
   @IsIn(ON_PLACES)
   place?: OnPlace;
@@ -115,7 +120,7 @@ export class VideoEndDto extends OnChoiceDto {
 }
 
 export class VideoOnDto {
-  @ApiPropertyOptional({ description: "The business's logo sits in the top left corner for the whole video, as on every campaign picture. Left out: on, and off for a video that loops. With no logo in the brand kit it is left off and the draft says so.", example: true })
+  @ApiPropertyOptional({ description: "The business's logo sits at the top for the whole video, on the side it has on every picture of its campaign. Left out: on, and off for a video that loops. With no logo in the brand kit it is left off and the draft says so.", example: true })
   @IsOptional()
   @IsBoolean()
   logo?: boolean;
@@ -127,6 +132,22 @@ export class VideoOnDto {
   end?: VideoEndDto;
 }
 
+export class PictureProductDto {
+  @ApiProperty({ type: String, nullable: true, maxLength: 200, description: "The product's name: as the brief lists it, or as the person writes it. Null: not named.", example: "Classic tote" })
+  @IsOptional()
+  @Transform(oneLine)
+  @IsString()
+  @MaxLength(200)
+  name: string | null;
+
+  @ApiProperty({ type: [String], format: "uuid", maxItems: PRODUCT_PHOTOS_MAX, description: "The person's photos of this very product, pictures of the workspace's files: what it is drawn from. Empty: it is not shown, since a product is never drawn without a photo of it." })
+  @IsArray()
+  @ArrayMaxSize(PRODUCT_PHOTOS_MAX)
+  @ArrayUnique()
+  @IsUUID(undefined, { each: true })
+  photos: string[];
+}
+
 export class PictureBriefDto {
   @ApiProperty({ minLength: 1, maxLength: BRIEF_LINE_MAX, description: "What the picture shows, in a line. How it is composed and lit is the Designer's.", example: "The gift set on a table laid for a winter dinner" })
   @Transform(oneLine)
@@ -135,20 +156,13 @@ export class PictureBriefDto {
   @MaxLength(BRIEF_LINE_MAX)
   shows: string;
 
-  @ApiProperty({ type: String, nullable: true, maxLength: 200, description: "The product it shows, by its name in the brief. Null: none named.", example: "Classic tote" })
-  @IsOptional()
-  @Transform(oneLine)
-  @IsString()
-  @MaxLength(200)
-  product: string | null;
-
-  @ApiProperty({ type: [String], format: "uuid", maxItems: PRODUCT_PHOTOS_MAX, description: "The person's photos of that product, which this picture draws it from: pictures of the workspace's files. Empty: every photo the task was given." })
+  @ApiProperty({ type: () => [PictureProductDto], maxItems: PICTURE_PRODUCTS_MAX, description: "The products it shows, one or several together, each drawn from its own photos and never from another's. Empty: a generic picture in the brand's identity, with no product." })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(PRODUCT_PHOTOS_MAX)
-  @ArrayUnique()
-  @IsUUID(undefined, { each: true })
-  photos: string[];
+  @ArrayMaxSize(PICTURE_PRODUCTS_MAX)
+  @ValidateNested({ each: true })
+  @Type(() => PictureProductDto)
+  products: PictureProductDto[];
 
   @ApiProperty({ enum: DESIGN_FORMAT_IDS, enumName: "DesignFormat", nullable: true, description: "Its shape. Null: the Designer chooses it from the channel of the post it goes with." })
   @IsOptional()
@@ -198,6 +212,11 @@ export class SceneBriefDto {
   @IsOptional()
   @IsUUID()
   example?: string | null;
+
+  @ApiPropertyOptional({ enum: VIDEO_SHOT_IDS, enumName: "VideoShot", description: "How the scene is filmed: one unbroken shot with one movement. Left out: the Videographer decides. Not read for a film a page's scroll plays.", example: "push" })
+  @IsOptional()
+  @IsIn(VIDEO_SHOT_IDS)
+  shot?: VideoShot;
 }
 
 export class StoryboardDto {
@@ -245,6 +264,11 @@ export class StoryboardDto {
 }
 
 export class PageBriefDto {
+  @ApiPropertyOptional({ enum: PAGE_KIND_IDS, enumName: "PageKind", description: "What kind of page it is: its sections and their order follow from it, unless `sections` lists others. Left out: the Web designer settles on one.", example: "offer" })
+  @IsOptional()
+  @IsIn(PAGE_KIND_IDS)
+  kind?: PageKind;
+
   @ApiProperty({ maxLength: BRIEF_LINE_MAX, description: "What the page is for, in a line.", example: "Send people from the winter posts to the gift sets, and lead them to order" })
   @Transform(oneLine)
   @IsString()
@@ -261,8 +285,20 @@ export class PageBriefDto {
   sections: string[];
 }
 
-/** What was decided for one task. Exactly the part of its role is set: `pictures` for the Designer, `video` for the Videographer, `page` for the Web designer. */
+/** What was decided for one task. Exactly the part of its role is set: `posts` for the Social manager, `pictures` for the Designer, `video` for the Videographer, `page` for the Web designer. */
 export class TaskBriefDto {
+  @ApiPropertyOptional({ type: "integer", minimum: 1, maximum: POSTS_PER_DRAFT_MAX, description: "How many posts the Social manager writes; the same post on two channels is two. Its draft is counted against it.", example: 8 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(POSTS_PER_DRAFT_MAX)
+  posts?: number;
+
+  @ApiPropertyOptional({ enum: POST_MIX_IDS, enumName: "PostMix", description: "What the posts are, with `posts`: it decides the kind of each (an offer, a tip, a worry answered), so they do not all say the same. Left out: the Social manager varies them.", example: "launch" })
+  @IsOptional()
+  @IsIn(POST_MIX_IDS)
+  mix?: PostMix;
+
   @ApiPropertyOptional({ type: [PictureBriefDto], maxItems: DESIGN_PICTURES_MAX, description: "The Designer's pictures, as decided: each with what it shows." })
   @IsOptional()
   @IsArray()

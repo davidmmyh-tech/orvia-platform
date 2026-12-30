@@ -36,6 +36,7 @@ export { AiRates, type RatesRead } from "./domain/ai-rates";
 export { AiRunner } from "./domain/ai-runner";
 export { AiMediaModels, MEDIA_KINDS, type MediaFactsRead } from "./domain/ai-media-models";
 export { aiUnavailable } from "./domain/ai-runner";
+export { AI_IMAGE_MAX_COUNT } from "./domain/ai-image-rules";
 export { PICTURE_WORDS_RULE, WRITES_NO_WORDS } from "./domain/picture-words-rules";
 export { type ImageAction, type MediaAction, type MediaOutcome, type MediaRun, MediaRunner, type MediaSoundOutcome, type MediaSoundState, type Model3dAction, VIDEO_CLIPS_MAX, VIDEO_JOIN_HOLD_MICRO_USD, VIDEO_MIX_HOLD_MICRO_USD, type VideoAction, type VideoSoundAction, type VideoSoundAsk } from "./domain/media-runner";
 export { AiSpendCheck } from "./domain/ai-spend-check";

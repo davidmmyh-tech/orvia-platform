@@ -23,7 +23,7 @@ import { EditProposalDialog } from "./edit-proposal.dialog";
 import { hasCards, StartedWork } from "./started-work";
 import { isUndecided } from "./thread-rules";
 import { useProposal } from "./use-proposal";
-import { BriefView, briefOf, storyboardOf, StoryboardView } from "@/modules/team";
+import { BriefView, briefOf, campaignStyleOf, pageKindOf, storyboardOf, StoryboardView } from "@/modules/team";
 
 /** The kinds this page draws and edits; another one shows as other work, and is still confirmed with the rest. */
 const KINDS = ["campaign", "product_drafts", "product_work", "video_work", "site_fill", "page"] as const;
@@ -258,6 +258,11 @@ function ProposalItem({
                 <span className="text-muted-foreground">{t("chat.proposal.direction")}</span> <span dir="auto" className="whitespace-pre-line">{text("direction")}</span>
               </p>
             )}
+            {campaignStyleOf(p.style) && (
+              <p className="text-sm">
+                <span className="text-muted-foreground">{t("team.style.label")}:</span> <span className="font-medium">{t(`team.style.${campaignStyleOf(p.style)!}`)}</span>
+              </p>
+            )}
             <ol className="space-y-1.5 text-sm">
               {((p.tasks as Task[] | undefined) ?? []).map((task, index) => {
                 const brief = briefOf(task.brief);
@@ -314,6 +319,7 @@ function ProposalItem({
             <p className="font-medium" dir="auto">
               {text("title")}
             </p>
+            {pageKindOf(p.pageKind) && <p className="text-muted-foreground">{t("team.pageKind.is", { kind: t(`team.pageKind.${pageKindOf(p.pageKind)!}`) })}</p>}
             <p className="text-muted-foreground" dir="auto">
               {text("note")}
             </p>

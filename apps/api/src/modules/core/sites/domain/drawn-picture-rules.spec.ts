@@ -1,4 +1,4 @@
-import { pictureForPost, ROLES, splitPictures } from "@/modules/core/team/team.module";
+import { pictureForPost, PRODUCT_NOT_SHOWN, ROLES, splitPictures } from "@/modules/core/team/team.module";
 import { pictureErrorOf, pictureSize, picturesRequest, picturesSystemTurn } from "./drawn-picture-rules";
 
 /** docs/features/sites/fill.md, docs/features/sites/custom-pages.md */
@@ -9,6 +9,8 @@ describe("the Designer's pictures for a store", () => {
     const { content } = picturesRequest({ places, note: "Warm light" });
     expect(content.startsWith("[What the person asked for]\nWarm light")).toBe(true);
     expect(content).toContain("The page writes its own text beside each");
+    // Drawn from no photo: none shows a product.
+    expect(content).toContain(PRODUCT_NOT_SHOWN);
     // The places are listed as the answer is written: a picture for each, found by its place's number.
     const read = splitPictures(content);
     expect(read).toHaveLength(2);

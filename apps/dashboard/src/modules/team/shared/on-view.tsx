@@ -60,7 +60,7 @@ export function PictureOnView({ workspaceId, on }: { workspaceId: string; on: Pi
   if (!on || chosenItems(on).length === 0) return null;
   return (
     <div className="space-y-0.5">
-      <p className="text-muted-foreground">{t(`team.on.view.picture.${on.place ?? "band"}`)}</p>
+      <p className="text-muted-foreground">{t(`team.on.view.picture.${on.place ?? "headline"}`)}</p>
       <ChoiceView workspaceId={workspaceId} choice={on} />
     </div>
   );

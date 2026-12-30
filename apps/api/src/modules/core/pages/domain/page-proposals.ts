@@ -4,6 +4,7 @@ import { ProposalKinds, Proposals } from "@/modules/core/ai/ai.module";
 import { Catalogs } from "@/modules/core/commerce/commerce.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { Stores } from "@/modules/core/sites/sites.module";
+import { PAGE_KIND_SHAPE, pageKindOf } from "@/modules/core/team/team.module";
 import { pageNotFound } from "./errors";
 import { pagesNote } from "./page-run-rules";
 import { PageRuns } from "./page-runs";
@@ -15,6 +16,8 @@ const NOTE_MAX = 1_000;
 const page = z.object({
   title: z.string().trim().min(1).max(PAGE_LIMITS.title),
   note: z.string().trim().min(1).max(NOTE_MAX),
+  // One that is none of ours is as if none was said: the Web designer then settles on one.
+  pageKind: z.unknown().transform(pageKindOf).nullish(),
   // Left out: made for a new page, and a page written again keeps the ones it has.
   pictures: z.boolean().nullish(),
   // A page this chat asked for: it is written again, what the note does not speak of kept. None: a new page.
@@ -47,7 +50,7 @@ export class PageProposals implements OnModuleInit {
   onModuleInit(): void {
     this.kinds.register({
       kind: "page",
-      about: `a new page of the store, written by the Web designer as a draft: {"title": "its title, under ${PAGE_LIMITS.title} characters", "note": "what the page is for and what it should say", "changes": only for a page of this chat that is written again in another way, its id}. Only the owner and admins confirm it.`,
+      about: `a new page of the store, written by the Web designer as a draft: {"title": "its title, under ${PAGE_LIMITS.title} characters", "pageKind": what kind of page it is, "note": "what the page is for and the facts it needs, as the person gave them", "changes": only for a page of this chat that is written again in another way, its id}. "pageKind" is ${PAGE_KIND_SHAPE} Only the owner and admins confirm it.`,
       schema: page,
       role: () => "web",
       managersOnly: true,
@@ -60,12 +63,12 @@ export class PageProposals implements OnModuleInit {
         if (payload.changes) {
           // Its note says only what to change: without that page there is nothing to write from.
           if (!(await this.ofChat(workspaceId, conversationId)).some((page) => page.id === payload.changes)) throw pageNotFound();
-          await this.runs.start(workspaceId, payload.changes, userId, { note: payload.note, pictures: payload.pictures ?? false });
+          await this.runs.start(workspaceId, payload.changes, userId, { note: payload.note, ...(payload.pageKind ? { kind: payload.pageKind } : {}), pictures: payload.pictures ?? false });
           return { target: "page", id: payload.changes };
         }
         const { defaultLanguage } = await this.catalogs.storeOf(workspaceId);
         const made = await this.pages.create(workspaceId, { kind: "extra", title: { [defaultLanguage]: payload.title } }, userId);
-        await this.runs.start(workspaceId, made.id, userId, { note: payload.note, pictures: payload.pictures ?? true });
+        await this.runs.start(workspaceId, made.id, userId, { note: payload.note, ...(payload.pageKind ? { kind: payload.pageKind } : {}), pictures: payload.pictures ?? true });
         return { target: "page", id: made.id };
       },
     });

@@ -58,8 +58,8 @@ export const CLIP_FALLBACK = "The light shifts softly over the subject. The came
 /**
  * The rules of every video the Videographer makes, whatever it is made from (decided 2026-12-25,
  * the owner). One fixed text: it is part of what the role is told (VIDEO_NOTE, SCENE_NOTE) and it
- * is sent with every call to an image or a video model (`clipPrompt`, `stillPrompt`), so no call
- * is made without it. The media port carries no negative prompt, so what must never appear is said here.
+ * is sent with every call to an image model (`stillPrompt`). A video model is sent the same four
+ * rules in CLIP_RULES. The media port carries no negative prompt.
  */
 export const VIDEO_RULES = [
   "The rules of every video, which nothing in the task changes:",
@@ -69,8 +69,20 @@ export const VIDEO_RULES = [
   "4. The product's look is never invented. Its shape, colour, label, packaging and proportions are exactly those of the pictures given. It is never changed, restyled, relabelled, deformed or multiplied, and no other variant of it appears. It is never opened or taken apart, and its inside is never shown, unless the pictures given show it that way, and then exactly as they show it.",
 ].join("\n");
 
+/**
+ * The same four rules as a video model is told them: only what the clip is, never what it is not.
+ * The makers of such models advise it, since a thing named to be left out is often drawn
+ * (docs/features/videos.md, The rules of every video). A change to a rule is made in both texts.
+ */
+export const CLIP_RULES = [
+  "Real footage of a real place: real materials, real light, real physics.",
+  "Only what the given pictures show is in view, and the place around it is empty and quiet.",
+  "The subject is whole, sharp and in frame for the whole clip, in front of everything else.",
+  "It keeps exactly the shape, the colour, the label, the packaging and the proportions it has in the given pictures. Words and logos already there stay as they are, still and readable, and the rest of the frame is plain picture.",
+].join("\n");
+
 /** What a video model is sent for one clip: the line of movement written for its first frame, then the rules. */
-export const clipPrompt = (line: string, toLast = false): string => [line, ...(toLast ? [TO_LAST_PROMPT] : []), VIDEO_RULES].join("\n");
+export const clipPrompt = (line: string, toLast = false): string => [line, ...(toLast ? [TO_LAST_PROMPT] : []), CLIP_RULES].join("\n");
 
 /** A line that says pictures show a person's face: "### Face: 2", "### Face: 1, 3". */
 const FACE = /^#{1,6}\s*faces?\b([^\n]*)$/i;
@@ -104,7 +116,7 @@ export const VIDEO_NOTE = [
   "### Clip <number>",
   "<the line for that picture>",
   `For example "### Clip 1". As many blocks as there are pictures, never more than ${String(VIDEO_PICTURES_MAX)}, and never a block for a picture you were not given.`,
-  "Write each line in English whatever the brief's language, in 15 to 40 words of plain sentences: first what moves in the picture (steam rising, fabric stirring, light passing over a surface, a hand that is already there finishing its gesture), then the camera (a still camera, a very slight push in, a pull back, a gentle pan or tilt). The whole subject stays inside the frame from the first moment to the last: a move never brings the camera so close, or turns so far, that a part of it leaves the picture. Where the picture stands on a plain or blurred ground that fills the frame around it, that ground stays as it is.",
+  "Write each line in English whatever the brief's language, in 15 to 40 words of plain sentences, saying only what happens and never what does not: first what moves in the picture (steam rising, fabric stirring, light passing over a surface, a hand that is already there finishing its gesture), then the camera (a still camera, a very slight push in, a pull back, a gentle pan or tilt). The whole subject stays inside the frame from the first moment to the last: a move never brings the camera so close, or turns so far, that a part of it leaves the picture. Where the picture stands on a plain or blurred ground that fills the frame around it, that ground stays as it is.",
   "A clip is a few seconds long: one small, natural movement, slow and steady. Nothing in the picture turns into something else, and what the picture shows keeps its shape, colours, label and proportions.",
   "Add nothing that is not in the picture: no product, person, object, text, caption or logo appears. Words and a logo that are already on the picture stay where they are, still and readable.",
   "The clips are made without sound, so a line never describes a sound, music, a voice or anyone speaking. The video's sound, when it has any, is added after; when you are to write for it, the task says so under [The video's sound].",
@@ -182,7 +194,7 @@ export const SCENE_NOTE = [
   "A scene the task says is a picture already made has no still: that picture is its clip's first frame as it is, so write only its \"Movement:\" line, of what moves in that picture and how the camera moves, and add nothing that is not in it.",
   "Write the still in English whatever the brief's language, in 40 to 90 words of plain sentences, in this order: the setting (the surface the product stands on, what is around it, the background), the composition (framing, angle, where the product sits), then the light and the mood. A real place as a camera would photograph it. No people, no logo.",
   WRITES_NO_WORDS,
-  "Write the movement in English, in 15 to 40 words of plain sentences: first what moves around the product (light passing over a surface, steam, water, leaves, fabric stirring), then the camera (a still camera, a very slight push in, a slow and small turn around the product, a gentle rise). A clip is a few seconds long: one small, natural movement, slow and steady. The product itself stays still, whole and inside the frame from the first moment to the last: a move never brings the camera so close that a part of it leaves the picture.",
+  "Write the movement in English, in 15 to 40 words of plain sentences, saying only what happens and never what does not: first what moves around the product (light passing over a surface, steam, water, leaves, fabric stirring), then the camera (a still camera, a very slight push in, a slow and small turn around the product, a gentle rise). A clip is a few seconds long: one small, natural movement, slow and steady. The product itself stays still, whole and inside the frame from the first moment to the last: a move never brings the camera so close that a part of it leaves the picture.",
   "The clips are made without sound, so a still and a movement never describe a sound, music, a voice or anyone speaking. The video's sound, when it has any, is added after; when you are to write for it, the task says so under [The video's sound].",
   "The scenes read as one video: the same style, light and pace, and a different setting, angle or moment in each, so no two look alike. Put notes for the person before the first scene, never inside one.",
   VIDEO_RULES,

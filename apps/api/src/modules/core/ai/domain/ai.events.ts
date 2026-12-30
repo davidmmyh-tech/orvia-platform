@@ -48,6 +48,8 @@ export const ChatEvent = {
   proposalsAdopted: "chat.proposals_adopted",
   /** Part of the work a reply proposed could not be read: where and why, never what was written. */
   workUnread: "chat.work_unread",
+  /** A reply asked the person something without answers to pick from, and was asked for them: never what it said. */
+  choicesAsked: "chat.choices_asked",
   suggestionsUnread: "chat.suggestions_unread",
   waitingUnread: "chat.waiting_unread",
   summarised: "chat.summarised",

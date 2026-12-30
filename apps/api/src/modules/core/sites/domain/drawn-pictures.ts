@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";
 import { AiRunner, type MediaOutcome, MediaRunner } from "@/modules/core/ai/ai.module";
-import { pictureForPost, ROLES, splitPictures } from "@/modules/core/team/team.module";
+import { pictureForPost, ROLES, splitPictures, withoutProduct } from "@/modules/core/team/team.module";
 import { PICTURE_ACTION, PICTURE_ARTIST, PICTURE_SQUARE, type PictureError, pictureErrorOf, type PicturePlace, PICTURES_ACTION, pictureSize, picturesRequest, picturesSystemTurn } from "./drawn-picture-rules";
 import { SitesEvent } from "./sites.events";
 
@@ -108,7 +108,7 @@ export class DrawnPictures {
   /** One picture in its place's shape; an image model that does not take that shape draws it square. */
   private async picture(ask: DrawRequest, { prompt, title }: { prompt: string; title?: string }, size: { width: number; height: number }): Promise<MediaOutcome> {
     const start = (shape: { width: number; height: number }) =>
-      this.media.start({ kind: "image", accountId: ask.accountId, workspaceId: ask.workspaceId, userId: ask.userId, action: PICTURE_ACTION, use: "store", role: PICTURE_ARTIST, name: title, prompt, ...shape, format: "png" });
+      this.media.start({ kind: "image", accountId: ask.accountId, workspaceId: ask.workspaceId, userId: ask.userId, action: PICTURE_ACTION, use: "store", role: PICTURE_ARTIST, name: title, prompt: withoutProduct(prompt), ...shape, format: "png" });
     try {
       return await (await start(size)).run();
     } catch (error) {

@@ -9,10 +9,10 @@ model AiSetting {
   model3dModel         String?  @map("model_3d_model")
   /// The model that makes a video's clips (docs/features/videos.md). Null: the provider's default.
   videoModel           String?  @map("video_model")
-  /// The model that makes a video's music, and the one that speaks its voiceover (docs/features/videos.md, Sound). Null: none is chosen, which is not a default: videos are then made without music, and no voiceover is offered.
+  /// The model that makes a video's music, and the one that speaks its voiceover (docs/features/videos.md, Sound). Null: the provider's default.
   musicModel           String?  @map("music_model")
   speechModel          String?  @map("speech_model")
-  /// Writes a spoken message down (ai-and-chat.md, Speaking). Null: none chosen, so the chat offers no microphone.
+  /// Writes a spoken message down (ai-and-chat.md, Speaking). Null: the provider's default.
   transcriptModel      String?  @map("transcript_model")
   /// The cost one credit covers.
   creditMicroUsd       Int?     @map("credit_micro_usd")

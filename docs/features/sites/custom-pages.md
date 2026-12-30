@@ -86,6 +86,8 @@ sequenceDiagram
 ```
 
 - **It keeps the template's identity.** Each template carries its own instructions for custom pages (`customPage.instructions`), given at every run with the brief. What it writes goes through the same cleaner as a person's page.
+- **It is written to one text of craft** (`PAGE_CRAFT` in `page-kinds.ts`): one job for a page, a first screen that says what this is and what to do, headings that tell the page when read alone, one action in the same words, facts over praise, and a stop when it is said.
+- **It is built to its kind** (The kinds of page, below).
 - **It names only what the store has:** products, categories and discounts are offered to it under short names, never ids. A name it was not given places nothing.
 - **It writes a draft, never a public page.** The old draft is kept with the run and can be put back until the page is saved again.
 - **One run at a time for a page** (`page_run_going`). The page is not edited while it is written. A run with no answer after `PAGE_RUN_STUCK_MINUTES` counts as failed.
@@ -97,6 +99,24 @@ sequenceDiagram
 - **Asked in the chat too.** The Team chat may propose a new page, or a page of that chat written again (`changes`: the note says only what to change, the rest and its pictures stay) (the `page` proposal, [ai-and-chat.md](../ai-and-chat.md), Proposals; `page-proposals.ts`): confirmed by the owner or an admin, an extra page is made and written by this same run, with pictures, as a draft. Its card in the chat (since 2026-12-26) shows the page in the store's preview and asks for changes, another run on the same page; it is never published from there: **Open it to publish** leads to its own page, where that is confirmed. A written page not published yet is in the owner's and admins' "What's waiting for me".
 - **A written page can be rated** like a chat reply (`page_run`, [output-feedback.md](../output-feedback.md)), from the notice that says how the run ended.
 - **A campaign's landing page** is a task of the Team chat's plan ([plan and tasks](../plan-and-tasks.md)). It makes the campaign's page as a draft; asking for changes writes that same page again. Since 2026-12-25 (plan 17 stage 3) the plan's line may carry what was decided for the page (its brief: what the page is for, and up to 8 sections in order with a line each; [plan and tasks](../plan-and-tasks.md), Briefs): the Web designer is told it with the campaign's direction and writes the page to it, the layout and the words staying its own. Such a task is offered only when the workspace has a store and `site_pages` is on. A task that fails leaves no empty page.
+
+## The kinds of page
+
+A page is one of six kinds (`PAGE_KINDS` in `core/team/domain/page-kinds.ts`). The kind gives the page's sections in order and the fact each needs. A section whose fact was not given is left out, never made up; the first and the last need none, so a page always has a beginning and a way on.
+
+| Kind | For | Leads to |
+| --- | --- | --- |
+| `offer` | a real offer with its terms | buying what is on offer |
+| `launch` | one new thing | buying it, or seeing it whole |
+| `collection` | several products together: a collection, a set, a marketplace's picks | choosing one |
+| `occasion` | a date people buy for | choosing something in time |
+| `story` | who the business is | the products, only at the end |
+| `questions` | what people ask before they buy | an answer, then writing to the business |
+
+- **Who chooses:** the Team chat, in a campaign's plan (`kind` in the page's brief) or a proposed page (`pageKind`), shown and changed before confirming; or the person, in the plan page's editor or when asking the Web designer (`kind` of `pages_ask`, kept on the run).
+- **Nobody chose:** for a new page the Web designer is told all six and settles on one. A page written again keeps its shape, unless a kind is chosen: it is then brought to that kind.
+- **What the person asked for stands over the kind.** Sections decided one by one take the place of the kind's.
+- **The limit:** leaving a section out is the Web designer's to do from what it is told; code does not check a page against its kind. Not tried on real models yet.
 
 ## For staff
 
@@ -150,7 +170,7 @@ Everything waits for the API except what is done on the canvas, which is drawn a
 | Publish | the editor; owner and admins | the waiting save, then `pages_publish` | waits | the state becomes `public`. `page_not_ready` and `page_changed` are said above the canvas |
 | Unpublish | the editor's settings dialog, on a page that is `public` or `changed`; owner and admins | `pages_unpublish` | waits | the state becomes `draft`; the draft stays |
 | Preview | the editor, a link that opens a new tab; anyone who opens the editor | the waiting save, then the store's preview at the page's address | nothing to wait for | the draft, in the store |
-| Ask the Web designer | the editor's panel, a dialog with a note and the pictures switch; owner and admins | the waiting save, then `pages_ask`; `pages_run` every 2 s | the canvas gives way to "writing" until what was written is read | a notice: written or not and why, pictures made of those asked, credits, a rating. `brief_incomplete` and `page_run_going` are said in the dialog (on the second the editor watches the run that is going) |
+| Ask the Web designer | the editor's panel, a dialog with the kind of page, a note and the pictures switch; owner and admins | the waiting save, then `pages_ask`; `pages_run` every 2 s | the canvas gives way to "writing" until what was written is read | a notice: written or not and why, pictures made of those asked, credits, a rating. `brief_incomplete` and `page_run_going` are said in the dialog (on the second the editor watches the run that is going) |
 | Put the old page back | that notice, while the run says `canUndo` and nothing was edited since; owner and admins | `pages_undoRun` | waits | the page is read again. `page_changed` or `not_found` is said in the notice |
 
 A page's states are `draft`, `public` and `changed` (public, with edits visitors do not see yet), worked out by the API (`pageStateOf`). A run's are `queued`, `working`, `done` and `failed`; one fails with `credits_exhausted`, `plan_required`, `ai_unavailable`, `brief_incomplete`, `workspace_locked`, `nothing_usable` or `failed`.
@@ -287,7 +307,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | File | What it is for |
 | --- | --- |
 | `page-editor/add-panel.tsx` | What can be added to the page: the template's ready sections, then the store's live things. Pressing one adds it after what was last chosen; it can also be dragged to its place. |
-| `page-editor/ask-designer.dialog.tsx` | Asks the Web designer to write the page, or to write it again (sites/custom-pages.md): what it does, that it uses credits, whether the Designer makes pictures for it, and room for a note. UI only. |
+| `page-editor/ask-designer.dialog.tsx` | Asks the Web designer to write the page, or to write it again (sites/custom-pages.md): what it does, that it uses credits, what kind of page it is, whether the Designer makes pictures for it, and room for a note. |
 | `page-editor/ask-designer.schema.ts` | Asking the Web designer for a page (sites/custom-pages.md). Pure. |
 | `page-editor/block-fields.tsx` | What each live block of a page shows, chosen from the store's own products, categories and discounts. UI only. |
 | `page-editor/canvas-area.tsx` | One language's page on its canvas. It fills two places of the editor around it: the panel, with what can be added or the choices of what is pressed, and the middle of the bar, with its tools. |
@@ -375,7 +395,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `core/files` | a picture on a page is kept | `Files` |
 | `core/flags` | `site_pages` closes custom pages | `FeatureFlags` |
 | `core/sites` | the store a request acts for, its pictures, the Designer's part, and clearing its kept pages | `DrawnPictures`, `PICTURE_ERRORS`, `PictureError`, `PictureSource`, `StoreChanges`, `StoreOrderNumbers`, `StorePictureDto`, `StorePictureSources`, `StoreScope`, `StoreSites`, `StoreVideoDto`, `Stores`, `inStore`, `pictureErrorOf`, `templateOf` |
-| `core/team` | the Web designer's instructions, and the landing page a campaign's task makes | `LandingPageAsk`, `LandingPageMade`, `LandingPageMaker`, `LandingPages`, `ROLES`, `RoleId` |
+| `core/team` | the Web designer's instructions, and the landing page a campaign's task makes | `LandingPageAsk`, `LandingPageMade`, `LandingPageMaker`, `LandingPages`, `PAGE_CRAFT`, `PAGE_KINDS_NOTE`, `PAGE_KIND_IDS`, `PageKind`, `ROLES`, `RoleId`, `pageKindNote`, `pageKindOf` |
 | `providers/ai` | the turns sent to the model | `TextTurn` |
 
 **Tests**

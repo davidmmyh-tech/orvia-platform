@@ -12,8 +12,8 @@ export interface ProposalAsk {
   conversationId: string;
 }
 
-/** What a card says before it is confirmed. `no_social_account`: its posts have no connected channel to go out on. `pictures_without_product`: no photo of the product was sent, so its pictures will not show it. `changes_approved`: it changes a campaign already approved, and posts it writes again come off the calendar. `joins_campaign`: its tasks are added to the campaign its chat already has. */
-export const PROPOSAL_NOTES = ["no_social_account", "pictures_without_product", "changes_approved", "joins_campaign"] as const;
+/** What a card says before it is confirmed. `no_social_account`: its posts have no connected channel to go out on. `pictures_without_product`: no photo of the product was sent, so its pictures will not show it. `some_products_without_photo`: the campaign is about several products and some have no photo, so no picture shows those. `changes_approved`: it changes a campaign already approved, and posts it writes again come off the calendar. `joins_campaign`: its tasks are added to the campaign its chat already has. */
+export const PROPOSAL_NOTES = ["no_social_account", "pictures_without_product", "some_products_without_photo", "changes_approved", "joins_campaign"] as const;
 export type ProposalNote = (typeof PROPOSAL_NOTES)[number];
 /** The notes that still hold once the work started, and are said on the card for as long as they are true: the posts are planned, and still have nowhere to go out. The others are only about what confirming will make. */
 export const NOTES_AFTER_START: readonly ProposalNote[] = ["no_social_account"];
@@ -69,6 +69,11 @@ export interface ProposalKind<T = unknown> extends ProposalKindInfo {
   keepPictures?(payload: T, sent: ReadonlySet<string>, made: ReadonlySet<string>): T | null;
   /** The role of the team that does it (a role id of core/team), for the card: who the item is handed to. */
   role(payload: T): string;
+  /**
+   * The kinds this item is never handed over beside: it is work made on its own (a 3D model beside
+   * a campaign). In a work that holds one of them the item is left out, and the person is told.
+   */
+  apartFrom?(payload: T): readonly string[];
   /** A work holds one of it at most: a second item of this kind is dropped. */
   once?: boolean;
   /**

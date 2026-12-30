@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { contrast } from "@orvistra/templates";
 import sharp from "sharp";
 import { FONT_CHOICES } from "@/modules/core/brand/brand.module";
-import { LOGO_MARK, UnreadableImage } from "./image-processing";
+import { LOGO_MARK, postSpace, UnreadableImage } from "./image-processing";
 import { FONT_DEFAULT, FONT_WEIGHTS, fontSources, fontToDraw, knowFont, unpackWoff } from "./picture-fonts";
 import { drawLine, endCard, logoOverlay, type MarkValues, marksPalette, withMarks } from "./picture-marks";
 
@@ -214,14 +214,14 @@ describe("logoOverlay", () => {
     const logo = { main: await plain(200, 0, 0, 300, 100), dark: await plain(0, 200, 0, 300, 100) };
     const over = await logoOverlay(await plain(250, 250, 250, 720, 1280), logo, 720, 1280);
     expect(await sharp(over).metadata()).toMatchObject({ format: "png", width: 720, height: 1280, hasAlpha: true });
-    const margin = Math.round(720 * LOGO_MARK.margin);
+    const { edge: margin, top } = postSpace(720, 1280);
     const pixel = async (left: number, top: number) => [...(await sharp(over).extract({ left, top, width: 1, height: 1 }).raw().toBuffer())];
-    expect(await pixel(margin + 2, margin + 2)).toEqual([200, 0, 0, 255]);
-    expect((await pixel(margin - 2, margin - 2))[3]).toBe(0);
+    expect(await pixel(margin + 2, top + 2)).toEqual([200, 0, 0, 255]);
+    expect((await pixel(margin - 2, top - 2))[3]).toBe(0);
     expect((await pixel(360, 640))[3]).toBe(0);
     // On a dark first frame, the logo for dark backgrounds.
     const dark = await logoOverlay(await plain(10, 10, 20, 720, 1280), logo, 720, 1280);
-    expect([...(await sharp(dark).extract({ left: margin + 2, top: margin + 2, width: 1, height: 1 }).raw().toBuffer())]).toEqual([0, 200, 0, 255]);
+    expect([...(await sharp(dark).extract({ left: margin + 2, top: top + 2, width: 1, height: 1 }).raw().toBuffer())]).toEqual([0, 200, 0, 255]);
   });
 });
 

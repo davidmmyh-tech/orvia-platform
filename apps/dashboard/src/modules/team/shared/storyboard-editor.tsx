@@ -7,6 +7,7 @@ import { useId, useState } from "react";
 import { FileLibraryDialog } from "@/lib/files/file-library.dialog";
 import { PictureTile } from "@/lib/files/picture-tile";
 import { useT } from "@/lib/i18n";
+import { ShotSelect } from "./shot-select";
 import { BRIEF_LINE_MAX, hasEndCard, videoOnOf, moved, PICTURE_SCENES_MAX, pictureScenes, PRODUCT_SCENES_MAX, productScenes, SCENE_PHOTOS_MAX, type SceneBrief, secondsOf, soundOf, type Storyboard, STORYBOARD_NOTE_MAX, VIDEO_SHAPE_IDS, type VideoOptions, type VideoShape, withSamePhotos } from "./brief";
 import { VideoOnEditor } from "./on-editor";
 import { SoundEditor } from "./sound-editor";
@@ -40,7 +41,7 @@ const ratioOf = (width: number, height: number) => {
  * A video's storyboard, edited (videos.md, The storyboard): its scenes as summary rows in the
  * video's order, added, moved, removed and opened one at a time. A scene is a picture brought to
  * life, or the product in a setting, drawn from photos of it with an optional scene example; each
- * may say in a line what happens. Then the video's shape, whether it loops, a note for the
+ * may say in a line what happens and have a shot, how it is filmed. Then the video's shape, whether it loops, a note for the
  * whole of it, what is put on it (its logo, an end card), and its sound (light music, on unless it loops; a voiceover, off unless asked). A film a page's scroll plays (`scroll`, asked from a store template's place) has only its moments, one product's photos for all of them, and a note: its shape is the place's, and it has no sound and nothing put on it. The same editor in the video studio, on a plan's line and on a chat's card. Controlled; UI only.
  */
 export function StoryboardEditor({ workspaceId, value, onChange, library, designer = false, shapes, photosMax = SCENE_PHOTOS_MAX, options, disabled = false }: StoryboardEditorProps) {
@@ -109,6 +110,7 @@ export function StoryboardEditor({ workspaceId, value, onChange, library, design
                       <span dir="auto" className="line-clamp-2 text-[13px] text-muted-foreground">
                         {scene.line || t(product ? "team.brief.scene.line.none.product" : "team.brief.scene.line.none")}
                       </span>
+                      {scene.shot && !film && <span className="block text-[13px] text-muted-foreground">{t("team.shot.is", { shot: t(`team.shot.${scene.shot}`) })}</span>}
                     </span>
                     {/* The order is the video's: moved with buttons, so it works by keyboard. */}
                     <Button type="button" variant="ghost" size="icon-sm" disabled={disabled || index === 0} aria-label={t("team.brief.scene.up", { n })} onClick={() => { setScenes(moved(scenes, index, -1)); setOpen(null); }}>
@@ -209,6 +211,7 @@ export function StoryboardEditor({ workspaceId, value, onChange, library, design
                           {t(product ? "team.brief.scene.line.product.hint" : "team.brief.scene.line.hint", { max: String(BRIEF_LINE_MAX) })}
                         </p>
                       </div>
+                      {!film && <ShotSelect id={`${id}-${n}-shot`} value={scene.shot ?? null} disabled={disabled} onChange={(shot) => setScene(index, { ...scene, shot: shot ?? undefined })} />}
                       <Button type="button" variant="outline" size="sm" onClick={() => setOpen(null)}>
                         {t("team.plan.task.done")}
                       </Button>

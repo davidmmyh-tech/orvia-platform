@@ -3,7 +3,7 @@ import { recordingLog } from "../../contract/recording-log";
 import { ProviderUnavailable } from "../../provider-error";
 import { describeMediaContract } from "../contract/media.contract";
 import { createMediaModel } from "../media.registry";
-import { SIMULATED_MEDIA_COST, SIMULATED_SOUND_MODELS, SIMULATED_TIERED_IMAGE_MODEL, SimulatedMediaModel } from "./simulated-media.adapter";
+import { SIMULATED_MEDIA_COST, SIMULATED_MEDIA_MODELS, SIMULATED_TIERED_IMAGE_MODEL, SimulatedMediaModel } from "./simulated-media.adapter";
 
 describeMediaContract("simulated", (log) => new SimulatedMediaModel({ log }));
 
@@ -55,13 +55,13 @@ describe("SimulatedMediaModel", () => {
     const media = model();
     const clip = { model: "simulated-video", profile: { kind: "video" }, prompt: "it turns", input: { bytes: Buffer.from("x"), mimeType: "image/png" as const }, seconds: 5 };
     const silent = await media.joinVideos({ refs: [(await media.generateVideo(clip)).ref!, (await media.generateVideo(clip)).ref!], width: 720, height: 1280 });
-    const bed = await media.generateMusic({ model: SIMULATED_SOUND_MODELS.music, profile: { kind: "music" }, prompt: "calm", seconds: 10 });
-    const voice = await media.generateSpeech({ model: SIMULATED_SOUND_MODELS.speech, profile: { kind: "speech" }, text: "Ten letters", language: "ar", voice: "nour" });
+    const bed = await media.generateMusic({ model: SIMULATED_MEDIA_MODELS.music, profile: { kind: "music" }, prompt: "calm", seconds: 10 });
+    const voice = await media.generateSpeech({ model: SIMULATED_MEDIA_MODELS.speech, profile: { kind: "speech" }, text: "Ten letters", language: "ar", voice: "nour" });
     expect(bed.costMicroUsd).toBe(SIMULATED_MEDIA_COST.music);
     expect(voice.costMicroUsd).toBe(SIMULATED_MEDIA_COST.speechCharacter * 11);
     expect(media.requests.slice(-2)).toEqual([
-      { kind: "music", model: SIMULATED_SOUND_MODELS.music, prompt: "calm", inputs: 0, seconds: 10 },
-      { kind: "speech", model: SIMULATED_SOUND_MODELS.speech, prompt: null, inputs: 0, text: "Ten letters", language: "ar", voice: "nour" },
+      { kind: "music", model: SIMULATED_MEDIA_MODELS.music, prompt: "calm", inputs: 0, seconds: 10 },
+      { kind: "speech", model: SIMULATED_MEDIA_MODELS.speech, prompt: null, inputs: 0, text: "Ten letters", language: "ar", voice: "nour" },
     ]);
 
     const mixed = await media.mixVideo({ video: { ref: silent.ref! }, music: bed.ref, voice: voice.ref, seconds: 10 });
@@ -71,7 +71,7 @@ describe("SimulatedMediaModel", () => {
     expect(media.mixes).toEqual([{ video: "ref", music: true, voice: true, seconds: 10 }, { video: "bytes", music: true, voice: false, seconds: 10 }]);
 
     // A voice speaks only the languages it is offered for; a clip is not a joined video.
-    await expect(media.generateSpeech({ model: SIMULATED_SOUND_MODELS.speech, profile: { kind: "speech" }, text: "Hello", language: "en", voice: "nour" })).rejects.toMatchObject({ vendorCode: "language" });
+    await expect(media.generateSpeech({ model: SIMULATED_MEDIA_MODELS.speech, profile: { kind: "speech" }, text: "Hello", language: "en", voice: "nour" })).rejects.toMatchObject({ vendorCode: "language" });
     await expect(media.mixVideo({ video: { ref: voice.ref! }, music: bed.ref, voice: null, seconds: 10 })).rejects.toMatchObject({ vendorCode: "refs" });
     media.mixFailWith = new ProviderUnavailable("unreachable");
     await expect(media.mixVideo({ video: { ref: silent.ref! }, music: bed.ref, voice: null, seconds: 10 })).rejects.toBeInstanceOf(ProviderUnavailable);

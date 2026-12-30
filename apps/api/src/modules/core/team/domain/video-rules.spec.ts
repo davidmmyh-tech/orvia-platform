@@ -4,7 +4,7 @@ import { taskRequest, TASK_MAKES } from "./task-rules";
 import { instructionsOf, ROLES } from "./roles";
 import { filmOf, FILM_SHAPES, MOMENT_PROMPT, SCROLL_NOTE, TO_LAST_PROMPT } from "./video-rules";
 import { clipPrompt, facesIn, joinScenes, photoRefusedIn, SCENE_NOTE, SCENE_STILL_FALLBACK, SCENE_STILL_MAX, SCENE_TASK_DEFAULT, splitScenes, STILL_OPENING, stillPrompt, storyboardNote, LOOP_NOTE, VIDEO_RULES, VIDEO_SCENES_DEFAULT, VIDEO_SCENES_MAX, VIDEO_STILL_ACTION } from "./video-rules";
-import { CLIP_FALLBACK, CLIP_LINE_MAX, CLIP_SECONDS, clipSeconds, isVideoShape, joinClips, splitClips, VIDEO_ACTION, VIDEO_MAKE, VIDEO_NOTE, VIDEO_NOTE_MAX, VIDEO_PICTURES_MAX, VIDEO_SHAPE_DEFAULT, VIDEO_SHAPE_IDS, VIDEO_SHAPES, videoShapeOf } from "./video-rules";
+import { CLIP_RULES, CLIP_FALLBACK, CLIP_LINE_MAX, CLIP_SECONDS, clipSeconds, isVideoShape, joinClips, splitClips, VIDEO_ACTION, VIDEO_MAKE, VIDEO_NOTE, VIDEO_NOTE_MAX, VIDEO_PICTURES_MAX, VIDEO_SHAPE_DEFAULT, VIDEO_SHAPE_IDS, VIDEO_SHAPES, videoShapeOf } from "./video-rules";
 
 describe("what a video is", () => {
   it("is made of 1 to 6 pictures, 5 seconds each, within what one join takes", () => {
@@ -132,7 +132,9 @@ describe("the rules of every video", () => {
     expect(ROLES.video.instructions).toContain(VIDEO_RULES);
     expect(instructionsOf("video", "scene")).toContain(VIDEO_RULES);
     expect(instructionsOf("video", "video")).toBe(ROLES.video.instructions);
-    expect(clipPrompt("Steam rises.")).toBe(`Steam rises.\n${VIDEO_RULES}`);
+    expect(clipPrompt("Steam rises.")).toBe(`Steam rises.\n${CLIP_RULES}`);
+    // A video model is told what the clip is, never what it is not.
+    expect(CLIP_RULES).not.toMatch(/\b(no|not|never|nothing|without|don't)\b/i);
     expect(stillPrompt("On a counter.", false)).toContain(VIDEO_RULES);
     expect(VIDEO_STILL_ACTION).toBe("team.video_still");
   });
@@ -225,7 +227,7 @@ describe("a product scene", () => {
       expect(later).toContain(MOMENT_PROMPT);
       expect(later.endsWith(VIDEO_RULES)).toBe(true);
       expect(stillPrompt("The product alone.", false)).not.toContain(MOMENT_PROMPT);
-      expect(clipPrompt("The parts rise slowly.", true)).toBe(`The parts rise slowly.\n${TO_LAST_PROMPT}\n${VIDEO_RULES}`);
+      expect(clipPrompt("The parts rise slowly.", true)).toBe(`The parts rise slowly.\n${TO_LAST_PROMPT}\n${CLIP_RULES}`);
       for (const [width, height] of Object.values(FILM_SHAPES)) expect([width % 2, height % 2]).toEqual([0, 0]);
     });
   });

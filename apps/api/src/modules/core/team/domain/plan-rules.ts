@@ -9,6 +9,7 @@ import { firstJsonObject } from "@/modules/core/brief/brief.module";
 import { type Drop, dropAt, type Dropped, droppedLines, type DroppedPart, droppedParts, readDroppedParts, type SoundMade, soundMakesNote, todayNote } from "@/modules/core/ai/ai.module";
 import { PICTURES_PLAN_NOTE } from "./design-rules";
 import { TEAM_CHAT, makerOf, type RoleId, ROLES, rolesWith } from "./roles";
+import { type CampaignStyle, STYLE_SHAPE, styleOf } from "./campaign-styles";
 import { briefShape, briefWritten, DIRECTION_MAX, DIRECTION_SHAPE, readBrief, type TaskBrief, usesDesignerPictures, withoutDesignerPictures } from "./task-brief-rules";
 import { VIDEO_MAKE } from "./video-rules";
 import { SOUND_BOTH } from "./video-sound-rules";
@@ -35,9 +36,10 @@ export interface PlanLine {
   dropped?: DroppedPart[];
 }
 
-/** A plan as it is read: the campaign's direction ("" when none was written) and its lines. */
+/** A plan as it is read: the campaign's direction ("" when none was written), its look (null when none was named) and its lines. */
 export interface ReadPlan {
   direction: string;
+  style: CampaignStyle | null;
   lines: PlanLine[];
 }
 
@@ -85,10 +87,11 @@ const STORIES_PLAN_NOTE =
 const PLAN_SHAPE = (makers: readonly RoleId[], sound: SoundMade) =>
   [
     "Answer with one JSON object and nothing else, in this shape:",
-    `{"direction": the campaign's direction, "tasks": [{"role": a role from the list you are given, "what": what to make, in one or two sentences, "products": names of the products it is about, from the list you are given (may be empty), "waitsFor": the number of an earlier task whose approved result this one needs, or null, "brief": what you decided for it, for a role that has one}]}`,
+    `{"direction": the campaign's direction, "style": the campaign's look, "tasks": [{"role": a role from the list you are given, "what": what to make, in one or two sentences, "products": names of the products it is about, from the list you are given (may be empty), "waitsFor": the number of an earlier task whose approved result this one needs, or null, "brief": what you decided for it, for a role that has one}]}`,
     `At most ${PLAN_MAX_TASKS} tasks; fewer is better. Tasks are numbered from 1 in the order you give them.`,
     "Plan for the people the conversation says the campaign is for and the idea it chose; when it names neither, for the brief's audience. Each task's \"what\" says the angle and who it speaks to, so whoever makes it needs nothing else.",
     DIRECTION_SHAPE,
+    STYLE_SHAPE,
     planTasksNote(makers, briefShape(sound)),
     soundMakesNote(sound),
     `Write "what" in the language of the campaign's goal, in at most ${TASK_WHAT_MAX} characters. Keep the JSON compact: no key that is empty.`,
@@ -147,6 +150,7 @@ export function parsePlan(answer: string, makers: readonly RoleId[], products: r
   if (makers.length === 0) return null;
   const shape = z.object({
     direction: z.string().nullish(),
+    style: z.unknown().optional(),
     tasks: z
       .array(
         z.looseObject({
@@ -188,7 +192,7 @@ export function parsePlan(answer: string, makers: readonly RoleId[], products: r
       ...(lost.length > 0 ? { dropped: droppedParts(lost) } : {}),
     };
   });
-  return { direction: directionOf(parsed.data.direction), lines: videoAfterPictures(picturesAfterPosts(lines)) };
+  return { direction: directionOf(parsed.data.direction), style: styleOf(parsed.data.style), lines: videoAfterPictures(picturesAfterPosts(lines)) };
 }
 
 /** A task a campaign already has, as changing its plan reads it. */
@@ -248,6 +252,8 @@ export function directWorkNote(tasks: ReadonlyArray<{ id: string; role: string; 
 /** A campaign whose plan is approved, as the Team chat is told of it: its tasks by id, and its posts. Times are the workspace's, as written. */
 export interface StandingCampaign {
   title: string;
+  /** Its look, kept by what is added to it. Null: none. */
+  style?: CampaignStyle | null;
   tasks: ReadonlyArray<PlannedTask & { what: string; status: string }>;
   posts: ReadonlyArray<{ taskId: string | null; channel: string | null; at: string; picture: boolean; video: boolean; state: string }>;
 }
@@ -257,8 +263,9 @@ export function standingPlanNote(campaigns: readonly StandingCampaign[]): string
   if (campaigns.length === 0) return "";
   const several = campaigns.length > 1;
   return [
-    ...campaigns.flatMap(({ title, tasks, posts }) => [
+    ...campaigns.flatMap(({ title, style, tasks, posts }) => [
       several ? `[What the campaign "${title}" already has]` : "[What this campaign already has]",
+      ...(style ? [`Its look: "style": "${style}".`] : []),
       ...tasks.map((task) => `- task ${task.id}: ${task.role}, ${STANDS[task.status] ?? task.status}${task.waitsForId ? `, starts from task ${task.waitsForId}` : ""}: ${task.what.slice(0, TASK_WHAT_MAX)}`),
       ...(posts.length > 0 ? ["Its posts on the calendar:", ...posts.map((post) => `- ${post.channel ?? "no channel"}, ${post.at}, ${post.state}, ${post.picture ? "with a picture" : "no picture"}${post.video ? ", with a video" : ""}${post.taskId ? ` (from task ${post.taskId})` : ""}`)] : ["It has no posts on the calendar yet."]),
     ]),

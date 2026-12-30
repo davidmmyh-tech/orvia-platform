@@ -3,6 +3,7 @@
  * (TASK_WHAT_MAX in plan-rules.ts) and EditPlanDirectionDto, which check again.
  */
 import { z } from "zod";
+import { CAMPAIGN_STYLES } from "../../shared/campaign-styles";
 
 export const TASK_WHAT_MAX = 300;
 
@@ -21,6 +22,8 @@ export const DIRECTION_MAX = 600;
 
 export const planDirectionSchema = z.object({
   direction: z.string().trim().max(DIRECTION_MAX, { error: "validation.tooLong" }),
+  /** The look; none on a plan from before looks until one is picked. */
+  style: z.enum(CAMPAIGN_STYLES).optional(),
 });
 
 export type PlanDirectionValues = z.infer<typeof planDirectionSchema>;

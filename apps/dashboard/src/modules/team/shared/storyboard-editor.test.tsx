@@ -68,6 +68,21 @@ describe("StoryboardEditor", () => {
     await waitFor(() => expect(value.scenes.map((scene) => scene.fileId)).toEqual(["mug", "tote", "cap"]));
   });
 
+  it("gives a scene a shot by its name, shown on its row, and leaves it to the team again", async () => {
+    files();
+    await edit(board([picture("mug")]));
+    fireEvent.click(screen.getByRole("button", { name: "Edit scene 1" }));
+    const pick = async (name: RegExp) => {
+      fireEvent.keyDown(screen.getByRole("combobox", { name: "Shot" }), { key: "ArrowDown" });
+      fireEvent.click(await screen.findByRole("option", { name }));
+    };
+    await pick(/^Rising steam/);
+    await waitFor(() => expect(value.scenes[0]!.shot).toBe("steam"));
+    expect(rows()[0]).toHaveTextContent("Shot: Rising steam");
+    await pick(/^Your team picks/);
+    await waitFor(() => expect(value.scenes[0]!.shot).toBeUndefined());
+  });
+
   it("adds a product scene, open on its photos, its scene example and its setting; the next one starts with the same photos", async () => {
     files("tote", "cap");
     await edit(board([picture("mug")]), { library: { leftBytes: null } });

@@ -64,9 +64,6 @@ export const modelLabel = (option: AiModelOption): string => (option.creator ? `
 
 export const MEDIA_KIND_NAME: Record<AiMediaState["kind"], string> = { image: "Designs", model3d: "3D models", video: "Videos", music: "Video music", speech: "Video voiceover", transcript: "Spoken messages" };
 
-/** The kinds with no default: a model is used only once staff choose one. */
-export const hasNoDefault = (kind: AiMediaState["kind"]): boolean => isSoundKind(kind) || kind === "transcript";
-
 /** The kinds that are a video's sound: their calls are counted with the video they belong to. */
 export const isSoundKind = (kind: AiMediaState["kind"]): kind is "music" | "speech" => kind === "music" || kind === "speech";
 

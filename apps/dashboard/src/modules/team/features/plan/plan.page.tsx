@@ -63,7 +63,7 @@ export function PlanPage({ workspaceId, campaignId, account, leftBytes = null }:
     );
   }
 
-  const { status, tasks, credits, approvedAt, approvedByName, direction } = plan.data;
+  const { status, tasks, credits, approvedAt, approvedByName, direction, style } = plan.data;
   const busy = drafting || approving || removing !== null || retrying !== null;
   const nameOf = (id: string | null) => {
     const at = tasks.findIndex((task) => task.id === id);
@@ -118,7 +118,7 @@ export function PlanPage({ workspaceId, campaignId, account, leftBytes = null }:
 
       {status !== "none" && (
         <>
-          <PlanDirection key={direction} workspaceId={workspaceId} campaignId={campaignId} direction={direction} editable={status === "draft"} editing={open === DIRECTION} locked={busy || open !== null} onEdit={() => setOpen(DIRECTION)} onClose={() => setOpen(null)} onSaved={(saved) => { show(saved); setOpen(null); }} />
+          <PlanDirection key={`${style ?? ""} ${direction}`} workspaceId={workspaceId} campaignId={campaignId} direction={direction} style={style} editable={status === "draft"} editing={open === DIRECTION} locked={busy || open !== null} onEdit={() => setOpen(DIRECTION)} onClose={() => setOpen(null)} onSaved={(saved) => { show(saved); setOpen(null); }} />
           <ol aria-label={t("team.plan.tasks")} className="divide-y rounded-2xl border bg-card">
             {tasks.map((task, index) => (
               <PlanTaskRow

@@ -12,6 +12,7 @@ import { Switch } from "@orvistra/ui/ui/switch";
 import { Textarea } from "@orvistra/ui/ui/textarea";
 import { Controller } from "react-hook-form";
 import { useT } from "@/lib/i18n";
+import { PageKindSelect } from "@/modules/team";
 import { type PageRunState, useAskDesigner } from "./use-page-run";
 
 interface Props {
@@ -24,7 +25,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** Asks the Web designer to write the page, or to write it again (sites/custom-pages.md): what it does, that it uses credits, whether the Designer makes pictures for it, and room for a note. UI only. */
+/** Asks the Web designer to write the page, or to write it again (sites/custom-pages.md): what it does, that it uses credits, what kind of page it is, whether the Designer makes pictures for it, and room for a note. UI only. */
 export function AskDesignerDialog({ again, hasPictures, run, flush, onClose }: Props) {
   const { t } = useT();
   const { form, submit, pending } = useAskDesigner(run, hasPictures, flush, onClose);
@@ -42,6 +43,18 @@ export function AskDesignerDialog({ again, hasPictures, run, flush, onClose }: P
               {t(again ? "pages.designer.intro.again" : "pages.designer.intro")}
             </DialogDescription>
           </DialogHeader>
+          <Controller
+            control={form.control}
+            name="kind"
+            render={({ field }) => (
+              <PageKindSelect
+                id="page-designer-kind"
+                value={field.value}
+                onChange={field.onChange}
+                again={again}
+              />
+            )}
+          />
           <Field
             id="page-designer-note"
             label={t(again ? "pages.designer.note.again" : "pages.designer.note")}

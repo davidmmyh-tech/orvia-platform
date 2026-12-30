@@ -14,7 +14,7 @@ const P2 = "7b0b6c0e-3a55-4c7e-9f3e-1d2f3a4b5c6e";
 const D1 = "8c1c7d1f-4b66-4d8f-8a4f-2e3a4b5c6d7e";
 const OPTIONS: PutOnOptions = {
   items: ["logo", "productName", "offer", "price", "text", "storeAddress", "whatsapp", "phone", "address"],
-  places: ["band", "corner"],
+  places: ["headline", "band", "corner"],
   logo: true,
   storeAddress: "aroma.example.test",
   whatsapp: "+201000000001",
@@ -107,7 +107,7 @@ describe("choosing what goes on a picture", () => {
 
     // A price starts on the store's newest product, and shows the price its page shows, in the language it is drawn in.
     fireEvent.click(within(group).getByRole("checkbox", { name: "Price" }));
-    expect(picture).toMatchObject({ items: ["price"], productId: P1, place: "band" });
+    expect(picture).toMatchObject({ items: ["price"], productId: P1, place: "headline" });
     expect(within(group).getByRole("checkbox", { name: "Price" })).toHaveAccessibleDescription("٩٦٠٫٠٠ ج.م. (was ١٬٢٠٠٫٠٠ ج.م.)");
     fireEvent.click(within(group).getByRole("radio", { name: "English" }));
     expect(within(group).getByRole("checkbox", { name: "Price" })).toHaveAccessibleDescription("EGP 960.00 (was EGP 1,200.00)");
@@ -158,7 +158,7 @@ describe("choosing what goes on a picture", () => {
     const group = await screen.findByRole("group", { name: "على الصورة" });
     fireEvent.click(within(group).getByRole("checkbox", { name: "اسم المنتج" }));
     expect(within(group).getByRole("checkbox", { name: "اسم المنتج" })).toHaveAccessibleDescription("طقم هدايا الشتا");
-    expect(within(group).getByRole("radio", { name: "شريط بعرض الصورة تحت" })).toBeChecked();
+    expect(within(group).getByRole("radio", { name: "عنوان كبير على الصورة، بيتظبط على ستايل الحملة" })).toBeChecked();
   });
 });
 
@@ -195,7 +195,7 @@ describe("choosing what goes on a video", () => {
 describe("what was decided to go on, read only", () => {
   it("shows a picture's items with the values they would carry, and a video's logo and end card", async () => {
     mockApi({ [URL]: () => ok({ ...OPTIONS, languageDefault: "en" }) });
-    const first = await show(<BriefView workspaceId="w1" brief={{ pictures: [{ shows: "The set on a table", product: null, photos: [], format: null, on: { items: ["productName", "offer", "price", "text"], productId: P1, discountId: D1, text: "Order today", place: "band" } }] }} />);
+    const first = await show(<BriefView workspaceId="w1" brief={{ pictures: [{ shows: "The set on a table", products: [], format: null, on: { items: ["productName", "offer", "price", "text"], productId: P1, discountId: D1, text: "Order today", place: "band" } }] }} />);
     expect(screen.getByText("Put on it, in a band across the bottom:")).toBeInTheDocument();
     expect(await screen.findByText("Winter gift set")).toBeInTheDocument();
     expect(screen.getByText("20% off with code WINTER")).toBeInTheDocument();
@@ -214,7 +214,7 @@ describe("what was decided to go on, read only", () => {
 
   it("a picture with nothing decided says nothing of it, and asks the API nothing", async () => {
     const requests = mockApi({});
-    await show(<BriefView workspaceId="w1" brief={{ pictures: [{ shows: "The set on a table", product: null, photos: [], format: null, on: null }] }} />);
+    await show(<BriefView workspaceId="w1" brief={{ pictures: [{ shows: "The set on a table", products: [], format: null, on: null }] }} />);
     expect(screen.queryByText(/Put on it/)).not.toBeInTheDocument();
     expect(requests.filter((request) => request.url.includes("put-on"))).toHaveLength(0);
   });

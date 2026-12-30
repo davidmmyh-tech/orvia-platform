@@ -360,6 +360,11 @@ describe("the page editor", () => {
     fireEvent.change(within(dialog).getByLabelText("What should change?"), {
       target: { value: "Shorter" },
     });
+    // The page keeps its shape unless another kind is asked for.
+    const kind = within(dialog).getByRole("combobox", { name: "Kind of page" });
+    expect(kind).toHaveTextContent("Keep it as it is");
+    fireEvent.keyDown(kind, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("option", { name: /^An offer/ }));
     // The page has no picture yet, so the Designer is asked for some unless the person says no.
     expect(
       within(dialog).getByRole("switch", { name: "Ask your Designer for pictures" }),
@@ -377,7 +382,9 @@ describe("the page editor", () => {
         .filter(({ method }) => method !== "GET")
         .map(({ method, url }) => `${method} ${new URL(url).pathname}`),
     ).toEqual([`PUT ${PAGE}/draft`, `POST ${PAGE}/run`]);
-    expect(await sent(requests, "POST")).toEqual([{ note: "Shorter", pictures: true }]);
+    expect(await sent(requests, "POST")).toEqual([
+      { note: "Shorter", kind: "offer", pictures: true },
+    ]);
 
     expect(
       await screen.findByText(

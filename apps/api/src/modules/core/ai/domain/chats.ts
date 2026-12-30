@@ -24,7 +24,7 @@ import { kindBeingWritten, PROPOSAL_FENCE, proposalNote, showable, splitProposal
 import { ProposalKinds } from "./proposal-kinds";
 import { Proposals } from "./proposals";
 import { foundTurn, type ReadAsk, READ_ROUNDS, readingNote, readsIn, readStart, toldQuery, withoutReads } from "./reading-rules";
-import { choiceStart, splitChoices } from "./reply-choices";
+import { asksWithoutChoices, choicesTurn, choiceStart, splitChoices, withChoices } from "./reply-choices";
 import { RunningReplies } from "./running-replies";
 import { WORK_KIND } from "./work-rules";
 import { WaitingWork } from "./waiting-work";
@@ -458,8 +458,15 @@ export class Chats {
         const wrote = outcome.status === "complete" ? await work.readWork(text) : null;
         // It asked to read again when it was to answer, and said nothing else: an empty reply is a failed one, never a silence.
         if (outcome.status === "complete" && shown === "" && !wrote) return { ...outcome, ...spent, text, status: "failed" as const, work: null };
+        // It asked and gave nothing to pick from: the answers are written for it, once and within the same READ_ROUNDS calls. Work it proposes has its card's button instead.
+        if (!wrote && outcome.status === "complete" && round < READ_ROUNDS && !work.signal.aborted && asksWithoutChoices(shown)) {
+          const asked = await this.givenChoices({ ...work, turns: [...turns, { role: "assistant", content: text }], text, spent });
+          this.logger.info({ event: ChatEvent.choicesAsked, conversationId: work.conversationId, model: outcome.model, given: asked !== text }, "A reply asked without answers to pick from");
+          return { ...outcome, ...spent, text: asked, work: null };
+        }
         if (!wrote || wrote.dropped.length === 0) return { ...outcome, ...spent, text, work: wrote };
-        const again = round < READ_ROUNDS && !work.signal.aborted;
+        // Work left out because it is made on its own was read well: there is nothing to write again for it.
+        const again = wrote.dropped.some((each) => each.part !== "apart") && round < READ_ROUNDS && !work.signal.aborted;
         if (again) prepare(null);
         const kept = again ? await this.corrected({ ...work, turns: [...turns, { role: "assistant", content: outcome.text }], wrote, spent }) : wrote;
         this.logger.warn({ event: ChatEvent.workUnread, conversationId: work.conversationId, model: outcome.model, unread: droppedForLog(wrote.dropped), asked: again, left: droppedForLog(kept.dropped), items: kept.items.length }, "Part of the work a reply proposed could not be read");
@@ -490,11 +497,30 @@ export class Chats {
       addSpent(work.spent, outcome);
       const second = outcome.status === "complete" ? await work.readWork(outcome.text) : null;
       const weight = (dropped: readonly Dropped[]) => dropped.reduce((sum, each) => sum + (each.part === "part" ? 100 : 1), 0);
+      // Told to leave out what is made on its own, the second work no longer holds it: the person is still told.
+      const apart = (again: ReadProposal) => (again.dropped.some((each) => each.part === "apart") ? [] : work.wrote.dropped.filter((each) => each.part === "apart"));
       const more = second ? second.items.length - work.wrote.items.length : -1;
-      return second && (more > 0 || (more === 0 && weight(second.dropped) < weight(work.wrote.dropped))) ? second : work.wrote;
+      return second && (more > 0 || (more === 0 && weight(second.dropped) < weight(work.wrote.dropped))) ? { ...second, dropped: [...second.dropped, ...apart(second)] } : work.wrote;
     } catch (error) {
       if (!(error instanceof AppException)) throw error;
       return work.wrote;
+    }
+  }
+
+  /**
+   * A reply that asks, with answers to pick at its end (reply-choices.ts): one short call, part of
+   * the reply's cost. When it fails, is stopped, is refused (no credits) or writes no set of
+   * answers, the reply stays as it was: the person can still type.
+   */
+  private async givenChoices(work: { ask: (turns: TextTurn[]) => ReturnType<AiRunner["start"]>; turns: TextTurn[]; signal: AbortSignal; text: string; spent: Spent }): Promise<string> {
+    try {
+      const started = await work.ask([...work.turns, choicesTurn()]);
+      const outcome = await started.run(work.signal, () => undefined);
+      addSpent(work.spent, outcome);
+      return (outcome.status === "complete" ? withChoices(work.text, outcome.text) : null) ?? work.text;
+    } catch (error) {
+      if (!(error instanceof AppException)) throw error;
+      return work.text;
     }
   }
 

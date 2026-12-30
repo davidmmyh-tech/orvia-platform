@@ -20,7 +20,7 @@ export class ChangeVideoSoundDto {
 }
 
 export class VideoMusicOptionsDto {
-  @ApiProperty({ description: "Music can be made now: staff chose a music model. False: a video asked with music is made without it, and says so on its draft (`sound.music` `unavailable`); never a failure." })
+  @ApiProperty({ description: "Music can be made now: the music model can be used. False: a video asked with music is made without it, and says so on its draft (`sound.music` `unavailable`); never a failure." })
   available: boolean;
 
   @ApiProperty({ description: "The longest mood, in characters.", example: MUSIC_MOOD_MAX })
@@ -39,7 +39,7 @@ export class VideoVoiceChoiceDto {
 }
 
 export class VideoVoiceOptionsDto {
-  @ApiProperty({ description: "A voiceover can be made now: staff chose a speech model with a voice for Arabic or English. False: none is offered, and an ask with one is refused (`sound.voice.on`, `unavailable`)." })
+  @ApiProperty({ description: "A voiceover can be made now: the speech model in use has a voice for Arabic or English. False: none is offered, and an ask with one is refused (`sound.voice.on`, `unavailable`)." })
   available: boolean;
 
   @ApiProperty({ enum: VOICE_LANGUAGES, enumName: "VoiceLanguage", isArray: true, description: "The languages a voice is offered for now." })

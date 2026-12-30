@@ -7,9 +7,9 @@ import { SIMULATED_MEDIA_COST, SIMULATED_MEDIA_MODELS, type SimulatedMediaModel 
 import { MEDIA_MODEL } from "@/infra/providers/media/media.port";
 import { PICTURE_WORDS_RULE } from "@/modules/core/ai/ai.module";
 import type { Membership } from "@/modules/core/accounts/accounts.module";
-import { Plans, RUN_TASKS_QUEUE, TaskRunner, VIDEO_RULES } from "@/modules/core/team/team.module";
+import { VIDEO_SHOTS, CAMPAIGN_STYLES, styledMovement, Plans, RUN_TASKS_QUEUE, TaskRunner, CLIP_RULES, VIDEO_RULES } from "@/modules/core/team/team.module";
 import { accountsFixtures } from "./accounts-fixtures";
-import { prepareWorkspace, startCampaign } from "./chat-fixtures";
+import { noSoundModels, prepareWorkspace, startCampaign } from "./chat-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 type Browser = Awaited<ReturnType<typeof newBrowser>>;
@@ -20,7 +20,7 @@ const CLIP_CREDITS = (SIMULATED_MEDIA_COST.videoSecond * 5) / SETTINGS.creditMic
 const JOIN_CREDITS = SIMULATED_MEDIA_COST.join / SETTINGS.creditMicroUsd;
 const STILL_CREDITS = SIMULATED_MEDIA_COST.image / SETTINGS.creditMicroUsd;
 /** What a video model is sent for a clip: its line, then the rules of every video. */
-const clip = (line: string) => `${line}\n${VIDEO_RULES}`;
+const clip = (line: string) => `${line}\n${CLIP_RULES}`;
 /**
  * A storyboard asked the short way these tests say it: `fileIds` as pictures, a clip each in their
  * order; or with `from: "product"` as photos of one product, shown in `scenes` settings (one when
@@ -54,6 +54,8 @@ describe("The Videographer (integration)", () => {
     await admin.put("/v1/admin/ai-settings", { revision: 0, ...SETTINGS }).expect(200);
     media().requests.length = 0;
     media().factsNow.clear();
+    // What a video's sound adds is video-sound.int-spec.ts's: here no model for it can be used, so videos are silent.
+    noSoundModels(t);
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -111,7 +113,7 @@ describe("The Videographer (integration)", () => {
       ],
       // A product scene: as many photos as the image model in use takes, one to three scenes.
       product: { available: true, maxPhotos: 4, recommendedPhotos: 4, scenesDefault: 1, scenesMax: 3, secondsPerScene: 5 },
-      // Its sound: nothing can be made until staff choose a music model and a speech model (video-sound.int-spec.ts).
+      // Its sound: nothing can be made while no model for it can be used (video-sound.int-spec.ts).
       sound: { music: { available: false, moodMax: 120 }, voice: { available: false, languages: [], languageDefault: "ar", voices: [], charsPerSecond: 13, scriptMax: 585 } },
     });
   });
@@ -390,6 +392,20 @@ describe("The Videographer (integration)", () => {
       const spent = before - (await balance(a.accountId));
       expect(spent).toBeGreaterThanOrEqual(STILL_CREDITS + CLIP_CREDITS);
       expect(made.draft.credits).toBe(spent);
+    });
+
+    it("a one-shot video: the scene's shot is told to the Videographer, frames the still and is the clip's movement; one we do not have is refused", async () => {
+      const a = await setUp(1);
+      const scene = { kind: "product", photos: a.fileIds, line: "On a marble counter", shot: "light" };
+      expect((await a.browser.post(a.work, { shape: "tall", scenes: [{ ...scene, shot: "drone" }] }).expect(400)).body.errorCode).toBe("validation_failed");
+      const asked = (await a.browser.post(a.work, { shape: "tall", scenes: [scene] }).expect(201)).body.data;
+      expect(asked.brief.video.scenes).toEqual([{ ...scene, example: null }]);
+      const sent = writes("### Scene 1\nStill: On a marble counter.\nMovement: Dust drifts in the light.");
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
+      expect(sent[0]!.turns[1]!.content).toContain(`[The shots]\nScene 1: It opens so: ${VIDEO_SHOTS.light.opens}`);
+      expect(stills()[0]!.prompt).toContain(`On a marble counter. The framing: ${VIDEO_SHOTS.light.opens}`);
+      expect(clips()).toEqual([expect.objectContaining({ prompt: clip(`One unbroken shot. ${VIDEO_SHOTS.light.moves}\nDust drifts in the light.`), seconds: 5 })]);
+      expect((await task(a, asked.taskId)).status).toBe("in_review");
     });
 
     it("three scenes with a scene example: a still and a clip for each, joined in order; the example is sent last and said to be only an example", async () => {
@@ -745,7 +761,9 @@ describe("The Videographer (integration)", () => {
       expect(told).toContain("Scene 2: a picture that is already made, the first frame of its clip as it is. No still: only its movement. Decided: The ribbon is pulled tight");
       const requests = media().requests;
       expect(requests.filter((request) => request.kind === "image")).toHaveLength(1);
-      expect(requests.filter((request) => request.kind === "video").map((request) => request.prompt)).toEqual([clip("A slow push in."), clip("The ribbon is pulled tight.")]);
+      expect(requests.filter((request) => request.kind === "video").map((request) => request.prompt)).toEqual([clip(styledMovement("A slow push in.", "natural")), clip(styledMovement("The ribbon is pulled tight.", "natural"))]);
+      // The still wears the same look as the campaign's pictures: the default, as none was named.
+      expect(requests.find((request) => request.kind === "image")!.prompt).toContain(CAMPAIGN_STYLES.natural.look);
       // In review, the draft says what it was made to: the direction and the storyboard.
       const made = await task(a, video.id);
       expect(made).toMatchObject({ status: "in_review", shape: "wide", direction, approvedAutomatically: false });

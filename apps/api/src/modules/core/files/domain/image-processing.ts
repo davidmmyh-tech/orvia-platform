@@ -160,29 +160,53 @@ export async function webpAtWidths(input: Buffer, widths: readonly number[]): Pr
 
 /**
  * Where a business's logo sits on a picture made for it (plan-and-tasks.md, The Designer's
- * pictures): the top left corner, in a box of these shares of the picture's sides, this far from
- * its edges (a share of its shorter side). One place and one size, so a set reads as one.
+ * pictures): at the top, in a box of these shares of the picture's sides, this far from its edges
+ * (a share of its shorter side). One size, and one side for a whole set (`LogoSide`: the edge its
+ * words keep), so a set reads as one.
  */
-export const LOGO_MARK = { width: 0.2, height: 0.1, margin: 0.04 } as const;
+export const LOGO_MARK = { width: 0.2, height: 0.1, margin: 0.06 } as const;
+export type LogoSide = "left" | "centre" | "right";
+
+/** What a story or a reel's own buttons and name cover at the top and the bottom of a tall picture, as shares of its height. */
+const TALL_COVERED = { top: 0.14, bottom: 0.2 } as const;
+/** How far what is put on a picture stays from its edges, in pixels: the same on every side, and clear of the app's own buttons on a tall one. */
+export function postSpace(width: number, height: number): { edge: number; top: number; bottom: number } {
+  const edge = Math.round(Math.min(width, height) * LOGO_MARK.margin);
+  const tall = height > width * 1.6;
+  return { edge, top: tall ? Math.round(height * TALL_COVERED.top) : edge, bottom: tall ? Math.round(height * TALL_COVERED.bottom) : edge };
+}
+
+/** The box a logo is fitted in, on a picture of this size. */
+export function logoSpot(width: number, height: number, side: LogoSide): { left: number; top: number; width: number; height: number } {
+  const space = postSpace(width, height);
+  const box = { width: Math.round(width * LOGO_MARK.width), height: Math.round(height * LOGO_MARK.height) };
+  return { ...box, top: space.top, left: side === "left" ? space.edge : side === "right" ? width - space.edge - box.width : Math.round((width - box.width) / 2) };
+}
+
+/** A logo fitted in its box, against the box's own edge (`side`), as a layer of a picture. */
+export async function logoLayer(mark: Buffer, spot: { left: number; top: number; width: number; height: number }, side: LogoSide): Promise<{ input: Buffer; left: number; top: number }> {
+  const { data, info } = await sharp(mark, { limitInputPixels: MAX_IMAGE_PIXELS, failOn: "error" }).rotate().resize({ width: spot.width, height: spot.height, fit: "inside" }).png().toBuffer({ resolveWithObject: true });
+  const spare = spot.width - info.width;
+  return { input: data, top: spot.top, left: spot.left + (side === "left" ? 0 : side === "right" ? spare : Math.round(spare / 2)) };
+}
 
 /**
  * Puts a business's logo on a picture, at its one place (LOGO_MARK): the logo's own file, whole,
  * in its own shape, never drawn again. Where that corner is dark, the logo for dark backgrounds
  * is the one put, when there is one. The answer is a PNG of the picture's size.
  */
-export async function withLogo(picture: Buffer, logo: { main: Buffer; dark: Buffer | null }): Promise<Buffer> {
+export async function withLogo(picture: Buffer, logo: { main: Buffer; dark: Buffer | null; side?: LogoSide }): Promise<Buffer> {
   try {
     const read = () => sharp(picture, { limitInputPixels: MAX_IMAGE_PIXELS, failOn: "error" });
     const { width, height } = await read().metadata();
-    const margin = Math.round(Math.min(width, height) * LOGO_MARK.margin);
-    const box = { width: Math.round(width * LOGO_MARK.width), height: Math.round(height * LOGO_MARK.height) };
+    const side = logo.side ?? "left";
+    const spot = logoSpot(width, height, side);
     let mark = logo.main;
     if (logo.dark) {
-      const ground = await read().extract({ left: margin, top: margin, ...box }).flatten({ background: "#ffffff" }).greyscale().stats();
+      const ground = await read().extract(spot).flatten({ background: "#ffffff" }).greyscale().stats();
       if ((ground.channels[0]?.mean ?? 255) < 128) mark = logo.dark;
     }
-    const sized = await sharp(mark, { limitInputPixels: MAX_IMAGE_PIXELS, failOn: "error" }).rotate().resize({ ...box, fit: "inside" }).png().toBuffer();
-    return await read().composite([{ input: sized, left: margin, top: margin }]).png().toBuffer();
+    return await read().composite([await logoLayer(mark, spot, side)]).png().toBuffer();
   } catch (error) {
     throw new UnreadableImage(error);
   }

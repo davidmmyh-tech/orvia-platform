@@ -3,14 +3,14 @@
  * chat, a conversation with a role, the Team chat's plan and every task. One text, so a new
  * kind of work is turned on in one place (decided 2026-12-15): videos made from pictures were, on
  * 2026-12-25 (docs/features/videos.md). Fixed, so system turns stay cacheable. What a video's sound
- * can be is said apart (`soundMakesNote`), to whoever decides it: it depends on the models staff chose.
+ * can be is said apart (`soundMakesNote`), to whoever decides it: it depends on the models in use.
  */
 export const MAKES_NOTE = [
   "The team makes text, pictures and short videos made from pictures. A video always starts from pictures, the person's own or ones the team made: each picture becomes a moving clip of a few seconds, and the clips are joined into one video, a few pictures at most. It is never made from words alone.",
   "The team makes no filmed footage, no one seen speaking, no song, no sound on its own without a video and no long video: never offer, plan or promise one. When one of those would help, say plainly that the team does not make it yet, and offer what it can make: a short video from pictures, or, for a video the person films themselves, the script, the shot list, the caption and a cover picture.",
 ].join("\n");
 
-/** What of a video's sound can be made now: whether staff chose a model for it (`MediaRunner.soundOptions`). */
+/** What of a video's sound can be made now: whether the model for it can be used (`MediaRunner.soundOptions`). */
 export interface SoundMade {
   music: boolean;
   voice: boolean;
@@ -18,7 +18,7 @@ export interface SoundMade {
 
 /**
  * What a video's sound can be, said to the Team chat (in a chat and in a plan), which decides it.
- * Only what a model is chosen for is offered (stage 12: a voiceover was promised on a platform with
+ * Only what a model can make now is offered (stage 12: a voiceover was promised on a platform with
  * no voice): what is not there is said to be not available, so it is never planned or promised.
  */
 export function soundMakesNote({ music, voice }: SoundMade): string {

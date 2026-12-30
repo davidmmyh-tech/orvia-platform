@@ -1,3 +1,4 @@
+import type { CampaignStyle } from "./campaign-styles";
 import type { components } from "@orvistra/api-client";
 import { api, unwrap } from "@/lib/api";
 
@@ -41,9 +42,9 @@ export async function editPlanTask(workspaceId: string, campaignId: string, task
   );
 }
 
-/** Writes a draft plan's direction; empty clears it, and the next plan asked for writes one anew. */
-export async function editPlanDirection(workspaceId: string, campaignId: string, direction: string): Promise<Plan> {
-  return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/direction", { ...at(workspaceId, campaignId), body: { direction } }));
+/** Writes a draft plan's direction, and its look when given; empty clears it, and the next plan asked for writes one anew. */
+export async function editPlanDirection(workspaceId: string, campaignId: string, direction: string, style?: CampaignStyle): Promise<Plan> {
+  return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/direction", { ...at(workspaceId, campaignId), body: { direction, ...(style ? { style } : {}) } }));
 }
 
 export async function removePlanTask(workspaceId: string, campaignId: string, taskId: string): Promise<Plan> {

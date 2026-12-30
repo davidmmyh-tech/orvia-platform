@@ -14,7 +14,7 @@ import { briefIncomplete, Briefs } from "@/modules/core/brief/brief.module";
 import { Catalogs, textOf } from "@/modules/core/commerce/commerce.module";
 import { Files } from "@/modules/core/files/files.module";
 import { DrawnPictures, type PictureError, pictureErrorOf, StoreOrderNumbers, templateOf } from "@/modules/core/sites/sites.module";
-import { type LandingPageAsk, type LandingPageMade, type LandingPageMaker, LandingPages, ROLES } from "@/modules/core/team/team.module";
+import { type LandingPageAsk, type LandingPageMade, type LandingPageMaker, LandingPages, type PageKind, pageKindOf, ROLES } from "@/modules/core/team/team.module";
 import { pageNotFound, pageRunGoing } from "./errors";
 import { cleanPage, pageHtml } from "./page-cleaner";
 import { bodiesOf, filesIn, PAGE_LIMITS, type PageBodies, type PageState, pageStateOf, showsAnything, shownIn, withPictures } from "./page-rules";
@@ -56,6 +56,9 @@ interface Asked {
   pageId: string;
   userId: string | null;
   note: string | null;
+  kind: PageKind | null;
+  /** Its sections were decided one by one. */
+  sectioned: boolean;
   /** The Designer makes pictures for it. */
   withPictures: boolean;
 }
@@ -137,7 +140,7 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
     const note = input.note?.trim() || null;
     let row: RunRow;
     try {
-      row = await this.prisma.storePageRun.create({ data: { pageId, note, withPictures: input.pictures ?? false, status: "queued", requestedById: userId, createdAt: this.clock.now() }, select: runSelect });
+      row = await this.prisma.storePageRun.create({ data: { pageId, note, kind: input.kind ?? null, withPictures: input.pictures ?? false, status: "queued", requestedById: userId, createdAt: this.clock.now() }, select: runSelect });
     } catch (error) {
       // The index that allows one running run per page.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw pageRunGoing();
@@ -149,7 +152,7 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
       await this.end(row.id, "failed", { error: "failed" });
       throw error;
     }
-    this.logger.info({ event: PagesEvent.asked, workspaceId, pageId, runId: row.id, actorId: userId, hasNote: note !== null, withPictures: input.pictures ?? false }, "Page asked of the Web designer");
+    this.logger.info({ event: PagesEvent.asked, workspaceId, pageId, runId: row.id, actorId: userId, hasNote: note !== null, kind: input.kind ?? null, withPictures: input.pictures ?? false }, "Page asked of the Web designer");
     return toDto(row);
   }
 
@@ -157,12 +160,12 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
   async run(runId: string): Promise<void> {
     const claimed = await this.prisma.storePageRun.updateMany({ where: { id: runId, status: "queued" }, data: { status: "working", startedAt: this.clock.now() } });
     if (claimed.count === 0) return;
-    const run = await this.prisma.storePageRun.findUniqueOrThrow({ where: { id: runId }, select: { note: true, withPictures: true, requestedById: true, pageId: true, page: { select: { campaignId: true, store: { select: { workspaceId: true, workspace: { select: { accountId: true } } } } } } } });
+    const run = await this.prisma.storePageRun.findUniqueOrThrow({ where: { id: runId }, select: { note: true, kind: true, withPictures: true, requestedById: true, pageId: true, page: { select: { campaignId: true, store: { select: { workspaceId: true, workspace: { select: { accountId: true } } } } } } } });
     const { workspaceId, workspace } = run.page.store;
     const base = { workspaceId, pageId: run.pageId, runId };
     const spent = { credits: 0 };
     try {
-      const wrote = await this.write({ accountId: workspace.accountId, workspaceId, pageId: run.pageId, userId: run.requestedById, note: run.note, withPictures: run.withPictures }, async (credits) => {
+      const wrote = await this.write({ accountId: workspace.accountId, workspaceId, pageId: run.pageId, userId: run.requestedById, note: run.note, kind: pageKindOf(run.kind), sectioned: false, withPictures: run.withPictures }, async (credits) => {
         spent.credits += credits;
         if (run.page.campaignId) await this.campaigns.charged(run.page.campaignId, credits);
       });
@@ -200,7 +203,7 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
     const note = [ask.what, ask.startFrom ? `Start from these approved words:\n${ask.startFrom}` : "", ask.note ? `Changes asked for on the page as it is now:\n${ask.note}` : ""].filter(Boolean).join("\n\n");
     let wrote: { text: string; by: MadeBy } | null = null;
     try {
-      wrote = await this.write({ accountId: ask.accountId, workspaceId: ask.workspaceId, pageId, userId: ask.userId, note, withPictures: true }, charge);
+      wrote = await this.write({ accountId: ask.accountId, workspaceId: ask.workspaceId, pageId, userId: ask.userId, note, kind: ask.note ? null : ask.kind, sectioned: ask.sectioned, withPictures: true }, charge);
       return wrote ? { pageId, text: wrote.text, by: wrote.by } : null;
     } finally {
       // Nothing was written: no empty page is left in the store.
@@ -247,7 +250,7 @@ export class PageRuns implements LandingPageMaker, OnModuleInit {
       role: PAGE_WRITER,
       turns: [
         pageSystemTurn(templateOf(look.templateKey).customPage.instructions, brief, describeUses(templateOf(look.templateKey).uses)),
-        pageRequest({ title: title[store.defaultLanguage] || title.en || title.ar, note: asked.note, languages: store.languages, campaign, choices, pictures: canDraw, now: now && showsAnything(now) ? { html: pageHtml(now.tree), css: now.css } : null }),
+        pageRequest({ title: title[store.defaultLanguage] || title.en || title.ar, note: asked.note, kind: asked.kind, sectioned: asked.sectioned, languages: store.languages, campaign, choices, pictures: canDraw, now: now && showsAnything(now) ? { html: pageHtml(now.tree), css: now.css } : null }),
       ],
       maxOutputTokens: ROLES[PAGE_WRITER].maxOutputTokens,
       cache: "5m",

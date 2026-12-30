@@ -21,8 +21,9 @@ const decided = () =>
   item("campaign", "chat", {
     goal: "Spring sale",
     direction: "Fresh and light.",
+    style: "fresh",
     tasks: [
-      { role: "designer", what: "Two pictures", brief: { pictures: [{ shows: "The tote in spring light", product: "Classic tote", photos: ["f1"], format: "square" }] } },
+      { role: "designer", what: "Two pictures", brief: { pictures: [{ shows: "The tote in spring light", products: [{ name: "Classic tote", photos: ["f1"] }], format: "square" }] } },
       { role: "web", what: "A page for the sale", brief: { page: { purpose: "Sell the spring sets", sections: ["A hero with the offer"] } } },
       { role: "social", what: "Three posts", waitsFor: 1 },
     ],
@@ -483,15 +484,16 @@ describe("ProposalCard", () => {
     await card(work([decided()]));
     fireEvent.click(screen.getByRole("button", { name: "Change: Team chat, A campaign for your team" }));
     const dialog = await screen.findByRole("dialog", { name: "Change before confirming" });
+    expect(within(dialog).getByRole("combobox", { name: "Look" })).toHaveTextContent("Fresh and icy");
     const direction = within(dialog).getByRole("textbox", { name: "The campaign's direction" });
     expect(direction).toHaveValue("Fresh and light.");
     expect(direction).toHaveAttribute("maxlength", "600");
     fireEvent.change(direction, { target: { value: "Bright and bold." } });
 
-    // What was decided is a locked summary under its task; a role with nothing to decide has none.
+    // What was decided is a locked summary under its task; for the Social manager, how many posts.
     expect(within(dialog).getByText("The tote in spring light")).toBeInTheDocument();
     expect(within(dialog).getByText("Sell the spring sets")).toBeInTheDocument();
-    expect(within(dialog).queryByRole("button", { name: "Change what was decided for task 3" })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Change what was decided for task 3" })).toBeInTheDocument();
 
     // The Designer's one picture is taken out: nothing is decided for that task any more.
     const first = within(dialog).getByRole("button", { name: "Change what was decided for task 1" });
@@ -506,7 +508,7 @@ describe("ProposalCard", () => {
     const second = within(dialog).getByRole("button", { name: "Change what was decided for task 2" });
     fireEvent.click(second);
     expect(first).toHaveAttribute("aria-expanded", "false");
-    expect(within(dialog).getByText("Nothing decided yet. Your team works from the task's text.")).toBeInTheDocument();
+    expect(within(dialog).getAllByText("Nothing decided yet. Your team works from the task's text.")).toHaveLength(2);
     fireEvent.change(within(dialog).getByRole("textbox", { name: "What the page is for" }), { target: { value: "Sell the spring sets this week" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Add a section" }));
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Section 2" }), { target: { value: "The three sets" } });
@@ -523,6 +525,7 @@ describe("ProposalCard", () => {
         payload: {
           goal: "Spring sale",
           direction: "Bright and bold.",
+          style: "fresh",
           tasks: [
             { role: "designer", what: "Two pictures" },
             { role: "web", what: "A page for the sale", brief: { page: { purpose: "Sell the spring sets this week", sections: ["A hero with the offer", "The three sets"] } } },

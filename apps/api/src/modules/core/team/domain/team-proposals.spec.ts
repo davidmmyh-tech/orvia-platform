@@ -56,10 +56,21 @@ describe("the blocks real models wrote, read by the team's kinds", () => {
     }
   });
 
+  it("a 3D model is never handed over with a campaign: it is left out and said; shots may stand beside one, and a model stands alone", () => {
+    const campaign = { kind: "campaign", goal: "Sell the tote", direction: "Calm", tasks: [{ role: "social", what: "Three posts", products: [], waitsFor: null, brief: { posts: 3 } }] };
+    const product = (make: string) => ({ kind: "product_work", make, fileIds: [PHOTO], note: "On stone" });
+    const read = (...items: unknown[]) => readWork([{ kind: "work", payload: { items } }], offered, new Set([PHOTO]));
+    const both = read(campaign, product("model3d"));
+    expect(both.items.map((item) => item.kind)).toEqual(["campaign"]);
+    expect(both.dropped).toMatchObject([{ part: "apart", path: "items.1", code: "made_apart" }]);
+    expect(read(campaign, product("shots"))).toMatchObject({ items: [{ kind: "campaign" }, { kind: "product_work" }], dropped: [] });
+    expect(read(product("model3d"))).toMatchObject({ items: [{ kind: "product_work", payload: { make: "model3d" } }], dropped: [] });
+  });
+
   it("a campaign whose last brackets were left open is read, and what was not a brief is told", async () => {
     const { items, dropped } = await read("haikuBracketsLeftOpen");
     expect(items).toMatchObject([{ kind: "campaign", payload: { photos: [PHOTO], tasks: [{ role: "social", waitsFor: 2 }, { role: "designer" }] } }]);
-    expect(dropped).toMatchObject([{ part: "brief", path: "items.0.tasks.1.brief", code: "not_read" }]);
+    expect(dropped).toMatchObject([{ part: "brief", path: "items.0.tasks.0.brief", code: "not_read" }, { part: "brief", path: "items.0.tasks.1.brief", code: "not_read" }]);
   });
 
   it("pictures decided beside a task's words, and not under its brief, are its brief", async () => {
@@ -67,7 +78,8 @@ describe("the blocks real models wrote, read by the team's kinds", () => {
     const task = (items[0]!.payload.tasks as Array<{ role: string; brief?: { pictures?: unknown[] } }>).find((each) => each.role === "designer")!;
     expect(task.brief!.pictures).toHaveLength(7);
     expect(task).not.toHaveProperty("pictures");
-    expect(dropped).toEqual([]);
+    // It never said how many posts: told, so it is asked for.
+    expect(dropped).toMatchObject([{ part: "brief", path: "items.0.tasks.0.brief" }]);
   });
 
   it("a price whose product was named by its name in the store keeps it", async () => {
@@ -83,6 +95,30 @@ describe("the blocks real models wrote, read by the team's kinds", () => {
     expect(dropped[0]!.path).toMatch(/^items\.0\.on\.end/);
     // What was written is for nobody's log.
     expect(JSON.stringify(dropped.map(({ path, code }) => ({ path, code })))).not.toContain("tote-bag");
+  });
+
+  describe("a campaign about several products", () => {
+    const WALLET = "5cc9c0f0-6b0b-4f7e-8a53-0f6a1c1f2b3c";
+    const campaign = (photos: string[], pictures: object[], products: string[]) => ({ kind: "campaign", goal: "Sell the range", direction: "Calm", photos, tasks: [{ role: "designer", what: "Pictures", products, waitsFor: null, brief: { pictures } }] });
+    const read = (item: object) => readWork([{ kind: "work", payload: { items: [item] } }], offered, new Set([PHOTO, WALLET]));
+    const picturesOf = (items: Array<{ payload: Record<string, unknown> }>) => (items[0]!.payload.tasks as Array<{ brief: { pictures: Array<{ products: unknown }> } }>)[0]!.brief.pictures.map((picture) => picture.products);
+    const tote = { name: "Tote", photos: [PHOTO] };
+    const wallet = { name: "Wallet", photos: [WALLET] };
+
+    it("keeps several in one picture and each with its own photo", () => {
+      const { items, dropped } = read(campaign([PHOTO, WALLET], [{ shows: "Both on a shelf", products: [tote, wallet] }, { shows: "The wallet", products: [wallet] }], ["Tote", "Wallet"]));
+      expect(picturesOf(items)).toEqual([[tote, wallet], [wallet]]);
+      expect(dropped).toEqual([]);
+    });
+
+    it("a photo tied to no product is asked about, never guessed; of one product it goes to its pictures", () => {
+      const several = read(campaign([PHOTO, WALLET], [{ shows: "The tote", products: [tote] }, { shows: "The wallet", products: ["Wallet"] }], ["Tote", "Wallet"]));
+      expect(picturesOf(several.items)).toEqual([[tote], [{ name: "Wallet", photos: [] }]]);
+      expect(several.dropped).toMatchObject([{ part: "photo", code: "not_tied" }]);
+      const one = read(campaign([PHOTO], [{ shows: "On a shelf" }], ["Tote"]));
+      expect(picturesOf(one.items)).toEqual([[tote]]);
+      expect(one.dropped).toEqual([]);
+    });
   });
 
   it("tells the model of music and a voiceover only when they can be made", async () => {

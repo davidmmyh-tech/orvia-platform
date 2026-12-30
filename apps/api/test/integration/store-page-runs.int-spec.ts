@@ -146,6 +146,16 @@ describe("Custom pages: the Web designer (integration)", () => {
     expect(await latest(s, page)).toMatchObject({ status: "done", picturesAsked: 0, pictures: 0, pictureError: "ai_unavailable" });
   });
 
+  it("a page is built to the kind asked for, one of ours only", async () => {
+    const s = await store();
+    const page = await add(s);
+    await s.browser.post(`${s.pages}/${page.id}/run`, { kind: "viral" }).expect(400);
+    const asked = (await s.browser.post(`${s.pages}/${page.id}/run`, { kind: "collection", note: answer("<h1>Warm</h1>") }).expect(201)).body.data as Run;
+    expect(await t.prisma.storePageRun.findUniqueOrThrow({ where: { id: asked.id } })).toMatchObject({ kind: "collection" });
+    await runs().run(asked.id);
+    expect(await latest(s, page)).toMatchObject({ status: "done" });
+  });
+
   it("a page saved since is not put back over", async () => {
     const s = await store();
     const page = await add(s);

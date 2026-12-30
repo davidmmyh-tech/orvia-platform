@@ -4,7 +4,15 @@ import { briefOf, briefOrNone, briefPartOf, EMPTY_STORYBOARD, isLongBrief, moved
 const picture = (fileId: string | null, extra: Partial<SceneBrief> = {}): SceneBrief => ({ kind: "picture", fileId, picture: null, line: "", ...extra });
 const product = (photos: string[], extra: Partial<SceneBrief> = {}): SceneBrief => ({ kind: "product", photos, line: "", example: null, ...extra });
 const board = (scenes: SceneBrief[], extra: Partial<Storyboard> = {}): Storyboard => ({ ...EMPTY_STORYBOARD, scenes, ...extra });
-const shown = (shows: string) => ({ shows, product: null, photos: [], format: null });
+/** A page that has only its kind is decided; a product row left empty is not sent. */
+describe("what is sent of a brief", () => {
+  it("keeps a page's kind alone, and leaves out a product with neither a name nor a photo", () => {
+    expect(briefOrNone({ page: { kind: "offer", purpose: "", sections: [] } })).toEqual({ page: { kind: "offer", purpose: "", sections: [] } });
+    expect(briefOrNone({ pictures: [{ ...shown("A shelf"), products: [{ name: " Tote ", photos: [] }, { name: " ", photos: [] }] }] })!.pictures![0]!.products).toEqual([{ name: "Tote", photos: [] }]);
+  });
+});
+
+const shown = (shows: string) => ({ shows, products: [], format: null });
 
 /** docs/features/plan-and-tasks.md, Briefs */
 describe("the rules of what was decided for a task", () => {
@@ -12,7 +20,9 @@ describe("the rules of what was decided for a task", () => {
     expect(briefPartOf("designer")).toBe("pictures");
     expect(briefPartOf("video")).toBe("video");
     expect(briefPartOf("web")).toBe("page");
-    expect(briefPartOf("social")).toBeNull();
+    expect(briefPartOf("social")).toBe("posts");
+    expect(briefOrNone({ posts: 8 })).toEqual({ posts: 8 });
+    expect(briefOrNone({ posts: 8, mix: "sale" })).toEqual({ posts: 8, mix: "sale" });
     expect(briefPartOf("store")).toBeNull();
   });
 

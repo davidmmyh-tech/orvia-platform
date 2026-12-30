@@ -86,6 +86,7 @@ describe("parsePlan", () => {
     const read = parsePlan(
       JSON.stringify({
         direction: "  A warm winter evening at home.\n\n  Gifts being wrapped.  ",
+        style: "Retro",
         tasks: [
           { role: "social", what: "Posts", brief: { pictures: [{ shows: "not a Social manager's" }] } },
           { role: "designer", what: "Pictures", brief: { pictures: [{ shows: "  The tote on a  table ", product: "classic tote", photos: [PHOTO, OTHER], format: "portrait", on: ["price"], banner: "x" }, { shows: "" }] } },
@@ -101,11 +102,11 @@ describe("parsePlan", () => {
     expect(read.lines.map((line) => [line.role, line.brief])).toEqual([
       ["social", undefined],
       // A product by its name in the brief, only the photos the campaign carries, and nothing kept that is not part of the shape (an "on" that is not one is none).
-      ["designer", { pictures: [{ shows: "The tote on a table", product: "Classic tote", photos: [PHOTO], format: "portrait", on: null }] }],
+      ["designer", { pictures: [{ shows: "The tote on a table", products: [{ name: "Classic tote", photos: [PHOTO] }], format: "portrait", on: null }] }],
       ["web", { page: { purpose: "Lead people to order", sections: ["The offer", "The sets"] } }],
     ]);
     // A plan with no direction, as every plan before: none.
-    expect(parsePlan(answer([{ role: "social", what: "Posts" }]), ["social"], products, ids())).toEqual({ direction: "", lines: [expect.objectContaining({ role: "social" })] });
+    expect(parsePlan(answer([{ role: "social", what: "Posts" }]), ["social"], products, ids())).toEqual({ style: null, direction: "", lines: [expect.objectContaining({ role: "social" })] });
     expect(directionOf("x".repeat(DIRECTION_MAX + 50))).toHaveLength(DIRECTION_MAX);
     expect(directionOf(null)).toBe("");
   });

@@ -207,7 +207,7 @@ export const soundMade = (offered: { music: boolean; voices: readonly unknown[] 
 
 /**
  * Said to the Team chat wherever it writes a video's storyboard (`storyboardShape`): the sound is
- * its decision too. Only what can be made now is written of: a part no model is chosen for is
+ * its decision too. Only what can be made now is written of: a part no model can make now is
  * written as off, so the card never shows music or a voice the video will not have. Fixed for what
  * can be made, so system turns stay cacheable.
  */
@@ -217,7 +217,7 @@ export function soundShape({ music, voice }: SoundMade): string {
   return [shape, music ? MUSIC_NOTE : "No music can be made now: none is planned or promised.", voice ? SCRIPT_NOTE : "No voiceover can be made now: none is planned or promised."].join(" ");
 }
 
-/** What a video's sound can be made with now (`VideoWork.options`): whether a music model is chosen, and the speech model's voices. */
+/** What a video's sound can be made with now (`VideoWork.options`): whether the music model can be used, and the speech model's voices. */
 export interface SoundOffered {
   music: boolean;
   voices: ReadonlyArray<{ key: string; name: string; languages: readonly string[] }>;

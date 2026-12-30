@@ -12,13 +12,13 @@ type Browser = Awaited<ReturnType<typeof newBrowser>>;
 const SETTINGS = { textModel: null, creditMicroUsd: 100, dailyCapMicroUsd: 50_000_000, balanceAlertMicroUsd: null };
 
 const TASKS = [
-  { role: "social", what: "A landing page for the gift sets", products: ["Classic tote", "Nothing we sell"], waitsFor: null },
+  { role: "social", what: "A landing page for the gift sets", products: ["Classic tote", "Nothing we sell"], waitsFor: null, brief: { posts: 1 } },
   { role: "designer", what: "A banner for the page", products: [], waitsFor: 1 },
-  { role: "social", what: "Three posts announcing it", waitsFor: null },
+  { role: "social", what: "Three posts announcing it", waitsFor: null, brief: { posts: 3 } },
 ];
 /** The simulated model repeats the request, so a working summary that is a plan in JSON comes back as the Team chat's answer. */
 const planOf = (tasks: unknown) => JSON.stringify({ tasks });
-const NONE = { id: null, status: "none", direction: "", tasks: [], credits: 0, askedByName: null, approvedAt: null, approvedByName: null };
+const NONE = { style: null, id: null, status: "none", direction: "", tasks: [], credits: 0, askedByName: null, approvedAt: null, approvedByName: null };
 
 /** docs/features/plan-and-tasks.md */
 describe("A campaign's plan (integration)", () => {
@@ -72,10 +72,12 @@ describe("A campaign's plan (integration)", () => {
         id: expect.any(String),
         status: "draft",
         direction: "",
+        // None was named: the default look.
+        style: "natural",
         tasks: [
-          { id: expect.any(String), role: "social", what: "A landing page for the gift sets", products: [{ id: tote.id, name: "Classic tote" }], waitsForId: null, status: null, error: null, credits: 0, brief: null, dropped: [] },
+          { id: expect.any(String), role: "social", what: "A landing page for the gift sets", products: [{ id: tote.id, name: "Classic tote" }], waitsForId: null, status: null, error: null, credits: 0, brief: { posts: 1 }, dropped: [] },
           { id: expect.any(String), role: "designer", what: "A banner for the page", products: [], waitsForId: page.id, status: null, error: null, credits: 0, brief: null, dropped: [] },
-          { id: expect.any(String), role: "social", what: "Three posts announcing it", products: [], waitsForId: null, status: null, error: null, credits: 0, brief: null, dropped: [] },
+          { id: expect.any(String), role: "social", what: "Three posts announcing it", products: [], waitsForId: null, status: null, error: null, credits: 0, brief: { posts: 3 }, dropped: [] },
         ],
         credits: expect.any(Number),
         askedByName: "Test Owner",
@@ -105,7 +107,7 @@ describe("A campaign's plan (integration)", () => {
       await a.browser.post(a.plan).expect(200);
       await a.browser.post(a.plan, { note: "  A page for the gift sets first  " }).expect(200);
       const turn = (t.app.get(TEXT_MODEL) as SimulatedTextModel).requests.at(-1)!.turns[1]!.content;
-      expect(turn).toContain('[The plan as it is now]\n{"direction":"","tasks":[{"role":"social"');
+      expect(turn).toContain('[The plan as it is now]\n{"direction":"","style":"natural","tasks":[{"role":"social"');
       expect(turn).toContain("[What to change, from the person]\nA page for the gift sets first");
       expect((await a.browser.post(a.plan, { note: "x".repeat(1_001) }).expect(400)).body.errorCode).toBe("validation_failed");
     });
@@ -197,7 +199,7 @@ describe("A campaign's plan (integration)", () => {
     const DECIDED = JSON.stringify({
       direction: DIRECTION,
       tasks: [
-        { role: "social", what: "Three posts announcing it", brief: { pictures: [{ shows: "Not the Social manager's" }] } },
+        { role: "social", what: "Three posts announcing it", brief: { posts: 3, pictures: [{ shows: "Not the Social manager's" }] } },
         { role: "designer", what: "Pictures for the posts", brief: { pictures: [{ shows: "  The tote under  the tree ", product: "classic tote", format: "tall", on: ["price"] }, { shows: "The tote being wrapped" }] } },
       ],
     });
@@ -212,8 +214,8 @@ describe("A campaign's plan (integration)", () => {
       expect(drafted.direction).toBe(DIRECTION);
       const [posts, pictures] = drafted.tasks;
       // Only the role's own part is kept, read by the one reader; what is not part of the shape is not stored.
-      expect(posts.brief).toBeNull();
-      expect(pictures.brief).toEqual({ pictures: [{ shows: "The tote under the tree", product: "Classic tote", photos: [], format: "tall", on: null }, { shows: "The tote being wrapped", product: null, photos: [], format: null, on: null }] });
+      expect(posts.brief).toEqual({ posts: 3 });
+      expect(pictures.brief).toEqual({ pictures: [{ shows: "The tote under the tree", products: [{ name: "Classic tote", photos: [] }], format: "tall", on: null }, { shows: "The tote being wrapped", products: [], format: null, on: null }] });
       // The Team chat is told the one shape, and that it decides what and never how.
       const system = (t.app.get(TEXT_MODEL) as SimulatedTextModel).requests.at(-1)!.turns[0]!.content;
       expect(system).toContain('"direction" is the campaign\'s direction, in at most 600 characters');
@@ -236,21 +238,23 @@ describe("A campaign's plan (integration)", () => {
       const designer = anew.tasks[1];
       const photo = (await a.browser.upload(`/v1/workspaces/${a.workspaceId}/files`, { kind: "photo" }, { bytes: await png(), name: "tote.png", type: "image/png" }).expect(201)).body.data.id as string;
       const task = `${a.plan}/tasks/${designer.id}`;
-      const edited = (await a.browser.put(task, { what: "Pictures for the posts", brief: { pictures: [{ shows: "The tote on a table", photos: [photo], format: "square" }] } }).expect(200)).body.data;
-      expect(edited.tasks[1].brief).toEqual({ pictures: [{ shows: "The tote on a table", product: null, photos: [photo], format: "square", on: null }] });
+      const edited = (await a.browser.put(task, { what: "Pictures for the posts", brief: { pictures: [{ shows: "The tote on a table", products: [{ name: null, photos: [photo] }], format: "square" }] } }).expect(200)).body.data;
+      expect(edited.tasks[1].brief).toEqual({ pictures: [{ shows: "The tote on a table", products: [{ name: null, photos: [photo] }], format: "square", on: null }] });
       // Its text alone leaves the brief as it is.
       expect((await a.browser.put(task, { what: "Pictures" }).expect(200)).body.data.tasks[1]).toMatchObject({ what: "Pictures", brief: { pictures: [{ shows: "The tote on a table" }] } });
-      // A file that is no picture of this workspace, a brief for a role that has none, and a storyboard with nothing to start from are refused.
-      expect((await a.browser.put(task, { what: "Pictures", brief: { pictures: [{ shows: "The tote", photos: ["00000000-0000-4000-8000-000000000009"] }] } }).expect(400)).body.details).toEqual([{ field: "brief", rule: "exists" }]);
+      // A file that is no picture of this workspace, a brief of another role, and a storyboard with nothing to start from are refused.
+      expect((await a.browser.put(task, { what: "Pictures", brief: { pictures: [{ shows: "The tote", products: [{ name: "Classic tote", photos: ["00000000-0000-4000-8000-000000000009"] }] }] } }).expect(400)).body.details).toEqual([{ field: "brief", rule: "exists" }]);
       expect((await a.browser.put(`${a.plan}/tasks/${anew.tasks[0].id}`, { what: "Posts", brief: { pictures: [{ shows: "A picture" }] } }).expect(400)).body.details).toEqual([{ field: "brief", rule: "role" }]);
       expect((await a.browser.put(task, { what: "Pictures", brief: { pictures: [{ shows: "" }] } }).expect(400)).body.errorCode).toBe("validation_failed");
 
       // Approved, each task holds what was decided for it, and neither the direction nor a brief changes after.
       const approved = (await a.browser.post(`${a.plan}/approve`).expect(200)).body.data;
-      expect(approved).toMatchObject({ status: "approved", direction: DIRECTION, tasks: [{ brief: null }, { brief: { pictures: [{ shows: "The tote on a table", product: null, photos: [photo], format: "square" }] } }] });
+      expect(approved).toMatchObject({ status: "approved", direction: DIRECTION, tasks: [{ brief: { posts: 3 } }, { brief: { pictures: [{ shows: "The tote on a table", products: [{ name: null, photos: [photo] }], format: "square" }] } }] });
       expect((await a.browser.put(direction, { direction: "Late" }).expect(409)).body.errorCode).toBe("plan_approved");
       expect((await a.browser.put(task, { what: "Late", brief: {} }).expect(409)).body.errorCode).toBe("plan_approved");
-      expect((await t.prisma.campaignTask.findUniqueOrThrow({ where: { id: approved.tasks[1].id } })).brief).toEqual({ pictures: [{ shows: "The tote on a table", product: null, photos: [photo], format: "square", on: null }] });
+      // The photo put on the line here is what its picture is drawn from.
+      expect((await t.prisma.campaignTask.findUniqueOrThrow({ where: { id: approved.tasks[1].id } })).sourceFileIds).toEqual([photo]);
+      expect((await t.prisma.campaignTask.findUniqueOrThrow({ where: { id: approved.tasks[1].id } })).brief).toEqual({ pictures: [{ shows: "The tote on a table", products: [{ name: null, photos: [photo] }], format: "square", on: null }] });
 
       // Every role's task is given the direction; a draft in review says what it was made to.
       const requests = (t.app.get(TEXT_MODEL) as SimulatedTextModel).requests;
@@ -260,7 +264,7 @@ describe("A campaign's plan (integration)", () => {
       expect(told.length).toBeGreaterThan(0);
       expect(told[0]).toContain(`[Campaign goal]\nWinter launch, push the gift sets\n\n[The campaign's direction]\n${DIRECTION}`);
       const work = (await a.browser.get(`/v1/workspaces/${a.workspaceId}/team/tasks/${approved.tasks[1].id}`).expect(200)).body.data;
-      expect(work).toMatchObject({ direction: DIRECTION, brief: { pictures: [{ shows: "The tote on a table", photos: [photo] }] } });
+      expect(work).toMatchObject({ direction: DIRECTION, brief: { pictures: [{ shows: "The tote on a table", products: [{ name: null, photos: [photo] }] }] } });
     });
 
     it("a brief emptied by the person is none, and the role then works from the task's text", async () => {

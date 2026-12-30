@@ -4675,8 +4675,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Change the direction of a draft plan's campaign
-         * @description The direction is given to every role that makes something for the campaign. One the person wrote is kept when the plan is asked for again; an empty one clears it, and the next plan writes one anew.
+         * Change the direction and the look of a draft plan's campaign
+         * @description `style` is the look every picture and video of the campaign is made in. The direction is given to every role that makes something for the campaign. One the person wrote is kept when the plan is asked for again; an empty one clears it, and the next plan writes one anew.
          */
         put: operations["plan_editDirection"];
         post?: never;
@@ -11071,17 +11071,17 @@ export interface components {
              */
             videoModel: string | null;
             /**
-             * @description The model that makes a video's music. Null: none is chosen, and videos are made without music. There is no default.
+             * @description The model that makes a video's music. Null: the provider's default.
              * @example simulated-music
              */
             musicModel: string | null;
             /**
-             * @description The model that speaks a video's voiceover. Null: none is chosen, and no voiceover is offered. There is no default.
+             * @description The model that speaks a video's voiceover. Null: the provider's default.
              * @example simulated-speech
              */
             speechModel: string | null;
             /**
-             * @description The model that writes a spoken message down. Null: none is chosen, and the chat offers no microphone. There is no default.
+             * @description The model that writes a spoken message down. Null: the provider's default.
              * @example simulated-transcript
              */
             transcriptModel: string | null;
@@ -11304,11 +11304,11 @@ export interface components {
              */
             provider: string | null;
             /**
-             * @description The model that makes this kind now: the one staff chose, else the default. Null for `music` and `speech` until staff choose one: a video is then made without music, and no voiceover is offered.
+             * @description The model that makes this kind now: the one staff chose, else the default. Null when no provider is configured.
              * @example ideogram:4.6@0
              */
             model: string | null;
-            /** @description The provider's default model, used while none is chosen. Null for `music` and `speech`, which have none. */
+            /** @description The provider's default model, used while none is chosen. Null when no provider is configured. */
             defaultModel: string | null;
             /** @description The model's prices and what it accepts, as last read. Null until read: it is read at the first use, on a refresh, and every day. */
             facts: components["schemas"]["AiMediaFactsDto"] | null;
@@ -11424,17 +11424,17 @@ export interface components {
              */
             videoModel?: string | null;
             /**
-             * @description The model that makes a video's music: one asked in words that answers an MP3 and can be told to leave voices out. Null: none, and videos are made without music. Left out: unchanged.
+             * @description The model that makes a video's music: one asked in words that answers an MP3 and can be told to leave voices out. Null: the provider's default. Left out: unchanged.
              * @example simulated-music
              */
             musicModel?: string | null;
             /**
-             * @description The model that speaks a video's voiceover: one that lists its voices, speaks Arabic or English and answers an MP3. Null: none, and no voiceover is offered. Left out: unchanged.
+             * @description The model that speaks a video's voiceover: one that lists its voices, speaks Arabic or English and answers an MP3. Null: the provider's default. Left out: unchanged.
              * @example simulated-speech
              */
             speechModel?: string | null;
             /**
-             * @description The model that writes a spoken message down: one made for it, priced by the second. Null: none, and the chat offers no microphone. Left out: unchanged.
+             * @description The model that writes a spoken message down: one made for it, priced by the second. Null: the provider's default. Left out: unchanged.
              * @example simulated-transcript
              */
             transcriptModel?: string | null;
@@ -14258,7 +14258,7 @@ export interface components {
              * @example 4
              */
             maxPictures: number;
-            /** @description A message can be spoken now (`chat_voice`): staff chose a model that writes recordings down. False also while replies are not `open`. */
+            /** @description A message can be spoken now (`chat_voice`): the model that writes recordings down can be used. False also while replies are not `open`. */
             voice: boolean;
             /** @description The workspace's campaigns, newest first, up to 100. */
             campaigns: components["schemas"]["CampaignDto"][];
@@ -14382,15 +14382,15 @@ export interface components {
          */
         ProposalStatus: "open" | "confirmed" | "partial" | "dismissed" | "failed";
         /**
-         * @description What of the work the team wrote could not be prepared, also after it was written again once, so the person can ask for it again. `part`: a role's part of the work. `brief`: what was decided for a task, which stands without it. `scene`, `picture`, `photo`: one of a video, a set, or a photo to work from. `put_on`: something that was to be written on a piece. Empty: nothing was lost. With no items, nothing can be confirmed.
+         * @description What of the work the team wrote could not be prepared, also after it was written again once, so the person can ask for it again. `part`: a role's part of the work. `brief`: what was decided for a task, which stands without it. `scene`, `picture`, `photo`: one of a video, a set, or a photo to work from. `put_on`: something that was to be written on a piece. `apart`: a 3D model written beside a campaign, which is made on its own. Empty: nothing was lost. With no items, nothing can be confirmed.
          * @enum {string}
          */
-        DroppedPart: "part" | "brief" | "scene" | "picture" | "photo" | "put_on";
+        DroppedPart: "part" | "brief" | "scene" | "picture" | "photo" | "put_on" | "apart";
         /**
-         * @description What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it), `changes_approved` (it changes a campaign that is approved: a post written again comes off the calendar), `joins_campaign` (its tasks are added to the approved campaign its chat already has). From an item that started, only `no_social_account`, for as long as no channel is connected.
+         * @description What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it), `some_products_without_photo` (of its several products, some have no photo and are in no picture), `changes_approved` (it changes a campaign that is approved: a post written again comes off the calendar), `joins_campaign` (its tasks are added to the approved campaign its chat already has). From an item that started, only `no_social_account`, for as long as no channel is connected.
          * @enum {string}
          */
-        ProposalNote: "no_social_account" | "pictures_without_product" | "changes_approved" | "joins_campaign";
+        ProposalNote: "no_social_account" | "pictures_without_product" | "some_products_without_photo" | "changes_approved" | "joins_campaign";
         /**
          * @description Whether what it says still stands in its chat, worked out each time it is read. `current`: nothing was written after it, or it is decided. `held`: something was written after it and the team is answering that now, so it can neither be confirmed nor changed until then (`proposal_held`). `earlier`: the chat went on after it and nothing took its place; it can still be confirmed, and is shown as from before the last message. `replaced`: a newer proposal took its place (`replacedById`), so what of it did not start is outdated for good (`proposal_outdated`).
          * @enum {string}
@@ -14403,9 +14403,9 @@ export interface components {
             items: components["schemas"]["ProposalItemDto"][];
             /** @description `open`: waiting for the person. `confirmed`: handed over (every item started, or the rest was left). `partial`: some items started and the others were refused; confirming again tries only those, dismissing leaves them. `failed`: no item started; it can be confirmed again. `dismissed`: not now, or another proposal took its place. */
             status: components["schemas"]["ProposalStatus"];
-            /** @description What of the work the team wrote could not be prepared, also after it was written again once, so the person can ask for it again. `part`: a role's part of the work. `brief`: what was decided for a task, which stands without it. `scene`, `picture`, `photo`: one of a video, a set, or a photo to work from. `put_on`: something that was to be written on a piece. Empty: nothing was lost. With no items, nothing can be confirmed. */
+            /** @description What of the work the team wrote could not be prepared, also after it was written again once, so the person can ask for it again. `part`: a role's part of the work. `brief`: what was decided for a task, which stands without it. `scene`, `picture`, `photo`: one of a video, a set, or a photo to work from. `put_on`: something that was to be written on a piece. `apart`: a 3D model written beside a campaign, which is made on its own. Empty: nothing was lost. With no items, nothing can be confirmed. */
             dropped: components["schemas"]["DroppedPart"][];
-            /** @description What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it), `changes_approved` (it changes a campaign that is approved: a post written again comes off the calendar), `joins_campaign` (its tasks are added to the approved campaign its chat already has). From an item that started, only `no_social_account`, for as long as no channel is connected. */
+            /** @description What to know about the work, worked out each time it is read. From the items still to start: `no_social_account` (its posts have no connected channel to go out on), `pictures_without_product` (no photo of the product was sent, so its pictures will not show it), `some_products_without_photo` (of its several products, some have no photo and are in no picture), `changes_approved` (it changes a campaign that is approved: a post written again comes off the calendar), `joins_campaign` (its tasks are added to the approved campaign its chat already has). From an item that started, only `no_social_account`, for as long as no channel is connected. */
             notes: components["schemas"]["ProposalNote"][];
             /** @description Whether the caller may confirm it: a work that holds the site's or a page's item is the owner's and admins'. */
             canConfirm: boolean;
@@ -14501,7 +14501,7 @@ export interface components {
              * @example 4
              */
             maxPictures: number;
-            /** @description A message can be spoken now (`chat_voice`): staff chose a model that writes recordings down. False also while replies are not `open`. */
+            /** @description A message can be spoken now (`chat_voice`): the model that writes recordings down can be used. False also while replies are not `open`. */
             voice: boolean;
             /** @description Newest first: by its last message. */
             items: components["schemas"]["ChatConversationDto"][];
@@ -15168,11 +15168,30 @@ export interface components {
          * @enum {string}
          */
         PlanState: "none" | "draft" | "approved";
+        /**
+         * @description The campaign's look: every picture and video made for it is made in it, by the same words each time. Chosen by the Team chat with the plan, changed with `plan_editDirection` while the plan is a draft. Null without a plan, and for one from before looks.
+         * @enum {string}
+         */
+        CampaignStyle: "natural" | "minimal" | "bold" | "dark" | "golden" | "editorial" | "retro" | "night" | "fresh" | "paper" | "craft" | "festive";
         PlanProductDto: {
             /** Format: uuid */
             id: string;
             /** @example Classic tote */
             name: string;
+        };
+        /**
+         * @description What the posts are, with `posts`: it decides the kind of each (an offer, a tip, a worry answered), so they do not all say the same. Left out: the Social manager varies them.
+         * @enum {string}
+         */
+        PostMix: "steady" | "launch" | "sale" | "season" | "hello";
+        PictureProductDto: {
+            /**
+             * @description The product's name: as the brief lists it, or as the person writes it. Null: not named.
+             * @example Classic tote
+             */
+            name: string | null;
+            /** @description The person's photos of this very product, pictures of the workspace's files: what it is drawn from. Empty: it is not shown, since a product is never drawn without a photo of it. */
+            photos: string[];
         };
         /**
          * @description Its shape. Null: the Designer chooses it from the channel of the post it goes with.
@@ -15190,10 +15209,10 @@ export interface components {
          */
         OnLanguage: "ar" | "en";
         /**
-         * @description `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic).
+         * @description `headline`: the words written large straight on the picture, laid as the campaign's look says, in the part that is empty; a band when no part is. `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic).
          * @enum {string}
          */
-        OnPlace: "band" | "corner";
+        OnPlace: "headline" | "band" | "corner";
         PictureOnDto: {
             /** @description As `OnChoiceDto.items`, without `logo`. */
             items: components["schemas"]["PictureOnItem"][];
@@ -15215,8 +15234,8 @@ export interface components {
             /** @description The language it is drawn in. Null or left out: the language of the workspace's content (`putOn_options`, `languageDefault`). */
             language?: components["schemas"]["OnLanguage"] | null;
             /**
-             * @description `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic).
-             * @default band
+             * @description `headline`: the words written large straight on the picture, laid as the campaign's look says, in the part that is empty; a band when no part is. `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic).
+             * @default headline
              */
             place: components["schemas"]["OnPlace"];
         };
@@ -15226,13 +15245,8 @@ export interface components {
              * @example The gift set on a table laid for a winter dinner
              */
             shows: string;
-            /**
-             * @description The product it shows, by its name in the brief. Null: none named.
-             * @example Classic tote
-             */
-            product: string | null;
-            /** @description The person's photos of that product, which this picture draws it from: pictures of the workspace's files. Empty: every photo the task was given. */
-            photos: string[];
+            /** @description The products it shows, one or several together, each drawn from its own photos and never from another's. Empty: a generic picture in the brand's identity, with no product. */
+            products: components["schemas"]["PictureProductDto"][];
             /** @description Its shape. Null: the Designer chooses it from the channel of the post it goes with. */
             format: components["schemas"]["DesignFormat"] | null;
             /** @description What is put on the picture after it is drawn, by plain image work in the brand's fonts and colours. Null or left out: nothing but the logo. */
@@ -15248,6 +15262,11 @@ export interface components {
          * @enum {string}
          */
         SceneKind: "picture" | "product";
+        /**
+         * @description How the scene is filmed: one unbroken shot with one movement. Left out: the Videographer decides. Not read for a film a page's scroll plays.
+         * @enum {string}
+         */
+        VideoShot: "push" | "pull" | "arc" | "rise" | "slide" | "overhead" | "light" | "steam" | "cold" | "breeze" | "settle" | "held";
         SceneBriefDto: {
             /** @description `picture`: a picture brought to life (`fileId`, or in a plan `picture`). `product`: the product from its reference photos (`photos`) placed in the setting `line` describes. */
             kind: components["schemas"]["SceneKind"];
@@ -15273,10 +15292,15 @@ export interface components {
              * @description A product scene: one picture of the workspace's files as an example of a scene to follow (its setting, light, mood and framing; never its product, text, logo or people). It is not shown in the video.
              */
             example?: string | null;
+            /**
+             * @description How the scene is filmed: one unbroken shot with one movement. Left out: the Videographer decides. Not read for a film a page's scroll plays.
+             * @example push
+             */
+            shot?: components["schemas"]["VideoShot"];
         };
         VideoMusicDto: {
             /**
-             * @description The video has light instrumental music under it. On unless said otherwise; off by default for a video that loops (`loop`), which plays muted where it is shown. With no music model chosen by staff the video is made without music, and that is not a failure (`videoWork_options`, `sound.music.available`).
+             * @description The video has light instrumental music under it. On unless said otherwise; off by default for a video that loops (`loop`), which plays muted where it is shown. While no music model can be used the video is made without music, and that is not a failure (`videoWork_options`, `sound.music.available`).
              * @example true
              */
             on: boolean;
@@ -15347,7 +15371,7 @@ export interface components {
         };
         VideoOnDto: {
             /**
-             * @description The business's logo sits in the top left corner for the whole video, as on every campaign picture. Left out: on, and off for a video that loops. With no logo in the brand kit it is left off and the draft says so.
+             * @description The business's logo sits at the top for the whole video, on the side it has on every picture of its campaign. Left out: on, and off for a video that loops. With no logo in the brand kit it is left off and the draft says so.
              * @example true
              */
             logo?: boolean;
@@ -15379,7 +15403,17 @@ export interface components {
             /** @description What is put on the video after it is made, by plain work: the logo and an end card. Always answered. A storyboard stored before this reads as logo on (off for a loop) and no end card, except on a task whose video was already made, which reads as the bare video it is. */
             on?: components["schemas"]["VideoOnDto"];
         };
+        /**
+         * @description What kind of page it is: its sections and their order follow from it, unless `sections` lists others. Left out: the Web designer settles on one.
+         * @enum {string}
+         */
+        PageKind: "offer" | "launch" | "collection" | "occasion" | "story" | "questions";
         PageBriefDto: {
+            /**
+             * @description What kind of page it is: its sections and their order follow from it, unless `sections` lists others. Left out: the Web designer settles on one.
+             * @example offer
+             */
+            kind?: components["schemas"]["PageKind"];
             /**
              * @description What the page is for, in a line.
              * @example Send people from the winter posts to the gift sets, and lead them to order
@@ -15395,6 +15429,16 @@ export interface components {
             sections: string[];
         };
         TaskBriefDto: {
+            /**
+             * @description How many posts the Social manager writes; the same post on two channels is two. Its draft is counted against it.
+             * @example 8
+             */
+            posts?: number;
+            /**
+             * @description What the posts are, with `posts`: it decides the kind of each (an offer, a tip, a worry answered), so they do not all say the same. Left out: the Social manager varies them.
+             * @example launch
+             */
+            mix?: components["schemas"]["PostMix"];
             /** @description The Designer's pictures, as decided: each with what it shows. */
             pictures?: components["schemas"]["PictureBriefDto"][];
             /** @description The Videographer's storyboard. */
@@ -15449,6 +15493,11 @@ export interface components {
              * @example A warm winter evening at home: gifts being wrapped at a table, soft lamp light, the first cold week of the year.
              */
             direction: string;
+            /**
+             * @description The campaign's look: every picture and video made for it is made in it, by the same words each time. Chosen by the Team chat with the plan, changed with `plan_editDirection` while the plan is a draft. Null without a plan, and for one from before looks.
+             * @example natural
+             */
+            style: components["schemas"]["CampaignStyle"] | null;
             /** @description In the plan's order. */
             tasks: components["schemas"]["PlanTaskDto"][];
             /**
@@ -15476,7 +15525,7 @@ export interface components {
         EditPlanTaskDto: {
             /** @example A landing page for the gift sets, with the winter offer first */
             what: string;
-            /** @description What is decided for the task, in place of what was: the part of the task's own role (`pictures`, `video` or `page`). Left out: the brief stays as it is. */
+            /** @description What is decided for the task, in place of what was: the part of the task's own role (`posts`, `pictures`, `video` or `page`). Left out: the brief stays as it is. */
             brief?: components["schemas"]["TaskBriefDto"];
         };
         EditPlanDirectionDto: {
@@ -15485,6 +15534,11 @@ export interface components {
              * @example A warm winter evening at home: gifts being wrapped at a table, soft lamp light.
              */
             direction: string;
+            /**
+             * @description The campaign's look. Left out: it stays as it is.
+             * @example retro
+             */
+            style?: components["schemas"]["CampaignStyle"];
         };
         SetAutoApproveDto: {
             /** @description On: the role's drafts are approved as soon as they are ready. For the Social manager that means its posts go on the calendar and out at their time with no one looking. */
@@ -15545,12 +15599,12 @@ export interface components {
             time: string | null;
         };
         /**
-         * @description The video's music. `on`: it has music. `off`: none was asked for. `unavailable`: asked for, and no music model is chosen, so the video was made without it. `failed`: it could not be made this time, and the video was kept without it; the sound can be made again alone (`videoWork_changeSound`).
+         * @description The video's music. `on`: it has music. `off`: none was asked for. `unavailable`: asked for, and no music model could be used, so the video was made without it. `failed`: it could not be made this time, and the video was kept without it; the sound can be made again alone (`videoWork_changeSound`).
          * @enum {string}
          */
         SoundState: "on" | "off" | "unavailable" | "failed";
         DraftSoundDto: {
-            /** @description The video's music. `on`: it has music. `off`: none was asked for. `unavailable`: asked for, and no music model is chosen, so the video was made without it. `failed`: it could not be made this time, and the video was kept without it; the sound can be made again alone (`videoWork_changeSound`). */
+            /** @description The video's music. `on`: it has music. `off`: none was asked for. `unavailable`: asked for, and no music model could be used, so the video was made without it. `failed`: it could not be made this time, and the video was kept without it; the sound can be made again alone (`videoWork_changeSound`). */
             music: components["schemas"]["SoundState"];
             /**
              * @description The mood the music was made in. Null: no music was made.
@@ -15786,7 +15840,7 @@ export interface components {
             secondsPerScene: number;
         };
         VideoMusicOptionsDto: {
-            /** @description Music can be made now: staff chose a music model. False: a video asked with music is made without it, and says so on its draft (`sound.music` `unavailable`); never a failure. */
+            /** @description Music can be made now: the music model can be used. False: a video asked with music is made without it, and says so on its draft (`sound.music` `unavailable`); never a failure. */
             available: boolean;
             /**
              * @description The longest mood, in characters.
@@ -15809,7 +15863,7 @@ export interface components {
             languages: components["schemas"]["VoiceLanguage"][];
         };
         VideoVoiceOptionsDto: {
-            /** @description A voiceover can be made now: staff chose a speech model with a voice for Arabic or English. False: none is offered, and an ask with one is refused (`sound.voice.on`, `unavailable`). */
+            /** @description A voiceover can be made now: the speech model in use has a voice for Arabic or English. False: none is offered, and an ask with one is refused (`sound.voice.on`, `unavailable`). */
             available: boolean;
             /** @description The languages a voice is offered for now. */
             languages: components["schemas"]["VoiceLanguage"][];
@@ -18073,6 +18127,11 @@ export interface components {
         StartPageRunDto: {
             /** @description What the person asks for in their own words. Never logged. */
             note?: string;
+            /**
+             * @description What kind of page it is: its sections and their order follow from it, each only with the facts it needs. Left out: the Web designer settles on one for an empty page, and a page written again keeps its shape.
+             * @example collection
+             */
+            kind?: components["schemas"]["PageKind"];
             /**
              * @description Also have the Designer make pictures for the page, up to 4: the Web designer says what each should show and places it. Pictures already on the page stay. Each uses credits of its own.
              * @default false
@@ -35663,7 +35722,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed`: over 600 characters (`direction`, `maxLength`). */
+            /** @description `validation_failed`: over 600 characters (`direction`, `maxLength`), or an unknown look (`style`, `isIn`). */
             400: {
                 headers: {
                     [name: string]: unknown;

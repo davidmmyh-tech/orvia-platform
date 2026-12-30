@@ -2,9 +2,10 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { Type } from "class-transformer";
-import { IsOptional, IsString, MaxLength, MinLength, ValidateNested } from "class-validator";
+import { IsIn, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from "class-validator";
 import { DROPPED_PARTS, type DroppedPart } from "@/modules/core/ai/ai.module";
 import { TASK_WHAT_MAX } from "./plan-rules";
+import { CAMPAIGN_STYLE_IDS, type CampaignStyle } from "./campaign-styles";
 import { DIRECTION_MAX } from "./task-brief-rules";
 import { TaskBriefDto } from "./task-brief.dto";
 import { ROLE_IDS, type RoleId } from "./roles";
@@ -70,6 +71,9 @@ export class PlanDto {
   @ApiProperty({ maxLength: DIRECTION_MAX, description: "The campaign's direction: the idea, the mood, the setting and the occasion, in a few lines, written by the Team chat with the plan and given to every role that makes something for the campaign. Empty when there is none. Changed with `plan_editDirection` while the plan is a draft.", example: "A warm winter evening at home: gifts being wrapped at a table, soft lamp light, the first cold week of the year." })
   direction: string;
 
+  @ApiProperty({ enum: CAMPAIGN_STYLE_IDS, enumName: "CampaignStyle", nullable: true, description: "The campaign's look: every picture and video made for it is made in it, by the same words each time. Chosen by the Team chat with the plan, changed with `plan_editDirection` while the plan is a draft. Null without a plan, and for one from before looks.", example: "natural" })
+  style: CampaignStyle | null;
+
   @ApiProperty({ type: [PlanTaskDto], description: "In the plan's order." })
   tasks: PlanTaskDto[];
 
@@ -96,7 +100,7 @@ export class EditPlanTaskDto {
   @MaxLength(TASK_WHAT_MAX)
   what: string;
 
-  @ApiPropertyOptional({ type: TaskBriefDto, description: "What is decided for the task, in place of what was: the part of the task's own role (`pictures`, `video` or `page`). Left out: the brief stays as it is." })
+  @ApiPropertyOptional({ type: TaskBriefDto, description: "What is decided for the task, in place of what was: the part of the task's own role (`posts`, `pictures`, `video` or `page`). Left out: the brief stays as it is." })
   @IsOptional()
   @ValidateNested()
   @Type(() => TaskBriefDto)
@@ -108,6 +112,11 @@ export class EditPlanDirectionDto {
   @IsString()
   @MaxLength(DIRECTION_MAX)
   direction: string;
+
+  @ApiPropertyOptional({ enum: CAMPAIGN_STYLE_IDS, enumName: "CampaignStyle", description: "The campaign's look. Left out: it stays as it is.", example: "retro" })
+  @IsOptional()
+  @IsIn(CAMPAIGN_STYLE_IDS)
+  style?: CampaignStyle;
 }
 
 export class DraftPlanDto {

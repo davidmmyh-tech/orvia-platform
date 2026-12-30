@@ -1,19 +1,22 @@
+import { Stepper } from "@orvistra/ui/app/stepper";
 import { Button } from "@orvistra/ui/ui/button";
 import { RadioGroup, RadioGroupItem } from "@orvistra/ui/ui/radio-group";
 import { Textarea } from "@orvistra/ui/ui/textarea";
-import { ArrowDown, ArrowUp, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
-import { FileLibraryDialog } from "@/lib/files/file-library.dialog";
-import { PictureTile } from "@/lib/files/picture-tile";
 import { useT } from "@/lib/i18n";
-import { BRIEF_LINE_MAX, BRIEF_PICTURES_MAX, briefPartOf, DESIGN_FORMATS, type DesignFormat, EMPTY_STORYBOARD, moved, PAGE_SECTIONS_MAX, type PageBrief, type PictureBrief, pictureOnToSend, SCENE_PHOTOS_MAX, type TaskBrief } from "./brief";
+import { BRIEF_LINE_MAX, BRIEF_PICTURES_MAX, BRIEF_POSTS_MAX, briefPartOf, DESIGN_FORMATS, type DesignFormat, EMPTY_STORYBOARD, moved, PAGE_SECTIONS_MAX, type PageBrief, type PictureBrief, pictureOnToSend, productsShown, type TaskBrief } from "./brief";
 import { PictureOnEditor } from "./on-editor";
 import { StoryboardEditor } from "./storyboard-editor";
+import { MixSelect } from "./mix-select";
+import { PageKindSelect } from "./page-kind-select";
+import { PictureProductsEditor } from "./picture-products";
+import type { PostMix } from "./post-mixes";
 import { useVideoOptions } from "./use-video-options";
 
 interface BriefEditorProps {
   workspaceId: string;
-  /** Whose task it is: the Designer's pictures, the Videographer's storyboard or the Web designer's page. Another role has nothing to decide here, and the editor draws nothing. */
+  /** Whose task it is: the Social manager's number of posts, the Designer's pictures, the Videographer's storyboard or the Web designer's page. Another role has nothing to decide here, and the editor draws nothing. */
   role: string;
   value: TaskBrief | null;
   onChange: (next: TaskBrief) => void;
@@ -27,16 +30,37 @@ interface BriefEditorProps {
 /**
  * What was decided for a task, edited before it is approved (plan-and-tasks.md, Briefs): lists as
  * summary rows, opened one at a time. The Designer's pictures (what each shows, its format, its
- * photos), the Videographer's storyboard, the Web designer's page (what it is for, its sections in
+ * products with their photos), the Videographer's storyboard, the Web designer's page (its kind, what it is for, its sections in
  * order). What is decided here is what; how it is composed, lit, moved and worded stays the role's.
  * The same editor on a plan's line and on a chat's card. Controlled; UI only.
  */
 export function BriefEditor({ workspaceId, role, value, onChange, library, designer, disabled = false }: BriefEditorProps) {
   const part = briefPartOf(role);
+  if (part === "posts") return <PostsEditor posts={value?.posts ?? 1} mix={value?.mix ?? null} onChange={(posts, mix) => onChange({ posts, ...(mix ? { mix } : {}) })} disabled={disabled} />;
   if (part === "pictures") return <PicturesEditor workspaceId={workspaceId} pictures={value?.pictures ?? []} onChange={(pictures) => onChange({ pictures })} library={library} disabled={disabled} />;
   if (part === "video") return <VideoEditor workspaceId={workspaceId} value={value} onChange={onChange} library={library} designer={designer} disabled={disabled} />;
   if (part === "page") return <PageEditor page={value?.page ?? { purpose: "", sections: [] }} onChange={(page) => onChange({ page })} disabled={disabled} />;
   return null;
+}
+
+/** How many posts the Social manager writes, and their mix. */
+function PostsEditor({ posts, mix, onChange, disabled }: { posts: number; mix: PostMix | null; onChange: (posts: number, mix: PostMix | null) => void; disabled: boolean }) {
+  const { t } = useT();
+  const id = useId();
+  return (
+    <div className="space-y-4">
+      <div className="space-y-2">
+        <label htmlFor={id} className="block text-sm font-medium">
+          {t("team.brief.posts.label")}
+        </label>
+        <p id={`${id}-hint`} className="text-[13px] text-muted-foreground">
+          {t("team.brief.posts.hint")}
+        </p>
+        <Stepper id={id} value={posts} onChange={(next) => onChange(next, mix)} min={1} max={BRIEF_POSTS_MAX} less={t("team.brief.posts.less")} more={t("team.brief.posts.more")} disabled={disabled} aria-describedby={`${id}-hint`} />
+      </div>
+      <MixSelect id={`${id}-mix`} value={mix} onChange={(next) => onChange(posts, next)} disabled={disabled} />
+    </div>
+  );
 }
 
 /** A video's storyboard, with what its sound can be asked with now. */
@@ -49,9 +73,7 @@ function PicturesEditor({ workspaceId, pictures, onChange, library, disabled }: 
   const { t, locale } = useT();
   const id = useId();
   const [open, setOpen] = useState<number | null>(null);
-  const [picking, setPicking] = useState<number | null>(null);
   const set = (at: number, next: PictureBrief) => onChange(pictures.map((picture, index) => (index === at ? next : picture)));
-  const picked = picking === null ? null : pictures[picking];
   return (
     <section className="space-y-2" aria-labelledby={`${id}-title`}>
       <h4 id={`${id}-title`} className="text-sm font-medium">
@@ -62,6 +84,9 @@ function PicturesEditor({ workspaceId, pictures, onChange, library, disabled }: 
         <ol aria-labelledby={`${id}-title`} className="space-y-2">
           {pictures.map((picture, index) => {
             const n = String(index + 1);
+            const { shown } = productsShown(picture.products);
+            const photos = picture.products.reduce((sum, product) => sum + product.photos.length, 0);
+            const comma = locale === "ar" ? "، " : ", ";
             return (
               <li key={index} className="space-y-3 rounded-lg border bg-card p-2">
                 <div className="flex items-center gap-2">
@@ -72,9 +97,9 @@ function PicturesEditor({ workspaceId, pictures, onChange, library, disabled }: 
                     <span dir="auto" className="line-clamp-2 text-sm">
                       {picture.shows || t("team.brief.picture.empty")}
                     </span>
-                    {(picture.product || picture.format || picture.photos.length > 0 || pictureOnToSend(picture.on)) && (
+                    {(shown.length > 0 || picture.format || photos > 0 || pictureOnToSend(picture.on)) && (
                       <span className="block truncate text-[13px] text-muted-foreground">
-                        {[picture.product && t("team.brief.picture.product", { name: picture.product }), picture.format && t(`team.work.format.${picture.format}`), picture.photos.length > 0 && t("team.brief.picture.photos", { count: String(picture.photos.length) }), pictureOnToSend(picture.on) && t("team.on.summary", { items: pictureOnToSend(picture.on)!.items.map((item) => t(`team.on.item.${item}`)).join(locale === "ar" ? "، " : ", ") })].filter(Boolean).join(" · ")}
+                        {[shown.length > 0 && t(shown.length > 1 ? "team.brief.picture.products" : "team.brief.picture.product", { name: shown.join(comma) }), picture.format && t(`team.work.format.${picture.format}`), photos > 0 && t("team.brief.picture.photos", { count: String(photos) }), pictureOnToSend(picture.on) && t("team.on.summary", { items: pictureOnToSend(picture.on)!.items.map((item) => t(`team.on.item.${item}`)).join(comma) })].filter(Boolean).join(" · ")}
                       </span>
                     )}
                   </span>
@@ -109,27 +134,7 @@ function PicturesEditor({ workspaceId, pictures, onChange, library, disabled }: 
                         ))}
                       </RadioGroup>
                     </fieldset>
-                    {(library || picture.photos.length > 0) && (
-                      <div className="space-y-1.5">
-                        <p className="text-[13px] font-medium">{t("team.brief.photos")}</p>
-                        <p className="text-[13px] text-muted-foreground">{t("team.brief.photos.hint")}</p>
-                        {picture.photos.length > 0 && (
-                          <ul aria-label={t("team.brief.photos")} className="flex flex-wrap gap-2">
-                            {picture.photos.map((fileId, at) => (
-                              <li key={fileId}>
-                                <PictureTile workspaceId={workspaceId} fileId={fileId} name={t("team.product.photo", { n: String(at + 1) })} className="size-12" onRemove={() => set(index, { ...picture, photos: picture.photos.filter((each) => each !== fileId) })} />
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                        {library && (
-                          <Button type="button" variant="outline" size="sm" disabled={picture.photos.length >= SCENE_PHOTOS_MAX} onClick={() => setPicking(index)}>
-                            <ImagePlus aria-hidden />
-                            {t("team.product.photos.add")}
-                          </Button>
-                        )}
-                      </div>
-                    )}
+                    {(library || picture.products.length > 0) && <PictureProductsEditor workspaceId={workspaceId} products={picture.products} onChange={(products) => set(index, { ...picture, products })} library={library} disabled={disabled} />}
                     <PictureOnEditor workspaceId={workspaceId} value={picture.on} onChange={(on) => set(index, { ...picture, on })} disabled={disabled} />
                     <Button type="button" variant="outline" size="sm" onClick={() => setOpen(null)}>
                       {t("team.plan.task.done")}
@@ -147,24 +152,13 @@ function PicturesEditor({ workspaceId, pictures, onChange, library, disabled }: 
         size="sm"
         disabled={disabled || pictures.length >= BRIEF_PICTURES_MAX}
         onClick={() => {
-          onChange([...pictures, { shows: "", product: null, photos: [], format: null }]);
+          onChange([...pictures, { shows: "", products: [], format: null }]);
           setOpen(pictures.length);
         }}
       >
         <Plus aria-hidden />
         {t("team.brief.pictures.add")}
       </Button>
-      {library && (
-        <FileLibraryDialog
-          open={picking !== null}
-          onOpenChange={(next) => !next && setPicking(null)}
-          workspaceId={workspaceId}
-          max={Math.max(SCENE_PHOTOS_MAX - (picked?.photos.length ?? 0), 1)}
-          alreadyAdded={picked?.photos ?? []}
-          leftBytes={library.leftBytes}
-          onAdd={(added) => picking !== null && picked && set(picking, { ...picked, photos: [...new Set([...picked.photos, ...added.map((file) => file.id)])].slice(0, SCENE_PHOTOS_MAX) })}
-        />
-      )}
     </section>
   );
 }
@@ -177,6 +171,7 @@ function PageEditor({ page, onChange, disabled }: { page: PageBrief; onChange: (
   const setSections = (next: string[]) => onChange({ ...page, sections: next });
   return (
     <div className="space-y-4">
+      <PageKindSelect id={`${id}-kind`} value={page.kind ?? null} onChange={(kind) => onChange({ ...(kind ? { kind } : {}), purpose: page.purpose, sections })} disabled={disabled} />
       <div className="space-y-1.5">
         <label htmlFor={`${id}-purpose`} className="text-sm font-medium">
           {t("team.brief.page.purpose.label")}

@@ -8,6 +8,7 @@ import { storeTimeZone } from "@orvistra/templates";
 import { addDays, dayOf as dayAt, daysBetween, instantAt, offsetMinutes, zoneBehind } from "@/common/time/zone-days";
 import type { PostChannel as StoredPostChannel } from "@/generated/prisma/client";
 import type { BriefChannel } from "@/modules/core/brief/brief.module";
+import { INSTAGRAM_HASHTAGS_MAX, POST_CRAFT } from "./post-kinds";
 
 /**
  * Where a post can go (decided 2026-12-15): social channels only, each one a channel a brief can
@@ -28,6 +29,9 @@ export const POST_HASHTAGS_MAX = 30;
 export const POST_HASHTAG_MAX = 100;
 /** The most posts taken from one draft. */
 export const POSTS_PER_DRAFT_MAX = 30;
+/** What a draft of posts may take to write: the role's own cap (`base`), and more for a long set, so it is never cut or shortened to fit. Arabic takes more tokens a word. */
+const POST_TOKENS = 500;
+export const postsTokens = (base: number, posts: number | null): number => Math.max(base, (posts ?? 0) * POST_TOKENS);
 /** The last day of a campaign the Social manager may plan a post for. */
 export const SCHEDULE_DAY_MAX = 90;
 /** The furthest ahead a post's own date is read as one: a year further out is a slip, not a plan. */
@@ -97,7 +101,8 @@ export const POSTS_NOTE = [
   "Each part is used on its own when the post is published, so put nothing in a part that is not published: no title, no description of the picture, no notes, and no hashtags inside the caption. Notes for the person (the picture each post needs, why this day) go before the first post, never inside one.",
   "A post goes out exactly as you write it, with nobody reading it first: never a placeholder, a bracket or a blank in any part of a post, whatever else you were told about leaving one. Write a link only when the brief says where to send people, exactly as it is given; with none, write a call to action that needs no link (to message, to visit, to ask for it by name) and no place for one. A fact you do not have is left out of the post, and said in a note before the first post.",
   "Every post goes out in the channel's feed. A story cannot be posted from here: when the task asks for one, write no post in its place, and say so in a note before the first post.",
-  "Write every post the task asks for in full, each once. If they do not all fit, write fewer posts rather than an unfinished one.",
+  "Write every post the task asks for in full, each once, and keep notes short so they all fit.",
+  POST_CRAFT,
 ].join("\n");
 
 /** A heading that starts a post: "### Post: instagram | day 3 | 18:30", "### Post: tiktok | 2027-01-14 | 18:30", "### Post: facebook | now", "## Post 2 - Facebook". */
@@ -199,7 +204,7 @@ const tidy = (lines: readonly string[]) => lines.join("\n").replace(/\n{3,}/g, "
 /**
  * A block's parts. Lines under a part's label belong to that part; where-and-when labels fill
  * what the heading left out and are taken off; any other bold label (a picture's description, a
- * note) and what is under it is left out. A block with no part label is all caption. Lines of
+ * note) and what is under it is left out. Lines before any label are the caption when no line is labelled as it. Lines of
  * nothing but hashtags at the caption's end are its hashtags.
  */
 function partsOf(block: Block): SplitPost {
@@ -212,7 +217,9 @@ function partsOf(block: Block): SplitPost {
   };
   const labelled = block.lines.some((line) => (labelOf(line)?.name ?? "") in PARTS);
   const parts: Record<Part, string[]> = { caption: [], callToAction: [], hashtags: [] };
-  let into: Part | null = labelled ? null : "caption";
+  // With no caption label, what comes first is the caption, also when the hashtags have a label: the post is never lost for it.
+  const captioned = block.lines.some((line) => PARTS[labelOf(line)?.name ?? ""] === "caption");
+  let into: Part | null = captioned ? null : "caption";
   for (const line of block.lines) {
     const label = labelOf(line);
     if (label && META.has(label.name)) {
@@ -228,7 +235,7 @@ function partsOf(block: Block): SplitPost {
   const caption = tidy(parts.caption).split("\n");
   while (caption.length > 0 && (TAGS_LINE.test(caption.at(-1)!.trim()) || caption.at(-1)!.trim() === "")) parts.hashtags.unshift(caption.pop()!);
   const callToAction = tidy(parts.callToAction).replace(/\s*\n\s*/g, " ").slice(0, POST_CTA_MAX);
-  return { channel: block.channel, caption: caption.join("\n").slice(0, POST_CAPTION_MAX), callToAction: callToAction === "" ? null : callToAction, hashtags: hashtagsOf(parts.hashtags), day: block.day, date: block.date, now: block.now, time: block.now ? null : block.time };
+  return { channel: block.channel, caption: caption.join("\n").slice(0, POST_CAPTION_MAX), callToAction: callToAction === "" ? null : callToAction, hashtags: hashtagsOf(parts.hashtags).slice(0, block.channel === "instagram" ? INSTAGRAM_HASHTAGS_MAX : POST_HASHTAGS_MAX), day: block.day, date: block.date, now: block.now, time: block.now ? null : block.time };
 }
 
 /**
@@ -285,3 +292,10 @@ export function splitPosts(draft: string): SplitPost[] {
   const all = blocks.length > 0 ? blocks : [{ channel: null, day: null, date: null, now: false, time: null, lines }];
   return all.map(partsOf).filter((post) => post.caption !== "").slice(0, POSTS_PER_DRAFT_MAX);
 }
+
+/** How many of the posts asked for a draft does not hold; 0 when it holds them all, or no number was decided. */
+export const missingPosts = (draft: string, asked: number | null): number => (asked === null ? 0 : Math.max(0, asked - splitPosts(draft).length));
+
+/** Said to the Social manager once, when its draft holds fewer posts than were decided. */
+export const morePostsNote = (asked: number, missing: number): string =>
+  `[From the system, not from the person] Your draft holds ${String(asked - missing)} of the ${String(asked)} posts that were decided. A post is counted by its heading, in the shape you were given ("### Post: <channel> | <day> | <HH:MM>"). Write the whole draft again with all ${String(asked)}, the ones you wrote among them, and spread them over the days the campaign runs.`;

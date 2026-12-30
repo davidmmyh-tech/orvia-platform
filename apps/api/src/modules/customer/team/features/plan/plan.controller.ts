@@ -77,14 +77,14 @@ export class PlanController {
 
   @Put("direction")
   @WorkspaceAccess("member")
-  @ApiOperation({ operationId: "plan_editDirection", summary: "Change the direction of a draft plan's campaign", description: "The direction is given to every role that makes something for the campaign. One the person wrote is kept when the plan is asked for again; an empty one clears it, and the next plan writes one anew." })
+  @ApiOperation({ operationId: "plan_editDirection", summary: "Change the direction and the look of a draft plan's campaign", description: "`style` is the look every picture and video of the campaign is made in. The direction is given to every role that makes something for the campaign. One the person wrote is kept when the plan is asked for again; an empty one clears it, and the next plan writes one anew." })
   @ApiDataResponse(PlanDto)
-  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: over 600 characters (`direction`, `maxLength`)." })
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: over 600 characters (`direction`, `maxLength`), or an unknown look (`style`, `isIn`)." })
   @ApiNotFoundResponse({ type: ErrorResponse, description: notFound })
   @ApiConflictResponse({ type: ErrorResponse, description: "`plan_approved`" })
   async editDirection(@CurrentMember() caller: Membership, @Param("campaignId", ParseUUIDPipe) campaignId: string, @Body() body: EditPlanDirectionDto): Promise<PlanDto> {
     await this.team.assertOpen();
-    return this.plans.editDirection(caller, campaignId, body.direction);
+    return this.plans.editDirection(caller, campaignId, body.direction, body.style);
   }
 
   @Delete("tasks/:taskId")

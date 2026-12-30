@@ -44,6 +44,7 @@ import { canRecord, useVoice } from "../../shared/voice/use-voice";
 import { VoiceButton } from "../../shared/voice/voice-button";
 import { withSpoken } from "../../shared/voice/voice-rules";
 import { FollowUp } from "./follow-up";
+import { Starters } from "./starters";
 import { Suggestions } from "./suggestions";
 import { activityText } from "./activity";
 import { useChat } from "./use-chat";
@@ -316,7 +317,7 @@ export function ChatPage({
             )}
             {chat.below.map(show)}
             {canWrite && !chat.busy && !chat.draft && chat.reply === null && messages.at(-1)?.role === "assistant" && (
-              <ReplyChoices choices={messages.at(-1)!.choices} label={t("chat.choices")} onPick={(choice) => chat.send(choice)} />
+              <ReplyChoices choices={messages.at(-1)!.choices} label={t("chat.choices")} other={t("chat.choices.other")} onPick={(choice) => chat.send(choice)} onOther={() => composer.current?.focus()} />
             )}
             {campaignId && !campaignShown && <WorkCard workspaceId={workspaceId} kind="campaign" id={campaignId} />}
             {/* What to do next about the work this chat started: once nothing is being written, so it never comes between a message and its reply. */}
@@ -345,17 +346,7 @@ export function ChatPage({
         {blank && (
           <div className="mb-auto px-4 pb-8 lg:px-8">
             {canWrite && <Suggestions workspaceId={workspaceId} onPick={start} />}
-            {canWrite && (
-              <ul aria-label={t("chat.starters")} className="flex flex-wrap justify-center gap-2">
-                {(["chat.starter.posts", "chat.starter.caption", "chat.starter.offer"] as const).map((key) => (
-                  <li key={key}>
-                    <Button variant="outline" size="sm" className="rounded-full font-medium" onClick={() => start(t(key))}>
-                      {t(key)}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {canWrite && <Starters onPick={start} />}
           </div>
         )}
     </section>

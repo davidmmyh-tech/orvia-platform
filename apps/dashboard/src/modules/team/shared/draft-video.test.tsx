@@ -51,7 +51,7 @@ describe("a video draft", () => {
 
   it("a draft says what it was made to: the campaign's direction and what was decided for the task, open while short", async () => {
     mockApi({});
-    const brief = { pictures: [{ shows: "The tote on a wooden shelf", product: "Classic tote", photos: ["p1"], format: "square" }, { shows: "A hand holding the mug", product: null, photos: [], format: null }] };
+    const brief = { pictures: [{ shows: "The tote on a wooden shelf", products: [{ name: "Classic tote", photos: ["p1"] }], format: "square" }, { shows: "A hand holding the mug", products: [], format: null }] };
     await show(<TaskWorkCard workspaceId="w1" work={planned({ role: "designer", make: null, what: "Two pictures for the posts", direction: "Warm and quiet.\nOne thing to get across: a gift that lasts.", brief })} />);
     const card = screen.getByRole("article", { name: "Two pictures for the posts" });
     const decided = within(card).getByRole("region", { name: "What was decided" });

@@ -1,4 +1,4 @@
-import { afterLostRun, isPauseCode, isStuck, lookNote, needsPerson, PERSON_ENDS_CODES, TASK_RECOVERIES, TASK_STUCK_MINUTES, taskRequest, taskSystemTurn } from "./task-rules";
+import { GENERIC_PICTURE, PRODUCT_NOT_SHOWN, PRODUCTS_BY_PICTURE, afterLostRun, isPauseCode, isStuck, lookNote, needsPerson, NO_PRODUCT_RULE, PERSON_ENDS_CODES, TASK_RECOVERIES, TASK_STUCK_MINUTES, taskRequest, taskSystemTurn, withoutProduct } from "./task-rules";
 import { ROLES } from "./roles";
 
 describe("task rules", () => {
@@ -76,6 +76,13 @@ describe("task rules", () => {
     const ask = (product: "photo" | "none" | null) => taskRequest({ goal: "Launch", summary: "", what: "Pictures", products: ["Cola"], startFrom: null, product }).content;
     expect(ask("photo")).toContain("draws the product from it, unchanged");
     expect(ask("none")).toContain("no picture shows the product");
+    expect(ask("none")).toContain("in the business's identity");
+    // The image model is told too, whatever the Designer wrote.
+    // Generic is not empty: the occasion is seen, and the image model is not told to take its signs away.
+    for (const told of [PRODUCT_NOT_SHOWN, PRODUCTS_BY_PICTURE]) expect(told).toContain(GENERIC_PICTURE);
+    expect(GENERIC_PICTURE).toContain("recognised at a glance");
+    expect(NO_PRODUCT_RULE).toContain("any decoration of an occasion");
+    expect(withoutProduct("A jar on a shelf. ")).toBe(`A jar on a shelf.\n${NO_PRODUCT_RULE}`);
     expect(ask(null)).not.toContain("[The product]");
     const told = taskSystemTurn("designer", "BRIEF").content;
     expect(told).toContain("a product is shown only from its photo");

@@ -18,8 +18,8 @@ export const toAskVideo = ({ shape, loop, scroll, note, scenes, sound, on }: Sto
   ...(note?.trim() ? { note: note.trim() } : {}),
   scenes: scenes.map((scene) =>
     scene.kind === "product"
-      ? { kind: "product", photos: scene.photos ?? [], ...(scene.line?.trim() ? { line: scene.line.trim() } : {}), ...(scene.example ? { example: scene.example } : {}) }
-      : { kind: "picture", fileId: scene.fileId ?? null, ...(scene.line?.trim() ? { line: scene.line.trim() } : {}) },
+      ? { kind: "product", photos: scene.photos ?? [], ...(scene.line?.trim() ? { line: scene.line.trim() } : {}), ...(scene.example ? { example: scene.example } : {}), ...(scene.shot && !scroll ? { shot: scene.shot } : {}) }
+      : { kind: "picture", fileId: scene.fileId ?? null, ...(scene.line?.trim() ? { line: scene.line.trim() } : {}), ...(scene.shot && !scroll ? { shot: scene.shot } : {}) },
   ),
   sound: soundToSend({ loop, sound }),
   on: videoOnToSend({ loop, on }),

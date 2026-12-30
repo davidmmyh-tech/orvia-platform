@@ -15,7 +15,8 @@ export { type UploadedBytes, UploadInterceptor } from "./domain/upload.intercept
 export { FileContentQueryDto, ListFilesDto, UpdateFileDto, UploadFileBodyDto, UploadFileDto, WorkspaceFileDto, WorkspaceFilesPageDto } from "./domain/files.dto";
 export { FilesEvent } from "./domain/files.events";
 export { endCard, logoOverlay, type MarkFonts, type MarkLanguage, type MarkPalette, type MarkPlace, marksPalette, type MarkValues, withMarks } from "./domain/picture-marks";
-export { asJpeg, fitToShape, LOGO_MARK, logoIcon, type PublicCopy, sharePicture, UnreadableImage, webpAtWidths, withLogo } from "./domain/image-processing";
+export { logoSideOf, POST_LAYOUT_DEFAULT, type PostLayout, withHeadline } from "./domain/picture-headline";
+export { asJpeg, fitToShape, LOGO_MARK, type LogoSide, logoIcon, postSpace, type PublicCopy, sharePicture, UnreadableImage, webpAtWidths, withLogo } from "./domain/image-processing";
 export { type ByteRange, LOGO_SLOTS, LOGO_VARIANTS, logoToRead, logoToShow, madeByModel, MAX_UPLOAD_BYTES, PHOTO_LABELS, VIDEO_KINDS, VIDEO_TYPE } from "./domain/file-rules";
 export { StorageChecks } from "./domain/storage-checks";
 export { StorageCleanup } from "./domain/storage-cleanup";

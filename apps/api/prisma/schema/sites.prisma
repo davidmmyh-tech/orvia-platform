@@ -350,6 +350,8 @@ model StorePageRun {
   pageId        String    @map("page_id") @db.Uuid
   /// What the person asked for in their own words, if anything. Never logged.
   note          String?
+  /// The kind of page chosen (page-kinds.ts). Null: nobody chose.
+  kind          String?
   /// queued, working, done or failed.
   status        String
   /// Why it failed: a key. Null otherwise.

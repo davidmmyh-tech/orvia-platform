@@ -1,5 +1,5 @@
 /**
- * What was decided for a task (plan-and-tasks.md, Briefs): the pictures of a Designer's task, the
+ * What was decided for a task (plan-and-tasks.md, Briefs): how many posts a Social manager's task writes, the pictures of a Designer's task, the
  * storyboard of a Videographer's, the purpose and sections of a Web designer's page. The shapes
  * are the API's (`TaskBriefDto`); the bounds mirror its `task-brief-rules.ts` (`DIRECTION_MAX`,
  * `BRIEF_LINE_MAX`, `PAGE_SECTIONS_MAX`, `PICTURE_SCENES_MAX`, `PRODUCT_SCENES_MAX`) and
@@ -11,6 +11,7 @@ import type { components } from "@orvistra/api-client";
 
 export type TaskBrief = components["schemas"]["TaskBriefDto"];
 export type PictureBrief = components["schemas"]["PictureBriefDto"];
+export type PictureProduct = components["schemas"]["PictureProductDto"];
 export type Storyboard = components["schemas"]["StoryboardDto"];
 export type SceneBrief = components["schemas"]["SceneBriefDto"];
 export type PageBrief = components["schemas"]["PageBriefDto"];
@@ -35,6 +36,11 @@ export type LeftOff = components["schemas"]["LeftOffDto"];
 export const DIRECTION_MAX = 600;
 export const BRIEF_LINE_MAX = 200;
 export const BRIEF_PICTURES_MAX = 8;
+/** Mirrors the API's `POSTS_PER_DRAFT_MAX` (post-rules.ts). */
+export const BRIEF_POSTS_MAX = 30;
+/** Mirror the API's `PICTURE_PRODUCTS_MAX` (picture-products.ts) and a product's name in a brief (task-brief.dto.ts). */
+export const PICTURE_PRODUCTS_MAX = 5;
+export const PRODUCT_NAME_MAX = 200;
 export const PAGE_SECTIONS_MAX = 8;
 export const PICTURE_SCENES_MAX = 6;
 export const PRODUCT_SCENES_MAX = 3;
@@ -47,7 +53,7 @@ export const DESIGN_FORMATS = ["square", "portrait", "tall", "wide"] as const sa
 /** Every item, in the order it is drawn; a picture's band takes all but the logo, which every campaign picture carries already. */
 export const ON_ITEMS = ["logo", "productName", "offer", "price", "text", "storeAddress", "whatsapp", "phone", "address"] as const satisfies readonly OnItem[];
 export const PICTURE_ON_ITEMS = ON_ITEMS.filter((item) => item !== "logo");
-export const ON_PLACES = ["band", "corner"] as const satisfies readonly OnPlace[];
+export const ON_PLACES = ["headline", "band", "corner"] as const satisfies readonly OnPlace[];
 export const ON_LANGUAGES = ["ar", "en"] as const satisfies readonly OnLanguage[];
 export const ON_TEXT_MAX = 60;
 
@@ -91,8 +97,8 @@ export const hasEndCard = (board: Pick<Storyboard, "loop" | "on">): boolean => {
   return end.on && chosenItems(end).length > 0;
 };
 
-/** The part of a brief a role has: the Designer's pictures, the Videographer's storyboard, the Web designer's page; none for the others. */
-export const briefPartOf = (role: string): "pictures" | "video" | "page" | null => (role === "designer" ? "pictures" : role === "video" ? "video" : role === "web" ? "page" : null);
+/** The part of a brief a role has: how many posts the Social manager writes, the Designer's pictures, the Videographer's storyboard, the Web designer's page; none for the others. */
+export const briefPartOf = (role: string): "posts" | "pictures" | "video" | "page" | null => (role === "social" ? "posts" : role === "designer" ? "pictures" : role === "video" ? "video" : role === "web" ? "page" : null);
 
 /** The sound a video has when nothing says otherwise: light music, no voiceover; no music for one that loops, which plays muted where it is shown. Mirrors the API's `defaultSound`. */
 export const defaultSound = (loop = false): VideoSound => ({ music: { on: !loop, mood: "" }, voice: { on: false, script: null, language: "ar", voice: null } });
@@ -130,15 +136,26 @@ export function soundToSend(board: Pick<Storyboard, "loop" | "sound">): VideoSou
 
 export const EMPTY_STORYBOARD: Storyboard = { shape: "tall", loop: false, note: "", scenes: [], sound: defaultSound(), on: { logo: true } };
 
+/** The products a picture shows, as they are sent: one with neither a name nor a photo is left out. */
+export const productsToSend = (products: readonly PictureProduct[]): PictureProduct[] => products.map(({ name, photos }) => ({ name: name?.trim() || null, photos })).filter(({ name, photos }) => name !== null || photos.length > 0);
+
+/** What a picture is of, by name, and those of them it cannot show: no photo to draw them from. */
+export function productsShown(products: readonly PictureProduct[]): { shown: string[]; without: string[] } {
+  const named = (photos: boolean) => products.flatMap((product) => (product.name && product.photos.length > 0 === photos ? [product.name] : []));
+  return { shown: named(true), without: named(false) };
+}
+
 /** A brief with nothing decided in it is no brief: what is sent and shown is then none. A picture that says nothing and an empty section are left out, as the API leaves them out. */
 export function briefOrNone(brief: TaskBrief | null | undefined): TaskBrief | null {
   if (!brief) return null;
   const next: TaskBrief = {};
-  const pictures = (brief.pictures ?? []).filter((picture) => picture.shows.trim() !== "");
+  const pictures = (brief.pictures ?? []).filter((picture) => picture.shows.trim() !== "").map((picture) => ({ ...picture, products: productsToSend(picture.products ?? []) }));
   const sections = (brief.page?.sections ?? []).filter((section) => section.trim() !== "");
+  if (brief.posts) next.posts = brief.posts;
+  if (brief.posts && brief.mix) next.mix = brief.mix;
   if (pictures.length > 0) next.pictures = pictures;
   if (brief.video && brief.video.scenes.length > 0) next.video = brief.video;
-  if (brief.page && (brief.page.purpose.trim() !== "" || sections.length > 0)) next.page = { purpose: brief.page.purpose, sections };
+  if (brief.page && (brief.page.kind || brief.page.purpose.trim() !== "" || sections.length > 0)) next.page = { ...(brief.page.kind ? { kind: brief.page.kind } : {}), purpose: brief.page.purpose, sections };
   return Object.keys(next).length > 0 ? next : null;
 }
 

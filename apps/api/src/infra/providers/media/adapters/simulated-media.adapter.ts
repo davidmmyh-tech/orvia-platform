@@ -7,7 +7,6 @@ import { simulatedWait } from "../../simulations";
 import {
   AUDIO_MIME,
   ENDING_SECONDS_MAX,
-  type FileKind,
   GLB_MIME,
   IMAGE_MIME,
   type ImageRequest,
@@ -26,7 +25,6 @@ import {
   type MixRequest,
   type Model3dRequest,
   type MusicRequest,
-  type SoundKind,
   type TranscriptRequest,
   type TranscriptResult,
   type SpeechRequest,
@@ -34,9 +32,7 @@ import {
   type VideoRequest,
 } from "../media.port";
 
-export const SIMULATED_MEDIA_MODELS: Record<FileKind, string> = { image: "simulated-image", model3d: "simulated-3d", video: "simulated-video" };
-/** The simulated music model and speech model. Not defaults: used only once staff (a test) choose them. */
-export const SIMULATED_SOUND_MODELS: Record<SoundKind, string> = { music: "simulated-music", speech: "simulated-speech", transcript: "simulated-transcript" };
+export const SIMULATED_MEDIA_MODELS: Record<MediaKind, string> = { image: "simulated-image", model3d: "simulated-3d", video: "simulated-video", music: "simulated-music", speech: "simulated-speech", transcript: "simulated-transcript" };
 /** What the simulator hears in a recording, unless the recording is a test's own words (`SAYS`). */
 export const SIMULATED_TRANSCRIPT = "Make me three posts about the new bags";
 /** A test's recording may carry the words it says after this mark, so what is heard can be chosen. */
@@ -69,8 +65,8 @@ const NO_VOICE = { voices: [], textMax: null, lastFrame: false };
 
 const FACTS: Record<string, Omit<MediaModelFacts, "model">> = {
   [SIMULATED_MEDIA_MODELS.image]: { kind: "image", prices: [price(SIMULATED_MEDIA_COST.image)], qualities: [], size: { min: 64, max: 2048, step: 16 }, seconds: null, maxInputs: 4, takesPrompt: true, materials: false, ...NO_VOICE, profile: { kind: "image" } },
-  [SIMULATED_SOUND_MODELS.music]: { kind: "music", prices: [price(SIMULATED_MEDIA_COST.music)], qualities: [], size: null, seconds: { min: 30, max: 300 }, maxInputs: 0, takesPrompt: true, materials: false, ...NO_VOICE, profile: { kind: "music" } },
-  [SIMULATED_SOUND_MODELS.speech]: {
+  [SIMULATED_MEDIA_MODELS.music]: { kind: "music", prices: [price(SIMULATED_MEDIA_COST.music)], qualities: [], size: null, seconds: { min: 30, max: 300 }, maxInputs: 0, takesPrompt: true, materials: false, ...NO_VOICE, profile: { kind: "music" } },
+  [SIMULATED_MEDIA_MODELS.speech]: {
     kind: "speech",
     prices: [price(SIMULATED_MEDIA_COST.speechCharacter, { unit: "character" })],
     qualities: [],
@@ -84,7 +80,7 @@ const FACTS: Record<string, Omit<MediaModelFacts, "model">> = {
     textMax: SIMULATED_SPEECH_TEXT_MAX,
     profile: { kind: "speech" },
   },
-  [SIMULATED_SOUND_MODELS.transcript]: { kind: "transcript", prices: [price(SIMULATED_MEDIA_COST.transcriptSecond, { unit: "second" })], qualities: [], size: null, seconds: null, maxInputs: 0, takesPrompt: false, materials: false, ...NO_VOICE, profile: { kind: "transcript" } },
+  [SIMULATED_MEDIA_MODELS.transcript]: { kind: "transcript", prices: [price(SIMULATED_MEDIA_COST.transcriptSecond, { unit: "second" })], qualities: [], size: null, seconds: null, maxInputs: 0, takesPrompt: false, materials: false, ...NO_VOICE, profile: { kind: "transcript" } },
   [SIMULATED_TIERED_IMAGE_MODEL]: {
     kind: "image",
     prices: [
@@ -185,7 +181,6 @@ function tinyMp3(note: string): Buffer {
 export class SimulatedMediaModel implements MediaProvider {
   readonly name = "simulated";
   readonly defaultModels = SIMULATED_MEDIA_MODELS;
-  readonly soundModels = SIMULATED_SOUND_MODELS;
   /** Fails every call with this, as a provider that is down would. */
   failWith: Error | null = null;
   factsFailWith: Error | null = null;
@@ -309,7 +304,7 @@ export class SimulatedMediaModel implements MediaProvider {
     const base = { provider: this.name, operation: MediaOperation.facts };
     await simulatedWait(this.options.callDelayMs);
     if (this.factsFailWith) throw this.factsFailWith;
-    const like = model.includes("3d") ? SIMULATED_MEDIA_MODELS.model3d : model.includes("video") ? SIMULATED_MEDIA_MODELS.video : model.includes("music") ? SIMULATED_SOUND_MODELS.music : model.includes("transcript") ? SIMULATED_SOUND_MODELS.transcript : model.includes("speech") ? SIMULATED_SOUND_MODELS.speech : SIMULATED_MEDIA_MODELS.image;
+    const like = model.includes("3d") ? SIMULATED_MEDIA_MODELS.model3d : model.includes("video") ? SIMULATED_MEDIA_MODELS.video : model.includes("music") ? SIMULATED_MEDIA_MODELS.music : model.includes("transcript") ? SIMULATED_MEDIA_MODELS.transcript : model.includes("speech") ? SIMULATED_MEDIA_MODELS.speech : SIMULATED_MEDIA_MODELS.image;
     const facts = this.factsNow.get(model) ?? FACTS[model] ?? (model.startsWith("simulated-") && model !== "simulated-missing" ? FACTS[like] : undefined);
     if (!facts) {
       this.options.log.warn({ ...base, event: ProviderEvent.callRejected, attempt: 1, durationMs: 0, errorCode: MediaErrorCode.modelMissing }, "Provider refused the call");
@@ -328,9 +323,9 @@ export class SimulatedMediaModel implements MediaProvider {
       { model: SIMULATED_TIERED_IMAGE_MODEL, name: "Simulated image, tiered", creator: null, kind: "image" },
       { model: SIMULATED_MEDIA_MODELS.model3d, name: "Simulated 3D", creator: "Orvistra tests", kind: "model3d" },
       { model: SIMULATED_MEDIA_MODELS.video, name: "Simulated video", creator: "Orvistra tests", kind: "video" },
-      { model: SIMULATED_SOUND_MODELS.music, name: "Simulated music", creator: "Orvistra tests", kind: "music" },
-      { model: SIMULATED_SOUND_MODELS.speech, name: "Simulated speech", creator: "Orvistra tests", kind: "speech" },
-      { model: SIMULATED_SOUND_MODELS.transcript, name: "Simulated transcript", creator: "Orvistra tests", kind: "transcript" },
+      { model: SIMULATED_MEDIA_MODELS.music, name: "Simulated music", creator: "Orvistra tests", kind: "music" },
+      { model: SIMULATED_MEDIA_MODELS.speech, name: "Simulated speech", creator: "Orvistra tests", kind: "speech" },
+      { model: SIMULATED_MEDIA_MODELS.transcript, name: "Simulated transcript", creator: "Orvistra tests", kind: "transcript" },
     ];
     return all.filter((option) => option.kind === kind);
   }

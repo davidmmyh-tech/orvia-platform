@@ -36,7 +36,9 @@ model CampaignPlan {
   lines         Json
   /// The campaign's direction: the idea, the mood, the setting and the occasion, in a few lines (DIRECTION_MAX), given to every role that makes something for the campaign. Empty: none.
   direction     String     @default("")
-  /// The person wrote or changed the direction themselves: asking for the plan again keeps it.
+  /// The look every picture and video of the campaign is made in (campaign-styles.ts). Empty: a plan from before looks.
+  style         String     @default("")
+  /// The person wrote or changed the direction themselves: asking for the plan again keeps it, and the look.
   directionEdited Boolean  @default(false) @map("direction_edited")
   /// The AI credits writing it used, every attempt counted.
   credits       Int        @default(0)

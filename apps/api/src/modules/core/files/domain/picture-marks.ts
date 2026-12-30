@@ -10,7 +10,7 @@
 import { contrast, readableOn, resolveTheme, themeSchema } from "@orvistra/templates";
 import sharp from "sharp";
 import { MAX_IMAGE_PIXELS } from "./file-rules";
-import { LOGO_MARK, UnreadableImage } from "./image-processing";
+import { LOGO_MARK, logoLayer, type LogoSide, logoSpot, postSpace, UnreadableImage } from "./image-processing";
 import { fontToDraw } from "./picture-fonts";
 
 export type MarkLanguage = "ar" | "en";
@@ -66,7 +66,7 @@ export function marksPalette(colors: { main: string | null; accent: string | nul
   return { ground, ink, chip, chipInk: readableOn(chip) };
 }
 
-interface Piece {
+export interface Piece {
   input: Buffer;
   width: number;
   height: number;
@@ -101,7 +101,7 @@ const shape = (width: number, height: number, radius: number, fill: string): Buf
   Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}"><rect width="${String(width)}" height="${String(height)}" rx="${String(radius)}" ry="${String(radius)}" fill="${fill}"/></svg>`);
 
 /** Pieces side by side on one see-through strip, their bottoms level. `rtl`: the first piece is at the right. */
-async function row(pieces: Piece[], gap: number, rtl: boolean): Promise<Piece> {
+export async function row(pieces: Piece[], gap: number, rtl: boolean): Promise<Piece> {
   if (pieces.length === 1) return pieces[0]!;
   const width = pieces.reduce((sum, piece) => sum + piece.width, 0) + gap * (pieces.length - 1);
   const height = Math.max(...pieces.map((piece) => piece.height));
@@ -116,7 +116,7 @@ async function row(pieces: Piece[], gap: number, rtl: boolean): Promise<Piece> {
 }
 
 /** Pieces one under the other on one see-through block. `align`: where each sits across it. */
-async function stack(pieces: Piece[], gap: number, align: "left" | "right" | "centre"): Promise<Piece | null> {
+export async function stack(pieces: Piece[], gap: number, align: "left" | "right" | "centre"): Promise<Piece | null> {
   if (pieces.length === 0) return null;
   const width = Math.max(...pieces.map((piece) => piece.width));
   const height = pieces.reduce((sum, piece) => sum + piece.height, 0) + gap * (pieces.length - 1);
@@ -142,7 +142,7 @@ interface Drawn {
 }
 
 /** Every value as its piece, at sizes that are shares of `side`, none wider than `maxWidth`. */
-async function pieces(values: MarkValues, look: { palette: MarkPalette; fonts: MarkFonts; language: MarkLanguage }, side: number, maxWidth: number, scale: number): Promise<Drawn> {
+export async function pieces(values: MarkValues, look: { palette: MarkPalette; fonts: MarkFonts; language: MarkLanguage }, side: number, maxWidth: number, scale: number): Promise<Drawn> {
   const [heading, body] = await Promise.all([fontToDraw(look.fonts.heading), fontToDraw(look.fonts.body)]);
   const { ink, chip, chipInk } = look.palette;
   const rtl = look.language === "ar";
@@ -179,7 +179,7 @@ async function pieces(values: MarkValues, look: { palette: MarkPalette; fonts: M
   return { name, offer, price, text, address, whatsapp, phone, place };
 }
 
-const present = (list: Array<Piece | null>): Piece[] => list.filter((piece): piece is Piece => piece !== null);
+export const present = (list: Array<Piece | null>): Piece[] => list.filter((piece): piece is Piece => piece !== null);
 const hasAny = (values: MarkValues): boolean => Object.values(values).some((value) => value !== undefined && value !== null && value !== "");
 
 /**
@@ -208,7 +208,7 @@ export async function withMarks(picture: Buffer, marks: { values: MarkValues; pa
       const card = { width: block.width + pad * 2, height: block.height + pad * 2 };
       const ground = await sharp(shape(card.width, card.height, Math.round(side * 0.025), marks.palette.ground)).composite([{ input: block.input, left: pad, top: pad }]).png().toBuffer();
       return await read()
-        .composite([{ input: ground, left: rtl ? margin : width - margin - card.width, top: height - margin - card.height }])
+        .composite([{ input: ground, left: rtl ? margin : width - margin - card.width, top: height - postSpace(width, height).bottom - card.height }])
         .png()
         .toBuffer();
     }
@@ -282,18 +282,17 @@ export async function endCard(card: { width: number; height: number; values: Mar
  * picture (`LOGO_MARK`): what is laid over every frame of the video. `frame`: the video's first
  * picture, which decides between the logo and the one for dark backgrounds, as on a picture.
  */
-export async function logoOverlay(frame: Buffer, logo: { main: Buffer; dark: Buffer | null }, width: number, height: number): Promise<Buffer> {
+export async function logoOverlay(frame: Buffer, logo: { main: Buffer; dark: Buffer | null; side?: LogoSide }, width: number, height: number): Promise<Buffer> {
   try {
-    const margin = Math.round(Math.min(width, height) * LOGO_MARK.margin);
-    const box = { width: Math.round(width * LOGO_MARK.width), height: Math.round(height * LOGO_MARK.height) };
+    const side = logo.side ?? "left";
+    const spot = logoSpot(width, height, side);
     let mark = logo.main;
     if (logo.dark) {
-      const ground = await sharp(frame, { limitInputPixels: MAX_IMAGE_PIXELS, failOn: "error" }).resize({ width, height, fit: "cover" }).extract({ left: margin, top: margin, ...box }).flatten({ background: "#ffffff" }).greyscale().stats();
+      const ground = await sharp(frame, { limitInputPixels: MAX_IMAGE_PIXELS, failOn: "error" }).resize({ width, height, fit: "cover" }).extract(spot).flatten({ background: "#ffffff" }).greyscale().stats();
       if ((ground.channels[0]?.mean ?? 255) < 128) mark = logo.dark;
     }
-    const sized = await sharp(mark, { limitInputPixels: MAX_IMAGE_PIXELS, failOn: "error" }).rotate().resize({ ...box, fit: "inside" }).png().toBuffer();
     return await sharp({ create: { width, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-      .composite([{ input: sized, left: margin, top: margin }])
+      .composite([await logoLayer(mark, spot, side)])
       .png()
       .toBuffer();
   } catch (error) {

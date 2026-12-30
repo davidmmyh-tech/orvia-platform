@@ -311,11 +311,11 @@ describe("AiSettingsPage", () => {
     expect(screen.getByText("Video model").parentElement).toHaveTextContent(`Default (${VIDEO_MODEL})`);
   });
 
-  it("chooses a video's music and voiceover models, none until staff choose one, and shows the voices a voiceover has", async () => {
+  it("chooses a video's music and voiceover models, the provider's default until staff choose one, and shows the voices a voiceover has", async () => {
     const facts = { qualities: [], maxInputs: 0, secondsMin: null, secondsMax: null, voicesAr: 0, voicesEn: 0, fetchedAt: "2026-01-05T03:30:00.000Z", changedAt: "2026-01-02T03:30:00.000Z" };
     const sound = [
-      { kind: "music", provider: "runware", model: null, defaultModel: null, facts: null, ...mediaNumbers },
-      { kind: "speech", provider: "runware", model: "test:speech@1", defaultModel: null, facts: { ...facts, prices: [{ microUsd: 15, unit: "character", extra: false, measured: false, label: null }], voicesAr: 3, voicesEn: 12 }, ...mediaNumbers },
+      { kind: "music", provider: "runware", model: "test:music@0", defaultModel: "test:music@0", facts: null, ...mediaNumbers },
+      { kind: "speech", provider: "runware", model: "test:speech@1", defaultModel: "test:speech@0", facts: { ...facts, prices: [{ microUsd: 15, unit: "character", extra: false, measured: false, label: null }], voicesAr: 3, voicesEn: 12 }, ...mediaNumbers },
     ];
     const requests = mockApi({
       "GET /v1/admin/ai-settings": () => ok(state({ ...setting, musicModel: null, speechModel: "test:speech@1" }, { media: [...media, ...sound] })),
@@ -328,16 +328,15 @@ describe("AiSettingsPage", () => {
     renderWithApp(<AiSettingsPage />);
     // Sound is counted with the video it belongs to: its rows show the model alone.
     const music = (await screen.findByRole("rowheader", { name: "Video music" })).closest("tr")!;
-    expect([...music.querySelectorAll("td")].map((cell) => cell.textContent)).toEqual(["None", "Counted with videos"]);
-    expect(screen.getByText("No model is chosen.")).toBeInTheDocument();
+    expect([...music.querySelectorAll("td")].map((cell) => cell.textContent)).toEqual(["test:music@0", "Counted with videos"]);
     expect(screen.getByText("Voices: 3 for Arabic, 12 for English.")).toBeInTheDocument();
     expect(screen.getByText("For each character spoken")).toBeInTheDocument();
-    expect(screen.getByText("Video music model").parentElement).toHaveTextContent("None");
+    expect(screen.getByText("Video music model").parentElement).toHaveTextContent("Default (test:music@0)");
     expect(screen.getByText("Video voiceover model").parentElement).toHaveTextContent("test:speech@1");
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     const select = screen.getByRole("combobox", { name: "Video music model" });
     await waitFor(() => expect(select).toBeEnabled());
-    expect(select).toHaveTextContent("None: videos have no music");
+    expect(select).toHaveTextContent("Default (test:music@0)");
     expect(screen.getByRole("combobox", { name: "Video voiceover model" })).toHaveTextContent("Test Speech");
     fireEvent.keyDown(select, { key: "ArrowDown" });
     fireEvent.keyDown(await screen.findByRole("option", { name: "Test Music" }), { key: "Enter" });

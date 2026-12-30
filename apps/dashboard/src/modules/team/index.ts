@@ -21,6 +21,11 @@ export type { VideoPending } from "./features/video/video-place-rules";
 /** What was decided for a piece of work (its brief: pictures, a storyboard, a page's sections), drawn and edited the same on a plan's line and on a chat's card. */
 export { BriefView, StoryboardView } from "./shared/brief-view";
 export { BriefEditor } from "./shared/brief-editor";
+/** A campaign's look, picked the same on its plan and on a chat's card. */
+export { PageKindSelect } from "./shared/page-kind-select";
+export { type PageKind, pageKindOf } from "./shared/page-kinds";
+export { StyleSelect } from "./shared/style-select";
+export { campaignStyleOf } from "./shared/campaign-styles";
 export { StoryboardEditor } from "./shared/storyboard-editor";
 export { useVideoOptions } from "./shared/use-video-options";
 export { briefOf, briefOrNone, briefPartOf, DIRECTION_MAX, storyboardOf, storyboardProblem, type Storyboard, type TaskBrief } from "./shared/brief";

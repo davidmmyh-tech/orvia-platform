@@ -55,13 +55,12 @@ export const MediaErrorCode = {
   balanceEmpty: "ai_provider_balance_empty",
 } as const;
 
-/** What a model makes. A model of a sound kind is used only once staff choose one: there is no default (videos.md, Sound). */
+/** What a model makes. Every kind has a default model, used until staff choose another. */
 export type MediaKind = "image" | "model3d" | "video" | "music" | "speech" | "transcript";
 /** The kinds that work with sound: `transcript` reads a recording into text (ai-and-chat.md, Speaking) and makes no file. */
 export const SOUND_KINDS = ["music", "speech", "transcript"] as const;
 export type SoundKind = (typeof SOUND_KINDS)[number];
 export type FileKind = Exclude<MediaKind, SoundKind>;
-export const isSoundKind = (kind: string): kind is SoundKind => (SOUND_KINDS as readonly string[]).includes(kind);
 /** The languages a voice is asked to speak. What each is called at the provider is the adapter's knowledge; `ar` is asked as Egyptian Arabic where the model names it. */
 export const SPEECH_LANGUAGES = ["ar", "en"] as const;
 export type SpeechLanguage = (typeof SPEECH_LANGUAGES)[number];
@@ -312,10 +311,8 @@ export interface MediaModelOption {
 export interface MediaProvider {
   /** For logs and the ledger, for example `runware`. */
   readonly name: string;
-  /** The models used until staff choose others in the admin. A sound kind has none: music and a voice are made only by a model staff chose. */
-  readonly defaultModels: Record<FileKind, string>;
-  /** A model of each sound kind this adapter is known to work with: what its contract tests run. Nothing uses one until staff choose it. */
-  readonly soundModels: Record<SoundKind, string>;
+  /** The model of every kind used until staff choose another in the admin. What the contract tests run. */
+  readonly defaultModels: Record<MediaKind, string>;
   /**
    * One picture. Waits until it is made and fetched. Throws ProviderUnavailable (down, failed,
    * timed out) or ProviderRejected (content, input, key, balance, a request the model does not

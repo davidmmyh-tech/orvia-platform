@@ -11,7 +11,7 @@ import { FileLibraryDialog } from "@/lib/files/file-library.dialog";
 import { PictureTile } from "@/lib/files/picture-tile";
 import { useT } from "@/lib/i18n";
 import type { ChatProposalItem } from "../../shared/chat.service";
-import { BriefEditor, briefOf, briefOrNone, briefPartOf, BriefView, DIRECTION_MAX, type Storyboard, StoryboardEditor, storyboardOf, storyboardProblem, type TaskBrief, useVideoOptions } from "@/modules/team";
+import { BriefEditor, briefOf, briefOrNone, briefPartOf, BriefView, campaignStyleOf, DIRECTION_MAX, PageKindSelect, pageKindOf, type Storyboard, StoryboardEditor, storyboardOf, storyboardProblem, StyleSelect, type TaskBrief, useVideoOptions } from "@/modules/team";
 import { useProposal } from "./use-proposal";
 
 /** The most pictures one product takes: the API's `MAX_PICTURES` (core/commerce, catalog-rules.ts), which checks it again. */
@@ -113,6 +113,7 @@ export function EditProposalDialog({ workspaceId, conversationId, proposalId, in
               <Field id={`p-${proposal.id}-direction`} label={t("chat.proposal.edit.direction")} hint={t("chat.proposal.edit.direction.hint", { max: String(DIRECTION_MAX) })}>
                 <Textarea id={`p-${proposal.id}-direction`} dir="auto" rows={3} maxLength={DIRECTION_MAX} value={text("direction")} onChange={(event) => set("direction", event.target.value)} />
               </Field>
+              <StyleSelect id={`p-${proposal.id}-style`} value={campaignStyleOf(draft.style)} onChange={(style) => set("style", style)} />
               <ol className="space-y-3">
                 {tasks.map((task, at) => (
                   <li key={at} className="space-y-1">
@@ -141,6 +142,8 @@ export function EditProposalDialog({ workspaceId, conversationId, proposalId, in
                           <BriefEditor
                             workspaceId={workspaceId}
                             role={task.role}
+                            // A product's photo can be added here. A video's pictures are the ones sent in the chat.
+                            library={task.role === "designer" ? { leftBytes } : undefined}
                             // As it is being written: an empty line just added stays until it is sent (`cleaned`).
                             value={task.brief ?? null}
                             designer={tasks.some((each) => each.role === "designer")}
@@ -187,6 +190,7 @@ export function EditProposalDialog({ workspaceId, conversationId, proposalId, in
           {proposal.kind === "page" && (
             <>
               {field("title", t("chat.proposal.edit.pageTitle"))}
+              <PageKindSelect id={`p-${proposal.id}-kind`} value={pageKindOf(draft.pageKind)} onChange={(kind) => set("pageKind", kind)} again={Boolean(draft.changes)} />
               {field("note", t("chat.proposal.edit.note"), true)}
             </>
           )}

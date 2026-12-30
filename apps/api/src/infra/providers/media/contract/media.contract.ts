@@ -40,13 +40,13 @@ async function video(provider: MediaProvider, overrides: Partial<VideoRequest> =
 
 /** A piece of music from the adapter's music model, as long as a short video. */
 async function music(provider: MediaProvider, overrides: Partial<MusicRequest> = {}): Promise<MusicRequest> {
-  const model = provider.soundModels.music;
+  const model = provider.defaultModels.music;
   const facts = await provider.facts(model);
   return { model, profile: facts.profile, prompt: "calm and light, instrumental", seconds: 10, ...overrides };
 }
 /** A line spoken by the first voice of the adapter's speech model, in the first language that voice is offered for. */
 async function speech(provider: MediaProvider, overrides: Partial<SpeechRequest> = {}): Promise<SpeechRequest> {
-  const model = provider.soundModels.speech;
+  const model = provider.defaultModels.speech;
   const facts = await provider.facts(model);
   const voice = facts.voices[0]!;
   return { model, profile: facts.profile, text: SCRIPT, language: voice.languages[0]!, voice: voice.key, ...overrides };
@@ -166,7 +166,7 @@ export function describeMediaContract(name: string, setup: MediaContractSetup): 
 
     it("speaks one text in a voice its model lists, as an MP3 file, in every language the voice is offered for", async () => {
       const provider = setup(recordingLog());
-      const facts = await provider.facts(provider.soundModels.speech);
+      const facts = await provider.facts(provider.defaultModels.speech);
       const voice = facts.voices[0]!;
       for (const language of voice.languages) {
         const result = await provider.generateSpeech(await speech(provider, { language, voice: voice.key }));
@@ -227,13 +227,13 @@ export function describeMediaContract(name: string, setup: MediaContractSetup): 
 
     it("says what its sound models are: music priced by the piece or the second, speech by the text, with voices for the languages offered", async () => {
       const provider = setup(recordingLog());
-      const bed = await provider.facts(provider.soundModels.music);
-      expect(bed).toMatchObject({ model: provider.soundModels.music, kind: "music", voices: [], textMax: null });
+      const bed = await provider.facts(provider.defaultModels.music);
+      expect(bed).toMatchObject({ model: provider.defaultModels.music, kind: "music", voices: [], textMax: null });
       expect(bed.prices.some((price) => (price.unit === "output" || price.unit === "second") && !price.extra)).toBe(true);
       expect(bed.seconds === null || (bed.seconds.min >= 1 && bed.seconds.max >= bed.seconds.min)).toBe(true);
 
-      const spoken = await provider.facts(provider.soundModels.speech);
-      expect(spoken).toMatchObject({ model: provider.soundModels.speech, kind: "speech", seconds: null });
+      const spoken = await provider.facts(provider.defaultModels.speech);
+      expect(spoken).toMatchObject({ model: provider.defaultModels.speech, kind: "speech", seconds: null });
       expect(spoken.prices.some((price) => (price.unit === "character" || price.unit === "byte" || price.unit === "output") && !price.extra)).toBe(true);
       expect(spoken.voices.length).toBeGreaterThan(0);
       expect(new Set(spoken.voices.map((voice) => voice.key)).size).toBe(spoken.voices.length);
@@ -252,20 +252,19 @@ export function describeMediaContract(name: string, setup: MediaContractSetup): 
       expect(await provider.facts(provider.defaultModels.image)).toMatchObject({ voices: [], textMax: null });
     });
 
-    it("lists the sound models staff can choose, its own among them, and has no default for sound", async () => {
+    it("lists the sound models staff can choose, its default among them", async () => {
       const provider = setup(recordingLog());
       for (const kind of SOUND_KINDS) {
         const models = await provider.models(kind);
-        expect(models.map((option) => option.model)).toContain(provider.soundModels[kind]);
+        expect(models.map((option) => option.model)).toContain(provider.defaultModels[kind]);
         for (const option of models) expect(option.kind).toBe(kind);
-        expect(kind in provider.defaultModels).toBe(false);
       }
     });
 
     it("writes a recording down as text, with its id and its cost, and refuses one with nothing in it", async () => {
       const log = recordingLog();
       const provider = setup(log);
-      const model = provider.soundModels.transcript;
+      const model = provider.defaultModels.transcript;
       const facts = await provider.facts(model);
       expect(facts).toMatchObject({ model, kind: "transcript", voices: [] });
       expect(facts.prices.some((price) => price.unit === "second" && !price.extra)).toBe(true);

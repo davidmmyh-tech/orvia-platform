@@ -5,6 +5,8 @@
  */
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
 import type { TaskMake as StoredMake } from "@/generated/prisma/client";
+import type { LogoSide } from "@/modules/core/files/files.module";
+import { type CampaignStyle, styleNote } from "./campaign-styles";
 import { PRODUCT_MAKES } from "./product-rules";
 import { instructionsOf, type RoleId, type Told } from "./roles";
 import { directionNote } from "./task-brief-rules";
@@ -80,31 +82,50 @@ export const lookNote = (look: string): string =>
 /** Said to the Designer of a campaign that was given the product's photo: each picture is drawn from it. */
 export const PRODUCT_FROM_PHOTO =
   '[The product]\nThe image model is given the person\'s photo of the product with every picture, and draws the product from it, unchanged. So every picture shows the product: write it as "the product in the photo", say only where it stands, how many, the setting, the light and what is around it, and never describe its look, pack, label, colour or size. Its colours stay exactly those of the photo: a warm or coloured light belongs to the setting, never to the product.';
+/** What a picture with no product shows: said wherever the Designer is told to make one. */
+export const GENERIC_PICTURE =
+  "A generic picture is in the business's identity and about its occasion: the brand's own colours and style from the brief, carried by a setting, a surface, light, shapes or textures, with calm room in it. When the campaign, the task or the post is for an occasion or a season (Ramadan, Eid, Mother's Day, back to school, summer, a sale), it is recognised at a glance by one or two true signs of it (a lit lantern and a crescent, flowers and a ribbon, notebooks and pencils), in the brand's colours; with none, it matches what the post is about. Those signs are decoration, never something the business sells, and an occasion nobody named is not added.";
+/** Said to the Designer of a campaign whose pictures do not all show the same product: which each shows is in its decided pictures (briefNote). */
+export const PRODUCTS_BY_PICTURE =
+  '[The products]\nThis campaign\'s pictures do not all show the same thing. With each picture, the image model is given only the photos named for it below, and draws those products from them, unchanged. So each picture shows exactly the products named for it, and no other: one, several together, or none. Write one as "the product in the photo"; write several as "the first product", "the second product", in the order they are listed, and say how they stand together so that each is whole and clear. Never describe a product\'s look, pack, label, colour or size, and never write its name in the description. A picture named with no product, and any picture you add to those decided, is generic, with nothing in it that can be taken for something the business sells. You may be shown fewer photos than there are. ' + GENERIC_PICTURE;
+const LOGO_AT: Record<LogoSide, string> = { left: "in the top left corner", centre: "at the top, in the middle", right: "in the top right corner" };
 /** Said to the Designer of a campaign whose business has a logo: it is put on each picture afterwards (LOGO_MARK), so the picture leaves its place free and draws none. */
-export const LOGO_PLACED =
-  "[The logo]\nThe business's own logo is put on every picture after it is drawn: in the top left corner, the same size and the same place on all of them. So in every picture, say that the top left corner is calm and plain, with no text, no face and nothing of the product there. Never ask for a logo, a wordmark or the business's name drawn as a sign: the real one is added.";
-/** Said to the Designer of a campaign with no photo of the product: nothing is made up in its place. */
+export const logoPlaced = (side: LogoSide = "left"): string =>
+  `[The logo]\nThe business's own logo is put on every picture after it is drawn: ${LOGO_AT[side]}, the same size and the same place on all of them. So in every picture, say that this place is calm and plain, with no text, no face and nothing of the product there. Never ask for a logo, a wordmark or the business's name drawn as a sign: the real one is added.`;
+/**
+ * Said to the Designer whenever it is given no photo of the product (a campaign's pictures, and a
+ * store's: picturesRequest): the pictures are generic, in the business's identity, and no product
+ * is made up. Said whether or not the task names a product, since a post or a decided picture may.
+ */
 export const PRODUCT_NOT_SHOWN =
-  "[The product]\nNo photo of the product was given, so no picture shows the product, its pack, its bottle or can, or its label: drawing it would make it up. Show what goes with it instead: the moment it is for, the setting, the people it is for (hands and figures, no face of a real person), what it is made from when the brief says, or a design of the brand's colours and shapes. Say in a note before the first picture that the pictures do not show the product because no photo of it was sent.";
+  "[The product]\nNo photo of the product was given, so no picture shows the product, its pack, its bottle or can, or its label: drawing it would make it up. This stands over everything else you are given: where the task, a decided picture, a post or a place asks for the product, make a generic picture in its place. " +
+  GENERIC_PICTURE +
+  " Nothing in it can be taken for something the business sells: no unbranded pack, box, bottle, jar or item standing in for the product. Say in a note before the first picture that the pictures do not show the product because no photo of it was sent.";
+/** Sent to the image model itself with every picture the Designer has drawn with no photo of the product, after its description: the rule holds whatever the Designer wrote. */
+export const NO_PRODUCT_RULE =
+  "No photo of a product was given, so show no product for sale: no pack, box, bottle, jar, can, label or item presented as one, not even plain or unbranded. Where the description names one, leave it out and keep the rest: the setting, the colours, the light, and any decoration of an occasion (a lantern, flowers, a ribbon), as decoration only.";
+export const withoutProduct = (prompt: string): string => `${prompt.trim()}\n${NO_PRODUCT_RULE}`;
 
 /** What a role works from: what day it is, for the one that plans days (`today`), the campaign (none for work asked directly) and its direction, what was decided for the task (its brief, as `briefNote` words it), the task, its products and, when it waited for one, that task's approved draft (for the Designer after the Social manager, its posts, numbered); for product shots, that the product's photos are what every shot shows; when it took another task's place (`replaces`), what that one's draft said; and, when changes were asked for, its last draft and the note. */
-export function taskRequest(input: { today?: string | null; goal: string | null; summary: string; what: string; products: readonly string[]; startFrom: string | null; posts?: string | null; photo?: boolean | "none"; product?: "photo" | "none" | null; logo?: boolean; look?: string | null; video?: string | null; direction?: string | null; brief?: string | null; replaces?: string | null; redo?: { draft: string; note: string; picture?: number | null } | null }): TextTurn {
+export function taskRequest(input: { today?: string | null; goal: string | null; summary: string; what: string; products: readonly string[]; startFrom: string | null; posts?: string | null; photo?: boolean; product?: "photo" | "each" | "none" | null; logo?: boolean; logoSide?: LogoSide; look?: string | null; style?: CampaignStyle | null; video?: string | null; direction?: string | null; brief?: string | null; replaces?: string | null; redo?: { draft: string; note: string; picture?: number | null } | null }): TextTurn {
   const parts = [...(input.today ? [input.today] : []), ...(input.goal === null ? [] : [`[Campaign goal]\n${input.goal}`])];
   // The one place a campaign's direction reaches a role: every task of the campaign is given it.
   if (input.direction) parts.push(directionNote(input.direction));
-  if (input.photo === "none") parts.push("[The product]\nNo photo of the product was given. A picture of it is drawn first from your Product block, and every shot is drawn from that picture.");
-  else if (input.photo) parts.push("[The product]\nThe product is the one in the photo, or with several photos, what they show. The image model is given the same photos: every shot shows only this, unchanged.");
+  if (input.photo) parts.push("[The product]\nThe product is the one in the photo, or with several photos, what they show. The image model is given the same photos: every shot shows only this, unchanged.");
   // The Designer in a campaign: a product is shown from its photo or not at all, never from words.
   if (input.product === "photo") parts.push(PRODUCT_FROM_PHOTO);
+  else if (input.product === "each") parts.push(PRODUCTS_BY_PICTURE);
   else if (input.product === "none") parts.push(PRODUCT_NOT_SHOWN);
-  if (input.logo) parts.push(LOGO_PLACED);
+  if (input.logo) parts.push(logoPlaced(input.logoSide));
   if (input.summary) parts.push(`[Summary of the conversation so far]\n${input.summary}`);
   if (input.products.length > 0) parts.push(`[Products this task is about]\n${input.products.join("\n")}`);
   // The Designer after the Social manager: the posts, numbered, in place of the draft they came from.
   if (input.posts) parts.push(`[Posts to make pictures for]\n${input.posts}`);
   else if (input.startFrom) parts.push(`[Approved draft to start from]\n${input.startFrom}`);
   // For a role that makes pictures: what the store they may be shown in looks like.
-  if (input.look) parts.push(lookNote(input.look));
+  // A campaign's own look stands in place of the store's: two would pull a picture apart.
+  if (input.style) parts.push(styleNote(input.style));
+  else if (input.look) parts.push(lookNote(input.look));
   // What was decided for this piece before it reached the role: the Designer's pictures, the page's sections.
   if (input.brief) parts.push(input.brief);
   // The Videographer: its storyboard, the scenes it carries out and what each starts from (storyboardNote).

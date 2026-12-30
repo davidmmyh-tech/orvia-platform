@@ -5,7 +5,7 @@
  */
 import type { Language } from "@orvistra/templates";
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
-import { type RoleId, ROLES } from "@/modules/core/team/team.module";
+import { PAGE_CRAFT, PAGE_KINDS_NOTE, type PageKind, pageKindNote, type RoleId, ROLES } from "@/modules/core/team/team.module";
 import type { PageState } from "./page-rules";
 
 export const PAGE_WRITER: RoleId = "web";
@@ -66,7 +66,7 @@ const PAGE_SHAPE = [
 
 /** The system turn: the Web designer, how a page is answered, the template's instructions, the brief. The same for every page of a store, so the provider's cache can hit. */
 /** `has`: what the store has with its template (`describeUses`), so a page links to nothing the store does not have. */
-export const pageSystemTurn = (instructions: string, brief: string, has: string): TextTurn => ({ role: "system", content: `${ROLES[PAGE_WRITER].instructions}\n\n${PAGE_SHAPE}\n\n[The store's design]\n${instructions}\n\n[What the store has]\n${has}\n\n${brief}` });
+export const pageSystemTurn = (instructions: string, brief: string, has: string): TextTurn => ({ role: "system", content: `${ROLES[PAGE_WRITER].instructions}\n\n${PAGE_SHAPE}\n\n[How a page is written]\n${PAGE_CRAFT}\n\n[The store's design]\n${instructions}\n\n[What the store has]\n${has}\n\n${brief}` });
 
 /** What the Team chat is told of the pages its chat asked for: each by its id and where it stands, and how to change one. "" for none. */
 export function pagesNote(pages: ReadonlyArray<{ id: string; title: string; state: PageState; going: boolean }>): string {
@@ -74,7 +74,7 @@ export function pagesNote(pages: ReadonlyArray<{ id: string; title: string; stat
   return [
     "[Pages the Web designer wrote for this chat]",
     ...pages.map(({ id, title, state, going }) => `- page ${id}: "${title}", ${going ? "being written now" : PAGE_STANDS[state]}`),
-    'When the person wants one of them different, propose it again (page) with "changes": its id, "title": its title as it is, and in "note" only what to change: the rest of the page stays. "pictures": true only when the change needs new ones. Once they confirm, the page is written again as its draft. Publishing is theirs, on the page\'s own editor; one being written now can be changed when it is ready.',
+    'When the person wants one of them different, propose it again (page) with "changes": its id, no "pageKind" unless it should become another kind of page, "title": its title as it is, and in "note" only what to change: the rest of the page stays. "pictures": true only when the change needs new ones. Once they confirm, the page is written again as its draft. Publishing is theirs, on the page\'s own editor; one being written now can be changed when it is ready.',
   ].join("\n");
 }
 const PAGE_STANDS: Record<PageState, string> = { draft: "waits for the person to publish it", public: "on the store", changed: "on the store, with changes the person has not published" };
@@ -89,6 +89,10 @@ export interface PageChoices {
 export interface PageAsk {
   title: string;
   note: string | null;
+  /** What kind of page was chosen (page-kinds.ts); null when nobody chose. */
+  kind: PageKind | null;
+  /** Its sections were decided one by one: no kind is said beside them. */
+  sectioned: boolean;
   languages: readonly Language[];
   /** The campaign a landing page belongs to. */
   campaign: { goal: string; summary: string } | null;
@@ -100,11 +104,14 @@ export interface PageAsk {
 }
 
 /** What is asked: the person's own words first, then what the page is, the languages, what it may place, and the page as it is. */
-export function pageRequest({ title, note, languages, campaign, choices, pictures, now }: PageAsk): TextTurn {
+export function pageRequest({ title, note, kind, sectioned, languages, campaign, choices, pictures, now }: PageAsk): TextTurn {
   const parts: string[] = [];
   if (note) parts.push(`[What the person asked for]\n${note}`);
   parts.push(`[The page]\n${campaign ? "The landing page of a campaign: the people its posts and ads bring arrive here, and it should lead them to one thing to do." : "A page of the store."} Its title: ${title}`);
   if (campaign) parts.push(`[Campaign goal]\n${campaign.goal}${campaign.summary ? `\n\n[What was agreed in the campaign]\n${campaign.summary}` : ""}`);
+  // A page written again keeps its shape unless a kind is asked for.
+  if (!sectioned && kind) parts.push(pageKindNote(kind, now !== null));
+  else if (!sectioned && !now) parts.push(PAGE_KINDS_NOTE);
   parts.push(`[Languages]\n${languages.map((language) => `${LANGUAGE_NAMES[language]}: ${pageMark(language)}`).join("\n")}`);
   const list = (label: string, letter: string, items: ReadonlyArray<{ name: string }>) => {
     if (items.length > 0) parts.push(`[${label}]\n${items.map((item, index) => `${letter}${String(index + 1)}: ${item.name}`).join("\n")}`);

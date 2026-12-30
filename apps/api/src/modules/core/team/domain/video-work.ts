@@ -35,7 +35,7 @@ export interface VideoAsk {
   /** A film a page's scroll plays (`Storyboard.scroll`). */
   scroll?: boolean | null;
   note?: string | null;
-  scenes: ReadonlyArray<{ kind: string; fileId?: string | null; picture?: number | null; photos?: readonly string[] | null; line?: string | null; example?: string | null }>;
+  scenes: ReadonlyArray<{ kind: string; fileId?: string | null; picture?: number | null; photos?: readonly string[] | null; line?: string | null; example?: string | null; shot?: string | null }>;
   sound?: VideoSoundSent | null;
   /** What is put on it (put-on-rules.ts `VideoOn`, before it is read). Left out: the logo, and no end card. */
   on?: { logo?: boolean | null; end?: { on?: boolean | null; items?: readonly string[] | null; text?: string | null; productId?: string | null; discountId?: string | null; language?: string | null } | null } | null;

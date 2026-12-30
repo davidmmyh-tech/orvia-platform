@@ -7,6 +7,7 @@ import { planQuery } from "../../shared/plan-queries";
 import { useState } from "react";
 import { briefOf, briefOrNone, storyboardProblem, type TaskBrief } from "../../shared/brief";
 import { usePlanAnswers } from "../../shared/use-plan-answers";
+import type { CampaignStyle } from "../../shared/campaign-styles";
 import { editPlanDirection, editPlanTask, type Plan, type PlanTask, removePlanTask, retryPlanTask } from "../../shared/plan.service";
 import { planDirectionSchema, type PlanDirectionValues, planTaskSchema, type PlanTaskValues } from "./plan-task.schema";
 
@@ -101,10 +102,10 @@ export function usePlanTaskForm(workspaceId: string, campaignId: string, task: P
 }
 
 /** Writing a draft plan's direction: the form, and saving it. An empty one clears it. No markup. */
-export function usePlanDirectionForm(workspaceId: string, campaignId: string, direction: string, onSaved: (plan: Plan) => void) {
-  const form = useAppForm<PlanDirectionValues>({ resolver: zodResolver(planDirectionSchema), defaultValues: { direction } });
+export function usePlanDirectionForm(workspaceId: string, campaignId: string, direction: string, style: CampaignStyle | null, onSaved: (plan: Plan) => void) {
+  const form = useAppForm<PlanDirectionValues>({ resolver: zodResolver(planDirectionSchema), defaultValues: { direction, style: style ?? undefined } });
   const save = useMutation({
-    mutationFn: (values: PlanDirectionValues) => editPlanDirection(workspaceId, campaignId, values.direction),
+    mutationFn: (values: PlanDirectionValues) => editPlanDirection(workspaceId, campaignId, values.direction, values.style),
     onSuccess: onSaved,
     onError: (error) => form.setServerErrors(error),
   });

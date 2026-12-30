@@ -1,6 +1,7 @@
 /** Asking the Web designer for a page (sites/custom-pages.md). Pure. */
 import { errorMessageKey } from "@orvistra/i18n";
 import { z } from "zod";
+import type { PageKind } from "@/modules/team";
 import type { PageRunError } from "../../shared/pages.service";
 import type { StorePictureError } from "../../shared/site.service";
 
@@ -8,6 +9,8 @@ import type { StorePictureError } from "../../shared/site.service";
 export const PAGE_NOTE_MAX = 1000;
 export const askDesignerSchema = z.object({
   note: z.string().trim().max(PAGE_NOTE_MAX, { error: "pages.designer.note.tooLong" }),
+  /** What kind of page it is, by the API's own list; null leaves it to the Web designer, or as it is. */
+  kind: z.custom<PageKind>().nullable(),
   pictures: z.boolean(),
 });
 export type AskDesignerValues = z.infer<typeof askDesignerSchema>;

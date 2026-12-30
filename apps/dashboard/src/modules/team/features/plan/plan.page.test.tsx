@@ -24,7 +24,7 @@ const approved = {
   approvedByName: "Test Owner",
 };
 
-const PICTURES = { pictures: [{ shows: "The tote on a shelf", product: "Classic tote", photos: [], format: "square" }] };
+const PICTURES = { pictures: [{ shows: "The tote on a shelf", products: [{ name: "Classic tote", photos: ["p1"] }], format: "square" }] };
 const PAGE = { page: { purpose: "Sell the gift sets", sections: ["A hero with the offer", "The three sets"] } };
 
 const page = () => renderWithRouter(<PlanPage workspaceId="w1" campaignId="k1" />, "/w/w1/campaigns/k1/plan");
@@ -271,6 +271,28 @@ describe("PlanPage", () => {
     expect(screen.getByRole("button", { name: "Edit task 1. Web designer" })).toBeEnabled();
   });
 
+  /** plan-and-tasks.md, The look */
+  it("says the campaign's look, on an approved plan too, and changes it with the direction on a draft", async () => {
+    const sent: object[] = [];
+    mockApi({
+      [`GET ${base}`]: () => ok({ ...draft, direction: "Warm", style: "festive" }),
+      [`PUT ${base}/direction`]: async (request) => {
+        const body = (await request.json()) as { direction: string; style: string };
+        sent.push(body);
+        return ok({ ...draft, ...body });
+      },
+    });
+    await page();
+    const direction = () => screen.getByRole("region", { name: "Direction" });
+    expect(await screen.findByText("Festive")).toBeInTheDocument();
+    fireEvent.click(within(direction()).getByRole("button", { name: "Edit" }));
+    fireEvent.keyDown(within(direction()).getByRole("combobox", { name: "Look" }), { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("option", { name: /^Retro film/ }));
+    fireEvent.click(within(direction()).getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(within(direction()).getByText("Retro film")).toBeInTheDocument());
+    expect(sent).toEqual([{ direction: "Warm", style: "retro" }]);
+  });
+
   it("a draft with no direction offers to write one, and emptying one clears it; a refusal is said in the form", async () => {
     const sent: object[] = [];
     let refuse = false;
@@ -362,7 +384,7 @@ describe("PlanPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Edit task 2. Designer" }));
     const fields = screen.getByRole("group", { name: "What was decided" });
     expect(within(fields).getByText("You decide what each piece is. How it is composed, lit, moved and worded is your team's craft.")).toBeInTheDocument();
-    expect(Array.from(within(fields).getByRole("list", { name: "Pictures" }).children).map((each) => each.textContent)).toEqual(["1The tote on a shelfProduct: Classic tote · Square"]);
+    expect(Array.from(within(fields).getByRole("list", { name: "Pictures" }).children).map((each) => each.textContent)).toEqual(["1The tote on a shelfProduct: Classic tote · Square · Photos: 1"]);
     fireEvent.change(screen.getByLabelText("What to make"), { target: { value: "A banner and a square" } });
     save();
     expect(await within(row("2. Designer")).findByText("A banner and a square")).toBeInTheDocument();
@@ -382,7 +404,7 @@ describe("PlanPage", () => {
     expect(within(screen.getByRole("group", { name: "Picture 2" })).getByRole("radio", { name: "Your team chooses" })).toBeChecked();
     save();
     await waitFor(() => expect(sent).toHaveLength(2));
-    expect(sent[1]).toEqual({ what: "A banner and a square", brief: { pictures: [{ shows: "The tote on an oak shelf", product: "Classic tote", photos: [], format: "wide" }] } });
+    expect(sent[1]).toEqual({ what: "A banner and a square", brief: { pictures: [{ shows: "The tote on an oak shelf", products: [{ name: "Classic tote", photos: ["p1"] }], format: "wide" }] } });
     expect(await within(row("2. Designer")).findByText("The tote on an oak shelf")).toBeInTheDocument();
     expect(within(row("2. Designer")).getByText("Product: Classic tote · Wide")).toBeInTheDocument();
 

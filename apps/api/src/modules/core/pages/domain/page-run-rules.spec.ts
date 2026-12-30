@@ -1,5 +1,5 @@
 import { describeUses, templates } from "@orvistra/templates";
-import { ROLES } from "@/modules/core/team/team.module";
+import { PAGE_CRAFT, PAGE_KINDS_NOTE, pageKindNote, ROLES } from "@/modules/core/team/team.module";
 import { isRunLost, PAGE_PICTURES_MAX, PAGE_RUN_STUCK_MINUTES, type PageChoices, pageRequest, pageRunErrorOf, pagesNote, pageSystemTurn, readPages } from "./page-run-rules";
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -16,12 +16,13 @@ describe("asking the Web designer for a page", () => {
       expect(content.startsWith(ROLES.web.instructions)).toBe(true);
       expect(content).toContain(customPage.instructions);
       expect(content).toContain("Never invent a price");
+      expect(content).toContain(PAGE_CRAFT);
       expect(content.endsWith("[Brief]\nHandmade bags")).toBe(true);
     }
   });
 
   it("asks with the person's words first, and names what the page may place, never its id", () => {
-    const { content } = pageRequest({ title: "Winter", note: "Warm and short", languages: ["en", "ar"], campaign: null, choices, pictures: false, now: null });
+    const { content } = pageRequest({ title: "Winter", note: "Warm and short", kind: null, sectioned: false, languages: ["en", "ar"], campaign: null, choices, pictures: false, now: null });
     expect(content.startsWith("[What the person asked for]\nWarm and short\n\n[The page]\nA page of the store. Its title: Winter")).toBe(true);
     expect(content).toContain("English: ===PAGE en===\nArabic: ===PAGE ar===");
     expect(content).toContain("[Products]\np1: Classic tote\n\n[Categories]\nc1: Bags / حقائب");
@@ -29,8 +30,17 @@ describe("asking the Web designer for a page", () => {
     expect(content).not.toMatch(/\[Discounts\]|\[Pictures\]|\[WhatsApp\]|as it is now|\[Campaign goal\]/);
   });
 
+  it("builds a page to the kind chosen; with none, a new page is told them all, and one written again keeps its shape", () => {
+    const ask = { title: "Winter", note: null, kind: null, sectioned: false, languages: ["en" as const], campaign: null, choices, pictures: false, now: null };
+    const old = { html: "<h1>Old</h1>", css: "" };
+    expect(pageRequest({ ...ask, kind: "offer" }).content).toContain(pageKindNote("offer"));
+    expect(pageRequest({ ...ask, kind: "offer", now: old }).content).toContain(pageKindNote("offer", true));
+    expect(pageRequest(ask).content).toContain(PAGE_KINDS_NOTE);
+    for (const quiet of [{ ...ask, now: old }, { ...ask, sectioned: true }, { ...ask, sectioned: true, kind: "offer" as const }]) expect(pageRequest(quiet).content).not.toContain("[What kind of page it is]");
+  });
+
   it("for a campaign, gives its goal; asked again, the page as it is", () => {
-    const { content } = pageRequest({ title: "Winter", note: null, languages: ["en"], campaign: { goal: "Sell gift sets", summary: "" }, choices: { ...choices, chat: true }, pictures: true, now: { html: "<h1>Old</h1>", css: "" } });
+    const { content } = pageRequest({ title: "Winter", note: null, kind: null, sectioned: false, languages: ["en"], campaign: { goal: "Sell gift sets", summary: "" }, choices: { ...choices, chat: true }, pictures: true, now: { html: "<h1>Old</h1>", css: "" } });
     expect(content).toContain("The landing page of a campaign");
     expect(content).toContain("[Campaign goal]\nSell gift sets");
     expect(content).toContain("The store has a WhatsApp button.");
