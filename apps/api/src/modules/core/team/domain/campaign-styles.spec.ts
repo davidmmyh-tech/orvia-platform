@@ -1,4 +1,5 @@
-import { CAMPAIGN_STYLE_IDS, CAMPAIGN_STYLES, layoutOf, roomFor, STYLE_SHAPE, styledMovement, styledPrompt, styleNote, styleOf } from "./campaign-styles";
+import { POST_DESIGNS } from "@/modules/core/files/files.module";
+import { artFor, campaignLayout, CAMPAIGN_OPENING, PANEL_ART, PODIUM_ART, TYPE_ART, CAMPAIGN_STYLE_IDS, CAMPAIGN_STYLES, layoutOf, PHOTO_TO_POST, POST_ART, STAGE_ART, STYLE_SHAPE, styledMovement, styledPrompt, styleNote, styleOf } from "./campaign-styles";
 import { taskRequest } from "./task-rules";
 
 /** docs/features/plan-and-tasks.md, The look */
@@ -32,13 +33,42 @@ describe("a campaign's look", () => {
     expect(taskRequest(base).content).toContain("The store is pale");
   });
 
-  it("lays every post of a campaign one way, and asks for the room its headline needs", () => {
+  it("gives every look designs of its own to lay its posts in, and asks for a picture a window can crop", () => {
     for (const id of CAMPAIGN_STYLE_IDS) {
       const layout = layoutOf(id);
-      expect(layout.size).toBeGreaterThanOrEqual(0.07);
-      expect(roomFor(layout)).toContain(layout.headline === "top" ? "the upper third is one calm" : "the lower third is one calm");
+      // Several, so the posts of a set are not all one layout.
+      expect(layout.designs.length).toBeGreaterThanOrEqual(2);
+      expect(new Set(layout.designs).size).toBe(layout.designs.length);
+      for (const design of layout.designs) expect(POST_DESIGNS).toContain(design);
     }
-    expect(layoutOf(null)).toEqual(layoutOf("natural"));
+    // What the looks are for decides how loud they are drawn.
+    expect([layoutOf("bold").tone, layoutOf("minimal").tone, layoutOf("dark").tone, layoutOf("tech").tone]).toEqual(["loud", "elite", "elite", "tech"]);
+    expect(layoutOf(null).designs.length).toBeGreaterThanOrEqual(2);
+    expect(POST_ART).toContain("centred");
+    expect(POST_ART).toContain("Draw no letters");
+    // A stage is asked with its top and bottom plain, where the picture melts into the ground; every other design with the subject in the middle of a window.
+    expect([artFor("stage"), artFor("arch"), artFor("frame")]).toEqual([STAGE_ART, POST_ART, POST_ART]);
+    // A slant and a wave cover the picture's lower edge: the subject is asked above it.
+    expect([artFor("slant"), artFor("wave")]).toEqual([PANEL_ART, PANEL_ART]);
+    expect(PANEL_ART).toContain("upper three quarters");
+    expect(STAGE_ART).toContain("Draw no letters");
+    // A podium is a stage in a studio of the brand's own colour.
+    expect(artFor("podium")).toBe(PODIUM_ART);
+    expect(PODIUM_ART).toContain("white podium");
+    // A post of words has a backdrop with nothing in its middle, decorated for the occasion.
+    expect(artFor("type")).toBe(TYPE_ART);
+    expect(TYPE_ART).toContain("no product");
+    expect(TYPE_ART).toContain("Ramadan");
+    // Every campaign opens with one, in every look; work outside a campaign does not.
+    for (const id of CAMPAIGN_STYLE_IDS) {
+      expect(campaignLayout(id)).toEqual({ ...layoutOf(id), opening: CAMPAIGN_OPENING });
+      expect(layoutOf(id).opening).toBeUndefined();
+      expect(layoutOf(id).designs).not.toContain(CAMPAIGN_OPENING);
+    }
+    expect(CAMPAIGN_OPENING).toBe("type");
+    expect(PODIUM_ART).toContain("brand's main colour");
+    // A person's own photo is placed for the post, and the product in it is not changed.
+    expect(PHOTO_TO_POST).toContain("stay exactly as in the photos");
   });
 
   // Worn by videos too (VIDEO_RULES), and the product is never described.

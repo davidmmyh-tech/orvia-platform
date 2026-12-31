@@ -15172,7 +15172,7 @@ export interface components {
          * @description The campaign's look: every picture and video made for it is made in it, by the same words each time. Chosen by the Team chat with the plan, changed with `plan_editDirection` while the plan is a draft. Null without a plan, and for one from before looks.
          * @enum {string}
          */
-        CampaignStyle: "natural" | "minimal" | "bold" | "dark" | "golden" | "editorial" | "retro" | "night" | "fresh" | "paper" | "craft" | "festive";
+        CampaignStyle: "natural" | "minimal" | "bold" | "dark" | "golden" | "editorial" | "retro" | "night" | "tech" | "fresh" | "paper" | "craft" | "festive";
         PlanProductDto: {
             /** Format: uuid */
             id: string;
@@ -15209,10 +15209,15 @@ export interface components {
          */
         OnLanguage: "ar" | "en";
         /**
-         * @description `headline`: the words written large straight on the picture, laid as the campaign's look says, in the part that is empty; a band when no part is. `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic).
+         * @description `headline`: a designed post, the picture in a shaped window (or as the whole of it) with its words on the brand's colour, in the design picked (`design`) or the campaign's look's. `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic).
          * @enum {string}
          */
         OnPlace: "headline" | "band" | "corner";
+        /**
+         * @description With `headline`: the design the post is laid in (`putOn_options`, `designs`). Left out: the campaign's look gives its own designs to its pictures, in turn.
+         * @enum {string}
+         */
+        PostDesign: "slant" | "wave" | "arch" | "circle" | "frame" | "cut" | "stage" | "podium" | "type";
         PictureOnDto: {
             /** @description As `OnChoiceDto.items`, without `logo`. */
             items: components["schemas"]["PictureOnItem"][];
@@ -15234,10 +15239,12 @@ export interface components {
             /** @description The language it is drawn in. Null or left out: the language of the workspace's content (`putOn_options`, `languageDefault`). */
             language?: components["schemas"]["OnLanguage"] | null;
             /**
-             * @description `headline`: the words written large straight on the picture, laid as the campaign's look says, in the part that is empty; a band when no part is. `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic).
+             * @description `headline`: a designed post, the picture in a shaped window (or as the whole of it) with its words on the brand's colour, in the design picked (`design`) or the campaign's look's. `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic).
              * @default headline
              */
             place: components["schemas"]["OnPlace"];
+            /** @description With `headline`: the design the post is laid in (`putOn_options`, `designs`). Left out: the campaign's look gives its own designs to its pictures, in turn. */
+            design?: components["schemas"]["PostDesign"];
         };
         PictureBriefDto: {
             /**
@@ -15991,6 +15998,8 @@ export interface components {
             items: components["schemas"]["OnItem"][];
             /** @description Where it sits on a picture, the default first. */
             places: components["schemas"]["OnPlace"][];
+            /** @description The designs a designed post (`headline`) can be laid in. */
+            designs: components["schemas"]["PostDesign"][];
             /** @description The brand kit has a logo to put on. False: it is left off (`no_logo`). */
             logo: boolean;
             /**

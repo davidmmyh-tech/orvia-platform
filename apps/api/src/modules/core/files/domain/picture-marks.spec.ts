@@ -134,8 +134,10 @@ describe("marksPalette", () => {
   });
 
   it("keeps the accent for the chip where it stands off the ground, and draws a brand with no colours in the neutral ones", () => {
-    expect(palette).toEqual({ ground: "#0B5D3B", ink: "#FFFFFF", chip: "#F2B705", chipInk: "#111111" });
-    expect(marksPalette({ main: null, accent: null, background: null, text: null })).toEqual({ ground: "#1F1F1F", ink: "#FFFFFF", chip: "#FFFFFF", chipInk: "#111111" });
+    expect(palette).toMatchObject({ ground: "#0B5D3B", ink: "#FFFFFF", chip: "#F2B705", chipInk: "#111111" });
+    expect(marksPalette({ main: null, accent: null, background: null, text: null })).toMatchObject({ ground: "#1F1F1F", ink: "#FFFFFF", chip: "#FFFFFF", chipInk: "#111111" });
+    // And the identity's own accent, background and text, which a designed post is drawn in.
+    expect(palette).toMatchObject({ accent: "#F2B705", paper: "#FFFFFF" });
   });
 });
 
@@ -159,7 +161,11 @@ describe("withMarks", () => {
     // The name is at the start of the line, the offer's chip at its end.
     expect(await countOf(made, { left: 0, top, width: 400, height: 1024 - top }, palette.ink)).toBeGreaterThan(300);
     expect(await countOf(made, { left: 624, top, width: 400, height: 1024 - top }, palette.chip)).toBeGreaterThan(300);
-    expect(await countOf(made, { left: 0, top, width: 400, height: 1024 - top }, palette.chip)).toBe(0);
+    // Nothing at the start of the line is in the chip's colour but the disc a number's sign stands on.
+    const unreached = Object.fromEntries(Object.entries(values).filter(([key]) => key !== "whatsapp")) as MarkValues;
+    const bare = await withMarks(await plain(255, 255, 255, 1024, 1024), { values: unreached, palette, fonts, language: "en", place: "band" });
+    expect(await countOf(bare!, { left: 0, top: 700, width: 400, height: 324 }, palette.chip)).toBe(0);
+    expect(await countOf(made, { left: 0, top, width: 400, height: 1024 - top }, palette.chip)).toBeGreaterThan(300);
   });
 
   it("lays an Arabic band from the right: the name at the right, the offer at the left", async () => {

@@ -3,7 +3,7 @@ import { PinoLogger } from "nestjs-pino";
 import { BrandKits } from "@/modules/core/brand/brand.module";
 import { areaLine } from "@orvistra/templates";
 import { Briefs, BusinessDetails } from "@/modules/core/brief/brief.module";
-import { endCard, Files, logoOverlay, type LogoSide, logoToShow, type MarkPalette, marksPalette, type MarkValues, POST_LAYOUT_DEFAULT, type PostLayout, withHeadline, withMarks } from "@/modules/core/files/files.module";
+import { endCard, Files, logoOverlay, type LogoSide, logoToShow, type MarkPalette, POST_DESIGNS, marksPalette, type MarkValues, POST_LAYOUT_DEFAULT, type PostLayout, withHeadline, withMarks } from "@/modules/core/files/files.module";
 import type { PutOnOptionsDto } from "./put-on.dto";
 import { catalogIdsIn, contentLanguage, END_CARD_SECONDS, type LeftOff, ON_ITEMS, ON_PLACE_DEFAULT, ON_PLACES, ON_TEXT_MAX, type OnChoice, type OnItem, type OnLanguage, type OnWhy, type PictureOn, shownAddress, shownNumber, type VideoOn, withCatalogIds } from "./put-on-rules";
 import { TaskEvent } from "./team.events";
@@ -98,6 +98,7 @@ export class PutOn {
     return {
       items: [...ON_ITEMS],
       places: [ON_PLACE_DEFAULT, ...ON_PLACES.filter((place) => place !== ON_PLACE_DEFAULT)],
+      designs: [...POST_DESIGNS],
       logo: logoToShow(logos) !== null,
       storeAddress: reach.address,
       whatsapp: reach.whatsapp,
@@ -134,13 +135,15 @@ export class PutOn {
   }
 
   /** A picture with what was chosen put on it, and what was left off. `picture`: its place in its set, from 1. `post`: how the set's words are laid, and whether the logo is on it. */
-  async onPicture(workspaceId: string, bytes: Buffer, on: PictureOn, picture: number, post: { layout: PostLayout; logo: boolean } = { layout: POST_LAYOUT_DEFAULT, logo: false }): Promise<{ bytes: Buffer; leftOff: LeftOff[] }> {
+  async onPicture(workspaceId: string, bytes: Buffer, on: PictureOn, picture: number, post: { layout: PostLayout; logo: boolean; size?: readonly [number, number] } = { layout: POST_LAYOUT_DEFAULT, logo: false }): Promise<{ bytes: Buffer; leftOff: LeftOff[] }> {
     const read = await this.valuesOf(workspaceId, on, picture);
     if (Object.keys(read.values).length === 0) return { bytes, leftOff: read.leftOff };
     try {
       const look = await this.look(workspaceId);
       const marks = { values: read.values, ...look, language: read.language };
-      return { bytes: (on.place === "headline" ? await withHeadline(bytes, { ...marks, ...post }) : null) ?? (await withMarks(bytes, { ...marks, place: on.place === "corner" ? "corner" : "band" })), leftOff: read.leftOff };
+      // A designed post makes room for the logo that is put on after it.
+      const logo = on.place === "headline" && post.logo ? ((await this.logo(workspaceId))?.main ?? null) : null;
+      return { bytes: on.place === "headline" ? await withHeadline(bytes, { ...marks, layout: post.layout, logo, picture, design: on.design ?? null, ...(post.size ? { size: post.size } : {}) }) : await withMarks(bytes, { ...marks, place: on.place === "corner" ? "corner" : "band" }), leftOff: read.leftOff };
     } catch (err) {
       this.logger.warn({ event: TaskEvent.marksNotPlaced, workspaceId, err }, "What was chosen was not put on a picture");
       return { bytes, leftOff: [...read.leftOff, ...this.notDrawn(read.drawn, picture)] };

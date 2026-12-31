@@ -54,6 +54,12 @@ export const DESIGN_FORMATS = ["square", "portrait", "tall", "wide"] as const sa
 export const ON_ITEMS = ["logo", "productName", "offer", "price", "text", "storeAddress", "whatsapp", "phone", "address"] as const satisfies readonly OnItem[];
 export const PICTURE_ON_ITEMS = ON_ITEMS.filter((item) => item !== "logo");
 export const ON_PLACES = ["headline", "band", "corner"] as const satisfies readonly OnPlace[];
+/** The designs a designed post can be laid in, in the order they are offered. The list is the API's (post-design.ts); the names are in messages.ts. */
+export type PostDesign = components["schemas"]["PostDesign"];
+export const POST_DESIGNS = ["slant", "wave", "arch", "circle", "frame", "cut", "stage", "podium", "type"] as const satisfies readonly PostDesign[];
+// Fails to compile when the API has a design this list lacks.
+const everyDesign: Exclude<PostDesign, (typeof POST_DESIGNS)[number]> extends never ? true : false = true;
+void everyDesign;
 export const ON_LANGUAGES = ["ar", "en"] as const satisfies readonly OnLanguage[];
 export const ON_TEXT_MAX = 60;
 

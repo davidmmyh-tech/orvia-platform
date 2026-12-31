@@ -4,8 +4,8 @@ Everything the marketing team knows how to make, and how, in one place. Written 
 
 | Skill | Choices | Who does it | In the code |
 | --- | --- | --- | --- |
-| [Campaign looks](#1-campaign-looks) | 12 | Designer, Videographer | `campaign-styles.ts` |
-| [Text and logo on a picture](#2-text-and-logo-on-a-picture) | 3 places | Code, never a model | `picture-headline.ts`, `picture-marks.ts` |
+| [Campaign looks](#1-campaign-looks) | 13 | Designer, Videographer | `campaign-styles.ts` |
+| [Text and logo on a picture](#2-text-and-logo-on-a-picture) | 3 places, 9 post designs | Code, never a model | `picture-headline.ts`, `picture-marks.ts` |
 | [One-shot videos](#3-one-shot-videos) | 12 | Videographer | `video-shots.ts` |
 | [Longer videos and sound](#4-longer-videos-and-sound) | | Videographer | `video-rules.ts`, `video-sound-rules.ts` |
 | [Kinds of post](#5-kinds-of-post) | 11 | Social manager | `post-kinds.ts` |
@@ -20,30 +20,31 @@ The Team chat chooses among them and says so on the card or the plan. The person
 
 One look for a whole campaign, so its pictures and videos are one set. Each fixes the light, the setting, the colours, the lens and the finish; the brand's own colours stay. With none chosen, it is Natural daylight.
 
-| Look | Arabic | What it is | Good for | Headline |
+| Look | Arabic | What it is | Good for | Post designs, tone |
 | --- | --- | --- | --- | --- |
-| **Natural daylight** `natural` | ضوء نهار طبيعي | Soft window light, wood and linen | Everyday products, food, home, family; honest and warm | Bottom, start of the line, medium, bold |
-| **Clean studio** `minimal` | استوديو نضيف | One thing, a plain ground, lots of space | Premium, skincare, technology, one sharp idea; calm | Top, centred, small |
-| **Bold colour** `bold` | ألوان جريئة | Strong flat colours, sharp shadows | Sales, launches, snacks, drinks, young audiences; loud and playful | Top, start of the line, large, bold, capitals |
-| **Dark and dramatic** `dark` | غامق ودرامي | One warm light, deep shadows | Perfume, coffee, watches, luxury, evening; dramatic | Bottom, centred, small |
-| **Golden hour** `golden` | وقت الغروب | Low sun, outdoors, warm glow | Summer, travel, outdoors, fashion, feelings; hopeful | Top, centred, medium, bold |
-| **Magazine** `editorial` | مجلة | Composed, muted, lots of taste | Fashion, beauty, design, a brand with taste; confident | Top, start of the line, medium |
-| **Retro film** `retro` | فيلم قديم | Seventies colours, flash and grain | Nostalgia, soft drinks, sweets, music, humour | Top, centred, large, bold |
-| **City night** `night` | المدينة بالليل | Glowing lights, wet streets | Energy, delivery, nightlife, games, streetwear; fast | Bottom, start of the line, large, bold, capitals |
-| **Fresh and icy** `fresh` | منعش ومتلج | Water drops, ice, bright cool light | Cold drinks, fruit, cosmetics, cleaning, summer offers; crisp | Top, centred, medium, bold |
-| **Paper craft** `paper` | ورق مقصوص | A small set made of cut paper | Services, children, schools, ideas and offers with no product to show; friendly | Top, centred, medium, bold |
-| **Handmade** `craft` | شغل إيد | Clay, linen, worn wood, earth tones | Handmade, organic, bakery, coffee, home and local making; close | Bottom, start of the line, small |
-| **Festive** `festive` | احتفالي | Small warm lights, ribbons, gold | Seasons, gifts, holidays, new year, celebrations; joyful | Top, centred, medium, bold |
+| **Natural daylight** `natural` | ضوء نهار طبيعي | Soft window light, wood and linen | Everyday products, food, home, family; honest and warm | Wave, arch, frame; calm |
+| **Clean studio** `minimal` | استوديو نضيف | One thing, a plain ground, lots of space | Premium, skincare, technology, one sharp idea; calm | Arch, frame, circle; elite, pale |
+| **Bold colour** `bold` | ألوان جريئة | Strong flat colours, sharp shadows | Sales, launches, snacks, drinks, young audiences; loud and playful | Slant, podium, words first, full picture, circle; loud |
+| **Dark and dramatic** `dark` | غامق ودرامي | One warm light, deep shadows | Perfume, coffee, watches, luxury, evening; dramatic | Arch, full picture, frame; elite, night |
+| **Golden hour** `golden` | وقت الغروب | Low sun, outdoors, warm glow | Summer, travel, outdoors, fashion, feelings; hopeful | Wave, circle, arch; calm |
+| **Magazine** `editorial` | مجلة | Composed, muted, lots of taste | Fashion, beauty, design, a brand with taste; confident | Frame, cut corners, arch; elite, pale |
+| **Retro film** `retro` | فيلم قديم | Seventies colours, flash and grain | Nostalgia, soft drinks, sweets, music, humour | Circle, words first, arch, wave; loud |
+| **City night** `night` | المدينة بالليل | Glowing lights, wet streets | Energy, delivery, nightlife, games, streetwear; fast | Full picture, slant, cut corners; tech, night |
+| **Futuristic** `tech` | مستقبلي | A dark set, thin lines of light, glass and metal | Electronics, gadgets, phones, computers, apps, games; precise | Cut corners, full picture, podium; tech, night |
+| **Fresh and icy** `fresh` | منعش ومتلج | Water drops, ice, bright cool light | Cold drinks, fruit, cosmetics, cleaning, summer offers; crisp | Wave, podium, circle; loud |
+| **Paper craft** `paper` | ورق مقصوص | A small set made of cut paper | Services, children, schools, ideas and offers with no product to show; friendly | Arch, wave, frame; calm |
+| **Handmade** `craft` | شغل إيد | Clay, linen, worn wood, earth tones | Handmade, organic, bakery, coffee, home and local making; close | Frame, arch, wave; calm, pale |
+| **Festive** `festive` | احتفالي | Small warm lights, ribbons, gold | Seasons, gifts, holidays, new year, celebrations; joyful | Arch, words first, full picture, circle; loud |
 
 ## 2. Text and logo on a picture
 
 Drawn by our own code in the brand's fonts and colours, so no model ever draws the letters.
 
-- **Three places:** a headline written on the picture (the usual one), a band across the bottom, or a card in the corner.
-- **What can go on:** the product's name, the price, the offer, one free line of up to 60 characters, the store's address, WhatsApp, the phone and the business's address. The logo is on every campaign picture. A missing value is left off and said, never made up.
-- **Layout:** one margin all round, the logo on the same edge as the headline, one large headline of 2 to 6 words, and at most two more items.
-- **Never over the product:** the headline goes only on a calm part of the picture; when there is none, the words go in a band.
-- **Readable:** contrast of 4.5 to 1, with a soft shade only where it is needed.
+- **Three places:** a designed post (the usual one), a band across the bottom, or a card in the corner.
+- **A designed post** has one of nine designs, picked by the Team chat for each picture or by the person: slanted panel, soft wave, arch window, round window, framed picture, cut corners, full picture, on a podium, and words first (no product: a large headline on a backdrop decorated for the occasion). Its colours are the identity's only, with a fine grain on the ground (not on the futuristic tone, except the full picture design).
+- **What can go on:** the product's name, the price, the offer, one free line of up to 60 characters, the store's address, WhatsApp, the phone and the business's address. Only the headline is needed. The logo is on every campaign picture, on a white plate. A missing value is left off and said, never made up.
+- **Numbers** are a sign on a disc and the number, with no word.
+- **Layout:** one margin all round, one large headline of 2 to 6 words, and at most two more items.
 - **Tall pictures:** the top 14% and the bottom 20% stay free for the app's own buttons.
 
 ## 3. One-shot videos

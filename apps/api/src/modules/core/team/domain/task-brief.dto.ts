@@ -3,6 +3,7 @@
  * shape of task-brief-rules.ts, documented for Swagger and checked on the way in. What a route
  * takes is read again by the one reader (`readBrief`), so what is stored is what it built.
  */
+import { POST_DESIGNS, type PostDesign } from "@/modules/core/files/files.module";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsDefined, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
@@ -107,10 +108,15 @@ export class PictureOnDto extends OnChoiceDto {
   @ApiProperty({ enum: PICTURE_ON_ITEMS, enumName: "PictureOnItem", isArray: true, description: "As `OnChoiceDto.items`, without `logo`." })
   declare items: OnItem[];
 
-  @ApiPropertyOptional({ enum: ON_PLACES, enumName: "OnPlace", default: ON_PLACE_DEFAULT, description: "`headline`: the words written large straight on the picture, laid as the campaign's look says, in the part that is empty; a band when no part is. `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic)." })
+  @ApiPropertyOptional({ enum: ON_PLACES, enumName: "OnPlace", default: ON_PLACE_DEFAULT, description: "`headline`: a designed post, the picture in a shaped window (or as the whole of it) with its words on the brand's colour, in the design picked (`design`) or the campaign's look's. `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic)." })
   @IsOptional()
   @IsIn(ON_PLACES)
   place?: OnPlace;
+
+  @ApiPropertyOptional({ enum: POST_DESIGNS, enumName: "PostDesign", description: "With `headline`: the design the post is laid in (`putOn_options`, `designs`). Left out: the campaign's look gives its own designs to its pictures, in turn." })
+  @IsOptional()
+  @IsIn(POST_DESIGNS)
+  design?: PostDesign;
 }
 
 export class VideoEndDto extends OnChoiceDto {

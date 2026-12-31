@@ -61,6 +61,7 @@ export function PictureOnView({ workspaceId, on }: { workspaceId: string; on: Pi
   return (
     <div className="space-y-0.5">
       <p className="text-muted-foreground">{t(`team.on.view.picture.${on.place ?? "headline"}`)}</p>
+      {(on.place ?? "headline") === "headline" && on.design && <p>{t("team.on.view.design", { design: t(`team.on.design.${on.design}`) })}</p>}
       <ChoiceView workspaceId={workspaceId} choice={on} />
     </div>
   );

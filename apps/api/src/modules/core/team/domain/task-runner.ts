@@ -15,7 +15,7 @@ import type { TextTurn } from "@/infra/providers/ai/text-model.port";
 import type { MediaInput } from "@/infra/providers/media/media.port";
 import { BrandKits } from "@/modules/core/brand/brand.module";
 import { Briefs } from "@/modules/core/brief/brief.module";
-import { fitToShape, Files, type LogoSide, logoSideOf, type PostLayout, UnreadableImage, withLogo } from "@/modules/core/files/files.module";
+import { artShape, designOf, fitToShape, wordsFirst, Files, type LogoSide, logoSideOf, type PostLayout, UnreadableImage, withLogo } from "@/modules/core/files/files.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { DESIGN_FORMAT_DEFAULT, DESIGN_FORMATS, type DesignFormat, joinPictures, postsForDesign, redonePicture, type SplitPicture, splitPictures } from "./design-rules";
 import { LandingPages } from "./landing-pages";
@@ -26,7 +26,8 @@ import { asShot, cleanPrompt, isProductPhotoType, PRODUCT_CONCEPT_ACTION, PRODUC
 import { AUTO_APPROVE_ROLES, isRoleId, makerOf, type RoleId, ROLES } from "./roles";
 import { afterLostRun, DESIGN_ACTION, isPauseCode, TASK_ACTION, TASK_PAUSE_MINUTES, type TaskError, taskRequest, taskSystemTurn, withoutProduct } from "./task-rules";
 import { shotMovement, shotsNote, shotStill, type VideoShot } from "./video-shots";
-import { type CampaignStyle, layoutOf, roomFor, type StyleColors, styledMovement, styledPrompt, styleNote, styleOf } from "./campaign-styles";
+import { type CampaignStyle, artFor, campaignLayout, layoutOf, PHOTO_TO_POST, type StyleColors, styledMovement, styledPrompt, styleNote, styleOf } from "./campaign-styles";
+import { takeNote } from "./picture-takes";
 import { StoreLooks } from "./store-looks";
 import { Tasks } from "./tasks";
 import { TaskEvent } from "./team.events";
@@ -307,9 +308,17 @@ export class TaskRunner {
     const replaced = redo ? null : await this.replacedDraft(task.id, role);
     // The campaign's look goes with every picture drawn for it, in the same words, whatever the Designer wrote.
     const { style, colors } = await this.styleOfTask(task);
-    // And with the part its headline needs left empty, so words are never laid over the subject.
-    const layout = layoutOf(style);
+    // And with the room a designed post needs: its picture is cut to a window, so the subject keeps to the middle.
+    // A campaign's set opens with a post of words; work asked on its own has no opening post.
+    const layout = campaignId ? campaignLayout(style) : layoutOf(style);
     const post = { layout, logo: logo !== null };
+    /** The size a designed post's picture is asked in: the shape of its design's window, so little of it is cut. Null: the post's own. */
+    const artOf = (on: PictureOn | null | undefined, number: number, format: DesignFormat): readonly [number, number] | null => {
+      if (on?.place !== "headline") return null;
+      const [width, height] = DESIGN_FORMATS[format];
+      const shape = artShape(designOf(layout, number, on.design), width, height);
+      return shape === null || shape === format ? null : DESIGN_FORMATS[shape];
+    };
     // What was decided for this task before it was made: the Designer's pictures, the Social manager's posts.
     const decided = task.make ? null : readBrief(role, task.brief, { files: null, plan: true });
     // A picture added to those decided shows the product only while the whole campaign is surely about that one: a post may be about another.
@@ -320,11 +329,20 @@ export class TaskRunner {
       const from = sourceOf(index).photos.map((id) => given.get(id)!);
       return from.length > 0 ? from : null;
     };
-    const styled = (picture: SplitPicture, index: number): SplitPicture => {
+    /** A post of words shows no product: its backdrop is asked for with no photo and no product in its description. */
+    const worded = (index: number, number: number): boolean => {
+      const on = decided?.pictures?.[index]?.on ?? null;
+      return on?.place === "headline" && wordsFirst(designOf(layout, number, on.design));
+    };
+    /** `number`: the picture's place in the set as it is kept, from 1, which says its design. */
+    const styled = (picture: SplitPicture, index: number, number: number): SplitPicture => {
       const on = decided?.pictures?.[index]?.on ?? null;
       const source = photos ? null : sourceOf(index);
-      const shows = source === null ? picture.prompt : source.photos.length === 0 ? withoutProduct(picture.prompt) : [picture.prompt, togetherRule(source)].filter(Boolean).join("\n\n");
-      return { ...picture, prompt: [styledPrompt(shows, style, colors), ...(on?.place === "headline" ? [roomFor(layout)] : [])].join("\n\n") };
+      const shows = worded(index, number) ? withoutProduct(picture.prompt) : source === null ? picture.prompt : source.photos.length === 0 ? withoutProduct(picture.prompt) : [picture.prompt, togetherRule(source)].filter(Boolean).join("\n\n");
+      // In a campaign a picture that shows a product has its take, in turn after the opening post.
+      const shown = !worded(index, number) && (source === null ? (photos?.length ?? 0) > 0 : source.photos.length > 0);
+      const take = campaignId && shown ? [takeNote(Math.max(1, number - 1))] : [];
+      return { ...picture, prompt: [styledPrompt(shows, style, colors), ...take, ...(on?.place === "headline" ? [artFor(designOf(layout, number, on.design)), ...(source === null ? (photos?.length ?? 0) > 0 : source.photos.length > 0) && !worded(index, number) ? [PHOTO_TO_POST] : []] : [])].join("\n\n") };
     };
     // Whoever makes a picture is told what the store looks like, so the picture belongs on its pages.
     const look = ROLES[role].output === "media" ? await this.looks.of(workspaceId) : null;
@@ -370,7 +388,7 @@ export class TaskRunner {
       const from = photos && task.changePicture !== 1 && first?.fileId && first.prompt.startsWith(PRODUCT_PICTURE_OPENING) ? await this.photosOf(workspaceId, [first.fileId]) : photos;
       // What was decided to go on that picture goes on it again, read anew; what the others were left without stays said.
       const leftOff = readLeftOff(last.leftOff).filter((left) => left.picture !== task.changePicture);
-      const drawn = await this.draw(who, styled(again, task.changePicture! - 1), from ?? photosAt(task.changePicture! - 1), DESIGN_ACTION_FOR(from), logo, false, this.marksOf(workspaceId, decided?.pictures?.[task.changePicture! - 1]?.on ?? null, task.changePicture!, leftOff, post));
+      const drawn = await this.draw(who, styled(again, task.changePicture! - 1, task.changePicture!), worded(task.changePicture! - 1, task.changePicture!) ? null : (from ?? photosAt(task.changePicture! - 1)), DESIGN_ACTION_FOR(from), logo, false, this.marksOf(workspaceId, decided?.pictures?.[task.changePicture! - 1]?.on ?? null, task.changePicture!, leftOff, { ...post, size: DESIGN_FORMATS[again.format] }), artOf(decided?.pictures?.[task.changePicture! - 1]?.on ?? null, task.changePicture!, again.format));
       await charge(drawn.credits);
       if (!drawn.file) return null;
       // The rest of the set is kept: the same pictures, in the new draft. One whose file is gone is left out.
@@ -401,7 +419,7 @@ export class TaskRunner {
       try {
         // A decided picture carries what was decided to go on it; what could not go on is said with the picture's place in the set as it is kept.
         const said: LeftOff[] = [];
-        const drawn = await this.draw(who, styled(picture, index), from ?? photosAt(index), DESIGN_ACTION_FOR(from), logo, false, this.marksOf(workspaceId, decided?.pictures?.[index]?.on ?? null, pictures.length + 1, said, post));
+        const drawn = await this.draw(who, styled(picture, index, pictures.length + 1), worded(index, pictures.length + 1) ? null : (from ?? photosAt(index)), DESIGN_ACTION_FOR(from), logo, false, this.marksOf(workspaceId, decided?.pictures?.[index]?.on ?? null, pictures.length + 1, said, { ...post, size: DESIGN_FORMATS[picture.format] }), artOf(decided?.pictures?.[index]?.on ?? null, pictures.length + 1, picture.format));
         await charge(drawn.credits);
         if (drawn.file) {
           pictures.push({ ...picture, fileId: drawn.file.id, by: madeBy(drawn) });
@@ -760,7 +778,7 @@ export class TaskRunner {
 
   /** The side a campaign's logo keeps: the edge its words keep, in the language the business writes in. */
   private async logoSideFor(task: Task): Promise<LogoSide> {
-    return logoSideOf(layoutOf(styleOf(task.plan?.style)), await this.putOn.languageOf(task.workspaceId));
+    return logoSideOf(await this.putOn.languageOf(task.workspaceId));
   }
 
   /** The business's logo with the side it keeps on this task's pictures. Null: it has none. */
@@ -776,7 +794,7 @@ export class TaskRunner {
   }
 
   /** What is put on one picture after it is drawn (`PutOn.onPicture`), or nothing when nothing was decided for it. What could not go on is added to `said`. `picture`: its place in the set, from 1. */
-  private marksOf(workspaceId: string, on: PictureOn | null, picture: number, said: LeftOff[], post: { layout: PostLayout; logo: boolean }): ((bytes: Buffer) => Promise<Buffer>) | null {
+  private marksOf(workspaceId: string, on: PictureOn | null, picture: number, said: LeftOff[], post: { layout: PostLayout; logo: boolean; size?: readonly [number, number] }): ((bytes: Buffer) => Promise<Buffer>) | null {
     if (!on) return null;
     return async (bytes) => {
       const put = await this.putOn.onPicture(workspaceId, bytes, on, picture, post);
@@ -804,7 +822,8 @@ export class TaskRunner {
             return bytes;
           })
         : Promise.resolve(bytes);
-    const finish = logo || marks ? async (bytes: Buffer) => (marks ? marks(await withTheLogo(bytes)) : withTheLogo(bytes)) : undefined;
+    // The words first: a designed post cuts the picture to its window, and the logo goes on what it made.
+    const finish = logo || marks ? async (bytes: Buffer) => withTheLogo(marks ? await marks(bytes) : bytes) : undefined;
     const ask = (format: DesignFormat, [width, height]: readonly [number, number] = DESIGN_FORMATS[format]) =>
       this.media.start({ kind: "image", ...who, action, use: action === VIDEO_STILL_ACTION ? "video_still" : action === PRODUCT_SHOT_ACTION ? "product" : "post", ...(picture.title ? { name: picture.title } : {}), prompt: picture.prompt, width, height, format: "png", ...(working ? { working } : {}), ...(photos ? { inputs: photos } : {}), ...(finish ? { finish } : {}) });
     // A larger size is asked for first; a model that does not take it draws the format's own.

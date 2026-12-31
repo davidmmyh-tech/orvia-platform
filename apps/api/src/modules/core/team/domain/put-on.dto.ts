@@ -1,4 +1,5 @@
 /** What can be put on a picture or a video in a workspace now, and what was left off a draft (docs/features/ai-media.md, What goes on). */
+import { POST_DESIGNS, type PostDesign } from "@/modules/core/files/files.module";
 import { ApiProperty } from "@nestjs/swagger";
 import { END_CARD_SECONDS, ON_ITEMS, ON_LANGUAGES, ON_PLACES, ON_TEXT_MAX, ON_WHYS, type OnItem, type OnLanguage, type OnPlace, type OnWhy } from "./put-on-rules";
 
@@ -49,6 +50,9 @@ export class PutOnOptionsDto {
 
   @ApiProperty({ enum: ON_PLACES, enumName: "OnPlace", isArray: true, description: "Where it sits on a picture, the default first." })
   places: OnPlace[];
+
+  @ApiProperty({ enum: POST_DESIGNS, enumName: "PostDesign", isArray: true, description: "The designs a designed post (`headline`) can be laid in." })
+  designs: PostDesign[];
 
   @ApiProperty({ description: "The brand kit has a logo to put on. False: it is left off (`no_logo`)." })
   logo: boolean;

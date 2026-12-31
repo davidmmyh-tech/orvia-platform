@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@orvistra/ui/ui/switch";
 import { useId } from "react";
 import { useT } from "@/lib/i18n";
-import { ON_ITEMS, ON_LANGUAGES, ON_PLACES, ON_TEXT_MAX, type OnChoice, type OnItem, type OnLanguage, type OnPlace, PICTURE_ON_ITEMS, type PictureOn, type PutOnOptions, type VideoEnd, type VideoOn, withItem } from "./brief";
+import { ON_ITEMS, ON_LANGUAGES, ON_PLACES, ON_TEXT_MAX, POST_DESIGNS, type PostDesign, type OnChoice, type OnItem, type OnLanguage, type OnPlace, PICTURE_ON_ITEMS, type PictureOn, type PutOnOptions, type VideoEnd, type VideoOn, withItem } from "./brief";
 import { usePutOnOptions } from "./use-put-on-options";
 
 /**
@@ -201,6 +201,35 @@ export function PictureOnEditor({ workspaceId, value, onChange, disabled = false
               <label key={place} htmlFor={`${id}-place-${place}`} className={radio}>
                 <RadioGroupItem id={`${id}-place-${place}`} value={place} />
                 {t(`team.on.place.${place}`)}
+              </label>
+            ))}
+          </RadioGroup>
+        </div>
+      )}
+      {/* A designed post's layout: the one picked, or the campaign's look's own. */}
+      {on.items.length > 0 && (on.place ?? "headline") === "headline" && (
+        <div className="space-y-1.5">
+          <p id={`${id}-design`} className="text-[13px] font-medium">
+            {t("team.on.design")}
+          </p>
+          <RadioGroup
+            dir={locale === "ar" ? "rtl" : "ltr"}
+            aria-labelledby={`${id}-design`}
+            value={on.design ?? "auto"}
+            disabled={disabled}
+            onValueChange={(design) => {
+              const rest = Object.fromEntries(Object.entries(on).filter(([key]) => key !== "design")) as PictureOn;
+              onChange(design === "auto" ? rest : { ...rest, design: design as PostDesign });
+            }}
+            className="grid gap-2 sm:grid-cols-2"
+          >
+            {(["auto", ...POST_DESIGNS] as const).map((design) => (
+              <label key={design} htmlFor={`${id}-design-${design}`} className={`${radio} items-start`}>
+                <RadioGroupItem id={`${id}-design-${design}`} value={design} className="mt-0.5" />
+                <span className="min-w-0">
+                  <span className="block font-medium">{t(`team.on.design.${design}`)}</span>
+                  <span className="block text-muted-foreground">{t(`team.on.design.${design}.about`)}</span>
+                </span>
               </label>
             ))}
           </RadioGroup>

@@ -39,6 +39,10 @@ export interface MarkPalette {
   ink: string;
   chip: string;
   chipInk: string;
+  /** The identity's own accent, background and text colours, as its pages are drawn in. */
+  accent: string;
+  paper: string;
+  text: string;
 }
 /** The brand's fonts by name. One with no file here, or none, is drawn in the default. */
 export interface MarkFonts {
@@ -46,8 +50,8 @@ export interface MarkFonts {
   body: string | null;
 }
 
-/** The fixed words beside a value. `ar` is Egyptian Arabic. */
-export const MARK_WORDS: Record<MarkLanguage, { from: string; whatsapp: string; phone: string }> = { en: { from: "From", whatsapp: "WhatsApp", phone: "Call" }, ar: { from: "من", whatsapp: "واتساب", phone: "اتصل" } };
+/** The fixed word beside a price that other variants go above. `ar` is Egyptian Arabic. A number has no word beside it: its sign says what it is (`REACH_SIGNS`). */
+export const MARK_WORDS: Record<MarkLanguage, { from: string }> = { en: { from: "From" }, ar: { from: "من" } };
 
 /** How far a chip's colour must stand off the ground to be seen as a shape (the store's own bound for a mark). */
 const CHIP_CONTRAST = 3;
@@ -63,7 +67,7 @@ export function marksPalette(colors: { main: string | null; accent: string | nul
   const ground = theme.colors.main;
   const ink = theme.onMain;
   const chip = contrast(theme.colors.accent, ground) >= CHIP_CONTRAST ? theme.colors.accent : ink;
-  return { ground, ink, chip, chipInk: readableOn(chip) };
+  return { ground, ink, chip, chipInk: readableOn(chip), accent: theme.colors.accent, paper: theme.colors.background, text: theme.colors.text };
 }
 
 export interface Piece {
@@ -100,8 +104,8 @@ export async function drawLine(text: string, style: { family: string; bold: bool
 const shape = (width: number, height: number, radius: number, fill: string): Buffer =>
   Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}"><rect width="${String(width)}" height="${String(height)}" rx="${String(radius)}" ry="${String(radius)}" fill="${fill}"/></svg>`);
 
-/** Pieces side by side on one see-through strip, their bottoms level. `rtl`: the first piece is at the right. */
-export async function row(pieces: Piece[], gap: number, rtl: boolean): Promise<Piece> {
+/** Pieces side by side on one see-through strip, their bottoms level, or their middles (`middle`). `rtl`: the first piece is at the right. */
+export async function row(pieces: Piece[], gap: number, rtl: boolean, middle = false): Promise<Piece> {
   if (pieces.length === 1) return pieces[0]!;
   const width = pieces.reduce((sum, piece) => sum + piece.width, 0) + gap * (pieces.length - 1);
   const height = Math.max(...pieces.map((piece) => piece.height));
@@ -109,7 +113,7 @@ export async function row(pieces: Piece[], gap: number, rtl: boolean): Promise<P
   const placed = pieces.map((piece) => {
     const left = rtl ? at - piece.width : at;
     at = rtl ? left - gap : left + piece.width + gap;
-    return { input: piece.input, left, top: height - piece.height };
+    return { input: piece.input, left, top: middle ? Math.round((height - piece.height) / 2) : height - piece.height };
   });
   const input = await sharp({ create: { width, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(placed).png().toBuffer();
   return { input, width, height };
@@ -128,6 +132,41 @@ export async function stack(pieces: Piece[], gap: number, align: "left" | "right
   });
   const input = await sharp({ create: { width, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(placed).png().toBuffer();
   return { input, width, height };
+}
+
+/** The signs a way to reach the business is known by, drawn in a box of 24: a speech bubble with a handset in it for the chat number, a phone, and a pin. Drawn here as plain shapes. */
+const REACH_SIGNS = {
+  whatsapp: (ink: string, ground: string) => `<path d="M12 4.6c-4.3 0-7.8 3-7.8 6.8 0 1.5.6 2.9 1.6 4.1l-1 3.9 4-1.4c1 .4 2.1.6 3.2.6 4.3 0 7.8-3 7.8-6.8S16.3 4.6 12 4.6z" fill="${ink}"/><path d="M9.3 9.200c0 3 2.4 5.4 5.4 5.4" fill="none" stroke="${ground}" stroke-width="1.5" stroke-linecap="round"/><circle cx="9.3" cy="9.1" r="1.25" fill="${ground}"/><circle cx="14.8" cy="14.6" r="1.25" fill="${ground}"/>`,
+  phone: (ink: string, ground: string) => `<rect x="7.6" y="3.8" width="8.8" height="16.4" rx="2" fill="${ink}"/><rect x="9.1" y="6" width="5.8" height="9.6" rx="0.5" fill="${ground}"/><circle cx="12" cy="17.9" r="0.95" fill="${ground}"/>`,
+  place: (ink: string, ground: string) => `<path d="M12 3.8c-3.3 0-6 2.6-6 5.9 0 4.3 6 10.5 6 10.5s6-6.2 6-10.5c0-3.3-2.7-5.9-6-5.9z" fill="${ink}"/><circle cx="12" cy="9.7" r="2.2" fill="${ground}"/>`,
+} as const;
+export type ReachSign = keyof typeof REACH_SIGNS;
+
+/**
+ * One way to reach the business as a chip: its sign on a disc and the value in bold beside it,
+ * with no word: the sign says what the number is. `outlined`: the disc is a ring, for a layout
+ * that shouts nothing. `size` is the value's letters in pixels.
+ */
+export async function reachChip(sign: ReachSign, value: string, look: { family: string; ink: string; disc: string; discInk: string; outlined?: boolean; size: number; maxWidth: number; rtl: boolean }): Promise<Piece> {
+  const d = Math.round(look.size * 1.75);
+  const gap = Math.round(look.size * 0.42);
+  const [ground, ink] = look.outlined ? ["none", look.disc] : [look.disc, look.discInk];
+  const ring = look.outlined ? ` stroke="${look.disc}" stroke-width="${String(Math.max(1.5, d * 0.045))}"` : "";
+  const inset = look.outlined ? Math.max(1.5, d * 0.045) / 2 : 0;
+  // The holes of a sign show what is behind the disc when it is only a ring.
+  const disc = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${String(d)}" height="${String(d)}"><circle cx="${String(d / 2)}" cy="${String(d / 2)}" r="${String(d / 2 - inset)}" fill="${ground}"${ring}/><g transform="translate(${String(d * 0.19)},${String(d * 0.19)}) scale(${String((d * 0.62) / 24)})">${REACH_SIGNS[sign](ink, look.outlined ? look.discInk : look.disc)}</g></svg>`)).png().toBuffer();
+  const width = look.maxWidth - d - gap;
+  const words = await drawLine(value, { family: look.family, bold: true, size: look.size, color: look.ink, maxWidth: width });
+  const height = Math.max(d, words.height);
+  const total = d + gap + words.width;
+  const input = await sharp({ create: { width: total, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite([
+      { input: disc, left: look.rtl ? total - d : 0, top: Math.round((height - d) / 2) },
+      { input: words.input, left: look.rtl ? 0 : d + gap, top: Math.round((height - words.height) / 2) },
+    ])
+    .png()
+    .toBuffer();
+  return { input, width: total, height };
 }
 
 interface Drawn {
@@ -172,10 +211,11 @@ export async function pieces(values: MarkValues, look: { palette: MarkPalette; f
   }
   const text = values.text ? await line(values.text, body, false, 0.036) : null;
   const address = values.storeAddress ? await line(values.storeAddress, body, false, 0.03) : null;
-  // The number itself always reads left to right; its label sits before it in the line's own direction.
-  const whatsapp = values.whatsapp ? await row([await line(words.whatsapp, body, true, 0.028), await line(values.whatsapp, body, false, 0.03, ink, false, Math.round(maxWidth * 0.7))], Math.round(px(0.012)), rtl) : null;
-  const phone = values.phone ? await row([await line(words.phone, body, true, 0.028), await line(values.phone, body, false, 0.03, ink, false, Math.round(maxWidth * 0.7))], Math.round(px(0.012)), rtl) : null;
-  const place = values.place ? await line(values.place, body, false, 0.03) : null;
+  // Each way to reach the business is a chip: its sign, a small label and the value in bold.
+  const reach = (sign: ReachSign, value: string) => reachChip(sign, value, { family: body, ink, disc: chip, discInk: chipInk, size: px(0.03), maxWidth, rtl });
+  const whatsapp = values.whatsapp ? await reach("whatsapp", values.whatsapp) : null;
+  const phone = values.phone ? await reach("phone", values.phone) : null;
+  const place = values.place ? await reach("place", values.place) : null;
   return { name, offer, price, text, address, whatsapp, phone, place };
 }
 

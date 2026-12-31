@@ -127,15 +127,26 @@ flowchart TD
 
 A locked workspace ([renewing-lines.md](billing/renewing-lines.md)) is skipped: its tasks wait in the state they are in, spend nothing, and start again within a minute of it being unlocked.
 
+## No two pictures alike
+
+A campaign's pictures are one family and never the same picture twice (asked for by the owner). The look, the colours, the fonts and the logo stay; four things change from picture to picture, each given by code in order, as a campaign's posts get their kinds:
+
+- **An opening post.** The first picture of every campaign is a post of words (`CAMPAIGN_OPENING`, the `type` design): the campaign's idea or its occasion in a headline, with no product, on a backdrop decorated for it. It is the first whatever design was picked for that picture (`designOf`); the Team chat is told to write its headline and name no product for it. Work asked outside a campaign has no opening post.
+- **The design.** The one the Team chat or the person picked for the picture, else the look's own designs in turn after the opening (`designAt`).
+- **The take.** How the product is seen: alone from the front, from a three-quarter angle, in the place it belongs, from above, from low with a long shadow (`PICTURE_TAKES` in `picture-takes.ts`), in turn among the pictures that show a product, said to the image model after the Designer's words (`takeNote`). A take changes the angle and what is around the product, never the product's state: the further a model turns a product from its photo, the more of it it invents.
+- **The ground.** Every second picture stands on the other of the brand's two grounds, its main colour and its paper colour (`groundAt`); a night ground alternates with the main colour.
+
+Tried once on a real image model: four posts from one phone snapshot of a bottle. How the accent is kept on a paper ground and how a panelled picture keeps its subject's foot clear: ai-media.md, A designed post.
+
 ## The look
 
 One look for a whole campaign, so its pictures and its videos are one set (asked for by the owner). A direction in free words was not enough: each role read its own light and colours into it.
 
-- **Twelve looks** (`campaign-styles.ts`): natural daylight, clean studio, bold colour, dark and dramatic, golden hour, magazine, retro film, city night, fresh and icy, paper craft, handmade, festive. Each is one fixed text (the light, the setting and its materials, the colours, the lens, the finish) and a line of how a clip in it moves. All are photographed, never drawn, since videos wear them too and are realistic by rule. None says anything of the product.
+- **Thirteen looks** (`campaign-styles.ts`): natural daylight, clean studio, bold colour, dark and dramatic, golden hour, magazine, retro film, city night, futuristic (for electronics), fresh and icy, paper craft, handmade, festive. Each is one fixed text (the light, the setting and its materials, the colours, the lens, the finish) and a line of how a clip in it moves. All are photographed, never drawn, since videos wear them too and are realistic by rule. None says anything of the product.
 - **Chosen once**: by the Team chat with the plan or the campaign it proposes (`STYLE_SHAPE`), shown on the card and on the plan under the direction, and changed there before approving. A plan that names none has `natural`. A look the person set stays with their direction when the plan is asked for again. A task added to an approved campaign keeps its look; a changed plan that names another changes it for what is made from then on.
 - **Added by code, not by a role**: `styledPrompt` puts the same words, with the brand's main and accent colours, after what the Designer or the Videographer wrote for every picture and every product scene's still; `styledMovement` tells every clip to keep its first picture's look and gives it the look's movement. The roles are told it (`styleNote`) so their words do not fight it, and a draft keeps their words alone.
 - **It takes the store's look's place** in a campaign (team-roles.md, The store's look), which stays for work asked directly. The landing page's Web designer is told it as well.
-- **A layout with each look** (`layoutOf`, asked for by the owner): where the headline is, its edge, its size and weight; the logo keeps the same edge, on pictures and videos. How it is drawn: ai-media.md, The headline. Fonts and colours stay the brand's.
+- **A layout with each look** (`layoutOf`, asked for by the owner): the designs its posts take in turn when none is picked for a picture, their tone (loud, calm, elite or tech), their ground (the main colour, the paper colour or a night one) and how the headline is set. How it is drawn: ai-media.md, A designed post. Fonts and colours stay the brand's.
 - **Limits.** The product keeps its own colours. A photo the person sent and that a video animates as it is keeps its own look. The same words make pictures alike, not identical. Not tried on real models yet: the words are longer (about 750 characters more for a still, 300 for a clip), so check the chosen models take them.
 - **Where the method comes from:** public skills for social posts were read, and only their method was taken: one fixed style block sent with every picture, the light said first, few colours, one subject, room left empty; and for the layout one equal margin, one large headline of few words, contrast of 4.5 to 1, a clear order from headline to contact, and a tall picture's top and bottom left free ([social-post-designer](https://github.com/sakibworkspace/social-post-designer-skill), [marketingskills](https://github.com/coreyhaines31/marketingskills), both MIT). Left out, as they go against our rules: words drawn by the model, cards and infographics, illustration, camera brands. The words of the looks are ours.
 
@@ -468,7 +479,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `core/auth` | the signed-in person who asks and approves | `AuthenticatedUser`, `CurrentUser` |
 | `core/brand` | the brand's main and accent colours, said with a campaign's look | `BrandKits` |
 | `core/brief` | the compiled brief the plan starts from, and the products a task names | `Briefs`, `firstJsonObject` |
-| `core/files` | the product's photos a task reads, and saving what is approved | `Files`, `LogoSide`, `PostLayout`, `UnreadableImage`, `fitToShape`, `logoSideOf`, `withLogo` |
+| `core/files` | the product's photos a task reads, and saving what is approved | `Files`, `LogoSide`, `POST_DESIGNS`, `PostDesign`, `PostLayout`, `UnreadableImage`, `artShape`, `designOf`, `fitToShape`, `logoSideOf`, `withLogo`, `wordsFirst` |
 | `core/flags` | `agents` off stops new tasks from starting | `FeatureFlags` |
 | `core/social` | why a post would not go out now, said before its draft is approved | `PUBLISH_REASONS`, `PublishReason`, `SocialAccounts` |
 | `providers/ai` | the shape of a turn sent to the text model | `TextTurn` |

@@ -58907,6 +58907,7 @@
           "editorial",
           "retro",
           "night",
+          "tech",
           "fresh",
           "paper",
           "craft",
@@ -59006,7 +59007,22 @@
           "band",
           "corner"
         ],
-        "description": "`headline`: the words written large straight on the picture, laid as the campaign's look says, in the part that is empty; a band when no part is. `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic)."
+        "description": "`headline`: a designed post, the picture in a shaped window (or as the whole of it) with its words on the brand's colour, in the design picked (`design`) or the campaign's look's. `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic)."
+      },
+      "PostDesign": {
+        "type": "string",
+        "enum": [
+          "slant",
+          "wave",
+          "arch",
+          "circle",
+          "frame",
+          "cut",
+          "stage",
+          "podium",
+          "type"
+        ],
+        "description": "With `headline`: the design the post is laid in (`putOn_options`, `designs`). Left out: the campaign's look gives its own designs to its pictures, in turn."
       },
       "PictureOnDto": {
         "type": "object",
@@ -59047,10 +59063,18 @@
           },
           "place": {
             "default": "headline",
-            "description": "`headline`: the words written large straight on the picture, laid as the campaign's look says, in the part that is empty; a band when no part is. `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic).",
+            "description": "`headline`: a designed post, the picture in a shaped window (or as the whole of it) with its words on the brand's colour, in the design picked (`design`) or the campaign's look's. `band`: across the bottom of the picture. `corner`: a card in the bottom corner at the end of the line (right in English, left in Arabic).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/OnPlace"
+              }
+            ]
+          },
+          "design": {
+            "description": "With `headline`: the design the post is laid in (`putOn_options`, `designs`). Left out: the campaign's look gives its own designs to its pictures, in turn.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostDesign"
               }
             ]
           }
@@ -60773,6 +60797,13 @@
               "$ref": "#/components/schemas/OnPlace"
             }
           },
+          "designs": {
+            "type": "array",
+            "description": "The designs a designed post (`headline`) can be laid in.",
+            "items": {
+              "$ref": "#/components/schemas/PostDesign"
+            }
+          },
           "logo": {
             "type": "boolean",
             "description": "The brand kit has a logo to put on. False: it is left off (`no_logo`)."
@@ -60845,6 +60876,7 @@
         "required": [
           "items",
           "places",
+          "designs",
           "logo",
           "storeAddress",
           "whatsapp",

@@ -1,4 +1,4 @@
-import { POST_LAYOUT_DEFAULT, type PostLayout } from "@/modules/core/files/files.module";
+import { POST_LAYOUT_DEFAULT, type PostDesign, type PostLayout } from "@/modules/core/files/files.module";
 
 /**
  * The looks a campaign can have (docs/features/plan-and-tasks.md, The look): one is chosen for the
@@ -58,6 +58,11 @@ export const CAMPAIGN_STYLES = {
     look: "Coloured light from signs outside the frame, one cool side and one warm side, wet surfaces that mirror it. A city street or counter at night, with shop lights far out of focus and no readable sign. Deep blue and black with two glowing colours, one of them the brand's. A low angle, a fast lens, large blurred points of light. Strong contrast, clean blacks, saturated glow.",
     moves: "Reflections ripple on the wet surface and distant lights blink softly. The camera slides slowly past.",
   },
+  tech: {
+    fits: "electronics, gadgets, phones, computers, apps, games; futuristic and precise",
+    look: "Cool, crisp light from two thin strips, one on each side, that draws a bright line along every edge, with a soft glow from behind. A dark studio: a glossy black surface that mirrors the subject faintly, a deep blue-black backdrop falling into shadow, a trace of fine mist low down. Blue-black and graphite with one luminous accent in the brand's colour. A low, straight angle, a long lens, everything sharp. Clean, cold, high contrast, a polished finish with exact reflections.",
+    moves: "A thin line of light travels slowly along an edge and the reflection follows it. The camera moves in a slow, exact arc.",
+  },
   fresh: {
     fits: "cold drinks, fruit, cosmetics, cleaning, summer offers; crisp",
     look: "Bright, cool light from behind and above that shines through water, ice and glass. A clean, pale surface with water drops, crushed ice, ripples and fresh leaves or fruit around the subject. White, icy blue and clear green, with the brand's colour as the one strong note. Close, a macro lens, crisp drops in front and a pale blurred background. Very bright, clear, fine contrast.",
@@ -81,31 +86,74 @@ export const CAMPAIGN_STYLES = {
 } as const satisfies Record<string, CampaignStyleWords>;
 
 /**
- * How each look lays a post's words: where the headline is, the edge the words and the logo keep,
- * and how loud it is. The fonts and colours stay the brand's own.
+ * How each look lays a post out (docs/features/ai-media.md, A designed post): the designs its
+ * pictures take in turn, how loud they are drawn, and what the words stand on. The designs suit
+ * what the look is for: bursts and thick shapes where it sells loudly, hairlines and light letters
+ * where it is elite, bright lines on a dark ground for technology. The fonts and colours stay the
+ * brand's own.
  */
 const LAYOUTS: Record<keyof typeof CAMPAIGN_STYLES, PostLayout> = {
-  natural: POST_LAYOUT_DEFAULT,
-  minimal: { headline: "top", align: "centre", size: 0.07, bold: false, caps: false },
-  bold: { headline: "top", align: "start", size: 0.12, bold: true, caps: true },
-  dark: { headline: "bottom", align: "centre", size: 0.08, bold: false, caps: false },
-  golden: { headline: "top", align: "centre", size: 0.085, bold: true, caps: false },
-  editorial: { headline: "top", align: "start", size: 0.09, bold: false, caps: false },
-  retro: { headline: "top", align: "centre", size: 0.105, bold: true, caps: false },
-  night: { headline: "bottom", align: "start", size: 0.105, bold: true, caps: true },
-  fresh: { headline: "top", align: "centre", size: 0.095, bold: true, caps: false },
-  paper: { headline: "top", align: "centre", size: 0.09, bold: true, caps: false },
-  craft: { headline: "bottom", align: "start", size: 0.08, bold: false, caps: false },
-  festive: { headline: "top", align: "centre", size: 0.09, bold: true, caps: false },
+  natural: { designs: ["wave", "arch", "frame"], tone: "calm", ground: "main", align: "start", bold: true, caps: false },
+  minimal: { designs: ["arch", "frame", "circle"], tone: "elite", ground: "pale", align: "centre", bold: false, caps: true },
+  bold: { designs: ["slant", "podium", "stage", "circle"], tone: "loud", ground: "main", align: "start", bold: true, caps: true },
+  dark: { designs: ["arch", "stage", "frame"], tone: "elite", ground: "night", align: "centre", bold: false, caps: true },
+  golden: { designs: ["wave", "circle", "arch"], tone: "calm", ground: "main", align: "centre", bold: true, caps: false },
+  editorial: { designs: ["frame", "cut", "arch"], tone: "elite", ground: "pale", align: "start", bold: false, caps: true },
+  retro: { designs: ["circle", "arch", "wave"], tone: "loud", ground: "main", align: "centre", bold: true, caps: false },
+  night: { designs: ["stage", "slant", "cut"], tone: "tech", ground: "night", align: "start", bold: true, caps: true },
+  tech: { designs: ["cut", "stage", "podium"], tone: "tech", ground: "night", align: "start", bold: true, caps: false },
+  fresh: { designs: ["wave", "podium", "circle"], tone: "loud", ground: "main", align: "start", bold: true, caps: false },
+  paper: { designs: ["arch", "wave", "frame"], tone: "calm", ground: "main", align: "centre", bold: true, caps: false },
+  craft: { designs: ["frame", "arch", "wave"], tone: "calm", ground: "pale", align: "start", bold: true, caps: false },
+  festive: { designs: ["arch", "stage", "circle"], tone: "loud", ground: "main", align: "centre", bold: true, caps: false },
 };
 /** The layout of a look; the default for work with none. */
 export const layoutOf = (style: CampaignStyle | null): PostLayout => (style ? LAYOUTS[style] : POST_LAYOUT_DEFAULT);
+/** The design every campaign's first picture takes: a post of words that says the campaign's idea, with no product. */
+export const CAMPAIGN_OPENING: PostDesign = "type";
+/** A campaign's layout: its look's, opened by a post of words. Work outside a campaign has no opening post. */
+export const campaignLayout = (style: CampaignStyle | null): PostLayout => ({ ...layoutOf(style), opening: CAMPAIGN_OPENING });
 
-/** What an image model is told for a picture a headline goes on: the part left empty, the rest for the subject. */
-export const roomFor = (layout: PostLayout): string =>
-  layout.headline === "top"
-    ? "Composition: the upper third is one calm, plain, evenly lit part of the setting, with nothing in it. The subject stands whole in the lower two thirds, clear of the edges. Draw no letters and no empty frame or sign."
-    : "Composition: the lower third is one calm, plain, evenly lit part of the setting, with nothing in it. The subject stands whole above it, clear of the edges. Draw no letters and no empty frame or sign.";
+/**
+ * What an image model is told for the picture of a designed post: the picture is cut to a window
+ * of the layout, so the subject keeps to the middle and nothing that matters is at an edge, and
+ * the words, the logo and every shape are added afterwards by code.
+ */
+export const POST_ART =
+  "Composition: this is the picture of an advertisement that a designer lays out afterwards, in a window that crops its edges. One subject is the hero: whole, sharp and centred, and lit to stand out from what is behind it. The camera stands back: the subject, with whatever it rests on, takes no more than half the frame's width and half its height, with clear setting above it and under it, each at least a fifth of the frame's height, and no part of it comes near an edge, however close the description above asks to be. The setting continues plainly to all four edges with nothing that matters there: no second subject, no cut-off thing, no border. Make it striking, as an art director would: one clear idea, depth, and a little drama in the light. Draw no letters, no numbers and no empty frame, sign, badge or button.";
+
+/**
+ * What an image model is told for a post whose picture is the whole of it (the `stage` design):
+ * the subject in the middle, with the part above it and the part under it left plain, where the
+ * headline and the rest are written afterwards.
+ */
+export const STAGE_ART = `${POST_ART} The upper and the lower edges of this picture melt into a plain colour, with the headline above it and the price under it: keep the top and the bottom of the frame to the setting's own plain ground, and the subject solid, crisp and lit from the front, with no haze, smoke or glow over it.`;
+
+/**
+ * What an image model is told with a designed post drawn from a person's photos of the product. A
+ * photo taken by phone seldom fits a layout as it is (its angle, its light, its table), so the
+ * product is taken from it and placed for the post; the product itself never changes.
+ */
+export const PHOTO_TO_POST =
+  "The reference photos may be a person's own snapshots, taken by phone at any angle, in poor light, on a table or in a hand. Take only the product from them and place it for this advertisement: lifted out of its own background, whole, standing or lying as it really would, turned to the angle that shows it best in this composition, at its true proportions, sharp even where the photo is soft, and lit by this scene's light with a matching shadow or reflection under it. Its shape, parts, colours, material, label and every printed word and mark stay exactly as in the photos. Nothing else of the photos is kept: no table, hand, room, wall, flash glare, date stamp or clutter.";
+
+/** The composition a design's picture is asked in. */
+/** What an image model is told for a podium: the product on a white stand against the brand's own colour, which the post's ground continues. It stands over the look's setting. */
+export const PODIUM_ART = `${STAGE_ART} For this picture the setting is a studio one, whatever setting is described above: the subject rests on a low round matte white podium, tilted a little where that shows it better, against a plain seamless backdrop of the brand's main colour given above, even and unbroken from edge to edge, with a soft shadow on the podium and nothing else in the frame.`;
+
+/**
+ * What an image model is told for a post of words: a decorated backdrop with nothing in its
+ * middle, where the headline is written on a patch afterwards. An occasion the description names
+ * is shown by its own signs, at the edges. It stands over the look's setting and over any subject
+ * the description asks for.
+ */
+export const TYPE_ART =
+  "Composition: this picture is the backdrop of an advertisement made of words, which a designer writes over its middle afterwards. It shows no product and has no subject, whatever the description above asks to show: keep only the occasion and the mood it names. A flat, even ground of exactly the brand's main colour given above fills the whole frame, and the upper three quarters of the frame are that ground and nothing else: the top corners stay empty, where a logo is put afterwards. The decoration is elegant, as on a designer's poster, and keeps to the bottom of the frame: a composed group of flat shapes rising from the bottom edge, tallest in the two bottom corners and low in the middle, in the brand's accent colour, in white and in a lighter and a darker shade of the main colour, none reaching higher than a quarter of the frame. With no occasion named they are plain graphic shapes: a quarter circle, a ring, a small grid of dots, one bold diagonal band. When the description names an occasion or a season, they are its own true signs instead, a few and large, drawn flat and standing on the bottom edge: for Ramadan lanterns, a crescent, stars and a skyline of domes; for Eid a crescent, stars and ribbons; for Christmas a pine branch, baubles and snowflakes; for Mother's Day flowers; for a sale tags and a burst. No frame or border round the picture, no pattern across it, no texture, no scatter of small bits. Flat vector poster art with clean edges, not a photograph, with no depth, no gradients and no shadows. Draw no letters, no numbers and no empty frame, sign, badge or button.";
+
+/** What an image model is told for a slant and a wave, whose panel is laid over the lower edge of the picture: the subject and what it stands on end above it. */
+export const PANEL_ART = `${POST_ART} The lower quarter of this picture is covered by a coloured panel afterwards: the subject, whole, with the foot of whatever it stands on, sits in the upper three quarters of the frame, and the lower quarter shows only the surface it stands on, running on plainly.`;
+
+export const artFor = (design: PostDesign): string => (design === "type" ? TYPE_ART : design === "podium" ? PODIUM_ART : design === "stage" ? STAGE_ART : design === "slant" || design === "wave" ? PANEL_ART : POST_ART);
 
 export type CampaignStyle = keyof typeof CAMPAIGN_STYLES;
 export const CAMPAIGN_STYLE_IDS = Object.keys(CAMPAIGN_STYLES) as CampaignStyle[];

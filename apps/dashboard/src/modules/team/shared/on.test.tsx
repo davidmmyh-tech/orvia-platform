@@ -15,6 +15,7 @@ const D1 = "8c1c7d1f-4b66-4d8f-8a4f-2e3a4b5c6d7e";
 const OPTIONS: PutOnOptions = {
   items: ["logo", "productName", "offer", "price", "text", "storeAddress", "whatsapp", "phone", "address"],
   places: ["headline", "band", "corner"],
+  designs: ["slant", "wave", "arch", "circle", "frame", "cut", "stage", "podium", "type"],
   logo: true,
   storeAddress: "aroma.example.test",
   whatsapp: "+201000000001",
@@ -158,7 +159,7 @@ describe("choosing what goes on a picture", () => {
     const group = await screen.findByRole("group", { name: "على الصورة" });
     fireEvent.click(within(group).getByRole("checkbox", { name: "اسم المنتج" }));
     expect(within(group).getByRole("checkbox", { name: "اسم المنتج" })).toHaveAccessibleDescription("طقم هدايا الشتا");
-    expect(within(group).getByRole("radio", { name: "عنوان كبير على الصورة، بيتظبط على ستايل الحملة" })).toBeChecked();
+    expect(within(group).getByRole("radio", { name: "بوست متصمم: الصورة ومعاها العنوان، على ستايل الحملة" })).toBeChecked();
   });
 });
 

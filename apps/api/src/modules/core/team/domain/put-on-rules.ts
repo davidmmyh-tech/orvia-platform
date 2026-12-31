@@ -7,6 +7,7 @@
  * value that is missing is left off and said (`LeftOff`), never made up. Pure, so each rule is
  * tested alone; the values themselves are read by `PutOn`.
  */
+import { POST_DESIGN_NOTES, POST_DESIGNS, type PostDesign } from "@/modules/core/files/files.module";
 import { readableNumber } from "@orvistra/templates";
 import { z } from "zod";
 import { type Drop, dropAt } from "@/modules/core/ai/ai.module";
@@ -62,6 +63,8 @@ export interface OnChoice {
 /** What goes on one picture, and where. */
 export interface PictureOn extends OnChoice {
   place: OnPlace;
+  /** The design a designed post (`headline`) is laid in, when one was picked. Left out: the campaign's look gives its own, in turn (`layoutOf`). */
+  design?: PostDesign;
 }
 /** What goes on a video: the logo in its corner for the whole of it, and an end card after its last scene. */
 export interface VideoOn {
@@ -98,7 +101,11 @@ function readChoice(raw: Record<string, unknown>, allowed: readonly OnItem[], dr
 export function readPictureOn(raw: unknown, drop?: Drop): PictureOn | null {
   if (!isObject(raw)) return null;
   const choice = readChoice(raw, PICTURE_ON_ITEMS, drop);
-  return choice.items.length === 0 ? null : { ...choice, place: (ON_PLACES as readonly unknown[]).includes(raw.place) ? (raw.place as OnPlace) : ON_PLACE_DEFAULT };
+  if (choice.items.length === 0) return null;
+  const place = (ON_PLACES as readonly unknown[]).includes(raw.place) ? (raw.place as OnPlace) : ON_PLACE_DEFAULT;
+  const design = place === "headline" && (POST_DESIGNS as readonly unknown[]).includes(raw.design) ? (raw.design as PostDesign) : null;
+  if (drop && typeof raw.design === "string" && raw.design !== "" && design === null && place === "headline") drop({ part: "put_on", path: "design", code: "unknown_design", fix: `"design" is one of ${POST_DESIGNS.map((id) => `"${id}"`).join(", ")}, or left out` });
+  return { ...choice, place, ...(design ? { design } : {}) };
 }
 
 const NO_END: VideoOn["end"] = { on: false, items: [], text: "", productId: null, discountId: null, language: null };
@@ -239,14 +246,14 @@ export const shownNumber = (value: string | null | undefined): string | null => 
 /** What the Team chat is told of it, with the brief's shape (`BRIEF_SHAPE`): what it may put on, and that it never writes a value. */
 export const ON_SHAPE = [
   `"on" is what is put on a piece after it is made, by plain image work from the business's own data, never drawn by a model: use it only when it serves the piece, and never write a price, an offer, a name, an address or a number yourself. Its items: ${PICTURE_ON_ITEMS.map((item) => `"${item}"`).join(", ")}; a video's end card may also hold "logo". "productName" and "price" read the store's product named by "productId", "offer" the store's discount named by "discountId": each an id you read from the store's products or discounts, copied whole; with none read, leave the item out. "storeAddress", "whatsapp", "phone" and "address" (where the business is, in a line, only if it shows its address) are the business's own. "text" is the one line you may write yourself ("text", at most ${String(ON_TEXT_MAX)} characters, in the language of the goal): a call to act or the occasion, never a fact that has a source. No picture or video has words drawn in it by a model, so words the person wants on one go in "text", as they wrote them, and never in what a piece shows; when theirs are longer, say plainly that a longer text is not possible and offer a line that fits. What the business does not have is left off and said to the person.`,
-  `- on a picture: "on": {"items": [...], "place": "${ON_PLACES.join('" or "')}", "productId": id, "discountId": id, "text": "..."}; the logo is put on every picture already, so it is not an item there. "headline" is the cleanest and right for most: "text" is written large straight on the picture, in the place the campaign's look keeps empty for it, and anything else small beside it. Write that line as a headline, 2 to 6 words a person reads at a glance, and choose at most two more items: a post that says one thing is read, one that says five is not. "band" is for a piece that must list several facts, "corner" for a picture that has to stay whole. Use one place for the whole campaign.`,
+  `- on a picture: "on": {"items": [...], "place": "${ON_PLACES.join('" or "')}", "productId": id, "discountId": id, "text": "..."}; the logo is put on every picture already, so it is not an item there. "headline" is a designed post and right for most: the picture goes in a shaped window and "text" is written large beside it on the brand's colour, in a layout that suits the campaign's look, with the product's name above it, the price under it, the offer on a sticker and how to reach the business along the bottom. Write that line as a headline, 2 to 6 words a person reads at a glance, and choose at most two more items: a post that says one thing is read, one that says five is not; none of the others is needed, and a post with its headline alone is a good post. With "headline", pick the post's design in "design", the one that suits the product and what the post says: ${POST_DESIGNS.map((id) => `"${id}" (${POST_DESIGN_NOTES[id]})`).join("; ")}. The first picture of a campaign is always its opening post, in the design "type" whatever is written for it: give it a headline that says the campaign's idea or its occasion, and name no product for it. Give the other pictures of a campaign two or three different designs, so its posts are not all alike (each also gets its own angle on the product and its ground, by itself), and say in your answer in plain words how the posts will look, never a design's id. When the person names or describes a design, use it. "band" is for a picture that has to stay whole with several facts under it, "corner" for one that has to stay whole with a small card. Use one place for the whole campaign.`,
   `- on a video: "on": {"logo": true or false, "end": {"on": true, "items": [...], "productId": id, "discountId": id, "text": "..."}}: the logo sits in the corner for the whole video (on unless you say false), and "end" is a card shown for ${String(END_CARD_SECONDS)} seconds after the last scene, in the brand's colours and fonts. A video that loops has no end card.`,
 ].join("\n");
 
-/** Said to the Designer for a decided picture that has something put on it (`briefNote`): the place is left calm, and none of it is drawn. */
+/** Said to the Designer for a decided picture that has something put on it (`briefNote`): the room it needs, and that none of it is drawn. */
 export const onPlacedNote = (place: OnPlace): string =>
   place === "headline"
-    ? "a headline is written large on it afterwards: the calm part it needs is added to your description, so write none of its words and place nothing of your own there"
+    ? "it is laid out afterwards as a designed post, the picture cut to a window with its headline beside it: write none of its words, keep the one subject whole in the middle of the picture and put nothing that matters near an edge"
     : place === "band"
     ? "facts are put on it afterwards in a band across the bottom fifth: keep that part calm and plain, with nothing of the product and no face there"
     : "facts are put on it afterwards on a card in a bottom corner: keep the bottom third calm and plain, with nothing of the product and no face there";

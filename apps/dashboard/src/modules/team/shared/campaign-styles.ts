@@ -6,7 +6,7 @@ import type { components } from "@orvistra/api-client";
 
 export type CampaignStyle = components["schemas"]["CampaignStyle"];
 
-export const CAMPAIGN_STYLES = ["natural", "minimal", "bold", "dark", "golden", "editorial", "retro", "night", "fresh", "paper", "craft", "festive"] as const satisfies readonly CampaignStyle[];
+export const CAMPAIGN_STYLES = ["natural", "minimal", "bold", "dark", "golden", "editorial", "retro", "night", "tech", "fresh", "paper", "craft", "festive"] as const satisfies readonly CampaignStyle[];
 // Fails to compile when the API has a look this list lacks.
 const every: Exclude<CampaignStyle, (typeof CAMPAIGN_STYLES)[number]> extends never ? true : false = true;
 void every;
