@@ -45,7 +45,7 @@ export class ChatSummaries {
       const due = upTo >= 0 && upTo >= before.length ? chat.messages.slice(0, upTo + 1) : before;
       const pending = unsummarised(due, chat.summarizedThroughId);
       if (pending.length === 0 || (!through && pending.length < SUMMARY_EVERY_MESSAGES)) return true;
-      const started = await this.runner.start({ accountId, workspaceId, action: SUMMARY_ACTION, role: CHAT_ROLE, turns: summaryTurns(chat.campaign?.goal ?? null, chat.summary, pending), maxOutputTokens: SUMMARY_MAX_TOKENS });
+      const started = await this.runner.start({ accountId, workspaceId, action: SUMMARY_ACTION, role: CHAT_ROLE, skills: false, turns: summaryTurns(chat.campaign?.goal ?? null, chat.summary, pending), maxOutputTokens: SUMMARY_MAX_TOKENS });
       // Not stopped with the reply's connection: the person may have left, and the summary is still owed.
       const outcome = await started.run(new AbortController().signal, () => undefined);
       const written = outcome.status === "complete" && outcome.text.trim() !== "";

@@ -11,6 +11,7 @@ import { rememberWorkspace } from "@/lib/session";
 
 import { signedInRoute, useMe } from "@/root-route";
 import { ChatsPage } from "./features/conversation/chats.page";
+import { SkillsButton } from "./features/conversation/skills-button";
 import { ReplyFeedback } from "./features/reply-feedback/reply-feedback";
 import { WaitingButton } from "./features/waiting/waiting-button";
 
@@ -57,6 +58,8 @@ const chatRoute = createRoute({
         replyActions={(message, conversationId) => <ReplyFeedback workspaceId={workspaceId} conversationId={conversationId} message={message} />}
         // What waits for the person in the whole workspace, one click from the message box.
         aboveComposer={teamOpen ? <WaitingButton workspaceId={workspaceId} /> : undefined}
+        // The workspace's own skills, one click from the chat that follows them.
+        tools={teamOpen ? <SkillsButton workspaceId={workspaceId} /> : undefined}
         // A notice led to this card: shown once, then out of the address.
         work={work ?? null}
         onWorkShown={() => void navigate({ search: (now) => ({ ...now, work: undefined }), replace: true })}

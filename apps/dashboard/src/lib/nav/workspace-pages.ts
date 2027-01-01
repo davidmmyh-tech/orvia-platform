@@ -61,7 +61,16 @@ export const WORKSPACE_PAGES: readonly WorkspacePage[] = [
   { id: "files", group: "setup", to: "/w/$workspaceId/files", label: "nav.files", icon: Files, show: (ctx) => ctx.flags.brand },
 
   // Work: the team and what it is doing.
-  { id: "team", group: "work", to: "/w/$workspaceId/team", label: "nav.team", icon: Users, show: (ctx) => ctx.flags.team },
+  {
+    id: "team",
+    group: "work",
+    to: "/w/$workspaceId/team",
+    label: "nav.team",
+    icon: Users,
+    show: (ctx) => ctx.flags.team,
+    // The workspace's own skills (skills.md): opened from the chat, found by the search.
+    children: [{ id: "team.skills", to: "/w/$workspaceId/team/skills", label: "nav.search.teamSkills" }],
+  },
   {
     id: "tasks",
     group: "work",

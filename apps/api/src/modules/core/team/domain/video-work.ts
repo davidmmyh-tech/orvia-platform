@@ -118,7 +118,7 @@ export class VideoWork {
     };
     const [width, height] = FILM_SHAPES[film.shape];
     const parts = await Promise.all([
-      this.runner.quote({ turns: [taskSystemTurn(role, brief, VIDEO_MAKE)], maxOutputTokens: ROLES[role].maxOutputTokens }),
+      this.runner.quote({ workspaceId, role, turns: [taskSystemTurn(role, brief, VIDEO_MAKE)], maxOutputTokens: ROLES[role].maxOutputTokens }),
       ...Array.from({ length: moments }, (_, index) => still(index)),
       this.media.quote({ kind: "video", width, height, clips, seconds: clipSeconds(video.seconds), last: moments > 1, scrub: true }),
     ]);

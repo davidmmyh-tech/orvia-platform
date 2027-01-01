@@ -50,6 +50,7 @@ model User {
   outputFeedback           OutputFeedback[]
   briefsUpdated            WorkspaceBrief[]
   businessDetailsUpdated   BusinessDetails[] @relation("BusinessDetailsUpdatedBy")
+  teamSkillsUpdated        TeamSkill[] @relation("TeamSkillUpdatedBy")
   socialAccounts           SocialAccount[]
   plansAsked               CampaignPlan[]          @relation("PlanAskedBy")
   tasksAsked               CampaignTask[]          @relation("TaskAskedBy")
@@ -166,6 +167,7 @@ model Workspace {
   outputFeedback OutputFeedback[]
   brief          WorkspaceBrief?
   businessDetails BusinessDetails?
+  teamSkills     TeamSkill[]
   store          Store?
   campaignPlans  CampaignPlan[]
   campaignTasks  CampaignTask[]

@@ -4886,6 +4886,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/team/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's own skills
+         * @description Every skill, oldest first (the order the roles are told them in), the most a workspace keeps, the roles a skill can be for, and whether the caller may change them.
+         */
+        get: operations["skills_list"];
+        put?: never;
+        /**
+         * Add a skill
+         * @description From the next piece of work on, the roles it names (every role when it names none) are told it after the team's own craft and the brief: it stands over what they were told about style, tone, wording, structure and design, and never over how the team works (the shape of an answer, what may be made, a product's photos, faces, facts, what is put on a piece). Work already made is not made again. Writes the audit event `workspace.skill_added` with the skill's id, its roles and whether it is on, never its name or words.
+         */
+        post: operations["skills_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/team/skills/{skillId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a skill
+         * @description Replaces it whole: its name, its words, the roles it is for and whether it is on. Switched off, it is kept and told to nobody. Writes the audit event `workspace.skill_changed` with its roles and switch before and after and whether its words changed, never the words.
+         */
+        put: operations["skills_change"];
+        post?: never;
+        /**
+         * Remove a skill
+         * @description Gone for good; the roles are no longer told it. Writes the audit event `workspace.skill_removed`.
+         */
+        delete: operations["skills_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/team/tasks": {
         parameters: {
             query?: never;
@@ -16041,6 +16089,64 @@ export interface components {
             endSeconds: number;
             /** @description The language it is drawn in when none is chosen: the workspace's content language, Arabic unless it is English only. */
             languageDefault: components["schemas"]["OnLanguage"];
+        };
+        SkillDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Short posts */
+            name: string;
+            /** @example Posts are two lines at most, with no emoji. */
+            text: string;
+            /** @description The roles told this skill. Empty: every role of the team. */
+            roles: components["schemas"]["RoleId"][];
+            /** @description Off: kept, and told to nobody. */
+            enabled: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SkillsDto: {
+            /** @description Oldest first: the order the roles are told them in. */
+            skills: components["schemas"]["SkillDto"][];
+            /**
+             * @description The most skills a workspace keeps.
+             * @example 10
+             */
+            max: number;
+            /**
+             * @description The roles a skill can be for: every role that writes.
+             * @example [
+             *       "chat",
+             *       "social",
+             *       "designer",
+             *       "video",
+             *       "store",
+             *       "web"
+             *     ]
+             */
+            forRoles: components["schemas"]["RoleId"][];
+            /** @description Whether this person may add, change and remove them: the owner and admins. */
+            canEdit: boolean;
+        };
+        SaveSkillDto: {
+            /**
+             * @description What the person calls it. Trimmed; needed.
+             * @example Short posts
+             */
+            name: string;
+            /**
+             * @description The skill itself, in the person's own words, told to the roles as written. Trimmed; needed.
+             * @example Posts are two lines at most, with no emoji.
+             */
+            text: string;
+            /**
+             * @description The roles told this skill, each one of `forRoles`. Empty: every role of the team.
+             * @example [
+             *       "social"
+             *     ]
+             */
+            roles: components["schemas"]["RoleId"][];
+            /** @description Off: kept, and told to nobody. */
+            enabled: boolean;
         };
         TaskListDto: {
             /** @description What needs you first (a draft to review, then failed, then paused for what you can end), then what is being made, then the latest done; up to 50 each. */
@@ -36394,6 +36500,268 @@ export interface operations {
                 };
             };
             /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    skills_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SkillsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    skills_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSkillDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SkillDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name the field and the rule: `name`, `text` (`required`, `too_long`), `roles` (`unknown`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the owner and admins change skills), `team_closed` (flag `agents` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `skills_full`: the workspace already keeps the most skills it may. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    skills_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSkillDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SkillDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name the field and the rule: `name`, `text` (`required`, `too_long`), `roles` (`unknown`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the owner and admins change skills), `team_closed` (flag `agents` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `skill_not_found`: no such skill in this workspace. `not_found`: a workspace the caller cannot open.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    skills_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the owner and admins change skills), `team_closed` (flag `agents` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `skill_not_found`: no such skill in this workspace. `not_found`: a workspace the caller cannot open.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
             404: {
                 headers: {
                     [name: string]: unknown;

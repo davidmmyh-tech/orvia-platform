@@ -50,3 +50,10 @@ export const TaskEvent = {
   draftMade: "draft.made",
   runFailed: "task.run_failed",
 } as const;
+
+/** Log event names for a workspace's own skills. Ids, roles and the switch only: never a skill's name or words. */
+export const SkillEvent = {
+  added: "skill.added",
+  changed: "skill.changed",
+  removed: "skill.removed",
+} as const;

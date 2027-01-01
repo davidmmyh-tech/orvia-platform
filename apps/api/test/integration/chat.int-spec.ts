@@ -218,6 +218,8 @@ describe("AI and chat (integration)", () => {
     });
 
     async function proposed(a: Awaited<ReturnType<typeof account>>, block: string, browser = a.browser) {
+      // A reply told how to hand over every kind of work holds much of CREDITS; several in one test hold more.
+      await t.prisma.creditBalance.update({ where: { accountId: a.accountId }, data: { monthly: CREDITS * 10 } });
       const chat = (await browser.post(`${base(a)}/conversations`, { content: `Plan it ${block}` }).expect(201)).body.data.conversation;
       const done = (await reply(browser, `${base(a)}/conversations/${chat.id}`)).at(-1)!;
       return { chat, done, cards: done.data.proposals as Card[] };

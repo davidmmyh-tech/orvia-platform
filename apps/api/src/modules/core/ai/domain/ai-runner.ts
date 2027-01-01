@@ -16,6 +16,7 @@ import { AI_SETTING_ID, AiGate, type AiGateClosed, utcDay } from "./ai-gate";
 import { AI_IMAGE_MAX_COUNT, type AiImageDetail } from "./ai-image-rules";
 import { prepareAiImage, withoutRepeats } from "./ai-images";
 import { AiRates } from "./ai-rates";
+import { OwnSkills, withSkills } from "./own-skills";
 import { AiEvent } from "./ai.events";
 
 /** How an action ended: written in full, stopped by the person (or the connection), or failed. */
@@ -72,6 +73,12 @@ export interface AiAction {
   images?: Buffer[];
   /** `high` only when small text or fine detail in the pictures must be read: it costs more than twice `standard`, the default. */
   imageDetail?: AiImageDetail;
+  /**
+   * A role's call is told the workspace's own skills for that role (docs/features/skills.md), at
+   * the end of its system turn. `false` for a call that makes no work of the business's (reading
+   * a picture into words, a summary), which they must not touch.
+   */
+  skills?: false;
 }
 
 export const aiUnavailable = (why: string) => new AppException(ErrorCode.ai_unavailable, HttpStatus.SERVICE_UNAVAILABLE, why);
@@ -111,6 +118,7 @@ export class AiRunner {
     private readonly balance: AiBalance,
     private readonly alerts: StaffAlerts,
     private readonly clock: Clock,
+    private readonly own: OwnSkills,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(AiRunner.name);
@@ -130,19 +138,27 @@ export class AiRunner {
 
   /**
    * The most an action may take, in credits, worked out as its hold is (`start`): what a person is
-   * told before asking. Nothing is held or sent. Null: no action can run now.
+   * told before asking. Nothing is held or sent. Null: no action can run now. Given the workspace
+   * and the role, it counts the skills that call would be told, as `start` does.
    */
-  async quote(input: Pick<AiAction, "turns" | "maxOutputTokens">): Promise<number | null> {
+  async quote(input: Pick<AiAction, "turns" | "maxOutputTokens" | "workspaceId" | "role" | "skills">): Promise<number | null> {
     const ready = await this.ready();
     if (!ready.ok || (await this.gate.state()).closed !== null) return null;
-    return creditsFor(holdCostOf(input.turns, input.maxOutputTokens, ratesFrom(ready.rate)), ready.creditMicroUsd);
+    return creditsFor(holdCostOf(await this.told(input), input.maxOutputTokens, ratesFrom(ready.rate)), ready.creditMicroUsd);
+  }
+
+  /** The turns as they are sent: a role's, with the workspace's own skills for it. */
+  private async told(input: Pick<AiAction, "turns" | "workspaceId" | "role" | "skills">): Promise<TextTurn[]> {
+    if (!input.workspaceId || !input.role || input.skills === false) return input.turns;
+    return withSkills(input.turns, await this.own.of(input.workspaceId, input.role));
   }
 
   /**
    * Starts an action: refused with `ai_unavailable` (no provider, no prices, the gate closed, or pictures for a model that reads none),
    * `plan_required` or `credits_exhausted`, before anything is sent to the provider.
    */
-  async start(input: AiAction): Promise<AiRun> {
+  async start(asked: AiAction): Promise<AiRun> {
+    const input = { ...asked, turns: await this.told(asked) };
     const ready = await this.ready();
     if (!ready.ok) throw aiUnavailable(ready.why);
     const closed = await this.gate.closed();

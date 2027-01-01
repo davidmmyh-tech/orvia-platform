@@ -160,8 +160,8 @@ export class SiteFills {
     const { slots, films } = await this.places({ storeId: store.id, template, group, workspaceId, settings: site.settings, pictures: true, videos: true, last: null, fresh });
     const pictures = pictureSlots(template, group).map(({ path }) => ({ path, state: "coming" as const }));
     const [texts, drawn, filmed] = await Promise.all([
-      targets.length > 0 ? this.runner.quote(this.writing({ template, site, brief, note: null, group: group ?? null, before: null, redo: false, fresh }, targets, pictures)) : 0,
-      slots.length > 0 ? this.pictures.credits({ brief, note: null, look: template.look, places: placesOf(slots) }) : 0,
+      targets.length > 0 ? this.runner.quote({ workspaceId, role: SITE_WRITER, ...this.writing({ template, site, brief, note: null, group: group ?? null, before: null, redo: false, fresh }, targets, pictures) }) : 0,
+      slots.length > 0 ? this.pictures.credits({ workspaceId, brief, note: null, look: template.look, places: placesOf(slots) }) : 0,
       this.videos.credits({ workspaceId, storeId: store.id }, films, photos),
     ]);
     return { texts, pictures: drawn, picturePlaces: slots.map((slot) => slot.path), videos: filmed.credits, photosMax: filmed.photosMax, videoError: filmed.error };

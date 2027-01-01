@@ -549,7 +549,7 @@ export class Chats {
       if (link.description !== null || link.fileId === null) continue;
       const picture = await this.files.pictureBytes(workspaceId, link.fileId);
       if (!picture) continue;
-      const started = await this.runner.start({ accountId, workspaceId, action: PICTURE_ACTION, role: CHAT_ROLE, turns: pictureTurns(), maxOutputTokens: PICTURE_WORDS_TOKENS, images: [picture.bytes] });
+      const started = await this.runner.start({ accountId, workspaceId, action: PICTURE_ACTION, role: CHAT_ROLE, skills: false, turns: pictureTurns(), maxOutputTokens: PICTURE_WORDS_TOKENS, images: [picture.bytes] });
       const outcome = await started.run(signal, () => undefined);
       addSpent(spent, outcome);
       const said = outcome.status === "complete" ? outcome.text.trim() : "";

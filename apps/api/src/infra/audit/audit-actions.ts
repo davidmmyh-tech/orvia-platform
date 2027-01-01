@@ -23,6 +23,10 @@ export const AuditAction = {
   workspaceDeleted: "workspace.deleted",
   /** A workspace's business details changed (business-details.md): which fields and the "show the address" switch, never a value. */
   businessDetailsChanged: "workspace.business_details_changed",
+  /** One of a workspace's own skills was added, changed or removed (skills.md): its id, its roles and its switch, never its name or words. */
+  skillAdded: "workspace.skill_added",
+  skillChanged: "workspace.skill_changed",
+  skillRemoved: "workspace.skill_removed",
   accountStarted: "account.started",
   accountDeletionRequested: "account.deletion_requested",
   accountDeletionCanceled: "account.deletion_canceled",

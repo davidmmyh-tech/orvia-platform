@@ -22423,6 +22423,359 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/team/skills": {
+      "get": {
+        "description": "Every skill, oldest first (the order the roles are told them in), the most a workspace keeps, the roles a skill can be for, and whether the caller may change them.",
+        "operationId": "skills_list",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SkillsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The workspace's own skills",
+        "tags": [
+          "team"
+        ]
+      },
+      "post": {
+        "description": "From the next piece of work on, the roles it names (every role when it names none) are told it after the team's own craft and the brief: it stands over what they were told about style, tone, wording, structure and design, and never over how the team works (the shape of an answer, what may be made, a product's photos, faces, facts, what is put on a piece). Work already made is not made again. Writes the audit event `workspace.skill_added` with the skill's id, its roles and whether it is on, never its name or words.",
+        "operationId": "skills_add",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSkillDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SkillDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: details name the field and the rule: `name`, `text` (`required`, `too_long`), `roles` (`unknown`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: only the owner and admins change skills), `team_closed` (flag `agents` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`skills_full`: the workspace already keeps the most skills it may.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Add a skill",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/team/skills/{skillId}": {
+      "put": {
+        "description": "Replaces it whole: its name, its words, the roles it is for and whether it is on. Switched off, it is kept and told to nobody. Writes the audit event `workspace.skill_changed` with its roles and switch before and after and whether its words changed, never the words.",
+        "operationId": "skills_change",
+        "parameters": [
+          {
+            "name": "skillId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSkillDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SkillDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: details name the field and the rule: `name`, `text` (`required`, `too_long`), `roles` (`unknown`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: only the owner and admins change skills), `team_closed` (flag `agents` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`skill_not_found`: no such skill in this workspace. `not_found`: a workspace the caller cannot open.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Change a skill",
+        "tags": [
+          "team"
+        ]
+      },
+      "delete": {
+        "description": "Gone for good; the roles are no longer told it. Writes the audit event `workspace.skill_removed`.",
+        "operationId": "skills_remove",
+        "parameters": [
+          {
+            "name": "skillId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: only the owner and admins change skills), `team_closed` (flag `agents` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`skill_not_found`: no such skill in this workspace. `not_found`: a workspace the caller cannot open.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Remove a skill",
+        "tags": [
+          "team"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/team/tasks": {
       "get": {
         "description": "What needs you first, then what is being made, then the latest done; filtered by group, role, campaign or chat. Each opens its review (`task_get`).",
@@ -60887,6 +61240,125 @@
           "textMax",
           "endSeconds",
           "languageDefault"
+        ]
+      },
+      "SkillDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Short posts"
+          },
+          "text": {
+            "type": "string",
+            "example": "Posts are two lines at most, with no emoji."
+          },
+          "roles": {
+            "type": "array",
+            "description": "The roles told this skill. Empty: every role of the team.",
+            "items": {
+              "$ref": "#/components/schemas/RoleId"
+            }
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Off: kept, and told to nobody."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "text",
+          "roles",
+          "enabled",
+          "updatedAt"
+        ]
+      },
+      "SkillsDto": {
+        "type": "object",
+        "properties": {
+          "skills": {
+            "description": "Oldest first: the order the roles are told them in.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkillDto"
+            }
+          },
+          "max": {
+            "type": "number",
+            "example": 10,
+            "description": "The most skills a workspace keeps."
+          },
+          "forRoles": {
+            "type": "array",
+            "example": [
+              "chat",
+              "social",
+              "designer",
+              "video",
+              "store",
+              "web"
+            ],
+            "description": "The roles a skill can be for: every role that writes.",
+            "items": {
+              "$ref": "#/components/schemas/RoleId"
+            }
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "Whether this person may add, change and remove them: the owner and admins."
+          }
+        },
+        "required": [
+          "skills",
+          "max",
+          "forRoles",
+          "canEdit"
+        ]
+      },
+      "SaveSkillDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "example": "Short posts",
+            "description": "What the person calls it. Trimmed; needed."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1500,
+            "example": "Posts are two lines at most, with no emoji.",
+            "description": "The skill itself, in the person's own words, told to the roles as written. Trimmed; needed."
+          },
+          "roles": {
+            "type": "array",
+            "example": [
+              "social"
+            ],
+            "description": "The roles told this skill, each one of `forRoles`. Empty: every role of the team.",
+            "items": {
+              "$ref": "#/components/schemas/RoleId"
+            }
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Off: kept, and told to nobody."
+          }
+        },
+        "required": [
+          "name",
+          "text",
+          "roles",
+          "enabled"
         ]
       },
       "TaskListDto": {

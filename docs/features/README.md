@@ -35,6 +35,7 @@ How each Orvistra feature works: its purpose, flow and rules. One file per featu
 | Feedback on outputs | api, dashboard, admin | [output-feedback.md](output-feedback.md) |
 | Workspace brief | api, dashboard, admin | [workspace-brief.md](workspace-brief.md) |
 | Business details: the phone, WhatsApp, email, one address (private by default) and hours, typed once and read everywhere | api, dashboard, sites | [business-details.md](business-details.md) |
+| Your skills: a workspace's own way of writing and looking, told to the roles it names over the team's craft | api, dashboard | [skills.md](skills.md) |
 | Team roles (the room, asking a role for work, approving by itself, the Product designer's studio) | api, dashboard, admin | [team-roles.md](team-roles.md) |
 | Plan and tasks: the plan and its approval, the tasks run into drafts, reviewing them, notices as work moves | api, dashboard | [plan-and-tasks.md](plan-and-tasks.md) |
 | Posts and calendar: the Social manager's posts, stored when a draft is approved and scheduled on the calendar (sending them is social publishing) | api, dashboard | [posts-and-calendar.md](posts-and-calendar.md) |

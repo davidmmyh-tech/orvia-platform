@@ -9,6 +9,7 @@ import { PlanPage } from "./features/plan/plan.page";
 import { RoomPage } from "./features/room/room.page";
 import { ProductPage } from "./features/product/product.page";
 import { VideoPage } from "./features/video/video.page";
+import { SkillsPage } from "./features/skills/skills.page";
 import { workspaceLeftBytes } from "@/lib/limits";
 
 /**
@@ -134,4 +135,21 @@ const planRoute = createRoute({
   },
 });
 
-export const teamRoutes = [teamRoute, productRoute, videoRoute, tasksRoute, historyRoute, planRoute] as const;
+/** The workspace's own skills (skills.md, Routes), behind the same flag. */
+const skillsRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/team/skills",
+  beforeLoad: ({ context, params }) => {
+    if (!context.me.workspaces.some((w) => w.id === params.workspaceId)) throw redirect({ to: "/" });
+  },
+  component: function SkillsRoute() {
+    const { workspaceId } = skillsRoute.useParams();
+    return (
+      <FlagClosed flag="agents">
+        <SkillsPage key={workspaceId} workspaceId={workspaceId} />
+      </FlagClosed>
+    );
+  },
+});
+
+export const teamRoutes = [teamRoute, productRoute, videoRoute, skillsRoute, tasksRoute, historyRoute, planRoute] as const;

@@ -42,11 +42,14 @@ export function ChatsPage({
   onOpen,
   replyActions,
   aboveComposer,
+  tools,
   work,
   onWorkShown,
   starter,
 }: {
   workspaceId: string;
+  /** Shown at the top corner of the chat, before the question button: a way to somewhere the chat leans on (the workspace's skills). */
+  tools?: ReactNode;
   account: Account;
   open: string | null;
   /** Show this chat (null: a new one). `started`: it is the new one just started here, so nothing reloads. */
@@ -179,7 +182,8 @@ export function ChatsPage({
       </aside>
 
       <div className={cn("relative min-w-0 flex-1 flex-col bg-card", listOnPhone ? "hidden lg:flex" : "flex")}>
-        <div className="absolute end-3 top-2 z-10">
+        <div className="absolute end-3 top-2 z-10 flex items-center gap-2">
+          {tools}
           <ChatHelp />
         </div>
         {/* With the list away: the way back to it, and a new chat. Always on a phone, where the list is its own screen. */}

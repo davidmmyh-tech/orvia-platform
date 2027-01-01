@@ -51,4 +51,11 @@ export const teamRules = moduleRules("team", [
     personalData: true,
     description: "The messages of a conversation with a role (what people asked and what the role answered) go with the conversation.",
   }),
+  withParent({
+    id: "team.skills",
+    model: "TeamSkill",
+    parent: "Workspace",
+    personalData: false,
+    description: "A workspace's own skills (what its people wrote about how their work should be written and look) are deleted with the workspace. When the person who last changed one is deleted, it stays without them.",
+  }),
 ]);

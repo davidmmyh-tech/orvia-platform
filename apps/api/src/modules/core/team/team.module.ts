@@ -26,6 +26,7 @@ import { PutOn } from "./domain/put-on";
 import { BrandModule } from "@/modules/core/brand/brand.module";
 import { MadeVideos } from "./domain/made-videos";
 import { VideoWork } from "./domain/video-work";
+import { Skills } from "./domain/skills";
 
 /** Public surface for other modules (they import only this file). */
 export { roleIdOf, Team } from "./domain/team";
@@ -54,6 +55,9 @@ export { TaskApprovalDto, TaskApprovalQueryDto } from "./domain/task-approval.dt
 export { TaskRunner } from "./domain/task-runner";
 export { DESIGN_ACTION, TASK_ACTION, TASK_ERRORS, TASK_MAKES, TASK_STUCK_MINUTES, type TaskError, type TaskMake, lookNote, NO_PRODUCT_RULE, PRODUCT_NOT_SHOWN, taskSystemTurn, withoutProduct } from "./domain/task-rules";
 export { type StoreLookReader, StoreLooks } from "./domain/store-looks";
+export { Skills } from "./domain/skills";
+export { SaveSkillDto, SkillDto, SkillsDto } from "./domain/skill.dto";
+export { SKILL_ROLES, SKILLS_MAX } from "./domain/skill-rules";
 export { CAMPAIGN_STYLES, type CampaignStyle, styledMovement } from "./domain/campaign-styles";
 export { PAGE_CRAFT, PAGE_KIND_IDS, PAGE_KIND_SHAPE, PAGE_KINDS_NOTE, type PageKind, pageKindNote, pageKindOf } from "./domain/page-kinds";
 export { VIDEO_SHOTS, type VideoShot } from "./domain/video-shots";
@@ -72,8 +76,8 @@ export { teamRules } from "./retention";
  */
 @Module({
   imports: [BullModule.registerQueue({ name: RUN_TASKS_QUEUE }), FlagsModule, AiModule, BriefModule, FilesModule, SocialModule, EntitlementsModule, BrandModule],
-  providers: [ChatCampaigns, MadeVideos, TeamSuggestions, LandingPages, PlanMakers, Team, Plans, Posts, Tasks, TaskRunner, ProductWork, VideoWork, TeamFeedback, TeamReaders, TeamProposals, TeamWaiting, TaskApprovals, StoreLooks, PutOn],
-  exports: [MadeVideos, LandingPages, Team, Plans, Posts, Tasks, TaskApprovals, TaskRunner, ProductWork, VideoWork, StoreLooks, PutOn],
+  providers: [ChatCampaigns, MadeVideos, TeamSuggestions, LandingPages, PlanMakers, Team, Plans, Posts, Tasks, TaskRunner, ProductWork, VideoWork, TeamFeedback, TeamReaders, TeamProposals, TeamWaiting, TaskApprovals, StoreLooks, PutOn, Skills],
+  exports: [MadeVideos, LandingPages, Team, Plans, Posts, Tasks, TaskApprovals, TaskRunner, ProductWork, VideoWork, StoreLooks, PutOn, Skills],
 })
 export class TeamModule {}
 export { PRODUCT_PHOTOS_MAX } from "./domain/product-rules";

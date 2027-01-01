@@ -362,3 +362,26 @@ model RoleChatMessage {
   @@index([chatId, createdAt])
   @@map("role_chat_messages")
 }
+
+/// One of a workspace's own skills (docs/features/skills.md): what its people wrote about how
+/// their work should be written and look, told to the roles it names after the team's own craft.
+/// Its name and words are never logged or audited.
+model TeamSkill {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  name        String
+  text        String
+  /// Role ids. Empty: every role of the team.
+  roles       String[]
+  /// Off: kept, and told to nobody.
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @map("created_at")
+  updatedAt   DateTime @map("updated_at")
+  updatedById String?  @map("updated_by_id") @db.Uuid
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  updatedBy User?     @relation("TeamSkillUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
+  @@map("team_skills")
+}

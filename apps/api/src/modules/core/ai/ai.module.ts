@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AutoApprovals } from "./domain/auto-approvals";
+import { OwnSkills } from "./domain/own-skills";
 import { ProposalKinds } from "./domain/proposal-kinds";
 import { Proposals } from "./domain/proposals";
 import { ChatCompaction } from "./domain/chat-compaction";
@@ -71,6 +72,7 @@ export { WAITING_LISTED, type WaitingSource, WaitingWork } from "./domain/waitin
 export type { WaitingItem, WaitingState } from "./domain/waiting-rules";
 export { WaitingListDto } from "./domain/waiting.dto";
 export { AutoApprovals } from "./domain/auto-approvals";
+export { type OwnSkill, type OwnSkillReader, OwnSkills } from "./domain/own-skills";
 export { type Asker, asText, type WorkspaceReader, WorkspaceReaders } from "./domain/workspace-readers";
 
 /**
@@ -80,7 +82,7 @@ export { type Asker, asText, type WorkspaceReader, WorkspaceReaders } from "./do
  */
 @Module({
   imports: [FlagsModule, AccountsModule, CustomerAuthModule, EntitlementsModule, FilesModule, BriefModule, RealtimeModule],
-  providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, RunningReplies, Campaigns, ChatSummaries, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, CampaignReaders, ChatCompaction, ProposalKinds, Proposals, WaitingWork, Suggestions, VoiceMessages, AutoApprovals],
-  exports: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, RunningReplies, Campaigns, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, ChatCompaction, ProposalKinds, Proposals, WaitingWork, Suggestions, VoiceMessages, AutoApprovals],
+  providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, RunningReplies, Campaigns, ChatSummaries, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, CampaignReaders, ChatCompaction, ProposalKinds, Proposals, WaitingWork, Suggestions, VoiceMessages, AutoApprovals, OwnSkills],
+  exports: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, RunningReplies, Campaigns, OutputFeedbacks, FeedbackTargets, WorkspaceReaders, ChatCompaction, ProposalKinds, Proposals, WaitingWork, Suggestions, VoiceMessages, AutoApprovals, OwnSkills],
 })
 export class AiModule {}

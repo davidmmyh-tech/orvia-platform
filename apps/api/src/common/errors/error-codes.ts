@@ -122,6 +122,9 @@ export const ErrorCode = {
   brief_draft_failed: "brief_draft_failed",
   sites_closed: "sites_closed",
   store_not_found: "store_not_found",
+  // A workspace's own skills (docs/features/skills.md)
+  skill_not_found: "skill_not_found",
+  skills_full: "skills_full",
   slug_taken: "slug_taken",
   store_not_set_up: "store_not_set_up",
   site_out_of_date: "site_out_of_date",
